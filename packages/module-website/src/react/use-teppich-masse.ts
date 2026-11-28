@@ -24,11 +24,16 @@ export function useBewegungErlaubt(): boolean {
 export function useGraphHoehe(flaeche: React.RefObject<HTMLDivElement | null>, aktiv: boolean, breite: number): number {
   const [hoehe, setHoehe] = React.useState(0)
   React.useLayoutEffect(() => {
-    if (!aktiv) { setHoehe(0); return }
-    const miss = () => setHoehe(flaeche.current?.clientHeight ?? 0)
+    const el = flaeche.current
+    if (!aktiv || !el) { setHoehe(0); return }
+    const miss = () => setHoehe(el.clientHeight)
     miss()
+    // Nicht nur das Fenster aendert die Hoehe: auch ein Layoutwechsel der Seite (Ueberlagerung am
+    // Bildschirm ↔ auf der Flaeche der Sektion) — ohne Beobachter blieb die alte Hoehe stehen.
+    const ro = new ResizeObserver(miss)
+    ro.observe(el)
     window.addEventListener('resize', miss)
-    return () => window.removeEventListener('resize', miss)
+    return () => { ro.disconnect(); window.removeEventListener('resize', miss) }
   }, [aktiv, breite, flaeche])
   return hoehe
 }

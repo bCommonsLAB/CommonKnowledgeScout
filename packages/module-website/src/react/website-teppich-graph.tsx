@@ -7,19 +7,51 @@
  */
 
 import * as React from 'react'
-import { Minus, Plus, X } from 'lucide-react'
+import { Clock, Minus, Plus, Waypoints, X } from 'lucide-react'
 import { useTranslation } from '@ks/i18n/react'
-import type { TeppichPunkt } from '..'
+import { SICHT_EINHEIT, type TeppichAnsicht, type TeppichPunkt } from '..'
+import type { TeppichSzene } from './teppich-szene'
 
 const KNOPF = 'flex h-11 w-11 items-center justify-center rounded-full border border-current/20 bg-white/70 text-neutral-900 hover:bg-white'
 
-export function TeppichGraphKopf({ onZu, onZoom }: { onZu: () => void; onZoom: (faktor: number) => void }): React.ReactElement {
+/**
+ * Anordnung der Graph-Ansicht (Owner 28.11.2026): nach Aehnlichkeit oder nach der Zeit. Jedes
+ * Oeffnen beginnt bei der Aehnlichkeit; ein Wechsel zeigt wieder die ganze Anordnung.
+ */
+export function useGraphAnsicht(offen: boolean, szene: TeppichSzene): [TeppichAnsicht, (a: TeppichAnsicht) => void] {
+  const [ansicht, setAnsicht] = React.useState<TeppichAnsicht>('aehnlich')
+  React.useEffect(() => { if (!offen) setAnsicht('aehnlich') }, [offen])
+  const waehle = React.useCallback((a: TeppichAnsicht) => { szene.sicht = SICHT_EINHEIT; setAnsicht(a) }, [szene])
+  return [ansicht, waehle]
+}
+
+const WAHL = 'flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium'
+
+interface TeppichGraphKopfProps {
+  onZu: () => void
+  onZoom: (faktor: number) => void
+  ansicht: TeppichAnsicht
+  onAnsicht: (a: TeppichAnsicht) => void
+}
+
+export function TeppichGraphKopf({ onZu, onZoom, ansicht, onAnsicht }: TeppichGraphKopfProps): React.ReactElement {
   const { t } = useTranslation()
+  const zeit = ansicht === 'zeit'
+  // Schmal nur das Symbol, der Text steht im Tooltip — die Knopfzeile bricht nie um.
+  const wahl = (a: TeppichAnsicht, text: string, symbol: React.ReactNode) => (
+    <button type="button" className={`${WAHL} ${ansicht === a ? 'bg-neutral-900 text-white' : 'text-neutral-900 hover:bg-white'}`} onClick={() => onAnsicht(a)} aria-pressed={ansicht === a} aria-label={text} title={text} data-teppich-graph-ansicht={a}>
+      {symbol}<span className="hidden md:inline">{text}</span>
+    </button>
+  )
   return (
     <div className="flex shrink-0 items-center gap-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6" data-teppich-graph-kopf>
       <div className="min-w-0 flex-1">
-        <p className="text-base font-semibold">{t('website.story.graphTitel')}</p>
-        <p className="truncate text-xs opacity-70">{t('website.story.graphHinweis')}</p>
+        <p className="truncate text-base font-semibold">{t(zeit ? 'website.story.graphTitelZeit' : 'website.story.graphTitel')}</p>
+        <p className="truncate text-xs opacity-70">{t(zeit ? 'website.story.graphHinweisZeit' : 'website.story.graphHinweis')}</p>
+      </div>
+      <div className="flex shrink-0 items-center rounded-full border border-current/20 bg-white/70 p-0.5" role="group" aria-label={t('website.story.graphAnsicht')}>
+        {wahl('aehnlich', t('website.story.graphAnsichtAehnlich'), <Waypoints className="h-4 w-4" aria-hidden="true" />)}
+        {wahl('zeit', t('website.story.graphAnsichtZeit'), <Clock className="h-4 w-4" aria-hidden="true" />)}
       </div>
       <button type="button" className={KNOPF} onClick={() => onZoom(1 / 1.5)} aria-label={t('website.story.graphKleiner')} title={t('website.story.graphKleiner')}><Minus className="h-4 w-4" aria-hidden="true" /></button>
       <button type="button" className={KNOPF} onClick={() => onZoom(1.5)} aria-label={t('website.story.graphGroesser')} title={t('website.story.graphGroesser')}><Plus className="h-4 w-4" aria-hidden="true" /></button>

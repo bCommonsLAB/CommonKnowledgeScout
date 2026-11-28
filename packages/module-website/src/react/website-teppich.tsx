@@ -31,7 +31,7 @@ import { useZurFrageScrollen } from './use-zur-frage-scrollen'
 import { botschaftFlaeche, teppichFarben, useBewegungErlaubt, useGraphHoehe } from './use-teppich-masse'
 import { useTeppichPlaetze } from './use-teppich-plaetze'
 import { useTeppichSicht } from './use-teppich-sicht'
-import { TeppichGraphKarte, TeppichGraphKopf } from './website-teppich-graph'
+import { TeppichGraphKarte, TeppichGraphKopf, useGraphAnsicht } from './website-teppich-graph'
 import { TeppichBotschaftBlatt } from './website-teppich-botschaft'
 
 export interface WebsiteTeppichProps {
@@ -83,15 +83,16 @@ export function WebsiteTeppich(p: WebsiteTeppichProps): React.ReactElement {
   const hoehe = graph ? vollHoehe : kasten.hoehe
   const [gewaehlt, setGewaehlt] = React.useState(-1)
   React.useEffect(() => { if (!abgetaucht) setGewaehlt(-1) }, [abgetaucht])
+  const [ansicht, setAnsicht] = useGraphAnsicht(abgetaucht, szene)
 
   // Steht eine Antwort: ihre Belege doppelt so gross und mit Respektabstand (`use-teppich-plaetze.ts`).
-  const { plaetze, radien, belegIndex } = useTeppichPlaetze({ punkte, kasten, breite, graph, vollHoehe, belege: phase === 'antwort' ? belege : KEINE_BELEGE })
+  const { plaetze, radien, belegIndex } = useTeppichPlaetze({ punkte, kasten, breite, graph, vollHoehe, ansicht, belege: phase === 'antwort' ? belege : KEINE_BELEGE })
   const gelandet = React.useRef(onGelandet); gelandet.current = onGelandet
 
   // Jeder Render reicht den neuen Stand an die Szene; die Schleife liest ihn im naechsten Bild.
   React.useEffect(() => {
     szene.setze({
-      punkte, plaetze, radien, phase, belege, kandidaten, abgetaucht, animation: p.animation ?? 'schwarm', bewegung, ueber: ruhig ? ueberRef.current : -1,
+      punkte, plaetze, radien, phase, belege, kandidaten, abgetaucht, animation: p.animation ?? 'schwarm', ansicht: graph ? ansicht : 'aehnlich', bewegung, ueber: ruhig ? ueberRef.current : -1,
       breite, hoehe, kasten: graph ? { breite, hoehe, links: 0 } : kasten,
       ...teppichFarben(huelle.current), frei: botschaftFlaeche(flaeche.current),
       onGelandet: () => gelandet.current?.(),
@@ -148,7 +149,7 @@ export function WebsiteTeppich(p: WebsiteTeppichProps): React.ReactElement {
     if (beleg >= 0) return beleg
     return naechsterTeppichPunkt(x, y, wx, wy, Math.max(6, plaetze.zelle * 0.8, (finger ? FINGER : 0) / szene.sicht.z))
   }
-  const sicht = useTeppichSicht({ szene, flaeche, aktiv: graph, aufPunkt: (e) => treffer(e) >= 0 })
+  const sicht = useTeppichSicht({ szene, flaeche, aktiv: graph, aufPunkt: (e) => treffer(e) >= 0, mass: { breite, hoehe, zelle: plaetze.zelle }, jeAchse: ansicht === 'zeit' })
   sichtRef.current = sicht
   const zeiger = useTeppichZeiger({
     szene, ruhig, treffer, zuWelt: sicht.zuWelt,
@@ -156,15 +157,7 @@ export function WebsiteTeppich(p: WebsiteTeppichProps): React.ReactElement {
     onPunkt: (i) => (abgetaucht ? setGewaehlt(i) : onPunkt(punkte[i])),
     onFreieStelle: (touch) => (abgetaucht ? setGewaehlt(-1) : onFreieStelle(touch)),
   })
-  const z = zeiger.leinwand
-  const ereignisse: React.CanvasHTMLAttributes<HTMLCanvasElement> = {
-    ...z, onPointerDown: (e) => { if (!sicht.unten(e)) z.onPointerDown?.(e) },
-    onPointerMove: (e) => { if (!sicht.bewegt(e)) z.onPointerMove?.(e) },
-    onPointerUp: (e) => { if (!sicht.oben(e)) z.onPointerUp?.(e) },
-    onPointerCancel: (e) => { sicht.oben(e) },
-    // Das Loslassen nach Verschieben oder Zoomen ist kein Tipp.
-    onClick: (e) => { if (!sicht.warGeste()) z.onClick?.(e) },
-  }
+  const ereignisse = sicht.verbinde(zeiger.leinwand)
   const ueber = abgetaucht && gewaehlt >= 0 ? gewaehlt : zeiger.ueber
   ueberRef.current = ueber
   const punkt = ruhig && ueber >= 0 ? punkte[ueber] : undefined
@@ -175,7 +168,7 @@ export function WebsiteTeppich(p: WebsiteTeppichProps): React.ReactElement {
 
   return (
     <div ref={huelle} className={abgetaucht ? 'flex h-full w-full flex-col text-current' : 'w-full text-current'} style={abgetaucht ? undefined : halt} data-website-teppich data-teppich-phase={phase} data-teppich-graph={abgetaucht || undefined}>
-      {abgetaucht && p.onZu && <TeppichGraphKopf onZu={p.onZu} onZoom={sicht.zoom} />}
+      {abgetaucht && p.onZu && <TeppichGraphKopf onZu={p.onZu} onZoom={sicht.zoom} ansicht={ansicht} onAnsicht={setAnsicht} />}
       <div ref={flaeche} className={abgetaucht ? 'relative min-h-0 w-full flex-1 touch-none overflow-hidden' : 'relative w-full'} style={abgetaucht ? undefined : { height: kasten.hoehe || undefined }}>
         <canvas ref={leinwand} className={abgetaucht ? 'h-full w-full cursor-grab touch-none' : punkt ? 'h-full w-full cursor-grab touch-none' : 'h-full w-full'} aria-hidden="true" {...ereignisse} />
         {punkt && !(abgetaucht && gewaehlt >= 0) && (

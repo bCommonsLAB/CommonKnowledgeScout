@@ -5,7 +5,7 @@
  * Belege, die Vorbereitung der Leinwand und der Stand, den die Szene je Bild bekommt.
  */
 
-import { BELEG_RADIUS, type TeppichAnimation, type TeppichKasten, type TeppichPhase, type TeppichPlaetze, type TeppichPunkt } from '..'
+import { BELEG_RADIUS, type TeppichAnimation, type TeppichAnsicht, type TeppichKasten, type TeppichPhase, type TeppichPlaetze, type TeppichPunkt } from '..'
 
 /** Was die Szene je Bild vom Baustein bekommt (`TeppichSzene.setze`). */
 export interface TeppichSzenenStand {
@@ -21,6 +21,8 @@ export interface TeppichSzenenStand {
   abgetaucht: boolean
   /** `schwarm` (Standard) oder `wolke` (Physik, Plan §3.6). */
   animation: TeppichAnimation
+  /** Anordnung der Graph-Ansicht; ausserhalb immer `aehnlich`. */
+  ansicht: TeppichAnsicht
   bewegung: boolean
   ueber: number
   /** Breite der Leinwand (= Sektion) und Hoehe des Kastens. */
