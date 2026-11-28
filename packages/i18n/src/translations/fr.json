@@ -88,6 +88,7 @@
     }
   },
   "navigation": {
+    "verbrauch": "Consommation",
     "home": "Accueil",
     "docs": "Docs",
     "library": "Archives",

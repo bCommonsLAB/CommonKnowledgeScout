@@ -92,8 +92,15 @@ export function useLibraryConfig(libraryId: string): UseLibraryConfigResult {
         const configFromState: ChatConfigResponse = {
           library: { 
             id: libraryFromState.id, 
-            label: libraryFromState.label 
+            label: libraryFromState.label
           },
+          // Wie die Config-Route: ohne den Slug fehlt der Verweis auf die Verbrauchsseite (Befund 28.11.2026).
+          publicPublishing: libraryFromState.config.publicPublishing
+            ? {
+                slugName: libraryFromState.config.publicPublishing.slugName,
+                carpetEnabled: libraryFromState.config.publicPublishing.carpetEnabled === true,
+              }
+            : undefined,
           config: {
             placeholder: libraryFromState.config.chat?.placeholder,
             maxChars: libraryFromState.config.chat?.maxChars || 2000,

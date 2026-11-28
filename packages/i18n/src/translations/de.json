@@ -89,6 +89,7 @@
     }
   },
   "navigation": {
+    "verbrauch": "Verbrauch",
     "home": "Home",
     "docs": "Docs",
     "library": "Archiv",
