@@ -76,7 +76,9 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
   // Galerie entfaellt (Redundanz).
   // Domain-Root-Modus (siteRootSlug): `/` einer eigenen Domain — gleiche Modi,
   // Home zeigt aber auf `/` (die shell-freie Landingpage der Domain).
-  const exploreSlugMatch = pathname?.match(/^\/explore\/([^/]+)$/)
+  // Die Verbrauchsseite (`/explore/<slug>/verbrauch`) behaelt dasselbe Menue.
+  const exploreSlugMatch = pathname?.match(/^\/explore\/([^/]+)(\/verbrauch)?$/)
+  const aufVerbrauchsseite = exploreSlugMatch?.[2] !== undefined
   const exploreSlugFromPath = exploreSlugMatch ? decodeURIComponent(exploreSlugMatch[1]) : null
   const isDomainRoot = pathname === '/' && Boolean(siteRootSlug)
   // Per-Library-Beschriftung des Galerie-Menüpunkts (z. B. „Unsere Aktionen"):
@@ -121,6 +123,9 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
       const viewParam = searchParams?.get('view')
       const modeParam = searchParams?.get('mode')
       const siteParam = searchParams?.get('site')
+      // Verbrauchsseite: eigener Pfad statt Query-Parameter — dort ist kein Modus-Punkt aktiv.
+      if (href.endsWith('/verbrauch')) return aufVerbrauchsseite
+      if (aufVerbrauchsseite) return false
       // C1b: Website-Seiten-Punkt (?site=<slug>) — aktiv bei passendem Param.
       if (href.includes('?site=')) {
         return siteParam === decodeURIComponent(href.split('?site=')[1] ?? '')

@@ -72,7 +72,9 @@ describe('buildTopNavConfig', () => {
       '/explore/oldiesforfuture',
       '/explore/oldiesforfuture?view=gallery',
       '/explore/oldiesforfuture?mode=story',
+      '/explore/oldiesforfuture/verbrauch',
     ])
+    expect(result.publicNavItems.at(-1)?.name).toBe('navigation.verbrauch')
     expect(result.primaryProtectedNavItems).toEqual([])
     expect(result.showMoreMenu).toBe(false)
   })
@@ -93,6 +95,7 @@ describe('buildTopNavConfig', () => {
       '/',
       '/explore/klimarat',
       '/explore/klimarat?mode=story',
+      '/explore/klimarat/verbrauch',
     ])
   })
 
@@ -115,6 +118,7 @@ describe('buildTopNavConfig', () => {
       '/explore/oldiesforfuture?view=gallery',
       '/explore/oldiesforfuture?mode=story',
       '/explore/oldiesforfuture?site=kontakt',
+      '/explore/oldiesforfuture/verbrauch',
     ])
   })
 
@@ -138,6 +142,7 @@ describe('buildTopNavConfig', () => {
       '/explore/oldiesforfuture?view=gallery',
       '/explore/oldiesforfuture?mode=story',
       '/?site=kontakt',
+      '/explore/oldiesforfuture/verbrauch',
     ])
   })
 

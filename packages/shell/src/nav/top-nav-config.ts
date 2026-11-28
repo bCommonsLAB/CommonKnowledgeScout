@@ -17,7 +17,7 @@ interface BuildTopNavConfigArgs {
    * Explore-Kontext: gerade angezeigte Library auf `/explore/<slug>` ODER
    * auf der Domain-Root (`/` mit host-gemappter Root-Library, Variante B).
    * Wenn gesetzt, bildet die TopNav die Modi der Library dynamisch ab
-   * (Inhalte | Story Mode; bei `siteEnabled` zusaetzlich Home = Website).
+   * (Inhalte | Story Mode | Verbrauch; bei `siteEnabled` zusaetzlich Home = Website).
    * `homeHref` ueberschreibt das Home-Ziel (Domain-Root: `/` statt
    * `/explore/<slug>`). Gilt fuer anonyme UND eingeloggte Nutzer.
    * `sitePages` (C1b): dokumentgetriebene Website-Seiten (z. B. Kontakt),
@@ -74,6 +74,8 @@ export function buildTopNavConfig({
       },
       { name: t('gallery.story'), href: `${base}?mode=story` },
       ...(exploreContext.siteEnabled ? exploreContext.sitePages ?? [] : []),
+      // Owner 28.11.2026: die Verbrauchsseite der Library steht als letzter Punkt im Menue.
+      { name: t('navigation.verbrauch'), href: `${base}/verbrauch` },
     ]
     return {
       publicNavItems,
