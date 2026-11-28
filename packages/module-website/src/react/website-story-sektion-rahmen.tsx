@@ -124,8 +124,9 @@ export function WebsiteStorySektionRahmen({
       {teppich && <style>{ANTWORT_EIN}</style>}
       {teppich && (
         // Graph-Ansicht: die Ebene liegt als eigene Seite ueber dem Bildschirm, deckend in der Farbe der Flaeche.
-        // Haelt der Bildschirm sie nicht fest (`fest` = false), bleibt sie auf der Flaeche der Sektion.
-        <div className={abgetaucht ? cn(fest ? "fixed" : "absolute", "inset-0 z-50", flaeche.className) : "absolute inset-0 z-0"} style={abgetaucht ? flaeche.style : undefined}>{teppich}</div>
+        // Haelt der Bildschirm sie nicht fest (`fest` = false), bleibt sie auf der Flaeche der Sektion —
+        // hoechstens so hoch wie der Bildschirm, sonst laege die Mitte der Wolke ausser Sicht.
+        <div className={abgetaucht ? cn(fest ? "fixed inset-0" : "absolute inset-x-0 top-0 h-full max-h-[100dvh]", "z-50", flaeche.className) : "absolute inset-0 z-0"} style={abgetaucht ? flaeche.style : undefined}>{teppich}</div>
       )}
       {/* Mit Teppich: Klicks gehen nur dort an die Karte, wo sie liegt; sonst an den Teppich. */}
       <div

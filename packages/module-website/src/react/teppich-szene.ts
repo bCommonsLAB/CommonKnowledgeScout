@@ -16,6 +16,7 @@ import {
 import type { TeppichSzenenStand } from './teppich-zeichnen'
 import { zeichneTeppich } from './teppich-bild'
 import { TeppichWolkenBuehne } from './teppich-wolken-buehne'
+import { TeppichUmbau } from './teppich-umbau'
 
 interface Flug { start: number; vonX: Float32Array; vonY: Float32Array }
 interface Verdichtung extends Flug { listeSeit: number | null; gemeldet: boolean }
@@ -26,22 +27,20 @@ export class TeppichSzene {
   zeiger: { x: number; y: number } | null = null
   /** Graph-Ansicht: Vergroesserung und Ausschnitt (`useTeppichSicht`); sonst die Einheit. */
   sicht: { z: number; x: number; y: number } = { z: 1, x: 0, y: 0 }
-  private x = new Float32Array(0)
-  private y = new Float32Array(0)
+  private x = new Float32Array(0); private y = new Float32Array(0)
 
   /** Aktuelle Lage der Punkte (Pixel), etwa fuer Treffer beim Ueberfahren. */
   get lage(): { x: Float32Array; y: Float32Array } { return { x: this.x, y: this.y } }
   private schwarm: TeppichSchwarm | null = null
-  private rueckflug: Flug | null = null
-  private verdichtung: Verdichtung | null = null
+  private rueckflug: Flug | null = null; private verdichtung: Verdichtung | null = null
   /** Anteil 0..1, wie weit die Titel der Storyline eingeblendet sind. */
   private titel = 0
   private phase: TeppichPhase = 'ruhe'; private mitte = { x: 0, y: 0 }
   private belegIndex: number[] = []
   private kandidaten = new Set<number>()
   private kreis: Float32Array | undefined; private kreisSchluessel = ''
-  private standPhase: TeppichPhase = 'ruhe'
-  private stand: TeppichSzenenStand | null = null
+  private standPhase: TeppichPhase = 'ruhe'; private stand: TeppichSzenenStand | null = null
+  private umbau = new TeppichUmbau()
   /** Animation `wolke` (Parameter `animation=wolke`): durchgehend Physik statt Schwarm und Flug. */
   private wolke = new TeppichWolkenBuehne()
 
@@ -79,13 +78,14 @@ export class TeppichSzene {
     const s = this.stand
     if (!s || !this.hinten || s.breite === 0) return
     const t = zeit / 1000
-    const wolke = s.animation === 'wolke' && s.bewegung
+    const wolke = s.animation === 'wolke' && s.bewegung && s.ansicht !== 'zeit' // Zeitgraph: keine Physik, keine Drehung
     if (wolke) this.wolkeBild(s, zeit, t)
     else {
       this.wechsle(s, zeit)
       this.bewege(s, zeit, dt)
       this.verdichte(s, zeit)
     }
+    this.umbau.misch(s.ansicht, zeit, this.x, this.y, s.bewegung)
     zeichneTeppich(this.hinten, s, {
       x: this.x, y: this.y, sicht: this.sicht, belegIndex: this.belegIndex, kandidaten: this.kandidaten,
       // In der Wolke gehoeren die Lagen der Physik: Ringe und Linien stehen dort, wo die Punkte sind.
