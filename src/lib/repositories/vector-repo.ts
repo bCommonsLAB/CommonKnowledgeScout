@@ -1624,12 +1624,18 @@ export async function setDocTranslationForLocale(
     detail?: Record<string, unknown>
     status: 'done' | 'failed' | 'pending'
     error?: string
+    /** Maschinelle Fassung der Textfelder vor den Hand-Korrekturen (`translationMachine.<locale>`). */
+    machine?: Record<string, string>
+    /** Fingerabdruck des Originals zum Zeitpunkt der Uebersetzung (`translationSource.<locale>`). */
+    source?: Record<string, unknown>
   },
 ): Promise<boolean> {
   const col = await getCollectionOnly(libraryKey)
   const set: Record<string, unknown> = {
     [`docMetaJson.translationStatus.${locale}`]: payload.status,
   }
+  if (payload.machine) set[`docMetaJson.translationMachine.${locale}`] = payload.machine
+  if (payload.source) set[`docMetaJson.translationSource.${locale}`] = payload.source
   if (payload.gallery && Object.keys(payload.gallery).length > 0) {
     set[`docMetaJson.translations.gallery.${locale}`] = payload.gallery
   }
