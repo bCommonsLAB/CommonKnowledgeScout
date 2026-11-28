@@ -91,6 +91,29 @@ describe('WebsiteStorySektion mit Gastgeber', () => {
     expect(screen.getByTestId('dialog').textContent).toBe('Laenge mittel')
   })
 
+  // Owner 28.11.2026: das Regler-Symbol wird kaum gefunden — am Ende der Antwort steht der Dialog beschriftet.
+  it('Antwort mit Dialog-Slot: der Knopf „aus einer anderen Perspektive neu generieren" oeffnet denselben Dialog', () => {
+    zustand.nachrichten = paar(1)
+    const { g } = gastgeber({
+      perspektiveDialog: ({ offen, antwortLaenge }) => (offen ? <div data-testid="dialog">Laenge {antwortLaenge.wert}</div> : null),
+    })
+    const { container } = render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={g} navigation={appNavigation()} />)
+    const knopf = container.querySelector('[data-antwort] [data-story-neu-perspektive-knopf]')
+    expect(knopf?.textContent).toBe('website.story.neuPerspektive')
+    fireEvent.click(knopf as Element)
+    expect(screen.getByTestId('dialog').textContent).toBe('Laenge mittel')
+  })
+
+  it('Antwort ohne Dialog-Slot oder vor der ersten Antwort: kein Knopf zum Neu-Generieren', () => {
+    const mitDialog = gastgeber({ perspektiveDialog: () => null })
+    const erste = render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={mitDialog.g} navigation={appNavigation()} />)
+    expect(erste.container.querySelector('[data-story-neu-perspektive-knopf]')).toBeNull()
+    erste.unmount()
+    zustand.nachrichten = paar(1)
+    const { container } = render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={gastgeber().g} navigation={appNavigation()} />)
+    expect(container.querySelector('[data-story-neu-perspektive-knopf]')).toBeNull()
+  })
+
   it('Fehler der Konfig steht als Meldung da', () => {
     const { g } = gastgeber({ eingabe: { laedt: false, fehler: 'Konfig nicht ladbar' } })
     render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={g} navigation={appNavigation()} />)

@@ -241,6 +241,11 @@ importiert kein `@commonux/*`.
   Box; sie gilt wie die uebrige Wahl mit dem Speichern, und die sichtbare
   Frage wird damit neu gestellt. Ohne Dialog des Gastgebers gibt es weder
   Knopf noch Laengenwahl — dann gilt die Vorgabe.
+  Am ENDE JEDER ANTWORT steht derselbe Dialog noch einmal als beschrifteter,
+  gut sichtbarer Knopf „Diese Antwort aus einer anderen Perspektive neu
+  generieren" (Owner 28.11.2026: das Regler-Symbol allein wird kaum
+  gefunden; es bleibt in der Box). Waehrend eine Antwort laeuft, ist er
+  gesperrt; ohne Dialog des Gastgebers fehlt auch er.
   Belege einer Antwort und die Perspektive („Antworten anpassen") kommen als
   Blatt, nie von selbst. Dokumentgetrieben: Markdown VOR dem Block
   `<!-- questions -->` (+ Markdown-Liste) steht ueber der Eingabe, die Liste

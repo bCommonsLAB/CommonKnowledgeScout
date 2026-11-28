@@ -1062,6 +1062,7 @@
         "many": "{count} frühere Fragen dieser Sitzung im Story-Modus"
       },
       "anpassen": "Antworten anpassen",
+      "neuPerspektive": "Diese Antwort aus einer anderen Perspektive neu generieren",
       "vollbildZu": "Vollbild schließen",
       "graph": "Graph ansehen",
       "graphTitel": "Ähnlichkeitsgraph der Dokumente",

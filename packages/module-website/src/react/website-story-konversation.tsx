@@ -32,6 +32,7 @@ import { type StoryCards, type EintragsBezeichnung, type WebsiteNavigation, kart
 import { useBelegDokumenteStand, type WebsiteStoryStand } from './use-website-story'
 import type { WebsiteStoryGastgeber } from './website-story-gastgeber'
 import { StoryFruehereFragen } from './website-story-fruehere'
+import { StoryNeuPerspektiveKnopf } from './website-story-frage-leiste'
 import { WebsiteStoryVortragsspalte } from './website-story-vortragsspalte'
 import { WebsiteStoryAntwortZweispaltig } from './website-story-antwort-zweispaltig'
 
@@ -54,6 +55,8 @@ export interface WebsiteStoryKonversationProps {
    * Antwort, ersetzt dieser Knopf „Quellen anzeigen" (Owner 23.11.2026: die Liste waere doppelt).
    */
   onGraph?: () => void
+  /** Dialog „Antworten anpassen" oeffnen: der sichtbare Knopf am Ende der Antwort. Fehlt ohne Dialog des Gastgebers. */
+  onAnpassen?: () => void
 }
 
 // Ohne `max-sm:` (die Variante erzeugt dieses Tailwind-Setup nicht): Grundzustand Telefon, ab `sm` zurueck.
@@ -103,12 +106,15 @@ export function WebsiteStoryKonversation(p: WebsiteStoryKonversationProps) {
   // darunter, was der Gastgeber zeigt (WE3: in der App Konfig-Anzeige, Verbrauch, Verarbeitung).
   const fuss = useCallback(
     (a: Nachricht) => (
-      <div className="mt-3 border-t border-black/5 pt-2 text-xs text-neutral-500" data-story-antwort-fuss>
-        <p>{t('website.story.kiHinweis', { count: new Set((a.belege ?? []).map((b) => b.fileId)).size })}</p>
-        {antwortFuss?.(a)}
-      </div>
+      <>
+        {p.onAnpassen && <StoryNeuPerspektiveKnopf onClick={p.onAnpassen} gesperrt={s.k.laeuft} />}
+        <div className="mt-3 border-t border-black/5 pt-2 text-xs text-neutral-500" data-story-antwort-fuss>
+          <p>{t('website.story.kiHinweis', { count: new Set((a.belege ?? []).map((b) => b.fileId)).size })}</p>
+          {antwortFuss?.(a)}
+        </div>
+      </>
     ),
-    [antwortFuss, t],
+    [antwortFuss, t, p.onAnpassen, s.k.laeuft],
   )
 
   // inline: Absatz-Zeilen mit Karte statt des ganzen Textes — nur fuer die Antwort mit Karten.
