@@ -52,6 +52,8 @@ import { safeParseStringArray, type JobDto } from './job-report-tab/helpers'
 // wurde in src/hooks/library/job-report-tab/use-frontmatter-editor.ts
 // ausgegliedert (Welle 3-II-Hooks-b, Schritt 2/4).
 import { useFrontmatterEditor } from '@/hooks/library/job-report-tab/use-frontmatter-editor'
+import { useDocTranslations } from '@/hooks/library/job-report-tab/use-doc-translations'
+import { TranslationsTab } from './job-report-tab/translations/translations-tab'
 
 interface JobReportTabProps {
   libraryId: string
@@ -151,7 +153,10 @@ export function JobReportTab({
   const [parseErrors, setParseErrors] = useState<string[]>([])
   const [fullContent, setFullContent] = useState<string>('')
   const [debouncedContent, setDebouncedContent] = useState<string>('')
-  const [activeTab, setActiveTab] = useState<'markdown' | 'meta' | 'chapters' | 'media' | 'ingestion' | 'process'>(forcedTab || 'markdown')
+  const [activeTab, setActiveTab] = useState<'markdown' | 'meta' | 'chapters' | 'media' | 'translations' | 'ingestion' | 'process'>(forcedTab || 'markdown')
+  // Reiter „Uebersetzungen": nur in der Datei-Vorschau (metaOnly) und nur fuer echte Dateien,
+  // nicht fuer die Vorlagen-Vorschau mit Rohinhalt.
+  const docTranslations = useDocTranslations(libraryId, fileId, viewMode === 'metaOnly' && !rawContent)
   const [displayedFileName, setDisplayedFileName] = useState<string | null>(null)
   // State für aufgelöste coverImageUrl in Story-Vorschau
   const [resolvedCoverImageUrl, setResolvedCoverImageUrl] = useState<string | undefined>(undefined)
@@ -1288,11 +1293,19 @@ export function JobReportTab({
     <div className="p-4 space-y-3 text-sm">
       {viewMode === 'metaOnly' && (
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
-          <TabsList className="grid grid-cols-5 w-full gap-1">
+          <TabsList className="grid grid-cols-6 w-full gap-1">
             <TabsTrigger value="markdown" className="px-2 py-1 text-xs">Markdown</TabsTrigger>
             <TabsTrigger value="meta" className="px-2 py-1 text-xs">Metadaten</TabsTrigger>
             <TabsTrigger value="chapters" className="px-2 py-1 text-xs">Kapitel</TabsTrigger>
             <TabsTrigger value="media" className="px-2 py-1 text-xs">Medien</TabsTrigger>
+            <TabsTrigger value="translations" className="px-2 py-1 text-xs">
+              Übersetzungen
+              {docTranslations.attention > 0 ? (
+                <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+                  {docTranslations.attention}
+                </span>
+              ) : null}
+            </TabsTrigger>
             <TabsTrigger value="ingestion" className="px-2 py-1 text-xs">
               {ingestionTabMode === 'preview' ? 'Story Vorschau' : 'Ingestion-Status'}
             </TabsTrigger>
@@ -1639,6 +1652,10 @@ export function JobReportTab({
                 </div>
               )
             })()}
+          </TabsContent>
+
+          <TabsContent value="translations" className="mt-3">
+            <TranslationsTab handle={docTranslations} />
           </TabsContent>
 
           <TabsContent value="media" className="mt-3">
