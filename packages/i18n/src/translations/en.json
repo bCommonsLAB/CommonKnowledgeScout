@@ -1015,6 +1015,7 @@
         "many": "{count} earlier questions from this session in Story mode"
       },
       "anpassen": "Adjust answers",
+      "neuPerspektive": "Regenerate this answer from a different perspective",
       "vollbildZu": "Close full screen",
       "graph": "Explore graph",
       "graphTitel": "Similarity graph of the documents",

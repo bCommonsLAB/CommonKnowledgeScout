@@ -1015,6 +1015,7 @@
         "many": "{count} preguntas anteriores de esta sesión en el modo Story"
       },
       "anpassen": "Ajustar respuestas",
+      "neuPerspektive": "Generar de nuevo esta respuesta desde otra perspectiva",
       "vollbildZu": "Cerrar pantalla completa",
       "graph": "Explorar el grafo",
       "graphTitel": "Grafo de similitud de los documentos",

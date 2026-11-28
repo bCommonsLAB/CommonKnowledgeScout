@@ -154,6 +154,7 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
             onBelege={belegeOeffnen}
             onDokument={dokumentOeffnen}
             onGraph={teppich.graphZeigen}
+            onAnpassen={gastgeber.perspektiveDialog ? () => setPerspektiveOffen(true) : undefined}
           />
         )}
       </>
