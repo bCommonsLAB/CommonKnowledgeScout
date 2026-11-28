@@ -665,6 +665,10 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Server lehnt die Aktionen ab. Fuer das anonyme Embed ohne Wirkung. Beleg:
   `refactor/modularisierung/03-audit-embed-fetches.md`
 - Audio-Namensraum und Diarisierung: `docs/plans/geplant/audio-namensraum-und-diarisierung_c4f81a37.plan.md`
+- Verbrauch der Erschließung (Befund 28.11.2026): die Verbrauchsseite zeigt nur
+  Fragen, der Aufwand für das Erschließen wird nicht gespeichert; Plan über KS
+  und Secretary:
+  [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
   der stille Sprach-Rückfall A1 aus `docs/refactor/shadow-twin-deterministic/`
 - Erfassung (reserviert für Vorhaben 3): ADR 0003, Welle 3-VI, Alt-Endpunkte, Roadmap Plan 2a
