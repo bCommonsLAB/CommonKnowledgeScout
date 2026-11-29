@@ -288,9 +288,37 @@ fehlt die Stichprobe, aus der hochgerechnet wird.
 
 ### 7.6 Neu offen
 
-- **O5**: Wo stehen die Monatskosten für Server und Datenbank, und wer pflegt
-  sie? Die öffentliche Sicht braucht einen hinterlegten Betrag.
+- **O5**: entschieden am 29.11., siehe 7.7 (Kostenbelege).
 - **O6**: Zeigt die öffentliche Sicht nur die drei Summen oder auch die
   Schritte der Erschließung?
 - **O7**: Gemeinsame Sammlungen (Aufträge, Fragen-Log) anteilig auf die
   Libraries umlegen oder als eigenen Posten zeigen?
+- **O8**: Betreuung (Arbeitszeit) als vierte Kostenart zeigen oder in die
+  Datenhaltung einrechnen? Und nach welchem Schlüssel verteilen: gleich je
+  Library oder nach belegtem Platz?
+- **O9**: Sieht die Öffentlichkeit die Betreuungskosten?
+
+### 7.7 Kostenbelege (O5, Owner 29.11.2026)
+
+Der Plattform-Admin führt eine Tabelle der tatsächlichen Kosten des Betriebs.
+Sie ist die einzige Quelle der Monatskosten, die V5 verteilt; eine freie
+Eingabe auf der Kosten-Seite gibt es nicht mehr.
+
+- **Ein Beleg**: Bezeichnung, Art (Datenbank, Server, Speicher, Sprachmodelle,
+  Arbeit, Sonstiges), Zeitraum von–bis, Betrag mit Währung, Verteilung,
+  optional die Rechnung als Datei. Bei „Arbeit“ wahlweise Stunden mal
+  Stundensatz.
+- **Zeitraum**: Ein Beleg über mehrere Monate (Quartal, Jahr) wird
+  gleichmäßig auf seine Monate verteilt.
+- **Verteilung je Beleg**: nach belegtem Platz, gleich je Library, oder „nur
+  Abgleich“.
+- **Sprachmodelle nur als Abgleich.** Ihre Kosten sind schon je Frage und je
+  Dokument gezählt; ein umgelegter Beleg zählte sie doppelt. Die Rechnung des
+  Anbieters dient als Gegenprobe: Die Differenz zur Summe der Messwerte
+  zeigt, was die Messung nicht erfasst.
+- **Monat ohne Beleg**: Die Datenhaltung dieses Monats heißt „kein Beleg“,
+  nicht 0 € und nicht der Wert des Vormonats (`no-silent-fallbacks`).
+- Sichtbar nur für den Plattform-Admin (`KS_ADMIN_EMAIL`). Rechnungsdateien
+  sind nie öffentlich; die öffentliche Sicht zeigt nur die verteilten
+  Beträge.
+- Gehört zu V5 und wird vor der Verteilung gebaut.
