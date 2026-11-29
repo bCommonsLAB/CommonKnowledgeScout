@@ -19,6 +19,12 @@ todos:
   - id: v4-vergangenheit
     content: "V4 Vergangenheit (Owner-Entscheid): Nachtrag aus `request_metrics` des Secretary für die letzten 30 Tage, oder als Lücke ausweisen."
     status: pending
+  - id: v5-datenhaltung
+    content: "V5 Datenhaltung (Nachtrag 29.11.): Größen der Sammlungen je Library monatlich festhalten und die Monatskosten für Server und Datenbank danach verteilen; dritte Kostenart neben Erstellen und Befragen."
+    status: pending
+  - id: v6-zwei-sichten
+    content: "V6 Zwei Sichten (Nachtrag 29.11.): technische Sicht für den Plattform-Admin (alle Libraries, je Schritt, Herkunft der Zahlen) und öffentliche Sicht mit Größenordnungen auf der Verbrauchsseite."
+    status: pending
 ---
 
 # Verbrauch der Erschließung
@@ -204,3 +210,87 @@ nach V0, weil die 30 Tage laufen.
 Abnahme: An einer Test-Library ein PDF, eine Audiodatei und eine Webseite
 erschließen; die Summe auf der Verbrauchsseite stimmt mit der Summe der
 zugehörigen Einträge in `request_metrics` des Secretary überein.
+
+## 7. Nachtrag 29.11.2026: drei Kostenarten, Schätzungen, zwei Sichten
+
+Owner-Entscheide vom 29.11.2026. Wo sie den Abschnitten 3 bis 5 widersprechen,
+gilt dieser Nachtrag. Entwurf der Ansichten in Figma, Seite „Speicher und
+Kosten (29.11.) · Entwurf“:
+https://www.figma.com/design/FInDApMvDabGeVXbA7DXte?node-id=12-217
+
+### 7.1 Entschieden
+
+- **O1 ist entschieden: öffentlich.** Der Owner legt den Verbrauch offen. Die
+  Erschließung ist wie die Fragen anonym lesbar, sobald die Library
+  öffentlich ist.
+- **Drei Kostenarten statt zwei.** Die Seite unterscheidet *Erstellen*
+  (einmalig je Dokument, dieser Plan), *Befragen* (je Frage, besteht) und
+  *Datenhaltung* (jeden Monat: Server und Datenbank, V5).
+- **Schätzungen sind erlaubt, wenn sie als solche gekennzeichnet sind.** Das
+  ändert Abschnitt 3 („Ehrliche Lücken“) und V4: Der Altbestand wird
+  hochgerechnet und abgelegt, statt nur als Lücke zu erscheinen. Jeder
+  Eintrag trägt seine `herkunft`:
+  - `gemessen` — vom Secretary für genau diesen Lauf gemeldet,
+  - `hochgerechnet` — aus gemessenen Läufen gleicher Art abgeleitet,
+  - `verteilt` — Anteil an einem festen Betrag (Datenhaltung).
+  Eine Summe, die hochgerechnete Einträge enthält, wird mit „≈“ gezeigt und
+  nennt den gemessenen Anteil. Ein hochgerechneter Wert wird nie zu einem
+  gemessenen; kommt später eine Messung, ersetzt sie den Eintrag sichtbar.
+  Für LAUFENDE Jobs bleibt V2 unverändert: fehlt der Block `usage`, steht
+  „ohne Angabe“ da, es wird nicht still geschätzt (`no-silent-fallbacks`).
+  Hochgerechnet wird nur im ausdrücklichen Nachtrag-Lauf.
+
+### 7.2 V2, ergänzt
+
+Die Sammlung `erschliessung_verbrauch` bekommt zusätzlich `herkunft`,
+`menge` und `einheit` (Stunden Aufnahme, Seiten, Tokens, Bilder) und bei
+`hochgerechnet` einen Verweis auf den Nachtrag-Lauf (Datum, Stichprobe,
+Preis je Einheit). Ohne Menge lässt sich nichts hochrechnen und kein Preis
+je Einheit zeigen.
+
+### 7.3 V4, neu gefasst: nachtragen und hochrechnen
+
+1. Messwerte des Secretary holen (`request_metrics`, 30 Tage). Dazu braucht
+   der Secretary eine Lese-Route und KS ein Brücken-Werkzeug; beides gibt es
+   noch nicht.
+2. Je Schritt einen Preis je Einheit bilden.
+3. Den Altbestand über die Twins auszählen (Dauer, Seiten, Zeichen, Bilder)
+   und mit dem Preis malnehmen.
+4. Als `hochgerechnet` ablegen.
+
+**Die 30 Tage laufen.** O2 wird deshalb vorgezogen: Die Aufbewahrung im
+Secretary (`METRICS_TTL_SECONDS`) zuerst verlängern, dann V0 messen. Sonst
+fehlt die Stichprobe, aus der hochgerechnet wird.
+
+### 7.4 V5 · Datenhaltung
+
+- Je Sammlung liefert MongoDB Einträge, Rohgröße, belegten Platz und
+  Indexgröße (`$collStats`), ohne Dokumente zu lesen. Die Zuordnung zur
+  Library folgt aus dem Namen (`<praefix>__<libraryId>`) und der
+  Vektor-Sammlung aus der Config. Entwurf dazu: `src/lib/speicher/**` mit der
+  Admin-Seite „Speicher“ (Branch `ccr-dd687b48-ldfr2d`, nur aktueller Stand,
+  kein Verlauf).
+- Einmal im Monat ein Schnappschuss je Library; die Monatskosten werden im
+  Verhältnis des belegten Platzes verteilt (`herkunft: verteilt`).
+- Nicht messbar: der Vektor-Suchindex (liegt ausserhalb der Sammlungen) und
+  Dateien im Speicher des Owners, die nie erschlossen wurden.
+
+### 7.5 V6 · Zwei Sichten
+
+- **Technisch, nur Plattform-Admin** (`KS_ADMIN_EMAIL`): alle Libraries mit
+  Erstellen, Befragen, Datenhaltung und gemessenem Anteil; je Library die
+  Schritte mit Menge, Kosten, Preis je Einheit und Herkunft, dazu die
+  Zusammensetzung des Speichers.
+- **Öffentlich, auf der Verbrauchsseite**: drei Beträge (Aufbauen, Fragen,
+  Aufbewahren), ein Jahresvergleich und ein Satz, was im Archiv steckt.
+  Gerundet, ohne Technikbegriffe; „≈“ wird erklärt. Ersetzt den Umschalter
+  „Fragen | Erschließung | Gesamt“ aus V3.
+
+### 7.6 Neu offen
+
+- **O5**: Wo stehen die Monatskosten für Server und Datenbank, und wer pflegt
+  sie? Die öffentliche Sicht braucht einen hinterlegten Betrag.
+- **O6**: Zeigt die öffentliche Sicht nur die drei Summen oder auch die
+  Schritte der Erschließung?
+- **O7**: Gemeinsame Sammlungen (Aufträge, Fragen-Log) anteilig auf die
+  Libraries umlegen oder als eigenen Posten zeigen?
