@@ -144,6 +144,11 @@ eigene PR; bis T2 hat die Fragen-Sektion keinen Hintergrund.
   Werkzeug `teppich_berechnen` (Brücke 2.80.0). Ein Knopf in der Oberfläche kommt mit T2.
 - Re-Ingest eines Dokuments ersetzt `docMetaJson` und löscht damit seine Lage (wie bei
   `similarity_neighbors`); die Route meldet das als `veraltet`, ein neuer Lauf behebt es.
+- **Von selbst (Owner 29.11.2026, Brücke 2.94.0):** In Libraries mit `carpetEnabled` reiht jede
+  Änderung am Index (Ingest, Depublizieren, Löschen) einen Lauf `doc-similarity` über den ganzen
+  Bestand ein, der danach `doc-teppich` anhängt (`src/lib/external-jobs/teppich-auffrischung.ts`).
+  Ein wartender Lauf nimmt alles mit, an einem laufenden wird ein Nachlauf vorgemerkt — ein Stapel
+  löst nicht je Dokument einen Lauf aus.
 
 ### 3.2 Punkte-Abfrage (T1)
 
