@@ -858,6 +858,22 @@ export class LibraryService {
   }
 
   /**
+   * ALLE Libraries aller Konten, je mit Owner — nur fuer die Speicher-Uebersicht
+   * des Plattform-Admins (`/api/admin/speicher`). Wirft bei Datenbankfehlern,
+   * statt eine leere Liste zu liefern: dort hiesse „leer" „alles verwaist".
+   */
+  async listAllLibrariesWithOwner(): Promise<Array<{ ownerEmail: string; library: Library }>> {
+    const collection = await getCollection<UserLibraries>(this.collectionName)
+    const rows = await collection
+      .aggregate<{ ownerEmail: string; library: Library }>([
+        { $unwind: '$libraries' },
+        { $project: { _id: 0, ownerEmail: '$email', library: '$libraries' } },
+      ])
+      .toArray()
+    return rows
+  }
+
+  /**
    * E-Mail des Nutzers, in dessen MongoDB-Dokument die Library-ID vorkommt (Owner).
    * `updateLibrary(email, …)` schreibt nur in dieses Dokument; Co-Creator brauchen diese Adresse,
    * um Metadaten (z. B. publicPublishing nach Site-Publish) zu persistieren.

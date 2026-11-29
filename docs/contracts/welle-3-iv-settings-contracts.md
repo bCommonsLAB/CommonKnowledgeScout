@@ -74,6 +74,13 @@ Settings-Formulare dürfen diese API-Endpunkte aufrufen:
   Probe über den Secretary; gelöscht wird nie. Sichtbar ist der Eintrag nur,
   wenn `GET /api/admin/status` `istAdmin: true` meldet (`useKsAdmin`).
 
+### Konto-Seite Speicher (`/api/admin/speicher`, nur `KS_ADMIN_EMAIL`)
+- `GET /api/admin/speicher` (alle Libraries, aus `$collStats`) und
+  `GET /api/admin/speicher/[libraryId]` (Aufschlüsselung auf Abruf) über
+  `useSpeicher` (`src/components/settings/account/speicher/`). Nur lesend.
+  Die Monatskosten der Aufteilung stehen in der Adresse (`?kosten=`), nicht
+  in der Datenbank. Sichtbar wie „Sprachmodelle" nur für den Admin.
+
 ### Chat-Form (`/api/library/[id]/chat-config`)
 - `GET/PUT /api/library/[id]/chat-config` — Chat-Konfiguration
 

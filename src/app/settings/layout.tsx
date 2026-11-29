@@ -69,13 +69,15 @@ const sidebarGroups: SidebarNavGroup[] = [
   },
 ]
 
-// Nur fuer den Admin der Plattform (KS_ADMIN_EMAIL): die globale Modell-Liste.
+// Nur fuer den Admin der Plattform (KS_ADMIN_EMAIL): die globale Modell-Liste
+// und der Speicher aller Bibliotheken.
 const sprachmodelleItem = { title: "Sprachmodelle", href: "/settings/account/sprachmodelle" }
+const speicherItem = { title: "Speicher", href: "/settings/account/speicher" }
 
-/** Haengt „Sprachmodelle" an „Mein Konto", wenn die Person Admin ist. */
+/** Haengt „Sprachmodelle" und „Speicher" an „Mein Konto", wenn die Person Admin ist. */
 function gruppenFuer(istAdmin: boolean): SidebarNavGroup[] {
   if (!istAdmin) return sidebarGroups
-  return sidebarGroups.map(g => (g.id === "account" ? { ...g, items: [...g.items, sprachmodelleItem] } : g))
+  return sidebarGroups.map(g => (g.id === "account" ? { ...g, items: [...g.items, sprachmodelleItem, speicherItem] } : g))
 }
 
 // E7 (Welle 3-IV-UX-4): Moderatoren einer fremden Bibliothek sehen statt
