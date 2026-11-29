@@ -162,9 +162,11 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
     // „Antworten anpassen" (mit der Antwortlaenge) steht dezent in der Fragebox: dort entsteht die Frage (Owner 24.11.2026).
     const anpassen = gastgeber.perspektiveDialog ? <StoryAnpassenKnopf onClick={() => setPerspektiveOffen(true)} /> : undefined
     // R5: Im Vollbild ist die Box gross, solange eine neue Frage entsteht — sonst die schmale Zeile ueber der Antwort.
-    // Solange gerechnet wird (Suche und Flug der Belege), bleibt die Box im Vollbild so niedrig wie moeglich (Owner 29.11.2026).
-    const kompakt = v.vollbild && (s.k.laeuft || teppich.rahmen.fragt === true)
-    const schreibt = v.vollbild && !kompakt && (gestellt === undefined || text !== gestellt)
+    const rechnet = s.k.laeuft || teppich.rahmen.fragt === true
+    const schreibt = v.vollbild && !rechnet && (gestellt === undefined || text !== gestellt)
+    // Im Vollbild ist die Box niedrig, solange gerechnet wird UND ueber der fertigen Antwort (Owner 29.11.2026): der Text
+    // bekommt die Breite. „Anpassen" steht dann am Ende der Antwort; wer die Frage aendert oder leert, bekommt die grosse Box.
+    const kompakt = v.vollbild && !schreibt
     eingabe = <StoryEingabeInline className={v.vollbild ? '' : 'mt-6'} aktion={kompakt ? undefined : anpassen} gross={schreibt} kompakt={kompakt} onFokus={v.oeffnen} text={text} setText={setText} onSenden={() => senden(text)} laeuft={s.k.laeuft} placeholder={platzhalter} />
   }
 

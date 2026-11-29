@@ -35,8 +35,9 @@ export interface StoryEingabeInlineProps {
    */
   gross?: boolean
   /**
-   * Telefon, die Frage laeuft (Owner 29.11.2026): die Box so niedrig wie moeglich — kleinere Schrift,
-   * kein Leeren-Knopf, kleiner Sende-Knopf. Der Text bekommt die Breite, eine lange Frage waechst zeilenweise.
+   * Telefon, die Frage laeuft oder ist beantwortet (Owner 29.11.2026): die Box so niedrig wie moeglich —
+   * kleinere Schrift, kleine Knoepfe; solange die Frage laeuft, ohne Leeren-Knopf. Der Text bekommt die
+   * Breite, eine lange Frage waechst zeilenweise.
    */
   kompakt?: boolean
   /** Das Feld hat den Fokus bekommen (der Gastgeber oeffnet darauf z. B. sein Vollbild). */
@@ -102,8 +103,8 @@ export function StoryEingabeInline(p: StoryEingabeInlineProps) {
           title={t('story.eingabeInline.enterHint')}
           className={`${p.gross ? 'min-h-[112px] basis-full px-1 py-2.5 text-lg' : p.kompakt ? 'min-h-[36px] min-w-0 flex-1 py-2 text-sm leading-snug' : 'min-h-[44px] min-w-0 flex-1 py-2.5 text-base'} resize-none bg-transparent font-medium text-foreground placeholder:font-normal placeholder:text-muted-foreground focus-visible:outline-none`}
         />
-        {p.text !== '' && !p.kompakt && (
-          <Button type="button" variant="ghost" size="sm" className="h-11 w-11 shrink-0 p-0 text-muted-foreground" aria-label={t('story.eingabeInline.leeren')} title={t('story.eingabeInline.leeren')} data-story-eingabe-leeren onClick={() => { p.setText(''); feld.current?.focus() }}>
+        {p.text !== '' && !(p.kompakt && p.laeuft) && (
+          <Button type="button" variant="ghost" size="sm" className={`${p.kompakt ? 'h-9 w-9' : 'h-11 w-11'} shrink-0 p-0 text-muted-foreground`} aria-label={t('story.eingabeInline.leeren')} title={t('story.eingabeInline.leeren')} data-story-eingabe-leeren onClick={() => { p.setText(''); feld.current?.focus() }}>
             <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         )}
