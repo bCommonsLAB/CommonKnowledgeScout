@@ -37,7 +37,7 @@ export function useStoryTeppich(
   const belege = React.useMemo(() => belegReihenfolge(paar?.antwort?.belege ?? []), [paar])
   // T4: die Auswahl der Suche, sobald der Server sie meldet (retrieval_complete).
   const kandidaten = React.useMemo(() => kandidatenAusSchritten(s.k.schritte), [s.k.schritte])
-  const ablauf = useTeppichAblauf(an, { laeuft: s.k.laeuft, fehler: s.k.fehler !== null, hatAntwort: belege.length > 0 })
+  const ablauf = useTeppichAblauf(an, { laeuft: s.k.laeuft, fehler: s.k.fehler !== null, hatAntwort: belege.length > 0 }, s.k.neustarts)
   const fragt = ablauf.phase === 'sucht' || ablauf.phase === 'landet'
   // Eine Frage laeuft: die Graph-Ansicht weicht, sonst saehe man die Antwort nicht entstehen.
   React.useEffect(() => { if (fragt) setAbgetaucht(false) }, [fragt])

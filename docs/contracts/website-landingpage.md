@@ -196,20 +196,24 @@ importiert kein `@commonux/*`.
   Rand; danach scrollt die Antwort als Leseansicht in der Sektion.
   **Kompakt im Vollbild (Owner 29.11.2026):** Solange gerechnet wird (Suche
   und Flug der Belege) UND ueber der fertigen Antwort ist die Fragebox
-  `kompakt` — kleinere Schrift, kleine Knoepfe, ohne Anpassen-Knopf (der steht
-  am Ende der Antwort), beim Rechnen auch ohne Leeren-Knopf; der Text bekommt
-  die Breite, eine lange Frage waechst zeilenweise. Wer die Frage aendert oder
-  leert, bekommt die grosse Box. **Einstellungen beim Rechnen (Owner
-  29.11.2026):** Solange die Frage laeuft, steht ganz unten am Bildschirm
-  EINE Zeile der Einstellungen (`website-story-einstellungen.tsx`): links
-  nebeneinander winzige Labels mit den gewaehlten WERTEN (Sprachkuerzel,
-  Laenge, je Mehrfach-Feld der erste Wert, bei mehreren mit „…"; nicht
-  Festgelegtes fehlt, die Frage dazu steht nie da), ganz rechts das
-  Regler-Symbol — zusammen EIN Knopf zum Dialog „Antworten anpassen"; die Botschaft laesst ihr Platz
-  (`mitFuss`). Wer dort etwas aendert, wartet die alte Antwort nicht ab: die
-  laufende Frage wird abgebrochen und mit den neuen Einstellungen neu gestellt
-  (`useNeuStellen` mit `neuStarten`, `useStoryStream.neuStarten`). Speichern
-  ohne Aenderung startet nichts neu. Die Botschaft ist KEIN Blatt
+  `kompakt` — kleinere Schrift, der Text ueber die ganze Breite, KEIN
+  Leeren-Knopf (das Vollbild hat sein eigenes Schliessen-Kreuz) und kein
+  Anpassen-Knopf (der steht am Ende der Antwort); der Sende-Knopf liegt klein
+  und leicht durchscheinend unten rechts ueber dem Text. Wer die Frage aendert,
+  bekommt die grosse Box. **Einstellungen beim Rechnen:** Solange die Frage
+  laeuft, steht ganz unten am Bildschirm EINE Zeile
+  (`website-story-einstellungen.tsx`): links die Labels der gewaehlten Werte,
+  ganz rechts das Regler-Symbol — zusammen EIN Knopf zum Dialog „Antworten
+  anpassen"; die Botschaft laesst ihr Platz (`mitFuss`). Die Labels sind
+  `PerspektiveLabels` aus `@ks/module-story` — EINE Darstellung fuer diese
+  Zeile und den Fuss jeder Antwort (Website, Story-Modus, Chat): nur Werte
+  (Sprachkuerzel, Laenge, Perspektive), nie die Frage dazu, nicht Festgelegtes
+  fehlt; einzeilig je Mehrfach-Feld der erste Wert mit „…". Wer im Dialog
+  etwas aendert, wartet die alte Antwort nicht ab: die laufende Frage wird
+  abgebrochen und mit den neuen Einstellungen neu gestellt (`useNeuStellen`
+  mit `neuStarten`), und der ganze Ablauf beginnt SICHTBAR von vorn
+  (`neustarts` → `useTeppichAblauf`: Botschaft ab der ersten Zeile, Knaeuel
+  neu). Speichern ohne Aenderung startet nichts neu. Die Botschaft ist KEIN Blatt
   mehr: kein Rahmen, kein Hintergrund, kein Schatten — der Text laeuft in schwarzer
   Schrift ueber der Wolke, mit einem Hof in der Farbe der Flaeche (`website-teppich-botschaft.tsx`). **Schreiben im Vollbild (R5):** Schon der Tipp
   in die Fragebox oeffnet es (`oeffnen`), damit ueber der Tastatur Platz ist:

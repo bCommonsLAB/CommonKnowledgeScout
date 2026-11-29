@@ -18,6 +18,7 @@ import {
 import { useTranslation } from '@ks/i18n/react'
 import { useStoryContext } from '@/hooks/use-story-context'
 import { Badge } from '@ks/ui'
+import { PerspektiveLabels } from '@ks/module-story/react'
 
 interface PerspectiveDisplayProps {
   /** Variante der Anzeige: 'header' zeigt "Deine Perspektive:" mit Labels, 'inline' zeigt kompakt mit · */
@@ -68,7 +69,8 @@ interface PerspectiveDisplayProps {
  * Unterstützt zwei Varianten:
  * - 'header': eine Plakette je Wert (Sprache, Interessenprofil, Zugang, Sprachstil; D9, Figma Schritt 1),
  *   anklickbar, wenn `onClick` gesetzt ist — das Modell steht nicht im Kopf, sondern in der Konfig-Anzeige der Antwort
- * - 'inline': Zeigt "Antwortlänge: ... · Methode: ... · Sprache: ..." (wie in ChatConfigDisplay)
+ * - 'inline': die Einstellungen der Antwort als winzige Labels (`PerspektiveLabels`, Owner 29.11.2026) —
+ *   dieselbe Darstellung wie in der Zeile waehrend des Rechnens; nur Werte, die Bezeichnung steht im Tooltip
  * 
  * Verwendet useStoryContext als Fallback für Parameter, die nicht explizit übergeben werden.
  */
@@ -244,18 +246,20 @@ export function PerspectiveDisplay({
     )
   }
 
-  // Inline-Variante: "Antwortlänge: ... · Methode: ... · Sprache: ..."
+  // Inline-Variante: Labels mit den Werten; Methode und Modell haengen als weitere Labels an.
+  const weitere = items
+    .filter((item) => item.label === t('configDisplay.method') || item.label === t('configDisplay.llmModel'))
+    .map((item) => ({ wert: item.value, titel: `${item.label} ${item.value}` }))
   return (
-    <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-      <span className="flex items-center gap-1 flex-wrap">
-        {items.map((item, index) => (
-          <span key={index}>
-            {item.label} {item.value}
-            {index < items.length - 1 && <span className="mx-1">·</span>}
-          </span>
-        ))}
-      </span>
+    <div className="mt-1 text-muted-foreground" data-perspective-inline>
+      <PerspektiveLabels
+        targetLanguage={targetLanguage}
+        antwortLaenge={showAnswerLength ? answerLength : undefined}
+        character={character}
+        accessPerspective={accessPerspective}
+        socialContext={socialContext}
+        weitere={weitere}
+      />
     </div>
   )
 }
-

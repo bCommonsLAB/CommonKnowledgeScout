@@ -59,6 +59,8 @@ export interface UseStoryStreamResult {
   uebersichtLaden: (neu?: boolean) => Promise<void>
   /** Die laufende Frage abbrechen und mit dem jetzt gueltigen Rahmen neu schicken. Ohne laufende Frage ohne Wirkung. */
   neuStarten: () => void
+  /** Wie oft die laufende Frage neu gestartet wurde — der Gastgeber beginnt seine Anzeige des Ablaufs dann von vorn. */
+  neustarts: number
 }
 
 type Abschluss = Extract<ChatProcessingStep, { type: 'complete' }>
@@ -77,6 +79,7 @@ export function useStoryStream(p: UseStoryStreamParams): UseStoryStreamResult {
   const sessionHeaders = useSessionHeaders(isSignedIn)
   const [laeuft, setLaeuft] = useState(false)
   const [schritte, setSchritte] = useState<ChatProcessingStep[]>([])
+  const [neustarts, setNeustarts] = useState(0)
   // Der Rahmen, wie er JETZT gilt: ein Neustart liest ihn frisch, nicht den Stand beim Absenden.
   const rahmenJetzt = useRef(rahmen)
   rahmenJetzt.current = rahmen
@@ -158,6 +161,7 @@ export function useStoryStream(p: UseStoryStreamParams): UseStoryStreamResult {
             // Nur der eigene, gewollte Abbruch startet neu; jeder andere Fehler bleibt ein Fehler.
             if (!lauf.neustart) throw e
             setSchritte([])
+            setNeustarts((n) => n + 1)
             // Die Frage traegt die Sprache, mit der sie jetzt gestellt wird.
             const sprache = rahmenJetzt.current.perspektive.targetLanguage
             setNachrichten((alt) => alt.map((n) => (n.id === frageId ? { ...n, sprache } : n)))
@@ -188,5 +192,5 @@ export function useStoryStream(p: UseStoryStreamParams): UseStoryStreamResult {
     lauf.abbruch.abort()
   }, [])
 
-  return { laeuft, schritte, frageSenden, uebersichtLaden, neuStarten }
+  return { laeuft, schritte, frageSenden, uebersichtLaden, neuStarten, neustarts }
 }

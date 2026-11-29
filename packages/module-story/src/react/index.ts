@@ -52,6 +52,7 @@ export { StoryKopfzeile, type StoryKopfzeileProps } from './story-kopfzeile'
 export { PerspektiveDialog, type PerspektiveDialogProps } from './perspektive/perspektive-dialog'
 export type { AntwortLaengeWahl } from './perspektive/antwort-laenge-abschnitt'
 export { PerspektivePlaketten } from './perspektive/perspektive-plaketten'
+export { PerspektiveLabels, perspektiveLabels, ersterMitRest, type PerspektiveLabelsProps, type PerspektiveLabel } from './perspektive/perspektive-labels'
 export {
   umschalten,
   gesperrt,
