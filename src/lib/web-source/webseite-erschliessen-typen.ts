@@ -32,6 +32,8 @@ export interface WebseiteErschliessenInput {
   seitenModus?: SeitenModus
   /** Welle K3: Stapel-Zugehoerigkeit, die der Transkriptions-Job erbt. */
   batch?: { batchId: string; batchName?: string }
+  /** Welle K2: Tonspur neu transkribieren statt aus dem Speicher des Secretary (`useCache: false`). */
+  ohneSpeicher?: boolean
   /** Welle C3: Video-Anmeldung (cookies.txt); weggelassen = vom Konto der Person laden, null = ohne. */
   videoCookies?: string | null
   /**

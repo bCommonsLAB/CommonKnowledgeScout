@@ -42,6 +42,13 @@ describe('buildSourceTranscribeJob — Form der process-audio/video-Job-Routen',
       phases: { extract: true, template: true, ingest: true },
     })
   })
+
+  it('Welle K2: ohneSpeicher schaltet den Speicher des Secretary ab, sonst bleibt er an', () => {
+    expect(buildSourceTranscribeJob({ ...BASE, mediaType: 'audio' }).correlation.options).toMatchObject({ useCache: true })
+    expect(buildSourceTranscribeJob({ ...BASE, mediaType: 'audio', ohneSpeicher: false }).correlation.options).toMatchObject({ useCache: true })
+    expect(buildSourceTranscribeJob({ ...BASE, mediaType: 'audio', ohneSpeicher: true }).correlation.options).toMatchObject({ useCache: false })
+    expect(buildSourceTranscribeJob({ ...BASE, mediaType: 'video', ohneSpeicher: true }).correlation.options).toMatchObject({ useCache: false })
+  })
 })
 
 describe('buildTemplateOnTextJob — Form der process-text-Job-Route', () => {

@@ -68,11 +68,12 @@ export function registerWebseiteTool(server: McpServer): void {
         sprecherErkennung: z.boolean().optional().describe('Fuer die Tonspur (auch bei Videoseiten, das Medium kommt als Ton): true = Sprecher-Modell, false = ohne; weglassen = Library-Voreinstellung'),
         kontext: z.string().max(2000).optional().describe('Thema/Anlass als Freitext fuer die Transkription der Tonspur'),
         begriffe: z.array(z.string().min(1)).max(100).optional().describe('Namen und Fachwoerter fuer die Transkription der Tonspur'),
+        ohneSpeicher: z.boolean().optional().describe('true = die Tonspur NEU transkribieren, statt ein frueheres Ergebnis derselben Datei aus dem Speicher des Secretary zu nehmen (Messlaeufe); kostet die volle Transkription. Weglassen = Speicher benutzen'),
         begruendung: BEGRUENDUNG,
       },
       annotations: { readOnlyHint: false },
     },
-    async ({ libraryId, url, dateiname, ordner, ordnerId, elternAnlegen, html, htmlDatei, seitenModus, zielsprache, medienHolen, transkript, rueckfall, untertitelSprache, medienEinbetten, sprecherErkennung, kontext, begriffe, begruendung }) => {
+    async ({ libraryId, url, dateiname, ordner, ordnerId, elternAnlegen, html, htmlDatei, seitenModus, zielsprache, medienHolen, transkript, rueckfall, untertitelSprache, medienEinbetten, sprecherErkennung, kontext, begriffe, ohneSpeicher, begruendung }) => {
       try {
         return await mitProtokoll({ werkzeug: 'webseite_erschliessen', libraryId, akteur: mcpUserEmail(), begruendung, pfad: ordner }, async () => {
           const userEmail = mcpUserEmail()
@@ -80,6 +81,7 @@ export function registerWebseiteTool(server: McpServer): void {
           const provider = await requireProvider(userEmail, libraryId)
           if (html && htmlDatei) throw new Error('Entweder html ODER htmlDatei angeben — nicht beides')
           if (transkript !== 'untertitel' && (rueckfall !== undefined || untertitelSprache !== undefined)) throw new Error('rueckfall und untertitelSprache gelten nur mit transkript "untertitel"')
+          if (ohneSpeicher === true && transkript === 'untertitel' && rueckfall !== true) throw new Error('ohneSpeicher gilt fuer die Transkription der Tonspur — mit transkript "untertitel" weglassen (oder rueckfall: true setzen)')
           if (elternAnlegen && !ordner) throw new Error('elternAnlegen braucht ordner (einen Pfad) — eine ordnerId gibt es nur fuer bestehende Ordner')
           if (elternAnlegen && ordnerId) throw new Error('Entweder ordner ODER ordnerId angeben — nicht beides')
           if (ordner) pruefeSchreibschutz(`${ordner}/${dateiname}`, 'anlegen')
@@ -94,7 +96,7 @@ export function registerWebseiteTool(server: McpServer): void {
             medienHolen: medienHolen ?? true,
             medienEinbetten: medienEinbetten ?? true,
             transkript: transkript ?? 'tonspur', rueckfall: rueckfall === true, untertitelSprache,
-            seitenModus: seitenModus ?? 'artikel',
+            seitenModus: seitenModus ?? 'artikel', ohneSpeicher,
             seitenHtml: htmlDatei ? await leseHtmlDatei(provider, htmlDatei) : html,
           })
           const weg = ergebnis.medium ? bestimmeAudioWeg(audioContext, library) : null

@@ -77,13 +77,18 @@ export function registerErschliessenTools(server: McpServer): void {
           'NUR PDF. Welche Seitenbilder die Extraktion ablegt: alle (Vorgabe: Vorschau und HighRes je Seite, rund 0,7 MB je Seite), ' +
           'vorschau (nur kleine Vorschaubilder, reichen fuer Cover und Folien-Erkennung), keine (reine Text-PDFs wie Transkripte; ' +
           'dann gibt es kein Cover aus den Quellen). Bilder im Dokument selbst bleiben erhalten.'),
+        ohneSpeicher: z.boolean().optional().describe(
+          'true = der Secretary rechnet NEU, statt ein frueheres Ergebnis derselben Datei aus seinem Speicher zu liefern — ' +
+          'fuer Messlaeufe (verbrauch_messwerte_lesen: ein Treffer steht dort als aus_speicher und kostet nichts) oder nach einem ' +
+          'schlechten Transkript. Kostet die volle Transkription/Extraktion. Wirkt auf Audio, Video und Office; PDF laeuft ' +
+          'ohnehin ohne Speicher. Weglassen = Speicher benutzen.'),
         ...TRANSFORM_INPUTS,
         ...INGEST_INPUT,
         begruendung: BEGRUENDUNG,
       },
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
-    async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, sprecherErkennung, kontext, begriffe, seitenbilder, folienAlsTabelle, anhangInSuche, ingest, begruendung }) => {
+    async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, sprecherErkennung, kontext, begriffe, seitenbilder, ohneSpeicher, folienAlsTabelle, anhangInSuche, ingest, begruendung }) => {
       try {
         return await mitProtokoll({ werkzeug: 'quelle_erschliessen', libraryId, akteur: mcpUserEmail(), begruendung, sourceId }, async () => {
           const userEmail = mcpUserEmail()
@@ -119,7 +124,7 @@ export function registerErschliessenTools(server: McpServer): void {
                   libraryId, userEmail, source, mediaType: kind,
                   template: effectiveTemplate, llmModel: effectiveModell, targetLanguage: zielsprache,
                   erzwingen: entscheidung.erzwingen, audioContext: kind === 'audio' ? audioContext : undefined, optionen,
-                  ingest: ingestEntscheidung.ingest,
+                  ingest: ingestEntscheidung.ingest, ohneSpeicher,
                 })
                 wege.push(weg)
                 return { jobId, erzwungen: entscheidung.grund, ...(weg ? { transkription: weg } : {}) }
@@ -129,7 +134,7 @@ export function registerErschliessenTools(server: McpServer): void {
                 const { jobId } = await enqueueSourceDocumentJob({
                   libraryId, userEmail, source, mediaKind: documentKind,
                   template: effectiveTemplate, llmModel: effectiveModell, targetLanguage: zielsprache,
-                  erzwingen: entscheidung.erzwingen, optionen, ingest: ingestEntscheidung.ingest,
+                  erzwingen: entscheidung.erzwingen, optionen, ingest: ingestEntscheidung.ingest, ohneSpeicher,
                   ...(documentKind === 'pdf' && seitenbilder !== undefined ? { seitenbilder } : {}),
                 })
                 return { jobId, erzwungen: entscheidung.grund, ...(documentKind === 'pdf' ? { seitenbilder: seitenbilder ?? 'alle' } : {}) }
@@ -154,6 +159,8 @@ export function registerErschliessenTools(server: McpServer): void {
             // Die Sammelangabe sagt nur, was ANGEFORDERT war; was tatsaechlich
             // galt, steht je Quelle in `jobs[].erzwungen`.
             erzwingenAngefordert: erzwingen ?? null,
+            // Welle K2: sichtbar, ob der Speicher des Secretary umgangen wurde.
+            speicher: ohneSpeicher === true ? 'umgangen' : 'benutzt',
             erzwungenAutomatisch: batch.zeilen.filter((z) => z.erzwungen === 'alt_format_erkannt').length,
             // Welle B: die zwei Wege der Audio-Erschliessung, gezaehlt ueber den Stapel.
             ...(wegeSumme ? { wege: wegeSumme } : {}),
