@@ -36,8 +36,9 @@ export interface StoryEingabeInlineProps {
   gross?: boolean
   /**
    * Telefon, die Frage laeuft oder ist beantwortet (Owner 29.11.2026): die Box so niedrig wie moeglich —
-   * kleinere Schrift, kleine Knoepfe; solange die Frage laeuft, ohne Leeren-Knopf. Der Text bekommt die
-   * Breite, eine lange Frage waechst zeilenweise.
+   * kleinere Schrift, der Text ueber die GANZE Breite. Kein Leeren-Knopf (das Vollbild hat sein eigenes
+   * Schliessen-Kreuz daneben), der Sende-Knopf liegt klein und leicht durchscheinend unten rechts UEBER
+   * dem Text. Eine lange Frage waechst zeilenweise.
    */
   kompakt?: boolean
   /** Das Feld hat den Fokus bekommen (der Gastgeber oeffnet darauf z. B. sein Vollbild). */
@@ -85,7 +86,7 @@ export function StoryEingabeInline(p: StoryEingabeInlineProps) {
       className={`rounded-2xl border-2 border-primary/40 bg-background shadow-sm focus-within:border-primary/70 focus-within:ring-4 focus-within:ring-primary/10 ${p.className ?? ''}`}
       data-story-eingabe-inline
     >
-      <div className={p.gross ? 'flex flex-wrap items-center gap-2 p-3' : p.kompakt ? 'flex items-end gap-1.5 p-1.5 pl-3' : 'flex items-end gap-1.5 p-2 pl-4 sm:gap-2 sm:pl-5'}>
+      <div className={p.gross ? 'flex flex-wrap items-center gap-2 p-3' : p.kompakt ? 'relative px-3 py-1' : 'flex items-end gap-1.5 p-2 pl-4 sm:gap-2 sm:pl-5'}>
         <textarea
           ref={feld}
           value={p.text}
@@ -101,15 +102,15 @@ export function StoryEingabeInline(p: StoryEingabeInlineProps) {
           placeholder={p.placeholder || t('chat.input.placeholderExample')}
           aria-label={t('chat.input.askQuestion')}
           title={t('story.eingabeInline.enterHint')}
-          className={`${p.gross ? 'min-h-[112px] basis-full px-1 py-2.5 text-lg' : p.kompakt ? 'min-h-[36px] min-w-0 flex-1 py-2 text-sm leading-snug' : 'min-h-[44px] min-w-0 flex-1 py-2.5 text-base'} resize-none bg-transparent font-medium text-foreground placeholder:font-normal placeholder:text-muted-foreground focus-visible:outline-none`}
+          className={`${p.gross ? 'min-h-[112px] basis-full px-1 py-2.5 text-lg' : p.kompakt ? 'block min-h-[36px] w-full py-2 text-sm leading-snug' : 'min-h-[44px] min-w-0 flex-1 py-2.5 text-base'} resize-none bg-transparent font-medium text-foreground placeholder:font-normal placeholder:text-muted-foreground focus-visible:outline-none`}
         />
-        {p.text !== '' && !(p.kompakt && p.laeuft) && (
-          <Button type="button" variant="ghost" size="sm" className={`${p.kompakt ? 'h-9 w-9' : 'h-11 w-11'} shrink-0 p-0 text-muted-foreground`} aria-label={t('story.eingabeInline.leeren')} title={t('story.eingabeInline.leeren')} data-story-eingabe-leeren onClick={() => { p.setText(''); feld.current?.focus() }}>
+        {p.text !== '' && !p.kompakt && (
+          <Button type="button" variant="ghost" size="sm" className="h-11 w-11 shrink-0 p-0 text-muted-foreground" aria-label={t('story.eingabeInline.leeren')} title={t('story.eingabeInline.leeren')} data-story-eingabe-leeren onClick={() => { p.setText(''); feld.current?.focus() }}>
             <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         )}
         {p.aktion}
-        <Button onClick={senden} className={p.gross ? 'order-last h-12 flex-1 gap-2 rounded-full px-5' : p.kompakt ? 'h-9 w-9 shrink-0 rounded-full p-0' : 'h-11 w-11 shrink-0 gap-2 rounded-full p-0 sm:w-auto sm:px-5'} disabled={p.laeuft || !p.text.trim()} aria-label={t('chat.input.askQuestion')} data-story-eingabe-senden>
+        <Button onClick={senden} className={p.gross ? 'order-last h-12 flex-1 gap-2 rounded-full px-5' : p.kompakt ? 'absolute bottom-1 right-1 h-9 w-9 rounded-full p-0 opacity-80 shadow-sm' : 'h-11 w-11 shrink-0 gap-2 rounded-full p-0 sm:w-auto sm:px-5'} disabled={p.laeuft || !p.text.trim()} aria-label={t('chat.input.askQuestion')} data-story-eingabe-senden>
           {p.laeuft ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
           <span className={p.gross ? 'inline' : p.kompakt ? 'hidden' : 'hidden sm:inline'}>{p.laeuft ? t('chat.input.waiting') : t('chat.input.askQuestion')}</span>
         </Button>

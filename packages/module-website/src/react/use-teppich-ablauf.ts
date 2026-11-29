@@ -11,15 +11,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SUCHE_MINDESTENS_MS, naechstePhase, type TeppichAblaufEingabe, type TeppichPhase } from '..'
 
-export function useTeppichAblauf(aktiv: boolean, e: TeppichAblaufEingabe): { phase: TeppichPhase; gelandet: () => void } {
+export function useTeppichAblauf(
+  aktiv: boolean, e: TeppichAblaufEingabe,
+  /** Zaehler der Neustarts der laufenden Frage (geaenderte Einstellungen): Mit jedem beginnt der Ablauf sichtbar von vorn. */
+  neustarts = 0,
+): { phase: TeppichPhase; gelandet: () => void } {
   const [phase, setPhase] = useState<TeppichPhase>('ruhe')
   const [istGelandet, setIstGelandet] = useState(false)
   const [takt, setTakt] = useState(0)
   const beginn = useRef(0)
+  const neustartGesehen = useRef(neustarts)
   const { laeuft, fehler, hatAntwort } = e
 
   useEffect(() => {
     if (!aktiv) return
+    // Neustart mitten in der Suche: kurz zurueck in die Ruhe — Botschaft, Knaeuel und Mindestdauer beginnen neu.
+    if (neustarts !== neustartGesehen.current) {
+      neustartGesehen.current = neustarts
+      if (phase === 'sucht') { setPhase('ruhe'); return }
+    }
     const jetzt = performance.now()
     if (laeuft && phase !== 'sucht') beginn.current = jetzt
     const naechste = naechstePhase(phase, { laeuft, fehler, hatAntwort }, jetzt - beginn.current, istGelandet)
@@ -33,7 +43,7 @@ export function useTeppichAblauf(aktiv: boolean, e: TeppichAblaufEingabe): { pha
       const id = setTimeout(() => setTakt((n) => n + 1), Math.max(0, SUCHE_MINDESTENS_MS - (jetzt - beginn.current)))
       return () => clearTimeout(id)
     }
-  }, [aktiv, phase, laeuft, fehler, hatAntwort, istGelandet, takt])
+  }, [aktiv, phase, laeuft, fehler, hatAntwort, istGelandet, takt, neustarts])
 
   const gelandet = useCallback(() => setIstGelandet(true), [])
   return { phase: aktiv ? phase : 'ruhe', gelandet }

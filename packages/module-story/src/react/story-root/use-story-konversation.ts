@@ -205,6 +205,7 @@ export function useStoryKonversation(p: UseStoryKonversationParams) {
     frageSenden,
     /** Die laufende Frage mit den jetzt gueltigen Einstellungen neu starten (`useNeuStellen`). */
     neuStarten: stream.neuStarten,
+    neustarts: stream.neustarts,
     uebersichtNeu,
     frageLoeschen,
   }
