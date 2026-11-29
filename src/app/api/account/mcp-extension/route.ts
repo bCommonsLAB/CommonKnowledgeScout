@@ -20,15 +20,9 @@ import { auth, currentUser } from '@clerk/nextjs/server'
 import JSZip from 'jszip'
 import { FileLogger } from '@/lib/debug/logger'
 import { rotateMcpAccountKey } from '@/lib/mcp/account-key-service'
+import { requireMcpServerUrl } from '@/lib/mcp/server-url'
 
 const EXTENSION_DIR = path.join(process.cwd(), 'extensions', 'knowledgescout')
-
-/** Basis-URL des Servers — Pflicht, damit das Bundle auf den richtigen Port zeigt. */
-function requireServerUrl(): string {
-  const base = process.env.NEXT_PUBLIC_APP_URL?.trim() ?? ''
-  if (base === '') throw new Error('NEXT_PUBLIC_APP_URL nicht konfiguriert — Erweiterungs-URL unbekannt')
-  return `${base.replace(/\/+$/, '')}/api/mcp/mcp`
-}
 
 /** Repo-Manifest mit eingesetzten Werten: mcp_config fest, user_config entfaellt. */
 function bakeManifest(rawManifest: string, serverUrl: string, apiKey: string): string {
@@ -51,7 +45,7 @@ export async function POST(): Promise<NextResponse> {
     const userEmail = user?.emailAddresses?.[0]?.emailAddress || ''
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
-    const serverUrl = requireServerUrl()
+    const serverUrl = requireMcpServerUrl()
     const [rawManifest, proxySource] = await Promise.all([
       readFile(path.join(EXTENSION_DIR, 'manifest.json'), 'utf-8'),
       readFile(path.join(EXTENSION_DIR, 'server', 'proxy.js'), 'utf-8'),
