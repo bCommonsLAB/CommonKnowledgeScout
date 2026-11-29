@@ -669,7 +669,7 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Gespeichert sind in KS weiterhin nur die Fragen. Gemacht: Konzept in Figma;
   K0 Aufbewahrung der Secretary-Metriken ein Jahr und K1 „Messbar machen“
   (Kennungen an allen Aufrufen, Lese-Route, Werkzeug
-  `verbrauch_messwerte_lesen`) gemergt am 29.11.; K2 teilweise gemessen, dazu
+  `verbrauch_messwerte_lesen`) gemergt am 29.11.; K2 bis auf Playlist, Bildanalyse und PDF ohne OCR gemessen, dazu
   Schalter `ohneSpeicher` (2.96.0) und Minutenpreis der Transkription im
   Secretary. Der Entwurf der Admin-Seite „Speicher“ liegt auf einem eigenen
   Branch, nicht auf `master`. Geplant: Rest von K2, dann K3–K7; Plan über KS
