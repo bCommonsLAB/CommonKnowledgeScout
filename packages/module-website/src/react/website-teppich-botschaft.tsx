@@ -6,7 +6,8 @@
  * Wolke, auf dem Telefon fest am unteren Bildschirmrand (R3).
  *
  * Owner 29.11.2026: auch auf dem Telefon KEIN Blatt mehr — kein Rahmen, kein Hintergrund, kein
- * Schatten. Das weisse Blatt deckte die halbe Wolke zu; der Text laeuft jetzt ueber der Grafik.
+ * Schatten. Das weisse Blatt deckte die halbe Wolke zu; der Text laeuft jetzt in schwarzer Schrift
+ * ueber der Grafik.
  * Damit er ueber den Punkten lesbar bleibt, traegt er einen weichen Hof in der Farbe der Flaeche.
  */
 
@@ -39,7 +40,7 @@ export function TeppichBotschaftBlatt({ botschaft, schmal, links }: { botschaft:
     <div
       ref={huelle}
       className={schmal
-        ? 'pointer-events-none fixed inset-x-0 bottom-0 z-30 px-5 text-current pb-[max(1rem,env(safe-area-inset-bottom))]'
+        ? 'pointer-events-none fixed inset-x-0 bottom-0 z-30 px-5 text-neutral-900 pb-[max(1rem,env(safe-area-inset-bottom))]'
         : 'pointer-events-none absolute top-10 max-w-xs'}
       style={schmal ? { textShadow: hof } : { left: links }}
       aria-live="polite"
@@ -49,7 +50,7 @@ export function TeppichBotschaftBlatt({ botschaft, schmal, links }: { botschaft:
       <p className="text-sm font-semibold">{botschaft.titel}</p>
       <ol className={schmal ? 'mt-1 space-y-0.5 text-sm' : 'mt-2 space-y-1 text-sm'}>
         {botschaft.schritte.map((schritt, k, alle) => (
-          <li key={k} className={k === alle.length - 1 ? 'transition-opacity duration-500' : 'opacity-50 transition-opacity duration-500'} style={{ animation: 'ks-teppich-ein 600ms ease backwards' }}>
+          <li key={k} className={k === alle.length - 1 ? 'transition-opacity duration-500' : `${schmal ? 'opacity-70' : 'opacity-50'} transition-opacity duration-500`} style={{ animation: 'ks-teppich-ein 600ms ease backwards' }}>
             {schritt}
           </li>
         ))}

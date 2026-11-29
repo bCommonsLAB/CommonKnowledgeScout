@@ -198,8 +198,8 @@ importiert kein `@commonux/*`.
   und Flug der Belege), ist die Fragebox `kompakt` — kleinere Schrift, ohne
   Leeren- und Anpassen-Knopf, kleiner Sende-Knopf; der Text bekommt die
   Breite, eine lange Frage waechst zeilenweise. Die Botschaft ist KEIN Blatt
-  mehr: kein Rahmen, kein Hintergrund, kein Schatten — der Text laeuft ueber
-  der Wolke, mit einem Hof in der Farbe der Flaeche (`website-teppich-botschaft.tsx`). **Schreiben im Vollbild (R5):** Schon der Tipp
+  mehr: kein Rahmen, kein Hintergrund, kein Schatten — der Text laeuft in schwarzer
+  Schrift ueber der Wolke, mit einem Hof in der Farbe der Flaeche (`website-teppich-botschaft.tsx`). **Schreiben im Vollbild (R5):** Schon der Tipp
   in die Fragebox oeffnet es (`oeffnen`), damit ueber der Tastatur Platz ist:
   die Box gross (mehrzeilig, Antwortlaenge, breiter Sende-Knopf), darunter
   die Beispielfragen. Gross ist sie, solange eine neue Frage entsteht (noch
