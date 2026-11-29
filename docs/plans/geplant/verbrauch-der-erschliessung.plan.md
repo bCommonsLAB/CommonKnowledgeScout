@@ -296,7 +296,13 @@ fehlt die Stichprobe, aus der hochgerechnet wird.
 - **O8**: Betreuung (Arbeitszeit) als vierte Kostenart zeigen oder in die
   Datenhaltung einrechnen? Und nach welchem Schlüssel verteilen: gleich je
   Library oder nach belegtem Platz?
-- **O9**: Sieht die Öffentlichkeit die Betreuungskosten?
+- **O9**: entschieden am 29.11.: vorerst nein. Betreuungskosten (Art
+  „Arbeit“) stehen nur in der Sicht des Plattform-Admins; die öffentliche
+  Sicht zeigt und verteilt sie nicht. Der Owner entscheidet später neu.
+- **O2**: entschieden am 29.11.: ein Jahr. Im Secretary umgesetzt
+  (`METRICS_TTL_SECONDS`, Branch `ccr-dd687b48-ldfr2d`); der bestehende
+  TTL-Index wird beim Start per `collMod` umgestellt. Wirksam erst nach
+  Merge und Deployment des Secretary.
 
 ### 7.7 Kostenbelege (O5, Owner 29.11.2026)
 
