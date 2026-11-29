@@ -11,8 +11,8 @@ todos:
     content: "K1 Messbar machen: KS sendet Library-, Job- und Quell-Kennung an ALLEN Aufrufen der Erschließung; Secretary legt sie auch bei Jobs mit Rückruf an der Metrik ab und bekommt eine Lese-Route für Metriken; Brücken-Werkzeug zum Lesen. Gemergt am 29.11.2026 (KS #521, Secretary #55)."
     status: completed
   - id: k2-messen
-    content: "K2 Messen (kein Code): je Aufrufweg einen echten Lauf fahren, über das Werkzeug aus K1 auslesen, Tabelle in Abschnitt 3 berichtigen. PDF, Audio, Transformation, Einbettung und Web-Quelle gemessen; Rest siehe Abschnitt 3.4."
-    status: in_progress
+    content: "K2 Messen: je Aufrufweg einen echten Lauf gefahren und über das Werkzeug aus K1 ausgelesen; Tabelle, Preis je Einheit und Ursachen der Befunde in Abschnitt 3. Abgeschlossen am 29.11.2026; offen ein Lauf der Bildanalyse (über die Brücke ab Werkzeugsatz 2.97.0)."
+    status: completed
   - id: k3-secretary-usage
     content: "K3 Secretary: einheitlicher Block usage im Abschluss-Rückruf aller Job-Handler und in den synchronen Antworten; Preis null statt 0, wenn keiner bekannt ist."
     status: pending
@@ -155,7 +155,7 @@ Werkzeugs: bekannt, untergrenze, unbekannt, aus_speicher.
 | Video (Datei, 1,2 MB) | 1 (2 Aufrufe) | `video`, `gpt-transcribe` und `deepseek/deepseek-v4.1-flash` | 272 | 0,000843 | bekannt | Minute Aufnahme für die Transkription, dazu ein Aufruf des Sprachmodells. Die Messwerte trennen beide nicht und nennen die Dauer nicht; Preis je Minute ohne Angabe |
 | Transformation mit Vorlage | 5 gelungen, 1 gescheitert in den Messwerten (leere Antwort; im Neustart gelungen) | `transformer`, `deepseek/deepseek-v4.1-flash` (Standard des Secretary; in der Test-Library war kein Modell eingestellt) | 10.074 · 55.323 · 74.294 · 72.249 · 32.413 | 0,004198 · 0,027161 · 0,021346 · 0,013318 · 0,015908 | bekannt | Token. Je Million Tokens 0,18 bis 0,49 USD (0,42 · 0,49 · 0,29 · 0,18 · 0,49); kein fester Preis, weil Eingabe und Ausgabe verschieden kosten und die Messwerte sie nicht trennen |
 | Übersetzung (ein Dokument, eine Zielsprache) | 1 | `transformer`, `deepseek/deepseek-v4.1-flash` | 3.449 | 0,001172 | bekannt | Token: 0,34 USD je Million Tokens in diesem einen Lauf; wie bei der Transformation kein fester Preis |
-| Bildanalyse | 0 | nicht gemessen: über die Brücke nicht erreichbar | – | – | – | Bild, ungeprüft |
+| Bildanalyse | 0 | nicht gemessen. Seit Werkzeugsatz 2.97.0 über `quelle_erschliessen` startbar; der Lauf steht nach dem Ausrollen aus | – | – | – | Bild, ungeprüft |
 | Einbettung (Ingest) | 5 | `rag`, `voyage-3-large` | 2.220 · 38.636 · 57.975 · 69.638 · 32.367 | 0,000400 · 0,006954 · 0,010436 · 0,012535 · 0,005826 | bekannt | Token: **0,18 USD je Million Tokens**, in allen fünf Läufen genau |
 | Web-Quelle über die Tonspur | 2 (80 und 99 Minuten; 17 und 22 Aufrufe), wiederholt ohne Speicher | `audio`, `gpt-transcribe` | 0 | 0,358575 · 0,444975 | bekannt | Minute Aufnahme: **0,0045 USD je Minute**, wie Audio ohne Sprechererkennung. Die ersten Läufe vor dem Minutenpreis stehen weiter als unbekannt in den Messwerten |
 | Web-Quelle: Auflösen, Laden, Untertitel | 5 Aufrufe (2 Auflösen, 2 Laden, 1 Untertitel) | `media`, kein Sprachmodell | 0 | ohne Angabe | unbekannt (kein Modell, kein Preis) | Dokument; die Transformation danach zählt wie oben |
@@ -191,9 +191,10 @@ gescheiterte Transformation.
   Aufrufe.** Die PDF-Extraktion meldet 1 je Lauf, die Transkription vor dem
   Minutenpreis die Zahl ihrer Aufrufe. In die Token-Summe einer Library
   gehören diese Werte nicht.
-- **Bildanalyse ist über die Brücke nicht messbar.** `quelle_erschliessen`
-  nimmt Audio, Video, PDF und Office an, Bilder weist es ab. Der Schritt läuft
-  nur aus der Oberfläche.
+- **Bildanalyse war über die Brücke nicht messbar.** `quelle_erschliessen`
+  wies Bilder ab. Behoben mit Werkzeugsatz 2.97.0: Ein Bild geht mit der
+  Vorlage als Job an die Bildanalyse, dieselbe Job-Form wie aus der
+  Oberfläche.
 - **Ein Lauf, den das Gate überspringt, hinterlässt keinen Eintrag.** Mit
   `ohneSpeicher` allein wurde eine schon erschlossene Quelle nicht neu
   gerechnet; erst mit `erzwingen` lief die Transkription.
@@ -214,19 +215,72 @@ gescheiterte Transformation.
   (`src/lib/transkript-korrektur/vorschlag.ts`) sowie die Event-, Session- und
   Track-Routen (ADR 0001). Ihr Verbrauch erscheint unter keiner Library.
 
-### 3.4 Was K2 noch braucht
+### 3.4 Abschluss von K2
 
-1. Ein Lauf für eine Playlist.
-2. Bildanalyse: aus der Oberfläche fahren, über die Brücke geht es nicht.
-3. Ein PDF ohne OCR (nativ), falls es diesen Weg gibt; die fünf gemessenen
-   Läufe gingen alle über die OCR.
-4. Office mit einem Textdokument oder einer Präsentation; gemessen ist nur
-   eine Tabellendatei.
+K2 ist am 29.11.2026 abgeschlossen. Nicht gefahren und warum:
 
-Erledigt am 29.11.: Prozessor, Modell, Tokens und Kostenstatus aller Läufe in
-Tabelle 3.2, die Seitenzahlen der fünf PDFs, dazu neue Läufe für Office,
-Video als Datei, Übersetzung, Audio mit Sprechererkennung, die zwei
-Web-Tonspuren ohne Speicher und die neu gestartete Transformation.
+- **PDF ohne OCR.** Über Brücke und Pipeline nicht fahrbar: Die Methode kommt
+  aus `correlation.options.extractionMethod`, kein Aufrufer schreibt sie
+  dorthin, also gilt immer `mistral_ocr` (`secretary-request.ts`). Die
+  Library-Einstellung `pdfExtractionMethod` liest kein Job. Der Secretary
+  kennt den nativen Weg; er hinterließe einen Eintrag ohne Modell.
+- **Office als Text oder Präsentation.** `/api/office/process` arbeitet für
+  alle drei Formate nur mit lokalen Bibliotheken, ohne OCR und ohne
+  Bildbeschreibung. Ein weiterer Lauf brächte denselben Eintrag wie die
+  Tabellendatei.
+- **Playlist.** Das Auflösen ruft kein Sprachmodell; je Video danach wie eine
+  Web-Quelle. Ein Lauf brächte nur einen weiteren Eintrag ohne Modell.
+- **Bildanalyse.** Einziger Schritt ohne Preis je Einheit. Ein Lauf über die
+  Brücke ab Werkzeugsatz 2.97.0 trägt ihn nach.
+
+Preis je Einheit für die Hochrechnung in K5:
+
+| Schritt | Einheit | Preis | Beleg |
+|---|---|---|---|
+| PDF über OCR | Seite | 0,001 USD | 5 Läufe, genau |
+| Transkription ohne Sprechererkennung (Datei und Web) | Minute | 0,0045 USD | 5 Läufe, genau |
+| Einbettung | Million Tokens | 0,18 USD | 5 Läufe, genau |
+| Transformation, Übersetzung | Million Tokens | 0,18 bis 0,49 USD | 6 Läufe, kein fester Preis |
+| Office, Auflösen und Laden von Web-Quellen, Playlist | – | kein Modell | aus dem Code |
+| Transkription mit Sprechererkennung | – | ohne Angabe | kein Preis hinterlegt |
+| Bildanalyse | Bild | ohne Angabe | nicht gemessen |
+
+### 3.5 Ursachen der Befunde (aus beiden Repos gelesen, 29.11.2026)
+
+Nach K2 im Code von KS und Secretary nachgesehen; nichts davon ist neu
+gemessen.
+
+- **Kennung der Quelldatei fehlt.** KS und Secretary lassen als Kennung nur
+  `[A-Za-z0-9._:-]` bis 128 Zeichen zu (`korrelation.ts`, im Secretary
+  `utils/correlation.py`). Speicher-Ids, die Base64 eines Pfads sind,
+  enthalten meist `/`, `+` oder `=` oder sind länger. KS lässt den Kopf dann
+  weg und schreibt nur eine Warnung ins Log.
+- **Web-Aufrufe ohne Job.** Auflösen, Laden und Untertitel laufen, bevor es
+  einen Job gibt, und bekommen nur die Library mit. Auch innerhalb eines
+  Playlist-Jobs reicht `phase-web-source.ts` dessen Kennung nicht durch.
+- **„Unbekannt“ statt 0.** Der Kostenstatus des Secretary kennt keinen
+  Zustand „bekannt kostenlos“. Ein Eintrag ohne Modell ist „unbekannt“, außer
+  er kommt aus dem Speicher. Das trifft Web-Quellen, Office und PDF nativ.
+- **Leere Antwort als Erfolg.** „error“ entsteht im Secretary nur bei einer
+  Ausnahme, die bis zur Route durchschlägt. Die Transformation fängt die
+  leere Antwort ab und antwortet mit HTTP 400; der Eintrag heißt „success“.
+  Modell und Kosten des Aufrufs gehen dabei verloren, weil er vor dem
+  Verbuchen abbricht.
+- **Video mit Sprachmodell.** KS sendet bei Audio `translate=false`, bei
+  Video nicht. Der Secretary übersetzt das Transkript eines Videos in die
+  Zielsprache, sobald die erkannte Sprache abweicht; die Video-Route kennt
+  keinen Schalter dafür.
+- **Sprechererkennung ohne Preis.** Der Secretary liest vom Anbieter nur die
+  Summe der Tokens, nicht die Aufteilung. Die Preistabelle lässt Modelle mit
+  Token-Preis bewusst weg. Die Dauer der Aufnahme steht im Ergebnis, nicht in
+  der Metrik.
+- **Tokens „1“ bei PDF.** Ein Platzhalter aus der Zeit, als das Datenmodell 0
+  nicht zuließ. Die Seitenzahl kennt der Secretary (Seiten mal 0,001 USD),
+  schreibt sie aber nur ins Log.
+- **Keine Einheiten in der Metrik.** Seiten, Sekunden, Eingabe- und
+  Ausgabe-Tokens und der Zweck eines Aufrufs werden nicht gespeichert. Die
+  Aufteilung der Tokens geht auf dem Weg durch Vorlage und Übersetzung
+  verloren.
 
 ## 4. Wellen
 
@@ -265,15 +319,13 @@ weitere Lauf für den Nachtrag verloren.
 Abnahme: Eine Datei in einer Test-Library erschließen; das Werkzeug liefert
 für diese Library und diesen Job Einträge mit Tokens und Kosten.
 
-### K2 · Messen — teilweise gemessen (29.11.2026)
+### K2 · Messen — abgeschlossen 29.11.2026
 
-Stand und Reste: Abschnitt 3. Dazugekommen sind zwei Änderungen am Code: der
-Schalter `ohneSpeicher` (KS #522, Werkzeugsatz 2.96.0) und der Minutenpreis
-der Transkription (Secretary #56).
-
-Je Zeile aus Abschnitt 3 einen Lauf fahren, über das Werkzeug aus K1
-auslesen, die Tabelle berichtigen. Dazu je Schritt die Einheit festlegen, in
-der hochgerechnet wird (Stunde Aufnahme, Seite, Dokument, Token, Bild).
+Tabelle, Preis je Einheit und Begründung der nicht gefahrenen Läufe:
+Abschnitt 3. Dazugekommen sind drei Änderungen am Code: der Schalter
+`ohneSpeicher` (KS #522, Werkzeugsatz 2.96.0), der Minutenpreis der
+Transkription (Secretary #56) und die Bildanalyse über die Brücke
+(Werkzeugsatz 2.97.0). Offen bleibt ein Lauf der Bildanalyse.
 
 ### K3 · Secretary: einheitlicher Block `usage`
 
@@ -299,6 +351,21 @@ Im Abschluss-Rückruf aller Handler und in den synchronen Antworten:
 - Fehlgeschlagene Jobs melden den bis dahin angefallenen Verbrauch.
 - Abwärtskompatibel: Der Block ist zusätzlich.
 
+Aus K2 (Abschnitt 3.5) kommt dazu, in der Metrik und im Block:
+
+- Ein Kostenstatus für Aufrufe ohne Modell („kostenlos“), getrennt von
+  „unbekannt“. Hängt an der Owner-Frage in Abschnitt 5.
+- Ein gescheiterter Modell-Aufruf wird als Fehler verbucht, mit Modell und
+  dem angefallenen Verbrauch; auch dann, wenn die Route mit HTTP 400
+  antwortet.
+- Die Einheit je Aufruf: Seiten, Sekunden, Eingabe- und Ausgabe-Tokens,
+  Zweck. Die Token-Aufteilung darf in `create_llm_request` nicht verloren
+  gehen.
+- Der Platzhalter „1 Token“ der OCR entfällt.
+- Ein Preis für die Sprechererkennung; dafür die Token-Aufteilung des
+  Anbieters lesen.
+- Die Video-Route nimmt `translate` an, wie die Audio-Route.
+
 ### K4 · KnowledgeScout: speichern
 
 - Sammlung `erschliessung_verbrauch`, ein Eintrag je Job und Schritt:
@@ -311,6 +378,15 @@ Im Abschluss-Rückruf aller Handler und in den synchronen Antworten:
   `phase-ingest.ts`, Bildanalyse. Idempotent je `jobId` + Schritt + Versuch.
 - Fehlt der Block aus K3: Eintrag „ohne Angabe“, kein geschätzter Wert.
 - Contracts: `contracts-pipeline`, ADR 0001.
+
+Aus K2 (Abschnitt 3.5) kommt dazu, vor oder mit K4:
+
+- Die Kennung der Quelldatei kopfzeilentauglich kodieren, statt sie
+  wegzulassen (`no-silent-fallbacks`); der Secretary muss dieselbe Form
+  annehmen.
+- Bei Video `translate=false` senden, sobald die Video-Route es annimmt.
+- Web-Aufrufen innerhalb eines Jobs dessen Kennung mitgeben.
+- `pdfExtractionMethod` wirksam machen oder aus den Einstellungen nehmen.
 
 ### K5 · Altbestand nachtragen und hochrechnen
 
