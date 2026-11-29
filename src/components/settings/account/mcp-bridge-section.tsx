@@ -5,13 +5,16 @@
  *
  * @description
  * Account-Domaene (nicht Library): EIN Key pro Konto, gueltig fuer alle
- * Bibliotheken des Users. Der Klartext-Key steckt NUR im heruntergeladenen
- * Erweiterungs-Bundle; die Seite zeigt sonst ausschliesslich Status.
- * Download = Rotation: ein aelteres Bundle wird dabei ungueltig.
+ * Bibliotheken des Users. Zwei Wege zum Klartext-Key, beide rotieren ihn:
+ * (a) Konnektor fuer Claude im Web und mobil — Adresse + Request-Header,
+ *     einmalig angezeigt (`mcp-connector-block.tsx`);
+ * (b) Desktop-Erweiterung (.mcpb) mit eingesetztem Key.
+ * Gespeichert ist nur der Hash; ein aelterer Zugang wird beim Erzeugen ungueltig.
  */
 
 import { useCallback, useEffect, useState } from "react"
 import { Button, Card, CardContent } from '@ks/ui'
+import { McpConnectorBlock } from "./mcp-connector-block"
 
 interface KeyStatus {
   configured: boolean
@@ -86,7 +89,7 @@ export function McpBridgeSection() {
             Claude-Zugang (MCP)
           </h3>
           <p className="text-sm text-muted-foreground mt-1">
-            Verbindet Claude (Cowork/Desktop) mit deinen Bibliotheken. Der Zugangsschlüssel
+            Verbindet Claude (Web, Mobil, Cowork, Desktop) mit deinen Bibliotheken. Der Zugangsschlüssel
             gilt für dein ganzes Konto — alle Bibliotheken, die du hier siehst.
           </p>
         </div>
@@ -105,27 +108,30 @@ export function McpBridgeSection() {
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Der Schlüssel selbst wird nie angezeigt — er steckt fertig eingetragen in der
-            heruntergeladenen Erweiterung. Jeder Download erzeugt einen neuen Schlüssel;
-            eine früher installierte Erweiterung verliert dann ihren Zugang.
+            Es gibt einen Schlüssel pro Konto. Er wird nur beim Erzeugen einmal angezeigt
+            bzw. steckt fertig eingetragen in der heruntergeladenen Erweiterung. Jedes
+            Erzeugen und jeder Download ersetzt ihn; ein früher eingerichteter Konnektor
+            oder eine früher installierte Erweiterung verliert dann den Zugang.
           </p>
         </div>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <div className="flex gap-2">
-          <Button onClick={handleDownload} disabled={isWorking}>
-            {isWorking ? "Wird erzeugt…" : "Erweiterung herunterladen (.mcpb)"}
-          </Button>
-          {status?.configured && (
-            <Button variant="outline" onClick={handleRevoke} disabled={isWorking}>
-              Schlüssel widerrufen
-            </Button>
-          )}
-        </div>
+        <McpConnectorBlock
+          hasExistingKey={status?.configured === true}
+          disabled={isWorking}
+          onWorkingChange={setIsWorking}
+          onError={setError}
+          onRotated={loadStatus}
+        />
 
         <div className="rounded-lg border p-4 text-sm space-y-2">
-          <p className="font-medium">So installierst du die Erweiterung in Claude:</p>
+          <p className="font-medium">Claude Desktop (Erweiterung)</p>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleDownload} disabled={isWorking}>
+              {isWorking ? "Wird erzeugt…" : "Erweiterung herunterladen (.mcpb)"}
+            </Button>
+          </div>
           <ol className="list-decimal pl-5 space-y-1 text-muted-foreground">
             <li>Datei herunterladen (Knopf oben) — sie heißt <code>knowledgescout.mcpb</code>.</li>
             <li>Claude-Desktop-App öffnen: Einstellungen → Erweiterungen.</li>
@@ -144,6 +150,12 @@ export function McpBridgeSection() {
             Diagnose im Log <code>%APPDATA%\Claude\logs\mcp-server-KnowledgeScout.log</code>.
           </p>
         </div>
+
+        {status?.configured && (
+          <Button variant="outline" onClick={handleRevoke} disabled={isWorking}>
+            Schlüssel widerrufen
+          </Button>
+        )}
       </CardContent>
     </Card>
   )
