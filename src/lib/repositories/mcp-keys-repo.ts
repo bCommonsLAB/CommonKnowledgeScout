@@ -2,14 +2,20 @@
  * @fileoverview Repository fuer MCP-Account-Keys (Hash-Speicher, Stufe 2).
  *
  * @description
- * EIN aktiver Key pro Account (userEmail), gespeichert als SHA-256-Hex —
- * nie Klartext. Rotation ueberschreibt den Hash; alte Keys scheitern damit
- * am Datenbank-Abgleich der Route (trotz gueltiger Signatur, siehe
+ * MEHRERE Keys pro Account (userEmail) — je Verbindung einer (Konnektor,
+ * Desktop-Erweiterung, zweites Geraet), jeder mit Namen und einzeln
+ * widerrufbar. Gespeichert ist der SHA-256-Hex, nie Klartext. Ein Key gilt,
+ * solange sein Eintrag existiert; widerrufene Keys scheitern am
+ * Datenbank-Abgleich der Route (trotz gueltiger Signatur, siehe
  * `src/lib/mcp/account-key.ts`).
+ *
+ * Bestand: Eintraege aus der Zeit „ein Key pro Account" haben kein `label`
+ * und gelten unveraendert weiter. Der damalige Unique-Index auf `userEmail`
+ * wird beim ersten Zugriff durch einen einfachen Index ersetzt.
  *
  * Bewusste Abweichung vom Per-Library-Muster (mongodb-repository-pattern.md):
  * Keys sind ACCOUNT-Domaene, nicht Library-Domaene — eine globale Collection
- * `mcp_account_keys`, fachlicher Key ist die userEmail (unique).
+ * `mcp_account_keys`.
  *
  * @module repositories
  */
@@ -18,15 +24,17 @@ import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 
 export interface McpAccountKeyDoc {
-  _id?: string
   userEmail: string
   /** SHA-256-Hex des vollstaendigen Keys (Klartext existiert nur beim Erzeugen). */
   keyHash: string
+  /** Name der Verbindung; fehlt bei Eintraegen vor den Mehrfach-Keys. */
+  label?: string
   createdAt: string
   updatedAt: string
 }
 
 const COLLECTION = 'mcp_account_keys'
+const LEGACY_UNIQUE_INDEX = 'userEmail_1'
 
 let collectionCache: Collection<McpAccountKeyDoc> | null = null
 let indexEnsured = false
@@ -37,41 +45,76 @@ async function getCol(): Promise<Collection<McpAccountKeyDoc>> {
   return collectionCache
 }
 
+/** Mongo-Fehlercode „Collection existiert noch nicht" (frische Datenbank). */
+const NAMESPACE_NOT_FOUND = 26
+
+async function hasLegacyUniqueIndex(col: Collection<McpAccountKeyDoc>): Promise<boolean> {
+  try {
+    const indexes = await col.indexes()
+    return indexes.some((index) => index.name === LEGACY_UNIQUE_INDEX && index.unique === true)
+  } catch (error) {
+    // Frische Datenbank: keine Collection, also auch kein Alt-Index. Alles andere ist ein Fehler.
+    if ((error as { code?: unknown }).code === NAMESPACE_NOT_FOUND) return false
+    throw error
+  }
+}
+
 async function ensureIndexes(): Promise<void> {
   if (indexEnsured) return
   const col = await getCol()
-  await col.createIndex({ userEmail: 1 }, { unique: true })
+  // Alt-Index „ein Key pro Account" (unique) wuerde den zweiten Key ablehnen.
+  if (await hasLegacyUniqueIndex(col)) await col.dropIndex(LEGACY_UNIQUE_INDEX)
+  await col.createIndex({ userEmail: 1 })
+  await col.createIndex({ keyHash: 1 }, { unique: true })
   indexEnsured = true
 }
 
-/** Setzt (oder rotiert) den Key-Hash eines Accounts. */
-export async function upsertMcpAccountKeyHash(userEmail: string, keyHash: string): Promise<void> {
+function requireEmail(userEmail: string): string {
   const email = userEmail.trim()
   if (email === '') throw new Error('MCP-Key-Repo: userEmail ist leer')
+  return email
+}
+
+function requireHash(keyHash: string): string {
   if (!/^[0-9a-f]{64}$/.test(keyHash)) throw new Error('MCP-Key-Repo: keyHash ist kein SHA-256-Hex')
+  return keyHash
+}
+
+/** Legt einen weiteren Key-Eintrag an (bestehende Keys bleiben gueltig). */
+export async function insertMcpAccountKey(args: {
+  userEmail: string
+  keyHash: string
+  label: string
+}): Promise<void> {
+  const userEmail = requireEmail(args.userEmail)
+  const keyHash = requireHash(args.keyHash)
   await ensureIndexes()
   const col = await getCol()
   const now = new Date().toISOString()
-  await col.updateOne(
-    { userEmail: email },
-    { $set: { keyHash, updatedAt: now }, $setOnInsert: { userEmail: email, createdAt: now } },
-    { upsert: true },
-  )
+  await col.insertOne({ userEmail, keyHash, label: args.label, createdAt: now, updatedAt: now })
 }
 
-/** Liest den Key-Eintrag eines Accounts; `null` = noch kein Key erzeugt. */
-export async function getMcpAccountKeyDoc(userEmail: string): Promise<McpAccountKeyDoc | null> {
-  const email = userEmail.trim()
-  if (email === '') throw new Error('MCP-Key-Repo: userEmail ist leer')
+/** Alle Key-Eintraege eines Accounts, aelteste zuerst. */
+export async function listMcpAccountKeyDocs(userEmail: string): Promise<McpAccountKeyDoc[]> {
   const col = await getCol()
-  return col.findOne({ userEmail: email })
+  return col.find({ userEmail: requireEmail(userEmail) }).sort({ createdAt: 1 }).toArray()
 }
 
-/** Widerruft den Key eines Accounts (Eintrag entfernen). */
-export async function deleteMcpAccountKey(userEmail: string): Promise<boolean> {
-  const email = userEmail.trim()
-  if (email === '') throw new Error('MCP-Key-Repo: userEmail ist leer')
+/** Sucht den Eintrag zu genau diesem Key-Hash; `null` = unbekannt oder widerrufen. */
+export async function findMcpAccountKeyDoc(
+  userEmail: string,
+  keyHash: string,
+): Promise<McpAccountKeyDoc | null> {
   const col = await getCol()
-  const result = await col.deleteOne({ userEmail: email })
+  return col.findOne({ userEmail: requireEmail(userEmail), keyHash: requireHash(keyHash) })
+}
+
+/** Widerruft EINEN Key (Eintrag entfernen). */
+export async function deleteMcpAccountKey(userEmail: string, keyHash: string): Promise<boolean> {
+  const col = await getCol()
+  const result = await col.deleteOne({
+    userEmail: requireEmail(userEmail),
+    keyHash: requireHash(keyHash),
+  })
   return result.deletedCount === 1
 }

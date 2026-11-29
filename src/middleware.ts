@@ -244,7 +244,7 @@ export default clerkMiddleware(async (auth, req) => {
   // Bearer-Key zulassen — Legacy-Env-Key ODER signierter Account-Key
   // (Stufe 2). Die Edge hat keinen Mongo-Zugriff, deshalb prueft sie bei
   // Account-Keys NUR die HMAC-Signatur (Secret = MCP_API_KEY); die Route
-  // bleibt die Autoritaet und prueft zusaetzlich Hash/Rotation gegen die
+  // bleibt die Autoritaet und prueft zusaetzlich Hash (Widerruf) gegen die
   // Datenbank. Ohne validen Key bleibt die Route die Clerk-maskierte 404.
   if (!isPublic) {
     const path = req.nextUrl.pathname;

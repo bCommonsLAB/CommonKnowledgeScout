@@ -1,16 +1,15 @@
 /**
- * @fileoverview Account-API: Status/Widerruf des MCP-Account-Keys (Stufe 2).
+ * @fileoverview Account-API: MCP-Account-Keys auflisten und anlegen (Stufe 2).
  *
  * @description
- * GET liefert NUR Status (konfiguriert + Zeitpunkt) — nie Key-Material.
- * POST rotiert den Key und gibt ihn GENAU EINMAL im Klartext zurueck,
- * zusammen mit der Server-Adresse: das ist der Weg fuer Claude-Konnektoren
- * (Web/Mobil), die Adresse und Request-Header von Hand bekommen. Der zweite
- * Weg zum Klartext ist der Download der Desktop-Erweiterung
- * (`../mcp-extension`). Beide rotieren denselben EINEN Key pro Konto.
- * DELETE widerruft den Key (jeder Zugang endet beim naechsten Aufruf).
- * Account-Domaene: Auth via Clerk, Wirkung haengt an der User-Email
- * (projektweite Konvention).
+ * GET liefert die Liste der Keys des Kontos (Kennung, Name, Zeitpunkt) — nie
+ * Key-Material. POST legt einen WEITEREN Key mit Namen an und gibt ihn GENAU
+ * EINMAL im Klartext zurueck, zusammen mit der Server-Adresse: das ist der
+ * Weg fuer Claude-Konnektoren (Web/Mobil), die Adresse und Request-Header von
+ * Hand bekommen. Bestehende Keys bleiben gueltig. Der zweite Weg zum Klartext
+ * ist der Download der Desktop-Erweiterung (`../mcp-extension`). Widerruf
+ * einzelner Keys: `./[keyId]`. Account-Domaene: Auth via Clerk, Wirkung
+ * haengt an der User-Email (projektweite Konvention).
  *
  * @module api/account
  */
@@ -19,9 +18,9 @@ import { NextResponse } from 'next/server'
 import { auth, currentUser } from '@clerk/nextjs/server'
 import { FileLogger } from '@/lib/debug/logger'
 import {
-  getMcpAccountKeyStatus,
-  revokeMcpAccountKey,
-  rotateMcpAccountKey,
+  createMcpAccountKey,
+  listMcpAccountKeys,
+  McpKeyInputError,
 } from '@/lib/mcp/account-key-service'
 import { requireMcpServerUrl } from '@/lib/mcp/server-url'
 
@@ -34,60 +33,37 @@ async function requireUserEmail(): Promise<string | NextResponse> {
   return userEmail
 }
 
+function failure(scope: string, error: unknown): NextResponse {
+  const message = error instanceof Error ? error.message : 'Interner Fehler'
+  if (error instanceof McpKeyInputError) return NextResponse.json({ error: message }, { status: 400 })
+  FileLogger.error('account-mcp-key', scope, { error: message })
+  return NextResponse.json({ error: message }, { status: 500 })
+}
+
 export async function GET(): Promise<NextResponse> {
   try {
     const userEmail = await requireUserEmail()
     if (userEmail instanceof NextResponse) return userEmail
-    const status = await getMcpAccountKeyStatus(userEmail)
-    return NextResponse.json(status)
+    return NextResponse.json({ keys: await listMcpAccountKeys(userEmail) })
   } catch (error) {
-    FileLogger.error('account-mcp-key', 'Status fehlgeschlagen', {
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Interner Fehler' },
-      { status: 500 },
-    )
+    return failure('Liste fehlgeschlagen', error)
   }
 }
 
-export async function POST(): Promise<NextResponse> {
+export async function POST(request: Request): Promise<NextResponse> {
   try {
     const userEmail = await requireUserEmail()
     if (userEmail instanceof NextResponse) return userEmail
-    // Adresse VOR der Rotation: fehlt die Konfiguration, bleibt der alte Key gueltig.
+    const body = (await request.json().catch(() => null)) as { label?: unknown } | null
+    // Adresse VOR dem Anlegen: fehlt die Konfiguration, entsteht kein verwaister Key.
     const serverUrl = requireMcpServerUrl()
-    const key = await rotateMcpAccountKey(userEmail)
-    FileLogger.info('account-mcp-key', 'Key fuer Konnektor erzeugt (rotiert)', { userEmail })
+    const key = await createMcpAccountKey(userEmail, body?.label)
+    FileLogger.info('account-mcp-key', 'Key fuer Konnektor angelegt', { userEmail })
     return NextResponse.json(
-      { serverUrl, key, headerName: 'Authorization', headerValue: `Bearer ${key}` },
+      { serverUrl, headerName: 'Authorization', headerValue: `Bearer ${key}` },
       { headers: { 'Cache-Control': 'no-store' } },
     )
   } catch (error) {
-    FileLogger.error('account-mcp-key', 'Erzeugen fehlgeschlagen', {
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Interner Fehler' },
-      { status: 500 },
-    )
-  }
-}
-
-export async function DELETE(): Promise<NextResponse> {
-  try {
-    const userEmail = await requireUserEmail()
-    if (userEmail instanceof NextResponse) return userEmail
-    const revoked = await revokeMcpAccountKey(userEmail)
-    if (!revoked) return NextResponse.json({ error: 'Kein Key vorhanden' }, { status: 404 })
-    return NextResponse.json({ revoked: true })
-  } catch (error) {
-    FileLogger.error('account-mcp-key', 'Widerruf fehlgeschlagen', {
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Interner Fehler' },
-      { status: 500 },
-    )
+    return failure('Anlegen fehlgeschlagen', error)
   }
 }
