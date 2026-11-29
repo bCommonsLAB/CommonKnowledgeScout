@@ -6,28 +6,19 @@
  * @description
  * Claude im Web und in der mobilen App bindet KnowledgeScout als
  * „benutzerdefinierten Konnektor" an: Name, MCP-Server-URL, danach ein fester
- * Request-Header. Dieser Block erzeugt dafuer den Konto-Schluessel und zeigt
- * ihn GENAU EINMAL — gespeichert ist nur der Hash. Erzeugen = Rotation: ein
- * frueherer Konnektor oder eine frueher installierte Erweiterung verliert
- * den Zugang.
+ * Request-Header. Dieser Block legt dafuer einen WEITEREN Schluessel mit
+ * Namen an und zeigt ihn GENAU EINMAL — gespeichert ist nur der Hash.
+ * Bestehende Schluessel (Erweiterung, andere Konnektoren) bleiben gueltig.
  */
 
 import { useState } from "react"
-import { Button } from '@ks/ui'
+import { Button, Input } from '@ks/ui'
+import { readApiError, type McpBlockProps } from "./mcp-key-types"
 
 interface ConnectorCredentials {
   serverUrl: string
   headerName: string
   headerValue: string
-}
-
-interface McpConnectorBlockProps {
-  /** Es gibt bereits einen Schluessel — Erzeugen macht ihn ungueltig. */
-  hasExistingKey: boolean
-  disabled: boolean
-  onWorkingChange: (working: boolean) => void
-  onError: (message: string | null) => void
-  onRotated: () => Promise<void>
 }
 
 function isCredentials(value: unknown): value is ConnectorCredentials {
@@ -64,31 +55,24 @@ function CopyRow({ label, value, onError }: { label: string; value: string; onEr
   )
 }
 
-export function McpConnectorBlock(props: McpConnectorBlockProps) {
-  const { hasExistingKey, disabled, onWorkingChange, onError, onRotated } = props
+export function McpConnectorBlock({ disabled, onWorkingChange, onError, onChanged }: McpBlockProps) {
   const [credentials, setCredentials] = useState<ConnectorCredentials | null>(null)
+  const [label, setLabel] = useState("Claude-Konnektor")
 
   const handleCreate = async () => {
-    if (
-      hasExistingKey &&
-      !window.confirm(
-        "Es gibt bereits einen Zugangsschlüssel. Ein neuer macht den alten ungültig — ein bestehender Konnektor oder eine installierte Erweiterung verliert den Zugang. Fortfahren?",
-      )
-    ) {
-      return
-    }
     onWorkingChange(true)
     onError(null)
     try {
-      const response = await fetch("/api/account/mcp-key", { method: "POST" })
-      const body: unknown = await response.json().catch(() => null)
-      if (!response.ok) {
-        const message = (body as { error?: string } | null)?.error
-        throw new Error(message ?? `Erzeugen fehlgeschlagen (HTTP ${response.status})`)
-      }
+      const response = await fetch("/api/account/mcp-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label }),
+      })
+      if (!response.ok) throw new Error(await readApiError(response, "Erzeugen fehlgeschlagen"))
+      const body: unknown = await response.json()
       if (!isCredentials(body)) throw new Error("Unerwartete Antwort des Servers — Zugangsdaten fehlen")
       setCredentials(body)
-      await onRotated()
+      await onChanged()
     } catch (createError) {
       onError(createError instanceof Error ? createError.message : String(createError))
     } finally {
@@ -105,9 +89,18 @@ export function McpConnectorBlock(props: McpConnectorBlockProps) {
         </p>
       </div>
 
-      <Button onClick={handleCreate} disabled={disabled}>
-        Zugangsdaten für Konnektor erzeugen
-      </Button>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input
+          value={label}
+          onChange={(event) => setLabel(event.target.value)}
+          maxLength={60}
+          aria-label="Name der Verbindung"
+          placeholder="Name der Verbindung, z. B. Claude-Konnektor"
+        />
+        <Button onClick={handleCreate} disabled={disabled || label.trim() === ""}>
+          Zugangsdaten für Konnektor erzeugen
+        </Button>
+      </div>
 
       {credentials && (
         <div className="rounded-lg border border-amber-500/50 bg-amber-500/5 p-3 space-y-3">
@@ -138,7 +131,7 @@ export function McpConnectorBlock(props: McpConnectorBlockProps) {
       </ol>
       <p className="text-xs text-muted-foreground">
         Der Schlüssel handelt mit deinen vollen Rechten in allen deinen Bibliotheken. Gib ihn nicht weiter;
-        bei Verdacht: „Schlüssel widerrufen“.
+        bei Verdacht oben in der Liste widerrufen.
       </p>
     </div>
   )

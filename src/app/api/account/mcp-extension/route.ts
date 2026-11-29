@@ -2,13 +2,14 @@
  * @fileoverview Account-API: fertige Desktop-Erweiterung (.mcpb) herunterladen.
  *
  * @description
- * POST rotiert den MCP-Account-Key des eingeloggten Users und antwortet mit
+ * POST legt einen WEITEREN MCP-Account-Key mit Namen an und antwortet mit
  * dem fertigen Erweiterungs-Bundle (ZIP: manifest.json + server/proxy.js aus
  * `extensions/knowledgescout/`), in dem Server-URL und Key BEREITS eingesetzt
  * sind — installierbar ueber Claude-Einstellungen → Erweiterungen, ohne
- * Konfigurieren-Dialog. Rotation + Download sind EIN Schritt, weil der
+ * Konfigurieren-Dialog. Anlegen + Download sind EIN Schritt, weil der
  * Klartext-Key nur in diesem Moment existiert (Speicher: nur der Hash).
- * Ein frueher heruntergeladenes Bundle wird dadurch ungueltig.
+ * Frueher heruntergeladene Bundles und Konnektoren bleiben gueltig, bis ihr
+ * Key auf der Konto-Seite widerrufen wird.
  *
  * @module api/account
  */
@@ -19,7 +20,7 @@ import { NextResponse } from 'next/server'
 import { auth, currentUser } from '@clerk/nextjs/server'
 import JSZip from 'jszip'
 import { FileLogger } from '@/lib/debug/logger'
-import { rotateMcpAccountKey } from '@/lib/mcp/account-key-service'
+import { createMcpAccountKey, McpKeyInputError } from '@/lib/mcp/account-key-service'
 import { requireMcpServerUrl } from '@/lib/mcp/server-url'
 
 const EXTENSION_DIR = path.join(process.cwd(), 'extensions', 'knowledgescout')
@@ -37,7 +38,7 @@ function bakeManifest(rawManifest: string, serverUrl: string, apiKey: string): s
   return JSON.stringify(manifest, null, 2)
 }
 
-export async function POST(): Promise<NextResponse> {
+export async function POST(request: Request): Promise<NextResponse> {
   try {
     const { userId } = await auth()
     if (!userId) return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
@@ -45,22 +46,23 @@ export async function POST(): Promise<NextResponse> {
     const userEmail = user?.emailAddresses?.[0]?.emailAddress || ''
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
+    const body = (await request.json().catch(() => null)) as { label?: unknown } | null
     const serverUrl = requireMcpServerUrl()
     const [rawManifest, proxySource] = await Promise.all([
       readFile(path.join(EXTENSION_DIR, 'manifest.json'), 'utf-8'),
       readFile(path.join(EXTENSION_DIR, 'server', 'proxy.js'), 'utf-8'),
     ])
 
-    // Rotation erst NACH dem Einsammeln der Bundle-Teile — scheitert das
-    // Lesen, bleibt der bestehende Key unangetastet.
-    const apiKey = await rotateMcpAccountKey(userEmail)
+    // Key erst NACH dem Einsammeln der Bundle-Teile — scheitert das Lesen,
+    // entsteht kein verwaister Key.
+    const apiKey = await createMcpAccountKey(userEmail, body?.label)
 
     const zip = new JSZip()
     zip.file('manifest.json', bakeManifest(rawManifest, serverUrl, apiKey))
     zip.file('server/proxy.js', proxySource)
     const bundle = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
 
-    FileLogger.info('account-mcp-extension', 'Erweiterung erzeugt (Key rotiert)', { userEmail })
+    FileLogger.info('account-mcp-extension', 'Erweiterung erzeugt (Key angelegt)', { userEmail })
     return new NextResponse(new Uint8Array(bundle), {
       status: 200,
       headers: {
@@ -70,6 +72,9 @@ export async function POST(): Promise<NextResponse> {
       },
     })
   } catch (error) {
+    if (error instanceof McpKeyInputError) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
+    }
     FileLogger.error('account-mcp-extension', 'Download fehlgeschlagen', {
       error: error instanceof Error ? error.message : String(error),
     })
