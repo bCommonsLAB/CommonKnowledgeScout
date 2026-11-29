@@ -29,6 +29,7 @@ import {
 } from '@/lib/creation/composite-multi'
 import { callImageAnalyzerTemplate } from '@/lib/secretary/image-analyzer'
 import { getJobsWorkerPoolId } from '@/lib/env'
+import { jobKorrelationsHeader } from './job-korrelation'
 
 /**
  * Heuristische Vorab-Pruefung: ist die uebergebene Markdown-Quelle ein
@@ -266,16 +267,12 @@ export async function runCompositeMultiImagePath(
   // Logs eindeutig zuordenbar (kein Raten, ob ein Re-Aufruf zum gleichen
   // Job gehoert oder ein zweiter Job in der Queue ist).
   // X-Worker-Id und X-Start-Request-Id setzt der CKS-Worker bereits beim
-  // Aufruf von /start — wir reichen sie nur durch.
-  const correlationHeaders: Record<string, string> = {
-    'X-Job-Id': jobId,
-    'X-Source-Item-Id': job.correlation?.source?.itemId ?? '',
-    'X-Worker-Pool-Id': getJobsWorkerPoolId(),
-  }
-  const startRequestId = request.headers.get('x-start-request-id')
-  if (startRequestId) correlationHeaders['X-Start-Request-Id'] = startRequestId
-  const workerIdHeader = request.headers.get('x-worker-id')
-  if (workerIdHeader) correlationHeaders['X-Worker-Id'] = workerIdHeader
+  // Aufruf von /start — wir reichen sie nur durch. Welle K1: dieselbe
+  // Funktion wie alle anderen Wege, damit auch die Library mitgeht.
+  const correlationHeaders = jobKorrelationsHeader(job, {
+    startKopfzeilen: request.headers,
+    workerPoolId: getJobsWorkerPoolId(),
+  })
 
   let responseData: { text: string; structured_data?: Record<string, unknown> }
   try {

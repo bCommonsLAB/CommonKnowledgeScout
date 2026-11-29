@@ -70,7 +70,7 @@ describe('webseiteErschliessen, transkript: untertitel', () => {
     const { provider, dateien } = attrappe()
     const r = await webseiteErschliessen(eingabe(provider, { untertitelSprache: 'en' }))
 
-    expect(m.holeUntertitelViaSecretary).toHaveBeenCalledWith(VIDEO, 'cookie-inhalt', 'en')
+    expect(m.holeUntertitelViaSecretary).toHaveBeenCalledWith(VIDEO, 'cookie-inhalt', 'en', { libraryId: 'lib' })
     expect(m.resolveMediaViaSecretary).not.toHaveBeenCalled()
     expect(m.holeMedium).not.toHaveBeenCalled()
     expect(m.enqueueSourceTranscribeJob).not.toHaveBeenCalled()

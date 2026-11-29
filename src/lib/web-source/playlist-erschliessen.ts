@@ -60,7 +60,7 @@ function kopf(p: ResolvedPlaylist): PlaylistKopf {
 
 export async function playlistVorschau(args: { libraryId: string; userEmail: string; url: string; mitDatum: boolean; wurzelId?: string }): Promise<PlaylistVorschauResult> {
   const cookies = await ladeVideoCookies(args.userEmail)
-  const playlist = await resolvePlaylistViaSecretary(args.url, cookies)
+  const playlist = await resolvePlaylistViaSecretary(args.url, cookies, { libraryId: args.libraryId })
   const eintraege: VorschauEintrag[] = playlist.entries.map((e) => ({
     position: e.position, id: e.id, url: e.url, titel: e.title, dauerSekunden: e.duration,
     ordnerVorschlag: e.grund ? '' : ordnerVorschlag(e.position, e.title), grund: e.grund,
@@ -107,7 +107,7 @@ export interface PlaylistAnlegenResult {
 
 export async function playlistAnlegen(input: PlaylistAnlegenInput): Promise<PlaylistAnlegenResult> {
   const { libraryId, userEmail, provider, wurzelId } = input
-  const playlist = await resolvePlaylistViaSecretary(input.url, await ladeVideoCookies(userEmail))
+  const playlist = await resolvePlaylistViaSecretary(input.url, await ladeVideoCookies(userEmail), { libraryId })
   const vorhandene = (await provider.listItemsById(wurzelId)).filter((i) => i.type === 'folder').map((i) => i.metadata.name)
   const plan = planePlaylistAnlage({ entries: playlist.entries, auswahl: input.auswahl, ordnernamen: input.ordnernamen, vorhandeneNamen: vorhandene })
   const batchId = crypto.randomUUID()

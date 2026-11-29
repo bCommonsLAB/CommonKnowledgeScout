@@ -20,6 +20,7 @@ import { downloadDeclaredMedia, downloadMedia, downloadMediaViaSecretary, type D
 import type { WebPageExtract } from './page-extract'
 import { PAGE_USER_AGENT } from './seite-laden'
 import { AbrufZuGrossError, sichererAbruf } from './sicherer-abruf'
+import type { SecretaryKorrelation } from '@/lib/secretary/korrelation'
 
 export { PAGE_USER_AGENT } from './seite-laden'
 
@@ -51,12 +52,12 @@ function istEndgueltig(error: unknown): boolean {
 }
 
 /** Laedt das Medium; `resolved` ist das Ergebnis von media/resolve oder dessen Fehler. */
-export async function holeMedium(seite: WebPageExtract, resolved: ResolvedMedia | { fehler: string }, cookies: string | null = null): Promise<MediumErgebnis> {
+export async function holeMedium(seite: WebPageExtract, resolved: ResolvedMedia | { fehler: string }, cookies: string | null = null, korrelation?: SecretaryKorrelation): Promise<MediumErgebnis> {
   let secretaryFehler: string
   if ('fehler' in resolved) {
     secretaryFehler = resolved.fehler
   } else {
-    const ergebnis = await ladeUeberSecretary(seite, resolved, cookies)
+    const ergebnis = await ladeUeberSecretary(seite, resolved, cookies, korrelation)
     if ('datei' in ergebnis) return ergebnis
     secretaryFehler = ergebnis.grund
   }
@@ -71,7 +72,7 @@ export async function holeMedium(seite: WebPageExtract, resolved: ResolvedMedia 
 }
 
 /** Die von yt-dlp aufgeloeste Adresse: erst der eigene Abruf (wo er taugt), dann der Download des Secretary. */
-async function ladeUeberSecretary(seite: WebPageExtract, resolved: ResolvedMedia, cookies: string | null): Promise<MediumErgebnis> {
+async function ladeUeberSecretary(seite: WebPageExtract, resolved: ResolvedMedia, cookies: string | null, korrelation?: SecretaryKorrelation): Promise<MediumErgebnis> {
   let direktFehler: string | null = null
   if (/^https?$/i.test(resolved.protocol) && resolved.istAudio && !drosseltAbrufAmStueck(resolved)) {
     try {
@@ -83,7 +84,7 @@ async function ladeUeberSecretary(seite: WebPageExtract, resolved: ResolvedMedia
     }
   }
   try {
-    const geladen = await downloadMediaViaSecretary(seite.url, undefined, cookies)
+    const geladen = await downloadMediaViaSecretary(seite.url, undefined, cookies, korrelation)
     return { datei: { buffer: geladen.buffer, mimeType: geladen.mimeType, ext: geladen.ext }, dauer: geladen.duration ?? resolved.duration, weg: 'secretary-download' }
   } catch (error) {
     return { grund: direktFehler === null ? meldung(error) : `Direktabruf: ${direktFehler}; Secretary-Download: ${meldung(error)}` }

@@ -50,7 +50,7 @@ async function versucheUntertitel(input: WebseiteErschliessenInput, cookies: str
     throw new Error('sprecherErkennung, kontext und begriffe gelten nur fuer die Transkription der Tonspur — mit transkript "untertitel" weglassen (oder rueckfall: true setzen). Nichts geschrieben.')
   }
   try {
-    return { untertitel: await holeUntertitelViaSecretary(input.url, cookies, input.untertitelSprache) }
+    return { untertitel: await holeUntertitelViaSecretary(input.url, cookies, input.untertitelSprache, { libraryId: input.libraryId }) }
   } catch (error) {
     if (input.rueckfall === true) return { grund: meldung(error) }
     throw new Error(`Keine Untertitel: ${meldung(error)} — nichts geschrieben. Mit rueckfall: true wird stattdessen die Tonspur transkribiert.`)
@@ -77,7 +77,7 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
   let resolved: ResolvedMedia | { fehler: string } | null = null
   if (medienHolen && !untertitel) {
     try {
-      resolved = await resolveMediaViaSecretary(url, cookies)
+      resolved = await resolveMediaViaSecretary(url, cookies, { libraryId })
     } catch (error) {
       resolved = { fehler: meldung(error) }
     }
@@ -88,7 +88,7 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
 
   const medium = untertitel
     ? { grund: 'transkript: untertitel — kein Medium geladen' }
-    : medienHolen && resolved ? await holeMedium(seite, resolved, cookies) : { grund: 'medienHolen: false' }
+    : medienHolen && resolved ? await holeMedium(seite, resolved, cookies, { libraryId }) : { grund: 'medienHolen: false' }
   const cover = await holeCover(seite.imageUrl, url)
 
   const istVideo = 'datei' in medium && medium.datei.mimeType.startsWith('video/')

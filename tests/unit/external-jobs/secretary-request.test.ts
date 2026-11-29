@@ -292,3 +292,29 @@ describe('prepareSecretaryRequest', () => {
 })
 
  
+describe('prepareSecretaryRequest: Kennungen fuer die Metrik des Secretary (Welle K1)', () => {
+  const faelle: Array<[ExternalJob['job_type'], string, string]> = [
+    ['pdf', 'doc.pdf', 'application/pdf'],
+    ['office', 'doc.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+    ['audio', 'a.mp3', 'audio/mpeg'],
+    ['video', 'v.mp4', 'video/mp4'],
+  ]
+
+  it.each(faelle)('%s traegt Library, Job und Quelldatei', (jobType, name, mime) => {
+    const job = createJob({ job_type: jobType })
+    const { headers } = prepareSecretaryRequest(job, createFile(name, mime), 'http://localhost/cb', 'secret')
+    expect(headers).toMatchObject({
+      'X-Library-Id': 'lib-1',
+      'X-Job-Id': 'job-1',
+      'X-Source-Item-Id': 'it-1',
+      Authorization: 'Bearer test-key',
+    })
+  })
+
+  it('reicht die Worker-Kennungen der Start-Anfrage durch', () => {
+    const startKopfzeilen = new Headers({ 'x-worker-id': 'w-1', 'x-start-request-id': 'req-1' })
+    const { headers } = prepareSecretaryRequest(createJob({}), createFile('doc.pdf', 'application/pdf'), 'http://localhost/cb', 'secret', { startKopfzeilen })
+    expect(headers['X-Worker-Id']).toBe('w-1')
+    expect(headers['X-Start-Request-Id']).toBe('req-1')
+  })
+})

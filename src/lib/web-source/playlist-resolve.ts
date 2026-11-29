@@ -14,6 +14,7 @@
 
 import { fetchWithTimeout } from '@/lib/utils/fetch-with-timeout'
 import { medienAnfrageBody, secretaryFehler, secretaryHeaders } from './media-resolve'
+import type { SecretaryKorrelation } from '@/lib/secretary/korrelation'
 
 export interface PlaylistEintrag {
   /** 1-basiert, Reihenfolge der Playlist. */
@@ -68,8 +69,8 @@ export function parsePlaylistAntwort(data: unknown, url: string): ResolvedPlayli
 }
 
 /** Fragt den Secretary (yt-dlp, flach) nach den Eintraegen einer Playlist. */
-export async function resolvePlaylistViaSecretary(url: string, cookies: string | null = null): Promise<ResolvedPlaylist> {
-  const { baseUrl, headers } = secretaryHeaders()
+export async function resolvePlaylistViaSecretary(url: string, cookies: string | null = null, korrelation?: SecretaryKorrelation): Promise<ResolvedPlaylist> {
+  const { baseUrl, headers } = secretaryHeaders(korrelation)
   const res = await fetchWithTimeout(`${baseUrl}/media/playlist`, { method: 'POST', headers, body: medienAnfrageBody(url, cookies), timeoutMs: 55_000 })
   if (res.status === 404 || res.status === 405) {
     throw new Error('Secretary kennt POST /api/media/playlist nicht — Welle S (CommonSecretaryServices) ist dort noch nicht ausgerollt')

@@ -29,6 +29,7 @@ import { getAuth, currentUser } from '@clerk/nextjs/server'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { resolveJobProvider } from '@/lib/external-jobs/provider'
 import { getPublicAppUrl, isElectronMode, getJobsWorkerPoolId } from '@/lib/env'
+import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { streamSecretaryJob } from '@/lib/external-jobs/secretary-sse-client'
 import { mapSyncResponseToCallbackBody, mapSSEResultToCallbackBody, postToSelfCallback } from '@/lib/external-jobs/offline-callback'
 import { getJobEventBus } from '@/lib/events/job-event-bus'
@@ -1546,16 +1547,13 @@ export async function POST(
         // Logs eindeutig zuordenbar (kein Raten, ob ein Re-Aufruf zum gleichen
         // Job gehoert oder ein zweiter Job in der Queue ist).
         // X-Worker-Id und X-Start-Request-Id setzt der CKS-Worker bereits beim
-        // Aufruf von /start — wir reichen sie nur durch.
-        const correlationHeaders: Record<string, string> = {
-          'X-Job-Id': jobId,
-          'X-Source-Item-Id': sourceItemId,
-          'X-Worker-Pool-Id': getJobsWorkerPoolId(),
-        }
-        const startRequestId = request.headers.get('x-start-request-id')
-        if (startRequestId) correlationHeaders['X-Start-Request-Id'] = startRequestId
-        const workerIdHeader = request.headers.get('x-worker-id')
-        if (workerIdHeader) correlationHeaders['X-Worker-Id'] = workerIdHeader
+        // Aufruf von /start — wir reichen sie nur durch. Welle K1: dieselbe
+        // Funktion wie alle anderen Wege, damit auch die Library mitgeht.
+        const correlationHeaders = jobKorrelationsHeader(job, {
+          sourceItemId,
+          startKopfzeilen: request.headers,
+          workerPoolId: getJobsWorkerPoolId(),
+        })
 
         FileLogger.info('start-route', 'Image-Analyzer Aufruf', {
           jobId,
@@ -2001,6 +1999,7 @@ export async function POST(
       overrideBaseUrl: libraryConfig?.apiUrl || undefined,
       overrideApiKey: libraryConfig?.apiKey || undefined,
       audioContext,
+      startKopfzeilen: request.headers,
     })
     const { url, formData: formForRequest, headers } = requestConfig
     const submitAtIso = new Date().toISOString()

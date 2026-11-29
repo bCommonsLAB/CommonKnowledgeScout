@@ -42,10 +42,11 @@ beforeEach(() => {
 
 describe('holeMedium: Quelle drosselt den Abruf am Stueck', () => {
   it('http_chunk_size gesetzt: der Secretary laedt, kein eigener Abruf', async () => {
-    const ergebnis = await holeMedium(seite(), aufgeloest({ httpChunkSize: 10_485_760, filesize: 83_000_000, extractor: 'vimeo' }), 'cookies.txt')
+    const ergebnis = await holeMedium(seite(), aufgeloest({ httpChunkSize: 10_485_760, filesize: 83_000_000, extractor: 'vimeo' }), 'cookies.txt', { libraryId: 'lib-1' })
     expect(ergebnis).toMatchObject({ weg: 'secretary-download', dauer: 5120, datei: M4A })
     expect(wege.downloadMedia).not.toHaveBeenCalled()
-    expect(wege.downloadMediaViaSecretary).toHaveBeenCalledWith(SEITE_URL, undefined, 'cookies.txt')
+    // Welle K1: die Library-Kennung geht bis zum Download des Secretary mit.
+    expect(wege.downloadMediaViaSecretary).toHaveBeenCalledWith(SEITE_URL, undefined, 'cookies.txt', { libraryId: 'lib-1' })
   })
 
   it('Uebergangsregel: YouTube ohne das Feld (aelterer Secretary) laedt ebenfalls der Secretary', async () => {
@@ -74,7 +75,7 @@ describe('holeMedium: der eigene Abruf scheitert', () => {
     const ergebnis = await holeMedium(seite(), aufgeloest(), null)
     expect(ergebnis).toMatchObject({ weg: 'secretary-download', datei: M4A })
     expect(wege.downloadMedia).toHaveBeenCalledTimes(1)
-    expect(wege.downloadMediaViaSecretary).toHaveBeenCalledWith(SEITE_URL, undefined, null)
+    expect(wege.downloadMediaViaSecretary).toHaveBeenCalledWith(SEITE_URL, undefined, null, undefined)
     expect(wege.downloadDeclaredMedia).not.toHaveBeenCalled()
   })
 
