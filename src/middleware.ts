@@ -163,9 +163,13 @@ export default clerkMiddleware(async (auth, req) => {
   // der Startseite, das Belege-Blatt und die Galerie laden sie nach. Ohne diesen Eintrag
   // bekamen anonyme Besucher 404 und sahen keine Karten. Die Route verlangt selbst eine
   // öffentliche Library und blendet Entwürfe aus.
+  // `verbrauch` (Befund 29.11.2026): Die Verbrauchsseite ist für Besucher gedacht („Verbrauch ansehen"
+  // im Fuß jeder Antwort). Ohne diesen Eintrag bekamen anonyme Besucher 404 und die Seite zeigte einen
+  // JSON-Fehler. Die Route verlangt selbst eine öffentliche Library und liefert nur Zahlen, keine
+  // Fragetexte, Kennungen oder Personen.
   if (!isPublic) {
     const path = req.nextUrl.pathname;
-    const isChatApiPath = /^\/api\/chat\/[^/]+\/(docs|docs\/by-fileids|facets|config|stats|doc-meta|chats|doc-by-slug|speaker-images|popular-questions|teppich)$/.test(path);
+    const isChatApiPath = /^\/api\/chat\/[^/]+\/(docs|docs\/by-fileids|facets|config|stats|doc-meta|chats|doc-by-slug|speaker-images|popular-questions|teppich|verbrauch)$/.test(path);
     const isChatQueriesPath = /^\/api\/chat\/[^/]+\/queries(\/[^/]+)?$/.test(path);
     const isChatStreamPath = /^\/api\/chat\/[^/]+\/stream$/.test(path);
     if (
