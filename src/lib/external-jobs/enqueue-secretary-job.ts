@@ -86,6 +86,12 @@ export function buildSourceTranscribeJob(args: {
   ingest: boolean
   /** Welle K3 (Playlist): Zugehoerigkeit zu einem Stapel, damit batch_bilanz auch die Transkriptionen sieht. */
   batch?: { batchId: string; batchName?: string }
+  /**
+   * Welle K2: `true` = der Secretary rechnet neu, statt ein frueheres Ergebnis
+   * derselben Datei aus seinem Speicher zu liefern (`useCache: false`). Noetig
+   * fuer Messlaeufe — ein Treffer im Speicher kostet nichts und misst nichts.
+   */
+  ohneSpeicher?: boolean
 }): EnqueueJob {
   const template = args.template?.trim() || undefined
   const llmModel = args.llmModel?.trim() || undefined
@@ -119,7 +125,7 @@ export function buildSourceTranscribeJob(args: {
         itemId: args.source.itemId,
         parentId: args.source.parentId,
       },
-      options: { targetLanguage: args.targetLanguage ?? 'de', sourceLanguage: 'auto', useCache: true, ...audioContext },
+      options: { targetLanguage: args.targetLanguage ?? 'de', sourceLanguage: 'auto', useCache: args.ohneSpeicher !== true, ...audioContext },
       ...(args.batch ? { batchId: args.batch.batchId, ...(args.batch.batchName ? { batchName: args.batch.batchName } : {}) } : {}),
     },
     parameters: {
@@ -226,6 +232,7 @@ export async function enqueueSourceTranscribeJob(args: {
   optionen?: TransformOptionen
   ingest: boolean
   batch?: { batchId: string; batchName?: string }
+  ohneSpeicher?: boolean
 }): Promise<{ jobId: string }> {
   const repo = new ExternalJobsRepository()
   const { jobId, jobSecretHash } = newJobIdentity(repo)

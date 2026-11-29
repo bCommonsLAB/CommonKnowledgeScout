@@ -146,7 +146,7 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
         libraryId, userEmail,
         source: { itemId: mediumItemId, parentId: folderId, name: medienDatei, mimeType: medium.datei.mimeType },
         mediaType: istVideo ? 'video' : 'audio',
-        template: undefined, llmModel, targetLanguage, audioContext, ingest: false, batch: input.batch,
+        template: undefined, llmModel, targetLanguage, audioContext, ingest: false, batch: input.batch, ohneSpeicher: input.ohneSpeicher,
       })
       mediumErgebnis = { sourceId: mediumItemId, name: medienDatei, bytes: medium.datei.buffer.length, dauerSekunden: medium.dauer, weg: medium.weg, jobId }
     }

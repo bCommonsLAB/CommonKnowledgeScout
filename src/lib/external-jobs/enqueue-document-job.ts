@@ -75,6 +75,12 @@ export async function enqueueSourceDocumentJob(args: {
   ingest: boolean
   /** Nur PDF: welche Seitenbilder die Extraktion ablegt; weggelassen = `alle`. */
   seitenbilder?: Seitenbilder
+  /**
+   * Welle K2: `true` = Office-Extraktion ohne den Speicher des Secretary
+   * (`useCache: false`). PDF laeuft ueber Mistral-OCR ohnehin ohne Speicher
+   * (die Anfrage liest `options.useCache`, und das ist dort nie gesetzt).
+   */
+  ohneSpeicher?: boolean
 }): Promise<{ jobId: string }> {
   const repo = new ExternalJobsRepository()
   const jobId = crypto.randomUUID()
@@ -117,7 +123,7 @@ export async function enqueueSourceDocumentJob(args: {
         // Die Start-Route und die Secretary-Anfrage lesen die Bild-Schalter HIER, nicht aus
         // `parameters` — dort stehen sie nur zur Ansicht (job_status).
         ...(isOffice
-          ? { useCache: true, includeImages: true, includePreviews: true }
+          ? { useCache: args.ohneSpeicher !== true, includeImages: true, includePreviews: true }
           : seitenbildFlags),
       },
     },
@@ -151,7 +157,7 @@ export async function enqueueSourceDocumentJob(args: {
             ...seitenbildFlags,
             useCache: true,
           }
-        : { useCache: true }),
+        : { useCache: args.ohneSpeicher !== true }),
     },
   }
 
