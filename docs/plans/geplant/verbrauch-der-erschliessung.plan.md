@@ -1,127 +1,183 @@
 ---
 name: verbrauch-der-erschliessung
-overview: "Die Verbrauchsseite einer Library zeigt heute nur die Fragen. Was das Erschließen der Dokumente gekostet hat (OCR, Transkription, Transformation, Übersetzung, Einbettung), wird in KnowledgeScout nirgends gespeichert. Der Plan legt den Verbrauch je Job und Phase ab und erweitert die Seite um die Erschließung. Er braucht beide Repos: der Secretary rechnet die Kosten bereits, schickt sie in den Rückrufen der Jobs aber nicht mit."
+overview: "Was eine Library kostet, in drei Arten: Erstellen (einmalig je Dokument), Befragen (je Frage) und Datenhaltung (jeden Monat). Heute speichert KnowledgeScout nur die Kosten der Fragen. Der Plan macht den Verbrauch der Erschließung messbar, speichert ihn, rechnet den Altbestand gekennzeichnet hoch, verteilt die tatsächlichen Betriebskosten aus Belegen und zeigt alles in zwei Sichten: technisch für den Plattform-Admin, in Größenordnungen für die Öffentlichkeit. Braucht beide Repos (KnowledgeScout und Secretary)."
 vorhaben: []
 status: geplant
 todos:
-  - id: v0-messen
-    content: "V0 Messen: je Aufrufweg der Erschließung einen echten Lauf mitschneiden und festhalten, was der Secretary heute liefert (Tabelle in Abschnitt 2 gegen die Wirklichkeit prüfen, Lücken eintragen)."
+  - id: k0-aufbewahrung
+    content: "K0 Aufbewahrung: Metriken des Secretary ein Jahr statt 30 Tage. Code liegt auf dem Secretary-Branch ccr-dd687b48-ldfr2d; wirksam erst nach Merge und Deployment."
+    status: in_progress
+  - id: k1-messbar
+    content: "K1 Messbar machen: KS sendet Library-, Job- und Quell-Kennung an ALLEN Aufrufen der Erschließung; Secretary legt sie auch bei Jobs mit Rückruf an der Metrik ab und bekommt eine Lese-Route für Metriken; Brücken-Werkzeug zum Lesen."
     status: pending
-  - id: v1-secretary
-    content: "V1 Secretary: einheitlicher Block `usage` im Abschluss-Rückruf aller Job-Handler und in den synchronen Antworten; `X-Library-Id` und `X-Job-Id` an allen Routen der Erschließung lesen; Preis `null` statt 0, wenn keiner bekannt ist."
+  - id: k2-messen
+    content: "K2 Messen (kein Code): je Aufrufweg einen echten Lauf fahren, über das Werkzeug aus K1 auslesen, Tabelle in Abschnitt 3 berichtigen."
     status: pending
-  - id: v2-ks-speichern
-    content: "V2 KnowledgeScout speichern: Verbrauch je Job und Phase in einer eigenen Sammlung ablegen (Rückruf-Route, Template-Phase, Übersetzungen, Ingest, Bildanalyse); Korrelations-Header an allen Aufrufen der Erschließung senden."
+  - id: k3-secretary-usage
+    content: "K3 Secretary: einheitlicher Block usage im Abschluss-Rückruf aller Job-Handler und in den synchronen Antworten; Preis null statt 0, wenn keiner bekannt ist."
     status: pending
-  - id: v3-ks-zeigen
-    content: "V3 KnowledgeScout zeigen: Route und Verbrauchsseite um die Erschließung erweitern (Summe gesamt, je Monat, je Phase), getrennt von den Fragen; fünf Sprachen."
+  - id: k4-ks-speichern
+    content: "K4 KnowledgeScout speichern: Verbrauch je Job und Schritt in der Sammlung erschliessung_verbrauch, mit Menge, Einheit und Herkunft."
     status: pending
-  - id: v4-vergangenheit
-    content: "V4 Vergangenheit (Owner-Entscheid): Nachtrag aus `request_metrics` des Secretary für die letzten 30 Tage, oder als Lücke ausweisen."
+  - id: k5-nachtragen
+    content: "K5 Altbestand: Metriken des Secretary nachtragen (gemessen) und den Rest aus Preisen je Einheit hochrechnen (hochgerechnet)."
     status: pending
-  - id: v5-datenhaltung
-    content: "V5 Datenhaltung (Nachtrag 29.11.): Größen der Sammlungen je Library monatlich festhalten und die Monatskosten für Server und Datenbank danach verteilen; dritte Kostenart neben Erstellen und Befragen."
+  - id: k6-belege-datenhaltung
+    content: "K6 Kostenbelege und Datenhaltung: Belege-Tabelle für den Plattform-Admin; monatlicher Schnappschuss der Sammlungsgrößen; Monatskosten nach belegtem Platz verteilen."
     status: pending
-  - id: v6-zwei-sichten
-    content: "V6 Zwei Sichten (Nachtrag 29.11.): technische Sicht für den Plattform-Admin (alle Libraries, je Schritt, Herkunft der Zahlen) und öffentliche Sicht mit Größenordnungen auf der Verbrauchsseite."
+  - id: k7-sichten
+    content: "K7 Sichten: Admin-Sicht (alle Libraries, eine Library technisch, Belege) und öffentliche Sicht auf der Verbrauchsseite; fünf Sprachen für die öffentliche."
     status: pending
 ---
 
-# Verbrauch der Erschließung
+# Kosten einer Library: Erstellen, Befragen, Datenhaltung
 
-> Anlass (28.11.2026): Der Owner sieht auf der Verbrauchsseite einer neu
-> gebauten Library nur die Fragen, nicht den Aufwand für das Erschließen der
-> Dokumente. Nachbar der Verbrauchsseite vom 10.11.2026
-> (`src/lib/verbrauch/**`, `src/components/library/verbrauch/**`).
+> Anlass (28.11.2026): Die Verbrauchsseite einer neu gebauten Library zeigt
+> nur die Fragen, nicht den Aufwand der Erschließung. Erweitert am 29.11.2026
+> um Datenhaltung, Kostenbelege und zwei Sichten. Diese Fassung ersetzt die
+> vom 28.11. samt Nachtrag; die Wellen heißen jetzt K0–K7 (früher V0–V4).
 >
 > Zwei Repos: `CommonKnowledgeScout` (KS) und `CommonSecretaryServices`
-> (Secretary). Der Owner bearbeitet beide in einer Sitzung.
+> (Secretary). Entwurf der Ansichten in Figma, Seite „Speicher und Kosten
+> (29.11.) · Entwurf“:
+> https://www.figma.com/design/FInDApMvDabGeVXbA7DXte?node-id=12-217
+> Alle Zahlen dort sind Beispielwerte.
 
-## 1. Befund
+## 1. Entscheide des Owners (29.11.2026)
 
-**KnowledgeScout speichert den Verbrauch der Erschließung nicht.**
+- **Öffentlich und transparent.** Die Kosten einer öffentlichen Library sind
+  anonym lesbar, wie heute die Fragen.
+- **Drei Kostenarten.** *Erstellen* (einmalig je Dokument), *Befragen* (je
+  Frage), *Datenhaltung* (jeden Monat: Server, Datenbank, Speicher).
+- **Schätzungen sind erlaubt, wenn sie gekennzeichnet sind.** Jeder Eintrag
+  trägt seine `herkunft`:
+  - `gemessen` — vom Secretary für genau diesen Lauf gemeldet,
+  - `hochgerechnet` — aus gemessenen Läufen gleicher Art abgeleitet,
+  - `verteilt` — Anteil an einem Beleg (Datenhaltung).
+  Eine Summe mit hochgerechneten Einträgen wird mit „≈“ gezeigt und nennt den
+  gemessenen Anteil. Ein hochgerechneter Wert wird nie zu einem gemessenen.
+- **Laufende Jobs werden nicht geschätzt.** Fehlt die Angabe des Secretary,
+  steht „ohne Angabe“ da (`no-silent-fallbacks`). Hochgerechnet wird nur im
+  ausdrücklichen Nachtrag-Lauf (K5).
+- **Monatskosten kommen aus Kostenbelegen**, die der Plattform-Admin erfasst
+  (K6). Keine freie Eingabe, kein Wert aus der Umgebung.
+- **Betreuungskosten (Arbeitszeit) vorerst nur intern.** Sie werden als Beleg
+  erfasst, aber weder verteilt noch öffentlich gezeigt. Der Owner entscheidet
+  später neu.
+- **Metriken des Secretary bleiben ein Jahr** (K0).
+- **Wer die Admin-Sicht sieht:** der Plattform-Admin aus `KS_ADMIN_EMAIL`
+  (`src/lib/admin/require-ks-admin.ts`), dieselbe Prüfung wie bei der
+  Konto-Seite „Sprachmodelle“. Kein eigenes Rollenmodell.
+
+## 2. Befund
+
+**KnowledgeScout**
 
 - Fragen: `usageAusSecretaryAntwort` (`src/lib/chat/common/llm-usage.ts`) liest
   `usage` aus der Antwort von `/api/transformer/chat`; die Frage legt
-  `tokenUsage` im Fragen-Log ab. `listVerbrauchZeilen`
-  (`src/lib/db/queries-verbrauch.ts`) liest nur diese Sammlung.
-- Erschließung: Kein Job, kein Schritt und kein Dokument trägt Tokens oder
+  `tokenUsage` im Fragen-Log ab. Die Verbrauchsseite (`src/lib/verbrauch/**`,
+  `src/components/library/verbrauch/**`) liest nur diese Sammlung.
+- Erschließung: Kein Job, kein Schritt, kein Dokument trägt Tokens oder
   Kosten. Die Rückruf-Route (`src/app/api/external/jobs/[jobId]/route.ts`)
   schreibt `body.process` nur ins Debug-Protokoll.
+- Kennungen: `src/lib/secretary/korrelation.ts` kennt `X-Query-Id`,
+  `X-Library-Id`, `X-Chat-Id` und wird nur von Fragen und Einbettung für
+  Fragen benutzt (`src/lib/chat/common/llm.ts`, `rag-embeddings.ts`). Die
+  Bildanalyse sendet eigene Header. Die übrigen Wege der Erschließung senden
+  keine Library-Kennung.
+- Datenhaltung: Entwurf `src/lib/speicher/**` mit Admin-Seite „Speicher“
+  (`/settings/account/speicher`, `/api/admin/speicher`). Liest `$collStats`
+  aller Sammlungen und ordnet sie den Libraries zu; nur aktueller Stand, kein
+  Verlauf, Monatskosten noch als freie Eingabe. Nicht gegen eine echte
+  Datenbank gelaufen.
 
-**Der Secretary rechnet die Kosten, gibt sie den Jobs aber nicht mit.**
+**Secretary**
 
-- Jeder Aufruf eines Modells wird als `LLMRequest` mit `tokens` und `cost`
-  (USD) erfasst (`src/core/models/llm.py`); `LLMInfo.to_dict()` liefert
-  `total_tokens` und `total_cost`. Quellen des Preises: `usage.cost` von
-  OpenRouter, Seitenpreis bei Mistral OCR, Schätzung bei der Einbettung
-  (`estimate_embedding_cost`).
-- Die Abschluss-Rückrufe der Job-Handler (`src/core/processing/handlers/*`)
-  tragen `phase`, `message`, `data` und höchstens `process: { id }`. Kein
-  `llm_info`, kein `usage`. Ausnahme: `office_handler` schickt
-  `process_info.to_dict()`.
+- Jeder Modell-Aufruf wird als `LLMRequest` mit `tokens` und `cost` (USD)
+  erfasst (`src/core/models/llm.py`). Preisquellen: `usage.cost` von
+  OpenRouter, Seitenpreis bei Mistral OCR, Listenpreis bei der Einbettung.
 - Jeder Aufruf landet als Metrik in MongoDB (`request_metrics`,
-  `src/core/mongodb/metrics_repository.py`) mit Tokens, Kosten, Modell und den
-  Korrelations-Kennungen des Aufrufers. Aufbewahrung: 30 Tage (TTL-Index).
-- Korrelations-Header gibt es schon (`src/utils/correlation.py`): `X-Job-Id`,
-  `X-Source-Item-Id`, `X-Library-Id`, `X-Query-Id`, `X-Chat-Id`. KS sendet sie
-  bei Fragen und bei der Bildanalyse, bei den übrigen Wegen der Erschließung
-  nicht (in V0 je Weg bestätigen).
-- `0.0` bedeutet im Secretary an mehreren Stellen „Preis unbekannt“. Nur die
-  Chat-Route übersetzt das nach außen in `cost: null` (`_chat_usage`).
+  `src/core/mongodb/metrics_repository.py`) mit Tokens, Kosten, Modell und
+  den Kennungen des Aufrufers.
+- Kennungen (`src/utils/correlation.py`): `X-Job-Id`, `X-Source-Item-Id`,
+  `X-Worker-Id`, `X-Start-Request-Id`, `X-Query-Id`, `X-Library-Id`,
+  `X-Chat-Id`. Sie werden zentral für jede Anfrage übernommen
+  (`_apply_correlation_headers` in `src/dashboard/app.py`). **Ungeprüft:** ob
+  sie bei Jobs mit Rückruf an der Metrik des späteren Job-Laufs ankommen —
+  der Worker legt dafür einen eigenen Tracker an
+  (`src/core/mongodb/worker_manager.py`, `secretary_worker_manager.py`).
+- Die Abschluss-Rückrufe der Job-Handler (`src/core/processing/handlers/*`)
+  tragen keinen Verbrauch (Ausnahme: `office_handler`).
+- Lesen lassen sich die Metriken nur im Dashboard; eine Route dafür fehlt.
+- `0.0` heißt an mehreren Stellen „Preis unbekannt“. Nur die Chat-Route
+  übersetzt das nach außen in `cost: null`.
 
-## 2. Wege der Erschließung
+## 3. Wege der Erschließung
 
-Stand aus dem Lesen beider Repos; **V0 prüft jede Zeile an einem echten Lauf.**
+Stand aus dem Lesen beider Repos; **K2 prüft jede Zeile an einem echten Lauf.**
 
-| Schritt | KS ruft | Antwort | Secretary kennt Tokens | Secretary kennt Preis | Kommt heute bei KS an |
-|---|---|---|---|---|---|
-| PDF-Extraktion (nativ, OCR) | `/api/pdf/process*` | Rückruf | je nach Methode | Seitenpreis bei Mistral OCR | nur `usage_info.pages_processed` |
-| Office | `/api/office/process` | Rückruf | je nach Inhalt | wie PDF | `process` im Rückruf, ungelesen |
-| Audio, Video | `/api/audio/*`, `/api/video/process` | Rückruf | ja | ja, sofern der Anbieter ihn meldet | nein |
-| Transformation mit Vorlage | `/api/transformer/*` | synchron | ja (`process.llm_info`) | ja (`total_cost`) | ja, wird aber nicht gelesen |
-| Übersetzung | `/api/transformer/*` | synchron | ja | ja | ja, wird aber nicht gelesen |
-| Bildanalyse (Composite) | `/api/image-analyzer/process` | synchron | ja | ja | ja, wird aber nicht gelesen |
-| Einbettung (Ingest) | in V0 klären | in V0 klären | ja | geschätzt | in V0 klären |
-| Web-Quellen, Playlists | in V0 klären | in V0 klären | – | – | in V0 klären |
-
-## 3. Zielbild
-
-Auf der Verbrauchsseite steht neben „Fragen“ ein zweiter Bereich
-„Erschließung“:
-
-- **Summe der Library insgesamt** (seit Beginn der Aufzeichnung) und **je
-  Monat**: Kosten in Euro, Tokens, Energie (obere Grenze), Zahl der Läufe.
-- **Aufteilung nach Schritt**: Extraktion, Transformation, Übersetzung,
-  Einbettung, Bildanalyse.
-- **Ehrliche Lücken**: Läufe ohne Preis zählen als „ohne Preis“, die Summe
-  heißt dann Untergrenze, wie bei den Fragen. Schritte ohne Tokens (OCR nach
-  Seiten) zeigen Seiten statt Tokens und gehen nicht in die Energie ein.
-- **Beginn der Aufzeichnung** steht sichtbar auf der Seite. Was davor
-  erschlossen wurde, ist nicht enthalten.
-- Wie bisher nur Zahlen: kein Dateiname, kein Titel, keine Person.
+| Schritt | KS ruft | Antwort | Secretary kennt Preis | Kommt heute bei KS an |
+|---|---|---|---|---|
+| PDF-Extraktion (nativ, OCR) | `/api/pdf/process*` | Rückruf | Seitenpreis bei Mistral OCR | nur Seitenzahl |
+| Office | `/api/office/process` | Rückruf | wie PDF | `process` im Rückruf, ungelesen |
+| Audio, Video | `/api/audio/*`, `/api/video/process` | Rückruf | ja, sofern der Anbieter ihn meldet | nein |
+| Transformation mit Vorlage | `/api/transformer/*` | synchron | ja | ja, ungelesen |
+| Übersetzung | `/api/transformer/*` | synchron | ja | ja, ungelesen |
+| Bildanalyse | `/api/image-analyzer/process` | synchron | ja | ja, ungelesen |
+| Einbettung (Ingest) | in K2 klären | in K2 klären | Listenpreis | in K2 klären |
+| Web-Quellen, Playlists | in K2 klären | in K2 klären | – | in K2 klären |
 
 ## 4. Wellen
 
-### V0 · Messen (beide Repos, kein Code)
+### K0 · Aufbewahrung (Secretary) — Code fertig, nicht ausgerollt
 
-Je Zeile aus Abschnitt 2 einen Lauf an einer Test-Library fahren und
-festhalten: welcher Endpunkt, synchron oder Rückruf, was steht in der Antwort,
-was in `request_metrics`. Ergebnis ist die korrigierte Tabelle in diesem Plan.
-Erst danach wird der Vertrag in V1 festgelegt.
+`METRICS_TTL_SECONDS` steht auf einem Jahr; ein bestehender TTL-Index wird
+beim Start per `collMod` umgestellt (`_ensure_ttl_index`), weil `create_index`
+ihn sonst ablehnt und die alte Dauer still bliebe. Branch
+`ccr-dd687b48-ldfr2d` im Secretary-Repo. **Bis zum Deployment gelten 30 Tage.**
 
-### V1 · Secretary: einheitlicher Block `usage`
+### K1 · Messbar machen (beide Repos) — erste Umsetzung
 
-Ein Block, überall gleich, im Abschluss-Rückruf aller Handler und in den
-synchronen Antworten der Erschließung:
+Ziel: Ab jetzt trägt jede Metrik der Erschließung die Library, und die
+Metriken lassen sich von außen lesen. Ohne das ist K2 nicht prüfbar und jeder
+weitere Lauf für den Nachtrag verloren.
+
+- **KS: Kennungen senden.** `korrelation.ts` um `jobId` (`X-Job-Id`) und
+  `sourceItemId` (`X-Source-Item-Id`) erweitern und an allen Aufrufen der
+  Erschließung mitgeben: PDF, Office, Audio, Video, Transformation,
+  Übersetzung, Einbettung beim Ingest, Web-Quellen. Die Bildanalyse auf
+  dieselbe Funktion umstellen, statt eigene Header zu bauen.
+- **Secretary: Kennungen bis zur Job-Metrik tragen.** Prüfen, ob die Header
+  der Start-Anfrage an der Metrik des Job-Laufs landen; falls nicht, am Job
+  ablegen und im Worker an den Tracker geben.
+- **Secretary: Lese-Route.** `GET /api/metrics` (Arbeitsname), geschützt wie
+  die übrigen API-Routen (`SECRETARY_SERVICE_API_KEY`). Filter: `library_id`,
+  `job_id`, `from`, `to`, `processor`. Antwort: Summen je Prozessor und Modell
+  (Aufrufe, Tokens, Kosten, Kostenstatus) und auf Wunsch die Einträge mit
+  Blättern. Nur Kennungen und Zahlen, keine Inhalte.
+- **KS: Brücken-Werkzeug.** `verbrauch_messwerte_lesen` (Arbeitsname) ruft
+  die Route für eine Library und einen Zeitraum. `TOOLSET_VERSION`,
+  `TOOL_NAMES`, `NEU_IN_VERSION` in `tools-info.ts` nachziehen (ADR 0007/0008,
+  `docs/concepts/mcp-library-betrieb.md`).
+- Doku: Secretary `docs/`, Kopie in KS `docs/_secretary-service-docu/`.
+
+Abnahme: Eine Datei in einer Test-Library erschließen; das Werkzeug liefert
+für diese Library und diesen Job Einträge mit Tokens und Kosten.
+
+### K2 · Messen (kein Code)
+
+Je Zeile aus Abschnitt 3 einen Lauf fahren, über das Werkzeug aus K1
+auslesen, die Tabelle berichtigen. Dazu je Schritt die Einheit festlegen, in
+der hochgerechnet wird (Stunde Aufnahme, Seite, Dokument, Token, Bild).
+
+### K3 · Secretary: einheitlicher Block `usage`
+
+Im Abschluss-Rückruf aller Handler und in den synchronen Antworten:
 
 ```json
 "usage": {
-  "total_tokens": 18234,
-  "prompt_tokens": 17020,
-  "completion_tokens": 1214,
-  "cost": 0.0213,
-  "cost_currency": "USD",
+  "total_tokens": 18234, "prompt_tokens": 17020, "completion_tokens": 1214,
+  "cost": 0.0213, "cost_currency": "USD",
   "requests": [
     { "purpose": "transcription", "model": "…", "tokens": 9120, "cost": 0.011, "unit": "tokens" },
     { "purpose": "ocr", "model": "mistral-ocr-latest", "pages": 12, "cost": 0.012, "unit": "pages" }
@@ -129,202 +185,85 @@ synchronen Antworten der Erschließung:
 }
 ```
 
-- Derselbe Aufbau wie `usage` der Chat-Route (`_chat_usage`); diese Funktion
+- Gleicher Aufbau wie `usage` der Chat-Route (`_chat_usage`); diese Funktion
   wird zur gemeinsamen Quelle.
-- `cost: null`, wenn für einen Aufruf kein Preis bekannt ist. Die Summe ist
-  dann `null` **oder** eine ausgewiesene Untergrenze (`cost_incomplete: true`);
-  in V1 entscheiden, nicht beides mischen.
-- Antworten aus dem Cache des Secretary: `usage` mit `from_cache: true` und
-  ohne Kosten, damit KS sie nicht doppelt zählt.
-- Fehlgeschlagene Jobs melden den bis dahin angefallenen Verbrauch im
-  Fehler-Rückruf.
-- Die Routen der Erschließung lesen `X-Library-Id` und `X-Job-Id` und legen
-  sie an der Metrik ab (heute nur Chat und Bildanalyse).
-- Doku unter `docs/` des Secretary nachziehen; die Kopie in KS
-  (`docs/_secretary-service-docu/`) ebenfalls.
+- `cost: null`, wenn kein Preis bekannt ist; die Summe ist dann `null` oder
+  eine ausgewiesene Untergrenze (`cost_incomplete: true`) — in K3
+  entscheiden, nicht mischen.
+- Antworten aus dem Cache: `from_cache: true`, ohne Kosten.
+- Fehlgeschlagene Jobs melden den bis dahin angefallenen Verbrauch.
+- Abwärtskompatibel: Der Block ist zusätzlich.
 
-Abwärtskompatibel: Der Block ist zusätzlich. KS vor V2 ignoriert ihn.
+### K4 · KnowledgeScout: speichern
 
-### V2 · KnowledgeScout: speichern
-
-- **Ablage**: eigene Sammlung (Arbeitsname `erschliessung_verbrauch`), ein
-  Eintrag je Job und Phase: `libraryId`, `jobId`, `phase`, `zeit`, `tokens`,
-  `kostenUsd`, `seiten`, `modell`, `ausSpeicher`, `ohnePreis`. Kein Dateiname,
-  keine `fileId` in der öffentlichen Antwort. Repository nach
+- Sammlung `erschliessung_verbrauch`, ein Eintrag je Job und Schritt:
+  `libraryId`, `jobId`, `schritt`, `zeit`, `menge`, `einheit`, `tokens`,
+  `kostenUsd`, `modell`, `ausSpeicher`, `herkunft`, bei `hochgerechnet` ein
+  Verweis auf den Nachtrag-Lauf. Eigene Sammlung, weil Job-Dokumente
+  aufgeräumt werden. Repository nach
   [`mongodb-repository-pattern.md`](../../architecture/mongodb-repository-pattern.md).
-  Grund für die eigene Sammlung: Job-Dokumente werden aufgeräumt
-  (`jobs_aufraeumen`), der Verbrauch soll bleiben.
-- **Lesen**: eine Funktion neben `usageAusSecretaryAntwort`, die den Block aus
-  V1 liest. Fehlt er, wird ein Eintrag „ohne Angabe“ geschrieben, kein
-  geschätzter Wert (Contract `no-silent-fallbacks`).
-- **Schreibstellen**: Rückruf-Route (Extraktion), `phase-template.ts`,
-  `phase-translations.ts`, `phase-ingest.ts`, Bildanalyse im Composite-Lauf.
-  Idempotent je `jobId` + `phase` + Versuch: ein wiederholter Rückruf zählt
-  nicht doppelt, ein echter Neustart zählt neu.
-- **Korrelation**: `X-Library-Id`, `X-Job-Id`, `X-Source-Item-Id` an allen
-  Aufrufen der Erschließung senden (`src/lib/secretary/korrelation.ts`
-  erweitern). Das ist die Voraussetzung für V4 und für spätere Abgleiche.
-- Contracts vor dem Bauen: `contracts-pipeline` (External Jobs, kein Fehler
-  als Artefakt), ADR 0001 (`event-job` und `external-jobs` bleiben getrennt).
+- Schreibstellen: Rückruf-Route, `phase-template.ts`, `phase-translations.ts`,
+  `phase-ingest.ts`, Bildanalyse. Idempotent je `jobId` + Schritt + Versuch.
+- Fehlt der Block aus K3: Eintrag „ohne Angabe“, kein geschätzter Wert.
+- Contracts: `contracts-pipeline`, ADR 0001.
 
-### V3 · KnowledgeScout: zeigen
+### K5 · Altbestand nachtragen und hochrechnen
 
-- `GET /api/chat/[libraryId]/verbrauch` bekommt einen zweiten Teil
-  `erschliessung` oder eine Schwester-Route; die Zugriffsregel bleibt (anonym
-  lesbar bei öffentlicher Library).
-- `src/lib/verbrauch/rechnen.ts`: Auswertung der Erschließung als reine
-  Funktion mit Tests, gleiche Regeln für Kurs, Untergrenze und Energie.
-- Seite: Umschalter „Fragen | Erschließung | Gesamt“, Kacheln und Aufteilung
-  nach Schritt; „Meine Sitzung“ gilt nur für Fragen.
-- Zeitraum: zusätzlich zu den Monaten eine Sicht „seit Beginn“.
-- Texte in allen fünf Sprachen (`packages/i18n`).
+1. Metriken des Secretary je Library holen (K1) und als `gemessen` ablegen,
+   soweit sie eine Library- oder Job-Kennung tragen.
+2. Aus den gemessenen Läufen je Schritt einen Preis je Einheit bilden.
+3. Den Rest des Bestands über die Twins auszählen (Dauer, Seiten, Zeichen,
+   Bilder) und mit dem Preis malnehmen.
+4. Als `hochgerechnet` ablegen, mit Datum, Stichprobe und Preis je Einheit.
 
-### V4 · Vergangenheit (Owner-Entscheid)
+Ein wiederholter Nachtrag ersetzt die hochgerechneten Einträge seines
+Vorgängers, nie gemessene.
 
-Vor V2 ist in KS nichts gespeichert. Drei Wege:
+### K6 · Kostenbelege und Datenhaltung
 
-1. **Nachtrag aus `request_metrics`** des Secretary: reicht 30 Tage zurück und
-   nur so weit, wie die Aufrufe eine Library-Kennung tragen. Für Läufe ohne
-   Kennung bleibt die Zuordnung über Zeitfenster und Job-Kennung zu prüfen.
-   Dazu braucht der Secretary eine Lese-Route für Summen je Library.
-2. **Als Lücke ausweisen**: Die Seite nennt den Beginn der Aufzeichnung.
-3. **Neu erschließen**: liefert Zahlen, kostet aber noch einmal.
+- **Beleg**: Bezeichnung, Art (Datenbank, Server, Speicher, Sprachmodelle,
+  Arbeit, Sonstiges), Zeitraum von–bis, Betrag mit Währung, Verteilung,
+  optional die Rechnung als Datei. Bei „Arbeit“ wahlweise Stunden mal Satz.
+- Ein Beleg über mehrere Monate wird gleichmäßig auf seine Monate verteilt.
+- Verteilung je Beleg: nach belegtem Platz, oder „nur intern“ (Arbeit), oder
+  „nur Abgleich“.
+- **Sprachmodelle nur als Abgleich.** Ihre Kosten sind schon je Frage und je
+  Dokument gezählt; die Rechnung des Anbieters ist die Gegenprobe.
+- Monat ohne Beleg heißt „kein Beleg“, nicht 0 € und nicht Vormonat.
+- **Schnappschuss**: einmal im Monat die Größen je Library aus
+  `src/lib/speicher/**` festhalten; die Monatskosten im Verhältnis des
+  belegten Platzes verteilen (`herkunft: verteilt`).
+- Nicht messbar: der Vektor-Suchindex und nie erschlossene Dateien im
+  Speicher des Owners.
+- Rechnungsdateien sind nie öffentlich.
 
-Empfehlung: 1 einmalig für die laufenden Libraries versuchen, sonst 2.
+### K7 · Sichten
 
-## 5. Offene Fragen an den Owner
+- **Admin** (`KS_ADMIN_EMAIL`), Figma A, B, E: alle Libraries mit Erstellen,
+  Befragen, Datenhaltung und gemessenem Anteil; eine Library mit Schritten
+  (Menge, Kosten, Preis je Einheit, Herkunft) und Zusammensetzung des
+  Speichers; Belege mit Betreuung.
+- **Öffentlich**, Figma C, auf `/explore/<slug>/verbrauch`: drei Beträge
+  (Aufbauen, Fragen, Aufbewahren), Jahresvergleich, ein Satz zum Inhalt.
+  Gerundet, ohne Technikbegriffe, „≈“ erklärt. Fünf Sprachen. Nur Zahlen:
+  kein Dateiname, kein Titel, keine Person.
 
-- **O1**: Soll die Erschließung wie die Fragen anonym lesbar sein, sobald die
-  Library öffentlich ist, oder nur für Mitglieder?
-- **O2**: Aufbewahrung der Metriken im Secretary über 30 Tage hinaus
-  verlängern, oder reicht die Ablage in KS ab V2?
-- **O3**: Energie für Schritte ohne Tokens (OCR, Transkription nach Minuten):
-  weglassen oder eine eigene obere Grenze je Einheit festlegen?
+## 5. Offen
+
+- **O3**: Energie für Schritte ohne Tokens (OCR nach Seiten, Transkription
+  nach Minuten): weglassen oder eigene obere Grenze je Einheit?
 - **O4**: Zählen Testläufe und abgebrochene Jobs zur Summe der Library?
+- **O6**: Zeigt die öffentliche Sicht nur die drei Summen oder auch die
+  Schritte der Erschließung?
+- **O7**: Gemeinsame Sammlungen (Aufträge, Fragen-Log) anteilig umlegen oder
+  als eigenen Posten zeigen?
+- **O8**: Betreuung später als vierte Kostenart, und nach welchem Schlüssel?
 
 ## 6. Reihenfolge und Abnahme
 
-V0 → V1 (Secretary ausrollen) → V2 → V3; V4 nach Entscheid, am besten gleich
-nach V0, weil die 30 Tage laufen.
+K0 ausrollen → K1 → K2 → K3 → K4 → K5 → K6 → K7. K6 hängt nicht an K1–K5
+und kann parallel laufen.
 
-Abnahme: An einer Test-Library ein PDF, eine Audiodatei und eine Webseite
-erschließen; die Summe auf der Verbrauchsseite stimmt mit der Summe der
+Abnahme gesamt: An einer Test-Library ein PDF, eine Audiodatei und eine
+Webseite erschließen; die Summe „Erstellen“ stimmt mit der Summe der
 zugehörigen Einträge in `request_metrics` des Secretary überein.
-
-## 7. Nachtrag 29.11.2026: drei Kostenarten, Schätzungen, zwei Sichten
-
-Owner-Entscheide vom 29.11.2026. Wo sie den Abschnitten 3 bis 5 widersprechen,
-gilt dieser Nachtrag. Entwurf der Ansichten in Figma, Seite „Speicher und
-Kosten (29.11.) · Entwurf“:
-https://www.figma.com/design/FInDApMvDabGeVXbA7DXte?node-id=12-217
-
-### 7.1 Entschieden
-
-- **O1 ist entschieden: öffentlich.** Der Owner legt den Verbrauch offen. Die
-  Erschließung ist wie die Fragen anonym lesbar, sobald die Library
-  öffentlich ist.
-- **Drei Kostenarten statt zwei.** Die Seite unterscheidet *Erstellen*
-  (einmalig je Dokument, dieser Plan), *Befragen* (je Frage, besteht) und
-  *Datenhaltung* (jeden Monat: Server und Datenbank, V5).
-- **Schätzungen sind erlaubt, wenn sie als solche gekennzeichnet sind.** Das
-  ändert Abschnitt 3 („Ehrliche Lücken“) und V4: Der Altbestand wird
-  hochgerechnet und abgelegt, statt nur als Lücke zu erscheinen. Jeder
-  Eintrag trägt seine `herkunft`:
-  - `gemessen` — vom Secretary für genau diesen Lauf gemeldet,
-  - `hochgerechnet` — aus gemessenen Läufen gleicher Art abgeleitet,
-  - `verteilt` — Anteil an einem festen Betrag (Datenhaltung).
-  Eine Summe, die hochgerechnete Einträge enthält, wird mit „≈“ gezeigt und
-  nennt den gemessenen Anteil. Ein hochgerechneter Wert wird nie zu einem
-  gemessenen; kommt später eine Messung, ersetzt sie den Eintrag sichtbar.
-  Für LAUFENDE Jobs bleibt V2 unverändert: fehlt der Block `usage`, steht
-  „ohne Angabe“ da, es wird nicht still geschätzt (`no-silent-fallbacks`).
-  Hochgerechnet wird nur im ausdrücklichen Nachtrag-Lauf.
-
-### 7.2 V2, ergänzt
-
-Die Sammlung `erschliessung_verbrauch` bekommt zusätzlich `herkunft`,
-`menge` und `einheit` (Stunden Aufnahme, Seiten, Tokens, Bilder) und bei
-`hochgerechnet` einen Verweis auf den Nachtrag-Lauf (Datum, Stichprobe,
-Preis je Einheit). Ohne Menge lässt sich nichts hochrechnen und kein Preis
-je Einheit zeigen.
-
-### 7.3 V4, neu gefasst: nachtragen und hochrechnen
-
-1. Messwerte des Secretary holen (`request_metrics`, 30 Tage). Dazu braucht
-   der Secretary eine Lese-Route und KS ein Brücken-Werkzeug; beides gibt es
-   noch nicht.
-2. Je Schritt einen Preis je Einheit bilden.
-3. Den Altbestand über die Twins auszählen (Dauer, Seiten, Zeichen, Bilder)
-   und mit dem Preis malnehmen.
-4. Als `hochgerechnet` ablegen.
-
-**Die 30 Tage laufen.** O2 wird deshalb vorgezogen: Die Aufbewahrung im
-Secretary (`METRICS_TTL_SECONDS`) zuerst verlängern, dann V0 messen. Sonst
-fehlt die Stichprobe, aus der hochgerechnet wird.
-
-### 7.4 V5 · Datenhaltung
-
-- Je Sammlung liefert MongoDB Einträge, Rohgröße, belegten Platz und
-  Indexgröße (`$collStats`), ohne Dokumente zu lesen. Die Zuordnung zur
-  Library folgt aus dem Namen (`<praefix>__<libraryId>`) und der
-  Vektor-Sammlung aus der Config. Entwurf dazu: `src/lib/speicher/**` mit der
-  Admin-Seite „Speicher“ (Branch `ccr-dd687b48-ldfr2d`, nur aktueller Stand,
-  kein Verlauf).
-- Einmal im Monat ein Schnappschuss je Library; die Monatskosten werden im
-  Verhältnis des belegten Platzes verteilt (`herkunft: verteilt`).
-- Nicht messbar: der Vektor-Suchindex (liegt ausserhalb der Sammlungen) und
-  Dateien im Speicher des Owners, die nie erschlossen wurden.
-
-### 7.5 V6 · Zwei Sichten
-
-- **Technisch, nur Plattform-Admin** (`KS_ADMIN_EMAIL`): alle Libraries mit
-  Erstellen, Befragen, Datenhaltung und gemessenem Anteil; je Library die
-  Schritte mit Menge, Kosten, Preis je Einheit und Herkunft, dazu die
-  Zusammensetzung des Speichers.
-- **Öffentlich, auf der Verbrauchsseite**: drei Beträge (Aufbauen, Fragen,
-  Aufbewahren), ein Jahresvergleich und ein Satz, was im Archiv steckt.
-  Gerundet, ohne Technikbegriffe; „≈“ wird erklärt. Ersetzt den Umschalter
-  „Fragen | Erschließung | Gesamt“ aus V3.
-
-### 7.6 Neu offen
-
-- **O5**: entschieden am 29.11., siehe 7.7 (Kostenbelege).
-- **O6**: Zeigt die öffentliche Sicht nur die drei Summen oder auch die
-  Schritte der Erschließung?
-- **O7**: Gemeinsame Sammlungen (Aufträge, Fragen-Log) anteilig auf die
-  Libraries umlegen oder als eigenen Posten zeigen?
-- **O8**: Betreuung (Arbeitszeit) als vierte Kostenart zeigen oder in die
-  Datenhaltung einrechnen? Und nach welchem Schlüssel verteilen: gleich je
-  Library oder nach belegtem Platz?
-- **O9**: entschieden am 29.11.: vorerst nein. Betreuungskosten (Art
-  „Arbeit“) stehen nur in der Sicht des Plattform-Admins; die öffentliche
-  Sicht zeigt und verteilt sie nicht. Der Owner entscheidet später neu.
-- **O2**: entschieden am 29.11.: ein Jahr. Im Secretary umgesetzt
-  (`METRICS_TTL_SECONDS`, Branch `ccr-dd687b48-ldfr2d`); der bestehende
-  TTL-Index wird beim Start per `collMod` umgestellt. Wirksam erst nach
-  Merge und Deployment des Secretary.
-
-### 7.7 Kostenbelege (O5, Owner 29.11.2026)
-
-Der Plattform-Admin führt eine Tabelle der tatsächlichen Kosten des Betriebs.
-Sie ist die einzige Quelle der Monatskosten, die V5 verteilt; eine freie
-Eingabe auf der Kosten-Seite gibt es nicht mehr.
-
-- **Ein Beleg**: Bezeichnung, Art (Datenbank, Server, Speicher, Sprachmodelle,
-  Arbeit, Sonstiges), Zeitraum von–bis, Betrag mit Währung, Verteilung,
-  optional die Rechnung als Datei. Bei „Arbeit“ wahlweise Stunden mal
-  Stundensatz.
-- **Zeitraum**: Ein Beleg über mehrere Monate (Quartal, Jahr) wird
-  gleichmäßig auf seine Monate verteilt.
-- **Verteilung je Beleg**: nach belegtem Platz, gleich je Library, oder „nur
-  Abgleich“.
-- **Sprachmodelle nur als Abgleich.** Ihre Kosten sind schon je Frage und je
-  Dokument gezählt; ein umgelegter Beleg zählte sie doppelt. Die Rechnung des
-  Anbieters dient als Gegenprobe: Die Differenz zur Summe der Messwerte
-  zeigt, was die Messung nicht erfasst.
-- **Monat ohne Beleg**: Die Datenhaltung dieses Monats heißt „kein Beleg“,
-  nicht 0 € und nicht der Wert des Vormonats (`no-silent-fallbacks`).
-- Sichtbar nur für den Plattform-Admin (`KS_ADMIN_EMAIL`). Rechnungsdateien
-  sind nie öffentlich; die öffentliche Sicht zeigt nur die verteilten
-  Beträge.
-- Gehört zu V5 und wird vor der Verteilung gebaut.
