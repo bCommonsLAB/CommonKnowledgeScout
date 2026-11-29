@@ -665,6 +665,16 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Server lehnt die Aktionen ab. Fuer das anonyme Embed ohne Wirkung. Beleg:
   `refactor/modularisierung/03-audit-embed-fetches.md`
 - Audio-Namensraum und Diarisierung: `docs/plans/geplant/audio-namensraum-und-diarisierung_c4f81a37.plan.md`
+- Kosten einer Library (28./29.11.2026): Erstellen, Befragen, Datenhaltung.
+  Gespeichert sind in KS weiterhin nur die Fragen. Gemacht: Konzept in Figma;
+  K0 Aufbewahrung der Secretary-Metriken ein Jahr und K1 „Messbar machen“
+  (Kennungen an allen Aufrufen, Lese-Route, Werkzeug
+  `verbrauch_messwerte_lesen`) gemergt am 29.11.; K2 teilweise gemessen, dazu
+  Schalter `ohneSpeicher` (2.96.0) und Minutenpreis der Transkription im
+  Secretary. Der Entwurf der Admin-Seite „Speicher“ liegt auf einem eigenen
+  Branch, nicht auf `master`. Geplant: Rest von K2, dann K3–K7; Plan über KS
+  und Secretary:
+  [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
   der stille Sprach-Rückfall A1 aus `docs/refactor/shadow-twin-deterministic/`
 - Erfassung (reserviert für Vorhaben 3): ADR 0003, Welle 3-VI, Alt-Endpunkte, Roadmap Plan 2a
