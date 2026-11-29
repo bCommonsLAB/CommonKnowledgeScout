@@ -27,6 +27,7 @@ import { entscheideErzwingen } from './alt-format-erkennung'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { SEITENBILDER, documentMediaKindFromName, enqueueSourceDocumentJob } from '@/lib/external-jobs/enqueue-document-job'
+import { enqueueSourceImageJob } from '@/lib/external-jobs/enqueue-image-job'
 import { enqueueSourceTranscribeJob } from '@/lib/external-jobs/enqueue-secretary-job'
 import { getFileKind } from '@/lib/shadow-twin/file-kind'
 import { audioOptionenAusEingabe, bestimmeAudioWeg, fasseWegeZusammen, type AudioWeg } from './erschliessen-wege'
@@ -43,7 +44,8 @@ export function registerErschliessenTools(server: McpServer): void {
       title: 'Quelle erschliessen (SCHREIBT, langlaufend)',
       description:
         'Startet die Pipeline fuer Quellen ohne Twin (Befund source_without_twin): Audio/Video ' +
-        'wird transkribiert, PDF/DOCX/XLSX/PPTX extrahiert (A1); mit template (Default: ' +
+        'wird transkribiert, PDF/DOCX/XLSX/PPTX extrahiert (A1), ein BILD geht mit der Vorlage direkt an die ' +
+        'Bildanalyse (kein Transkript, Vorlage Pflicht, immer ohne Speicher); mit template (Default: ' +
         'Standard-Template der Library) entsteht auch die Transformation — der Galerie-Eintrag nur mit ' +
         'ingest: true (Welle I: der Mensch prueft zuerst, dann index_aktualisieren). ' +
         'AUDIO kennt zwei Wege: sprecherErkennung: true = Sprecher-Modell (Labels, Kontext und Begriffe ' +
@@ -80,7 +82,7 @@ export function registerErschliessenTools(server: McpServer): void {
         ohneSpeicher: z.boolean().optional().describe(
           'true = der Secretary rechnet NEU, statt ein frueheres Ergebnis derselben Datei aus seinem Speicher zu liefern — ' +
           'fuer Messlaeufe (verbrauch_messwerte_lesen: ein Treffer steht dort als aus_speicher und kostet nichts) oder nach einem ' +
-          'schlechten Transkript. Kostet die volle Transkription/Extraktion. Wirkt auf Audio, Video und Office; PDF laeuft ' +
+          'schlechten Transkript. Kostet die volle Transkription/Extraktion. Wirkt auf Audio, Video und Office; PDF und Bild laufen ' +
           'ohnehin ohne Speicher. Weglassen = Speicher benutzen.'),
         ...TRANSFORM_INPUTS,
         ...INGEST_INPUT,
@@ -139,8 +141,17 @@ export function registerErschliessenTools(server: McpServer): void {
                 })
                 return { jobId, erzwungen: entscheidung.grund, ...(documentKind === 'pdf' ? { seitenbilder: seitenbilder ?? 'alle' } : {}) }
               }
+              if (kind === 'image') {
+                // Welle K2: Bildanalyse — kein Extract, die Vorlage ist die ganze Arbeit.
+                if (!effectiveTemplate) throw new Error(`"${source.name}" ist ein Bild — die Bildanalyse braucht eine Vorlage (template), "nur_transkript" gibt es hier nicht`)
+                const { jobId } = await enqueueSourceImageJob({
+                  libraryId, userEmail, source, template: effectiveTemplate, llmModel: effectiveModell,
+                  targetLanguage: zielsprache, erzwingen: entscheidung.erzwingen, ingest: ingestEntscheidung.ingest,
+                })
+                return { jobId, erzwungen: entscheidung.grund, bildanalyse: true }
+              }
               throw new Error(
-                `"${source.name}" ist ${kind} — quelle_erschliessen kann Audio/Video/PDF/DOCX/XLSX/PPTX; ` +
+                `"${source.name}" ist ${kind} — quelle_erschliessen kann Audio/Video/PDF/DOCX/XLSX/PPTX und Bilder; ` +
                   'Markdown und Sammeldateien sind schon Text: direkt transformation_starten (braucht kein Transkript)',
               )
             },
