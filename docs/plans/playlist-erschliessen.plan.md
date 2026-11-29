@@ -2,7 +2,7 @@
 name: playlist-erschliessen
 overview: "Eine Video-Playlist (YouTube, auch Vimeo/PeerTube, soweit yt-dlp sie kennt) über die Brücke in eine Library bringen: Playlist auflösen, je Video einen Ordner mit Sammeldatei, Tonspur, Cover und vollständigen Metadaten anlegen, Transkription starten — ohne Ingest. Anlass: eine Dialogreihe mit 32 Videos seit 2015, aufbereitet nach dem Muster einer Veranstaltungs-Library (ein Ordner je Einheit, eine Sammeldatei je Einheit, Prüfung durch den Menschen, erst dann Galerie und Startseite)."
 vorhaben: []
-status: gebaut-abnahme-offen
+status: gebaut-abgenommen
 todos:
   - id: s-secretary
     content: "Welle S Secretary (Repo CommonSecretaryServices, src/api/routes/media_routes.py): Route POST /media/playlist (yt-dlp extract_flat, Kopf mit title, uploader, channel, description, webpage_url, anzahl, anzahl_verfuegbar; entries mit position, id, url, title, duration, verfuegbar, grund) und Block metadata in /media/resolve (id, description, upload_date als ISO oder null, uploader, channel, chapters, tags, thumbnail, webpage_url). noplaylist bleibt für resolve/download. Gebaut und gemergt (#44, 21.10.2026); KnowledgeScout-Parser gegen diese Form getestet."
@@ -30,7 +30,7 @@ todos:
     status: done
   - id: abnahme-start-klar
     content: "Abnahme an der echten Playlist (braucht Welle C1 im Secretary und die hinterlegte Video-Anmeldung): Vorschau 32 Einträge; Pilotvideo mit vollständiger Beschreibung, Datum, Cover und video_url in der Sammeldatei (metadatenQuelle: ytdlp); Stapel der übrigen Videos (zwei Aufrufe) ohne Fehlschlag in batch_bilanz oder mit benanntem Grund je Zeile; nach Freigabe zeigt dokument_lesen den Eintrag mit Video-Embed."
-    status: pending
+    status: done  # Owner 29.11.2026: an der echten Playlist im Betrieb abgenommen
 ---
 
 # Playlist über die Brücke erschließen

@@ -2,7 +2,8 @@
 
 > Eine Quelle für die Frage „was ist gemacht, und was ist geplant?".
 > Gepflegt von Hand bei jedem neuen Punkt.
-> Stand: 2026-11-24 (Durchsicht gegen Code, Pläne und Branches zuletzt 13.10.).
+> Stand: 2026-11-29 (Durchsicht der halb fertigen Punkte gegen den Code und
+> Rückmeldung des Owners am 29.11.; volle Durchsicht mit Branches zuletzt 13.10.).
 > Die ausführliche Landkarte mit Legende und Motiven aller Wellen liegt in
 > Peters Archiv (`24.09 KnowledgeScout/THEMEN.md`), der Verlauf je Vorhaben
 > mit allen „Neu dazugekommen"-Einträgen in
@@ -123,33 +124,30 @@ Vorrat mit ihrem offenen Rest.
    Offen bleibt nur noch Inhaltsarbeit: Mitglieder einladen, damit aus den
    Sternen eine Rangliste wird.
 
-**Geplant:**
+8. Galerie-Profil „geführt" für Bürger nach
+   [`plans/galerie-buergeransicht.plan.md`](plans/galerie-buergeransicht.plan.md)
+   (Owner 19.10., Figma-Entwurf; ein Profil-Schalter in `GalleryRoot`):
+   G1–G6 gebaut (19./20.10., PR #406–#409, Brücke 2.59.0 und 2.60.0),
+   Band-Texte der Library über die Brücke gesetzt.
+
+**Geplant** (am Code geprüft 29.11.; der Owner will das Vorhaben noch einmal
+im Ganzen durchsehen):
 
 1. Status-Modalität: Golden-Set, Baseline und, nur bei Bedarf, der
    Kontrolldurchlauf (m6); Golden-Set und Baseline sind Arbeit des Owners an
    der Library.
-2. Website-Sektionen S4 Fußzeile, S5 Sprachumschalter.
+2. Website-Sektionen S4 Fußzeile (`footer_columns` kommt im Code nicht vor)
+   und S5 Sprachumschalter im Site-Kontext.
 3. Index-Bereinigung der Library (Doppelgänger, Freitext-`lv_bewertung`),
    Doppelgänger zusammenlegen (Sterne wandern mit).
-4. Galerie-Profil „geführt" für Bürger nach
-   [`plans/galerie-buergeransicht.plan.md`](plans/galerie-buergeransicht.plan.md)
-   (Owner 19.10., Figma-Entwurf; kein zweiter Baustein, ein Profil-Schalter
-   in `GalleryRoot`: Filter als Lade von rechts, Umschalter Im Fokus/Alle,
-   reduzierte Leiste, kompakte Karten; Wellen G1–G3). G1+G2 gebaut 19.10.
-   (PR #406), G3 PR #407 (Felder `standardProfil`/`startAnsicht` im
-   Formular und in der Brücke, 2.59.0); offen: die Klima-Library über die
-   Brücke auf `gefuehrt`/`fokus` schalten, Galerie-Texte für das Band setzen.
-   G4 Feinschliff nach Figma gebaut 19.10. (Kopf weg, ruhige Knöpfe, Suche in
-   der Leiste, PR #408); Band-Texte der Klima-Library über die Brücke gesetzt.
-   G5 Mitreden-Band statt Story-Knopf gebaut 19.10. (Text-Gruppe
-   `publicPublishing.mitreden`, Brücke 2.60.0, PR #409); G6 Kopf und Band
-   bündig 20.10. (Logo-Überhang statt fester Platzhalter, Band ohne Kasten);
-   offen: Mitreden-Texte der Klima-Library über die Brücke nach Deploy.
-4. Brücke: Live-Prüffall von Welle J (Index der fünf Seiten nachziehen,
+4. Bürgeransicht, nur Inhalt: Mitreden-Texte der Library über die Brücke.
+5. Brücke: Live-Prüffall von Welle J (Index der fünf Seiten nachziehen,
    Cover ansehen); Welle K PR 2 (K4–K6: Stempel am Meta-Dokument, drei
-   Zahlen in `twins_pruefen`).
-5. Unverändert publizieren P1 bis P4 (P1 Route auf der B1-Funktion, P2 Knopf
-   im Story-Tab, P3 `seite_pruefen` meldet verwaiste Einträge, P4 Doku).
+   Zahlen in `twins_pruefen`) — nicht gebaut, `appVersion`, `ingestedWith`
+   und `seitenbilderAmTwin` fehlen im Code.
+6. Unverändert publizieren P1 bis P4 (P1 Route auf der B1-Funktion, P2 Knopf
+   im Story-Tab, P3 `seite_pruefen` meldet verwaiste Einträge, P4 Doku) —
+   nicht gebaut.
 
 Mitgenommene alte Themen (Kandidaten): Split des OneDrive-Providers (2.294
 Zeilen), nur wenn die Anmeldung dort umgebaut wird; Klimamaßnahmen-Reste aus
@@ -316,7 +314,12 @@ Owner-Entscheidungen im Wortlaut, Dialogfall): Archiv
 5. Adressen bleiben (2.92.0, Owner-Entscheid 26.11.): Template-Phase und
    Ingest behalten die Adresse, die ein Dokument im Index schon trägt.
 
-**Geplant:**
+**Abnahme durch Nutzung (Owner 29.11.):** eine ganze Website ist am
+Testmaterial des Vorhabens in eine Library geholt worden, ebenso
+Video-Playlists. Welche der Abnahme-Punkte unten dabei im Einzelnen belegt
+wurden, ist nicht festgehalten; sie bleiben bis zur Durchsicht stehen.
+
+**Geplant** (Wellen 3–6 am Code geprüft 29.11.: nichts davon gebaut):
 
 - Abnahme des Untertitel-Wegs an echten Videos, sobald der Secretary mit
   `media/subtitles` ausgerollt ist: Abruf gegen die Plattform (bisher nur
@@ -444,13 +447,6 @@ hier übernommen; der Branch kann weg.
 
 Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg liegt.
 
-- **Website-Startseite mit Story-Sektion** (Plan
-  [`website-story-sektion`](plans/website-story-sektion.plan.md), 05.11.):
-  Chat mit Beispielfragen als Sektion `story` der Landingpage, Belege und
-  Perspektive als Blatt von rechts, Kachel-Block `cards` für Galerie,
-  Story-Modus und Seiten; Wellen N1–N3 Code, N4 Inhalt über die Brücke.
-  Anlass ist die Vorlage des Partners im Vorhaben Naturmuseum (Archiv);
-  Zielbild für weitere Libraries. Nichts gebaut
 - **Reste aus Vorhaben 1 AECED**: Live-Nachweis des
   Story-Modus in App und fremder App (`view="story"`, D6b/D6c); D6d toten
   App-Chat (`ChatPanel` ohne Montagepunkt) entfernen; D0 Abnahme des
@@ -503,8 +499,12 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   an einer echten Library berechnen und ansehen, Bilder je Sekunde messen
   (E6); T3 gebaut 22.11. (Schwarm mit Mindestdauer, Belege fliegen neben
   die Karten von `cards=column`, Faden, Sternbild mit Ringen; in Dev angesehen).
-  Danach: die Webseite auf `/explore/<slug>` mit dem Fenster scrollen lassen
-  (eigene PR), T4 (Suchstufen)
+  T4 gebaut 22.11. (Suchstufen mit zwei Stufen); seit 28./29.11. Graph- und
+  Zeit-Anordnung, Nachbarn und Teppich ziehen nach Änderungen am Index von
+  selbst nach. **Owner 29.11.: auf der Startseite abgenommen**; im
+  Story-Modus gibt es den Teppich nicht, das bleibt vorerst so. Rest: die
+  Messung der Bilder je Sekunde (E6) und der Lauf von
+  `scripts/remove-stage-enabled.ts` sind nicht belegt
 - **Startseite als einbettbare Komponente** (Plan
   [`startseite-als-embed`](plans/startseite-als-embed.plan.md), 18.11.):
   `KnowledgeScoutSite` in `@ks/embed` zeigt die Website-Startseite mit
@@ -557,19 +557,23 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Chatbot befragbar: Wortlaut des Owners und Notiz als zwei Einträge, `authors`
   an Diktaten und eigenen Texten (Plan
   [`sitzungen-befragbar`](plans/geplant/sitzungen-befragbar.plan.md), R5a–R5c;
-  R5b ohne Code, jederzeit möglich; Entscheide E9–E13)
-- **Von Menschen geprüfte Veranstaltung** (Plan
+  R5b ohne Code, jederzeit möglich; Entscheide E9–E13). Am Code geprüft
+  29.11.: S2 (Sitzungs-Befunde), S4 (`sitzung_mailen`) und R5a (Wortlaut)
+  sind nicht gebaut. Der Owner will den ganzen Weg noch einmal im Betrieb
+  prüfen, bevor weitergebaut wird
+- **Von Menschen geprüfte Veranstaltung**, Rest (Plan
   [`von-menschen-gepruefte-veranstaltung`](plans/von-menschen-gepruefte-veranstaltung.plan.md);
-  die Marker im Plan sind veraltet): P3a Kontext im Datei-Weg und P3b
-  Reiter „Korrektur" sind gebaut und gemergt. P4 Vorlage wartet
-  auf den Prüffall mit dem lokalen Secretary (Plan-Stand liegt ungemergt auf
-  `claude/p4-vorlage-abnahme`); P5 Wizard-Schritt und P6 Optionen im Dialog
-  „Aufbereiten & Publizieren" sind nicht begonnen
+  die Marker im Plan sind veraltet): P3a, P3b (Reiter „Korrektur") und P6
+  (Optionen im Dialog „Aufbereiten & Publizieren", `pipeline-sheet.tsx`)
+  sind gebaut; das Korrigieren von Transkripten hat der Owner am 29.11. als
+  abgenommen gemeldet. Übrig: P5 Wizard-Schritt `reviewTranscript` (nicht
+  gebaut); P4 Vorlage (Plan-Stand lag ungemergt auf
+  `claude/p4-vorlage-abnahme`, am 29.11. nicht neu geprüft)
 - **Prompt-Inspektion der Transformation** (Plan
   [`prompt-inspektion-transformation`](plans/prompt-inspektion-transformation.plan.md)):
   Prompt-Protokoll je Transformation, Vorschau ohne Modellaufruf,
-  Anzeige in der Datei-Vorschau, Brücken-Werkzeug. Nichts gebaut; I1 und I1b
-  liegen im Secretary-Repo
+  Anzeige in der Datei-Vorschau, Brücken-Werkzeug. Nichts gebaut (am Code
+  geprüft 29.11.); I1 und I1b liegen im Secretary-Repo
 - **Branches aufgeräumt** (13.10., Owner-Auftrag): 22 Remote-Branches
   gelöscht (überholte und solche, deren Inhalt vollständig in master liegt)
   und 221 lokale (168 in master, die überholten aus der Durchsicht, 47 aus
@@ -664,7 +668,6 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Fremder sieht auf `/explore/{slug}` deshalb Verwaltungs-Bedienelemente; der
   Server lehnt die Aktionen ab. Fuer das anonyme Embed ohne Wirkung. Beleg:
   `refactor/modularisierung/03-audit-embed-fetches.md`
-- Audio-Namensraum und Diarisierung: `docs/plans/geplant/audio-namensraum-und-diarisierung_c4f81a37.plan.md`
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
   der stille Sprach-Rückfall A1 aus `docs/refactor/shadow-twin-deterministic/`
 - Erfassung (reserviert für Vorhaben 3): ADR 0003, Welle 3-VI, Alt-Endpunkte, Roadmap Plan 2a
@@ -700,6 +703,13 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
 - Welle 3-V Job- und Event-Monitor: nur die Vorbereitung 3-V-a lief; bei Bedarf neu aufsetzen
 - `p-32874b76` Pinecone-Status-Cache: Pinecone kommt im Code nicht mehr vor
 - Nachträgliche Abnahmedokumente für die Refactor-Wellen 1.2 bis 3-IV
+- Sprecher-Erkennung weiter ausbauen (Owner 29.11.: ausgiebig versucht, wird
+  nicht weiterverfolgt). Der Plan liegt unter
+  [`plans/archiv/audio-namensraum-und-diarisierung_c4f81a37.plan.md`](plans/archiv/audio-namensraum-und-diarisierung_c4f81a37.plan.md).
+  Was gebaut ist, bleibt im Code (Schalter `speakerMode` im Dialog und in der
+  Brücke, Endpunkt `audio/process-diarized`); nicht gebaut werden die
+  Voreinstellung je Library, Stimmproben und der Namensraum-Umzug
+  `realtime` → `audio`
 
 ## Erledigt (Kurzliste, Details in der Landkarte)
 
@@ -723,6 +733,25 @@ W8-3 (2.50, 2.52; Live-Prüfung von W8-3 offen) · Zwischenschnitt
 Speicher-Verbindungen und Library-Anlage B1, A1–A3, C1–C3 (#390–#394,
 2.54/2.55; Migration in Dev und Prod gelaufen).
 
+Durch Nutzung abgenommen (Owner 29.11.): **Library-Betrieb über die Brücke**
+(Wellen A, C, D, F; Plan
+[`bruecke-library-betrieb`](plans/geplant/bruecke-library-betrieb.plan.md),
+dort bleibt nur Welle K PR 2 aus Vorhaben 2) · **Veranstaltung über die
+Brücke** (Wellen B, E, G, H, Skill `veranstaltung-aufbereiten`; Plan
+[`veranstaltungen-ueber-die-bruecke`](plans/geplant/veranstaltungen-ueber-die-bruecke.plan.md))
+· **Playlist erschließen** (Plan
+[`playlist-erschliessen`](plans/playlist-erschliessen.plan.md); die
+Secretary-Welle C1 liegt im anderen Repo und ist von hier nicht prüfbar, das
+Durchreichen der Video-Anmeldung in KnowledgeScout ist gebaut) · **Reiter
+„Korrektur"** am Transkript · **Fragen-Sektion der Website** (Plan
+[`website-story-sektion`](plans/website-story-sektion.plan.md), N1–N3 Code;
+laufender Feinschliff bis 29.11.) · **Teppich der Dokumente** auf der
+Startseite (T0b–T4).
+
+Noch nicht im Betrieb geprüft (Owner 29.11.): `familie_uebergeben`
+(Wunschliste 8) mit zwei Libraries; die Befunde der Wunschlisten 5 und 6 im
+Archiv, die einen systematischen Durchlauf brauchen.
+
 ## Die ADRs
 
 | ADR | Entscheidung in einem Satz | Zustand |
@@ -737,7 +766,8 @@ Speicher-Verbindungen und Library-Anlage B1, A1–A3, C1–C3 (#390–#394,
 | 0008 | Ein Deployment, viele Sites; Embed liefert nur Öffentliches | akzeptiert 2026-09-09 |
 | 0009 | Mehrere Libraries pro Site, Brücken dazwischen | geplant (nur Typfeld `federated?`) |
 | 0010 | Retrieval-Profil je Library: Zugang, Strategie, Sprachen | geplant |
-| 0011 | Zusammenarbeit in Stufen: Co-Creators arbeiten sichtbar mit dem Speicherzugang des Owners, Urheberschaft am Artefakt | akzeptiert 2026-10-16, Umsetzung geplant (Z1–Z4) |
+| 0011 | Zusammenarbeit in Stufen: Co-Creators arbeiten sichtbar mit dem Speicherzugang des Owners, Urheberschaft am Artefakt | akzeptiert 2026-10-16, Umsetzung geplant (Z1–Z4; am 29.11. kein Code) |
+| 0012 | Sterne-Zahl öffentlich, Namen privat; Fokus aus Sternen | akzeptiert 2026-10-16, gebaut (F1–F4) |
 
 ## Pflege
 
