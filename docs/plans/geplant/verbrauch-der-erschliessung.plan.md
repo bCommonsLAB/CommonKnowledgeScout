@@ -118,12 +118,13 @@ todos:
 
 ## 3. Wege der Erschließung
 
-Stand K2 (29.11.2026): gemessen an einer eigenen Test-Library, ausgelesen mit
-`verbrauch_messwerte_lesen`. Grundlage sind die Sitzungsbelege im Archiv; dort
-stehen die Kosten je Lauf, **Modell und Tokens aber nur für die
-Transkription**. Was der Beleg nicht nennt, heißt hier „nicht im Beleg“ und
-wird nicht ergänzt. Zeilen ohne Lauf heißen „nicht gemessen“. Die Id der
-Test-Library und die Job-Kennungen stehen im Archiv, nicht im Repo.
+Stand K2 (29.11.2026): gemessen an einer eigenen Test-Library. Prozessor,
+Modell, Tokens, Kosten und Kostenstatus sind je Lauf mit
+`verbrauch_messwerte_lesen` (`mitEintraegen: true`) aus dem Secretary gelesen,
+nicht aus den Sitzungsbelegen. Die Seitenzahlen der PDFs sind an den
+abgelegten Seitendateien der Twins gezählt. Zeilen ohne Lauf heißen „nicht
+gemessen“; fehlt ein Preis, steht „ohne Angabe“. Geschätzt ist nichts. Die Id
+der Test-Library und die Job-Kennungen stehen im Archiv, nicht im Repo.
 
 ### 3.1 Aufrufwege (aus dem Code gelesen)
 
@@ -145,20 +146,26 @@ Test-Library und die Job-Kennungen stehen im Archiv, nicht im Repo.
 Kosten in USD, wie vom Secretary gemeldet. „Kostenstatus“ ist der Wert des
 Werkzeugs: bekannt, untergrenze, unbekannt, aus_speicher.
 
-| Schritt | Läufe | Prozessor, Modell | Tokens | Kosten je Lauf | Kostenstatus | Einheit zum Hochrechnen |
+| Schritt | Läufe | Prozessor, Modell | Tokens je Lauf | Kosten je Lauf | Kostenstatus | Einheit und Preis je Einheit |
 |---|---|---|---|---|---|---|
-| PDF-Extraktion | 5 (0,3 bis 21 MB) | nicht im Beleg | nicht im Beleg | 0,001 · 0,038 · 0,030 · 0,057 · 0,080 | nicht im Beleg (Betrag gemeldet) | Seite. Preis je Seite ohne Angabe: die Seitenzahlen stehen nicht im Beleg. Nativ und OCR sind nicht getrennt gemessen |
+| PDF-Extraktion | 5 (1, 30, 38, 57, 80 Seiten; 0,3 bis 21 MB) | `pdf`, `mistral-ocr-latest` | 1 je Lauf (Zähler der Aufrufe, keine Tokens) | 0,001 · 0,030 · 0,038 · 0,057 · 0,080 | bekannt | Seite: **0,001 USD je Seite**, in allen fünf Läufen genau. Alle Läufe gingen über die OCR; nativ ist nicht gemessen |
 | Office | 0 | nicht gemessen | – | – | – | Seite (wie PDF), ungeprüft |
-| Audio ohne Sprechererkennung | 3 (1, 3, 10 Aufrufe) | `gpt-transcribe` | 0 | 0,012075 · 0,051975 · 0,189750 | bekannt | Minute Aufnahme, 0,0045 USD je Minute (Listenpreis, aus den Sekunden der Anbieter-Antwort) |
+| Audio ohne Sprechererkennung | 3 (1, 3, 10 Aufrufe) | `audio`, `gpt-transcribe` | 0 | 0,012075 · 0,051975 · 0,189750 | bekannt | Minute Aufnahme: **0,0045 USD je Minute** (Listenpreis, aus den Sekunden der Anbieter-Antwort) |
 | Audio mit Sprechererkennung | 0 | nicht gemessen | – | ohne Angabe | unbekannt (kein Preis hinterlegt) | ohne Angabe |
 | Video (Datei) | 0 | nicht gemessen | – | – | – | Minute Aufnahme, ungeprüft |
-| Transformation mit Vorlage | 4 gelungen, 2 gescheitert | `deepseek-v4.1-flash` (Standard des Secretary; in der Test-Library war kein Modell eingestellt) | nicht im Beleg | 0,004 · 0,027 · 0,021 · 0,013 | nicht im Beleg (Betrag gemeldet) | Token. Je Dokument erst hochrechenbar, wenn die Tokens je Lauf vorliegen |
+| Transformation mit Vorlage | 4 gelungen, 1 gescheitert in den Messwerten (leere Antwort) | `transformer`, `deepseek/deepseek-v4.1-flash` (Standard des Secretary; in der Test-Library war kein Modell eingestellt) | 10.074 · 55.323 · 74.294 · 72.249 | 0,004198 · 0,027161 · 0,021346 · 0,013318 | bekannt | Token. Je Million Tokens 0,18 bis 0,49 USD (0,42 · 0,49 · 0,29 · 0,18); kein fester Preis, weil Eingabe und Ausgabe verschieden kosten und die Messwerte sie nicht trennen |
 | Übersetzung | 0 | nicht gemessen | – | – | – | Token, ungeprüft |
 | Bildanalyse | 0 | nicht gemessen | – | – | – | Bild, ungeprüft |
-| Einbettung (Ingest) | 4 | nicht im Beleg | nicht im Beleg | 0,0004 · 0,007 · 0,010 · 0,013 | nicht im Beleg (Betrag gemeldet, Listenpreis) | Token |
-| Web-Quelle über die Tonspur | 2 (80 und 99 Minuten; 17 und 22 Aufrufe) | nicht im Beleg | nicht im Beleg | ohne Angabe | unbekannt (gefahren vor dem Minutenpreis) | Minute Aufnahme; Lauf wiederholen |
-| Web-Quelle über Untertitel | 1 | kein Sprachmodell | – | 0 für das Holen | nicht im Beleg | Dokument; die Transformation danach zählt wie oben |
+| Einbettung (Ingest) | 4 | `rag`, `voyage-3-large` | 2.220 · 38.636 · 57.975 · 69.638 | 0,000400 · 0,006954 · 0,010436 · 0,012535 | bekannt | Token: **0,18 USD je Million Tokens**, in allen vier Läufen genau |
+| Web-Quelle über die Tonspur | 2 (80 und 99 Minuten; 17 und 22 Aufrufe) | `audio`, `gpt-transcribe` | 17 · 22 (Zähler der Aufrufe, vor dem Minutenpreis) | ohne Angabe | unbekannt (gefahren vor dem Minutenpreis) | Minute Aufnahme; Lauf wiederholen |
+| Web-Quelle: Auflösen, Laden, Untertitel | 5 Aufrufe (2 Auflösen, 2 Laden, 1 Untertitel) | `media`, kein Sprachmodell | 0 | ohne Angabe | unbekannt (kein Modell, kein Preis) | Dokument; die Transformation danach zählt wie oben |
 | Playlist | 0 | nicht gemessen | – | – | – | je Eintrag wie Web-Quelle, ungeprüft |
+
+Summe aller Einträge der Test-Library: 33 Aufrufe, 380.470 Tokens,
+0,556147 USD, Kostenstatus untergrenze (16 bekannt, 12 unbekannt, 5 aus dem
+Speicher). Die 12 unbekannten sind sechs Transkriptionen vor dem
+Minutenpreis, fünf Aufrufe ohne Sprachmodell und die gescheiterte
+Transformation.
 
 ### 3.3 Befunde aus den Läufen
 
@@ -175,8 +182,17 @@ Werkzeugs: bekannt, untergrenze, unbekannt, aus_speicher.
 - **Aufrufe ohne Sprachmodell zählen als „Preis unbekannt“.** Auflösen und
   Laden eines Videos (5 Aufrufe) macht die Summe des Jobs zur Untergrenze,
   obwohl dort nichts kostet.
-- **Die Kennung der Quelldatei fehlt bei den meisten Einträgen.** Der Job ist
-  immer dabei, die Quelldatei nur bei einem von fünf PDF-Läufen.
+- **Die Kennung der Quelldatei fehlt bei den meisten Einträgen.** Von 33
+  Einträgen tragen drei die Quelldatei, alle aus demselben Job (Extraktion,
+  Transformation, Einbettung). Die fünf Aufrufe ohne Sprachmodell tragen auch
+  keinen Job.
+- **„Tokens“ ist bei Schritten ohne Token-Abrechnung ein Zähler der
+  Aufrufe.** Die PDF-Extraktion meldet 1 je Lauf, die Transkription vor dem
+  Minutenpreis die Zahl ihrer Aufrufe. In die Token-Summe einer Library
+  gehören diese Werte nicht.
+- **Seitenzahl und Aufnahmedauer stehen nicht in den Messwerten.** Der Preis
+  je Seite ließ sich nur über die Seitendateien der Twins bilden, die
+  Minuten nur über den Listenpreis zurückrechnen.
 - **Sprechererkennung bleibt ohne Preis.** Für die Modelle mit
   Token-Abrechnung ist bewusst kein Minutenpreis hinterlegt.
 - **Job-Status nennt die falsche Ursache.** Ein nach 30 Sekunden an der
@@ -192,11 +208,14 @@ Werkzeugs: bekannt, untergrenze, unbekannt, aus_speicher.
 
 1. Läufe für Office, Video als Datei, Übersetzung, Bildanalyse, Playlist und
    Audio mit Sprechererkennung.
-2. Ein PDF nativ und eines mit OCR getrennt, je mit Seitenzahl.
+2. Ein PDF ohne OCR (nativ), falls es diesen Weg über die Brücke gibt; die
+   fünf gemessenen Läufe gingen alle über die OCR.
 3. Die zwei Web-Läufe über die Tonspur wiederholen (`ohneSpeicher`), damit ihr
    Preis ankommt.
-4. Je Lauf Prozessor, Modell und Tokens aus `verbrauch_messwerte_lesen`
-   (`mitEintraegen: true`) in die Tabelle 3.2 übernehmen.
+4. Die gescheiterte Transformation neu starten.
+
+Erledigt am 29.11.: Prozessor, Modell, Tokens und Kostenstatus der schon
+gefahrenen Läufe in Tabelle 3.2, dazu die Seitenzahlen der fünf PDFs.
 
 ## 4. Wellen
 
