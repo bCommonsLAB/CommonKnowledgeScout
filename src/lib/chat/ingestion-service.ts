@@ -1776,6 +1776,13 @@ export class IngestionService {
       if (docMetaJsonObj.publication === undefined && existingPublication && typeof existingPublication === 'object') {
         docMetaJsonObj.publication = existingPublication
       }
+      // Hand-Korrekturen an Uebersetzungen bewahren: `translations` selbst entsteht beim
+      // naechsten Uebersetzen neu, die Korrekturen eines Menschen aber nicht. Sie werden
+      // dann wieder eingesetzt oder — hat sich das Original geaendert — als ueberholt gezeigt.
+      const existingOverrides = (existingMetaDoc?.docMetaJson as Record<string, unknown> | undefined)?.translationOverrides
+      if (docMetaJsonObj.translationOverrides === undefined && existingOverrides && typeof existingOverrides === 'object') {
+        docMetaJsonObj.translationOverrides = existingOverrides
+      }
       const publicationStatus = publicationStatusAus(docMetaJsonObj)
 
       // Meta-Dokument erstellen und speichern (ersetzt doc_meta Collection)

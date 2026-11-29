@@ -47,5 +47,18 @@ file-preview.tsx (PreviewContent)
   `src/lib/transkript-korrektur/`, gemeinsam mit der Bruecke
   `transkript_korrigieren`. „ueberholt" im Reiter Transformation wird aus
   `revised_at` gegen den Stand der Transformation abgeleitet, kein Feld.
+- Unter-Reiter „Uebersetzungen" (28.11.2026): KEIN Tab der Datei-Vorschau, sondern
+  ein Unter-Reiter der Transformation in `job-report-tab.tsx` (neben Kapitel und
+  Medien), sichtbar im Modus `metaOnly`. Inhalt in
+  `job-report-tab/translations/` (`translations-tab.tsx`, Sprachleiste, Zeile,
+  Status-Zeichen), Hook `use-doc-translations.ts`. Route:
+  `api/library/[libraryId]/doc-translations` (GET Zustand; POST `save`, `discard`,
+  `keep`, `retranslate`). Kern in `src/lib/doc-translations/`: Der Seitentext wird
+  je Abschnitt gezeigt (Sektions-Bloecke, sonst Ueberschriften der Ebene 1 und 2).
+  Hand-Korrekturen liegen in `docMetaJson.translationOverrides.<locale>`, getrennt
+  von der maschinellen Fassung (`translationMachine`), und werden vom Job
+  `phase-translations` nach jedem Neu-Uebersetzen wieder eingesetzt; beim
+  Neu-Einlesen bleiben sie erhalten. „ueberholt" wird aus dem Fingerabdruck des
+  Originals (`translationSource`) abgeleitet, kein gespeicherter Status.
 - Reset-Verhalten: `PreviewContent` setzt `infoTab` bei `item.id`-Wechsel zurueck
   auf `"original"` — verschwindende Tabs bleiben so nicht „haengen".

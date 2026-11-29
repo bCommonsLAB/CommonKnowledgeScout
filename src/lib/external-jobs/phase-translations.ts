@@ -34,7 +34,7 @@ import {
   translateGenericData,
 } from '@/lib/chat/common/document-translation'
 import { mapToBookDetail, mapToSessionDetail, mapToRefurbedDeviceDetail } from '@/lib/mappers/doc-meta-mappers'
-import { checkWebsiteMarkdownTranslation } from '@/lib/website/website-translation-guard'
+import { finalizeMachineTranslation, type FinalizedTranslation } from '@/lib/doc-translations/machine-result'
 import type { ExternalJob } from '@/types/external-job'
 import type { TargetLanguage } from '@/lib/chat/constants'
 
@@ -111,6 +111,7 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
   })
   let llmGallery: Record<string, unknown> = {}
   let llmDetail: Record<string, unknown> = {}
+  let finalized: FinalizedTranslation
   try {
     if (viewType === 'book') {
       const bookData = mapToBookDetail({
@@ -203,23 +204,14 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
       ))
     }
 
-    // ── Marker-Guard (C4): website-Markdown muss Sektions-Marker + Bild-/
-    // Video-URLs unveraendert behalten. Verstoss -> Translation schlaegt fehl
-    // (Status 'failed'), statt eine kaputte Landingpage zu persistieren.
-    if (viewType === 'website') {
-      const originalMd = typeof docMetaJson.markdown === 'string' ? docMetaJson.markdown : undefined
-      const translatedMd = typeof llmDetail.markdown === 'string' ? llmDetail.markdown : undefined
-      if (originalMd && translatedMd) {
-        const violations = checkWebsiteMarkdownTranslation(originalMd, translatedMd)
-        if (violations.length > 0) {
-          throw new Error(
-            `Marker-Guard: Uebersetzung verletzt Website-Struktur — ${violations
-              .map((v) => v.message)
-              .join('; ')}`,
-          )
-        }
-      }
-    }
+    // ── Hand-Korrekturen wieder einsetzen + Marker-Guard (C4) ────────────────
+    // Was ein Mensch im Archiv korrigiert hat, uebersteht jedes Neu-Uebersetzen.
+    // Der Guard prueft die WIRKSAME Fassung: website-Markdown muss Sektions-Marker
+    // und Bild-/Video-URLs behalten. Verstoss oder nicht zuordenbare Korrektur ->
+    // Translation schlaegt fehl (Status 'failed'), nichts Kaputtes wird persistiert.
+    finalized = finalizeMachineTranslation({ docMetaJson, viewType, locale: targetLocale, gallery: llmGallery, detail: llmDetail })
+    llmGallery = finalized.gallery
+    llmDetail = finalized.detail
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     await setDocTranslationForLocale(libraryKey, fileId, targetLocale, {
@@ -242,6 +234,8 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
     gallery: llmGallery,
     detail: llmDetail,
     status: 'done',
+    machine: finalized.machine,
+    source: { ...finalized.source },
   })
 
   await repo.updateStep(job.jobId, 'phase-translations', {
