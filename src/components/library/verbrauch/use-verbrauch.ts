@@ -21,7 +21,10 @@ export interface VerbrauchAntwort extends VerbrauchAuswertung {
 }
 
 async function json<T>(res: Response): Promise<T> {
-  const body = (await res.json()) as T & { error?: unknown }
+  // Kommt statt JSON eine HTML-Seite (z. B. 404 des Routenschutzes), zaehlt der Status — nicht der Parserfehler.
+  const body = (await res.json().catch(() => {
+    throw new Error(`HTTP ${res.status}`)
+  })) as T & { error?: unknown }
   if (!res.ok) throw new Error(typeof body.error === 'string' ? body.error : `HTTP ${res.status}`)
   return body
 }
