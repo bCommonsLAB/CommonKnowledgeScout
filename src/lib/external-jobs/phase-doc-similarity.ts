@@ -14,6 +14,8 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { LibraryService } from '@/lib/services/library-service'
 import { computeAndStoreSimilarityNeighbors } from '@/lib/graph/similarity-persist'
 import type { ExternalJob } from '@/types/external-job'
+import { FileLogger } from '@/lib/debug/logger'
+import { setzeAuffrischungFort } from './teppich-auffrischung'
 
 export interface DocSimilarityPhaseResult {
   processed: number
@@ -51,6 +53,18 @@ export async function runDocSimilarityPhase(job: ExternalJob): Promise<DocSimila
     details: { processed: result.processed, missingEmbeddings: result.missingEmbeddings, failedSeeds: result.failedSeeds },
   })
   await repo.setStatus(job.jobId, 'completed')
+  // Erst nach `completed`: Wer ab jetzt eine Auffrischung anfordert, findet keinen laufenden Lauf und reiht selbst ein.
+  try {
+    const folge = await setzeAuffrischungFort(job)
+    if (folge !== 'nichts') {
+      await repo.traceAddEvent(job.jobId, { spanId: 'phase-doc-similarity', name: 'auffrischung_folge', level: 'info', attributes: { folge } }).catch(() => {})
+    }
+  } catch (e) {
+    // Die Nachbarn stehen; nur der Folgeauftrag fehlt. Laut sagen, den Lauf nicht nachtraeglich scheitern lassen.
+    const message = e instanceof Error ? e.message : String(e)
+    FileLogger.error('phase-doc-similarity', 'Folgeauftrag der Auffrischung nicht eingereiht — Teppich von Hand berechnen', { jobId: job.jobId, error: message })
+    await repo.traceAddEvent(job.jobId, { spanId: 'phase-doc-similarity', name: 'auffrischung_folge_fehlt', level: 'error', message }).catch(() => {})
+  }
   return {
     processed: result.processed, missingEmbeddings: result.missingEmbeddings,
     failedSeeds: result.failedSeeds, topK: result.topK,

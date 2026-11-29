@@ -1,3 +1,4 @@
+import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@clerk/nextjs/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
@@ -102,6 +103,11 @@ export async function DELETE(
         },
         { status: 500 }
       )
+    }
+
+    // Dokumente sind aus dem Index: Nachbarn und Teppich ziehen von selbst nach.
+    if (deletedCount > 0) {
+      await fordereTeppichAuffrischungNachArbeit({ library: ctx.library, libraryId, userEmail, anlass: 'loeschen' })
     }
 
     // Erfolgreiche Antwort mit Anzahl gelöschter Dokumente

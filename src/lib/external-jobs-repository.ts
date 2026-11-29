@@ -502,6 +502,17 @@ export class ExternalJobsRepository {
     return col.findOne({ jobId });
   }
 
+  /**
+   * Wartende und laufende Auftraege einer Art in einer Library — fuer Auftraege, von denen
+   * es je Library nur einen zugleich geben soll (`teppich-auffrischung.ts`).
+   */
+  async findeAktive(libraryId: string, jobType: ExternalJob['job_type']): Promise<ExternalJob[]> {
+    const col = await this.getCollection();
+    return col
+      .find({ libraryId, job_type: jobType, status: { $in: ['queued', 'running'] }, ...currentWorkerPoolMongoMatch() })
+      .toArray();
+  }
+
   async delete(jobId: string): Promise<boolean> {
     const col = await this.getCollection();
     const res = await col.deleteOne({ jobId });
