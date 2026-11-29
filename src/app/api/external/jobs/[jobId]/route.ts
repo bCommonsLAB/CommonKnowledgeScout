@@ -52,6 +52,7 @@ import { setJobCompleted } from '@/lib/external-jobs/complete'
 import { handleJobError, handleJobErrorWithDetails } from '@/lib/external-jobs/error-handler'
 import { runTemplatePhase } from '@/lib/external-jobs/phase-template'
 import { runIngestPhase } from '@/lib/external-jobs/phase-ingest'
+import { erfasseVerbrauch } from '@/lib/verbrauch/erschliessung-erfassen'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 // parseSecretaryMarkdownStrict ungenutzt entfernt
 
@@ -234,6 +235,16 @@ export async function POST(
     // entfernt
     const phase = (typeof body?.phase === 'string' && body.phase) || (typeof (body?.data as { phase?: unknown })?.phase === 'string' && (body!.data as { phase: string }).phase) || undefined;
     const hasError = !!(body as { error?: unknown })?.error;
+    // Welle K4: Verbrauch der Extraktion aus dem Abschluss- bzw. Fehler-Rueckruf des
+    // Secretary ablegen. Interne Rueckrufe (eigene Phasen) tragen keinen Verbrauch.
+    // Fehlt der Block `usage`, entsteht ein Eintrag „ohne Angabe" — kein Schaetzwert.
+    if (!internalBypass && (phase === 'completed' || phase === 'error' || hasError)) {
+      await erfasseVerbrauch(
+        { libraryId: job.libraryId, jobId, sourceItemId: job.correlation?.source?.itemId ?? null },
+        body,
+        'extraktion',
+      )
+    }
     // WICHTIG: Bei Mistral OCR wird pages_archive_url verwendet, nicht images_archive_url
     // Beide URLs sollten als finales Payload erkannt werden
     // NEU: Asynchroner Webhook sendet mistral_ocr_raw_url und mistral_ocr_raw_metadata (keine vollständigen Daten)

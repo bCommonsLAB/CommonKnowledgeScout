@@ -27,6 +27,7 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 | **2a Antworten verwalten** | `fragen_log` | liest | Verwaltungssicht wie der Reiter „Fragen & Antworten": `queries-verwaltung.ts` (Hash-Gruppen), `cache-aktualitaet.ts` (Hash gegen heutige Regeln, Facetten, Dokumentzahl) |
 | | `antworten_verwerfen` | schreibt | `verwerfeAntworten`: setzt `cacheInvalidatedAt`, löscht nichts; dieselbe Route wie der Knopf (`queries/invalidate`) |
 | **2b Verbrauch messen** | `verbrauch_messwerte_lesen` | liest | `secretary/metrics.ts` ruft `GET /api/metrics` des Secretary; Grundlage sind die Kennungen aus `secretary/korrelation.ts` (Library, Job, Quelldatei) an jedem Aufruf der Erschließung. Speichert nichts, schätzt nichts |
+| **2c Verbrauch lesen** | `erschliessung_verbrauch_lesen` | liest | `repositories/erschliessung-verbrauch-repo.ts`: was KnowledgeScout je Job und Schritt aus dem Block `usage` des Secretary abgelegt hat (`verbrauch/erschliessung-erfassen.ts`). Aufrufe ohne Block stehen als „ohne Angabe“ da; geschätzt wird nichts |
 
 ## Regeln, die alle Werkzeuge einhalten
 

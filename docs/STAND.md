@@ -666,13 +666,17 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   `refactor/modularisierung/03-audit-embed-fetches.md`
 - Audio-Namensraum und Diarisierung: `docs/plans/geplant/audio-namensraum-und-diarisierung_c4f81a37.plan.md`
 - Kosten einer Library (28./29.11.2026): Erstellen, Befragen, Datenhaltung.
-  Gespeichert sind in KS weiterhin nur die Fragen. Gemacht: Konzept in Figma;
+  Gemacht: Konzept in Figma;
   K0 Aufbewahrung der Secretary-Metriken ein Jahr und K1 „Messbar machen“
   (Kennungen an allen Aufrufen, Lese-Route, Werkzeug
   `verbrauch_messwerte_lesen`) gemergt am 29.11.; K2 abgeschlossen (Preis je Einheit im Plan, Abschnitt 3.4; offen ein Lauf der Bildanalyse), dazu
   Schalter `ohneSpeicher` (2.96.0) und Minutenpreis der Transkription im
   Secretary. Der Entwurf der Admin-Seite „Speicher“ liegt auf einem eigenen
-  Branch, nicht auf `master`. Bildanalyse seit Werkzeugsatz 2.97.0 über die Brücke startbar. Geplant: K3–K7; Plan über KS
+  Branch, nicht auf `master`. Bildanalyse seit Werkzeugsatz 2.97.0 über die Brücke startbar. K3 (Secretary: Block
+  `usage` in Antworten und Rückrufen, Kostenstatus „kostenlos“) und K4 (KS speichert den
+  Verbrauch je Job und Schritt in `erschliessung_verbrauch__<libraryId>`, Werkzeug
+  `erschliessung_verbrauch_lesen`, 2.98.0) gebaut am 29.11., noch nicht gegen einen
+  ausgerollten Secretary gelaufen. Geplant: Abnahme K3/K4, dann K5–K7; Plan über KS
   und Secretary:
   [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus

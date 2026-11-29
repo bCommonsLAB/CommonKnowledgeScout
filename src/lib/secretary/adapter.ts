@@ -30,6 +30,7 @@
  */
 
 import { fetchWithTimeout, HttpError, NetworkError, TimeoutError } from '@/lib/utils/fetch-with-timeout';
+import { erfasseVerbrauchAusAntwort } from '@/lib/verbrauch/erschliessung-erfassen';
 
 export interface PdfProcessParams {
   url: string;
@@ -135,6 +136,8 @@ export async function callTemplateTransform(p: TemplateTransformParams): Promise
     )
     // WICHTIG: Bei HTTP-Fehlern (z.B. 400) den Body lesen, bevor wir den Fehler werfen,
     // damit der Caller die detaillierte Fehlermeldung aus der Response extrahieren kann
+    // Welle K4: Verbrauch dieses Aufrufs je Job und Schritt ablegen (nur mit Job-Kennung).
+    await erfasseVerbrauchAusAntwort(res, p.correlationHeaders, 'transformation')
     if (!res.ok) {
       // Versuche, Response-Body zu lesen (kann bei manchen Fehlern leer sein)
       let errorMessage: string | undefined
@@ -212,6 +215,8 @@ export async function callTextTranslate(p: TextTranslateParams): Promise<Respons
         timeoutMs: p.timeoutMs 
       }
     )
+    // Welle K4: Verbrauch dieses Aufrufs je Job und Schritt ablegen (nur mit Job-Kennung).
+    await erfasseVerbrauchAusAntwort(res, p.correlationHeaders, 'uebersetzung')
     if (!res.ok) {
       let errorMessage: string | undefined
       let responseBody: unknown = undefined
@@ -325,6 +330,8 @@ export async function callTransformerChat(p: TransformerChatParams): Promise<Res
     )
     
     // Bei HTTP-Fehlern Response-Body lesen für detaillierte Fehlermeldung
+    // Welle K4: Verbrauch dieses Aufrufs je Job und Schritt ablegen (nur mit Job-Kennung).
+    await erfasseVerbrauchAusAntwort(res, p.correlationHeaders, 'nicht_zugeordnet')
     if (!res.ok) {
       let errorMessage: string | undefined
       let responseBody: unknown = undefined
@@ -451,6 +458,8 @@ export async function callTemplateExtractFromUrl(p: TemplateExtractFromUrlParams
         timeoutMs: p.timeoutMs
       }
     );
+    // Welle K4: Verbrauch dieses Aufrufs je Job und Schritt ablegen (nur mit Job-Kennung).
+    await erfasseVerbrauchAusAntwort(res, p.correlationHeaders, 'extraktion')
     if (!res.ok) throw new HttpError(res.status, res.statusText);
     return res;
   } catch (e) {

@@ -30,6 +30,8 @@ export interface WebseiteErschliessenInput {
   seitenHtml?: string
   /** `struktur` = Seite woertlich mit Listen, Tabellen und Links statt Artikeltext. Default `artikel`. */
   seitenModus?: SeitenModus
+  /** External-Job, in dessen Lauf die Seite erschlossen wird (Playlist-Stapel): geht als Kennung an den Secretary. */
+  jobId?: string
   /** Welle K3: Stapel-Zugehoerigkeit, die der Transkriptions-Job erbt. */
   batch?: { batchId: string; batchName?: string }
   /** Welle K2: Tonspur neu transkribieren statt aus dem Speicher des Secretary (`useCache: false`). */

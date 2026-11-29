@@ -16,8 +16,11 @@ import { z } from 'zod'
 import { fetchWithTimeout } from '@/lib/utils/fetch-with-timeout'
 import { getSecretaryConfig } from '@/lib/env'
 
-/** Kostenstatus des Secretary: known = Preis gemeldet, partial = Untergrenze, unknown = kein Preis, cache = aus dem Speicher. */
-const KOSTENSTATUS = z.enum(['known', 'partial', 'unknown', 'cache'])
+/**
+ * Kostenstatus des Secretary: known = Preis gemeldet, partial = Untergrenze, unknown = kein Preis,
+ * cache = aus dem Speicher, free = der Weg arbeitet ohne Modell (seit Welle K3).
+ */
+const KOSTENSTATUS = z.enum(['known', 'partial', 'unknown', 'cache', 'free'])
 export type SecretaryKostenStatus = z.infer<typeof KOSTENSTATUS>
 
 const SUMME = z.object({
@@ -29,6 +32,8 @@ const SUMME = z.object({
   cost_status: KOSTENSTATUS.nullable(),
   cost_status_counts: z.object({
     known: z.number().int(), partial: z.number().int(), unknown: z.number().int(), cache: z.number().int(),
+    /** Fehlt bei einem Secretary vor Welle K3. */
+    free: z.number().int().optional(),
   }),
 })
 

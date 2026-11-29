@@ -50,6 +50,7 @@ import type { ExternalJob } from '@/types/external-job'
 import type { DocCardMeta } from '@ks/contracts'
 import type { Library } from '@/types/library'
 import { jobKorrelation, jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
+import { mitVerbrauchsSchritt } from '@/lib/verbrauch/erschliessung-erfassen'
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
 /** Default/Hard-Cap der analysierten Massnahmen (Output-Token-Schutz). */
@@ -254,7 +255,7 @@ async function runReportTemplateTransform(args: {
     attributes: { source: template.source, templateId: template.templateId },
   }).catch(() => {})
 
-  const resp = await callTemplateTransform({
+  const resp = await mitVerbrauchsSchritt('ueberschneidung', () => callTemplateTransform({
     url: `${baseUrl}/transformer/template`,
     text: `Kennzahlen:\n${args.statsText}\n\nErgebnis-Tabelle:\n\n${args.resultTable}`,
     targetLanguage: 'de',
@@ -265,7 +266,7 @@ async function runReportTemplateTransform(args: {
     timeoutMs: Number(process.env.EXTERNAL_TEMPLATE_TIMEOUT_MS || process.env.EXTERNAL_REQUEST_TIMEOUT_MS || 600000),
     model: args.model,
     correlationHeaders: jobKorrelationsHeader(args.job),
-  })
+  }))
   const data = (await resp.json()) as { data?: { structured_data?: unknown } }
   const structured = data?.data?.structured_data
   if (!structured || typeof structured !== 'object') {

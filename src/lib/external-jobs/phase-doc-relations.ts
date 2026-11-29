@@ -41,6 +41,7 @@ import {
 } from './doc-relations-prompt'
 import type { ExternalJob } from '@/types/external-job'
 import { jobKorrelation } from '@/lib/external-jobs/job-korrelation'
+import { mitVerbrauchsSchritt } from '@/lib/verbrauch/erschliessung-erfassen'
 
 const DEFAULT_RELATION_TYPE = 'unterstuetzt'
 const DEFAULT_MODEL = 'gpt-4.1-mini'
@@ -192,7 +193,7 @@ export async function runDocRelationsPhase(job: ExternalJob): Promise<DocRelatio
     const messages = buildRelationsMessages({
       catalog, relationType, relationPrompt, focusSlug: passFocusSlug, maxOutgoing, groupLabel: groupField,
     })
-    const { data } = await callLlmJson(
+    const { data } = await mitVerbrauchsSchritt('beziehungen', () => callLlmJson(
       {
         apiKey,
         model,
@@ -203,7 +204,7 @@ export async function runDocRelationsPhase(job: ExternalJob): Promise<DocRelatio
       },
       RelationsResultSchema,
       relationsSchemaJson,
-    )
+    ))
     edgesProposed += data.edges.length
     for (const e of data.edges) {
       const sourceFileId = slugToFileId.get(e.sourceSlug)

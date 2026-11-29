@@ -47,7 +47,7 @@ async function erschliesseVideo(job: ExternalJob, repo: ExternalJobsRepository):
   if (!provider) throw new Error('Storage-Provider nicht verfuegbar')
   await repo.pushLog(job.jobId, { phase: WEB_SOURCE_STEP, progress: 5, message: `Video ${optionen.position} „${optionen.titel}": Metadaten und ${optionen.transkript === 'untertitel' ? 'Untertitel' : 'Tonspur'} werden geholt` })
   const ergebnis = await webseiteErschliessen({
-    libraryId: job.libraryId, userEmail: job.userEmail, provider,
+    libraryId: job.libraryId, userEmail: job.userEmail, provider, jobId: job.jobId,
     url: optionen.url, folderId: optionen.folderId, dateiname: optionen.dateiname,
     targetLanguage: optionen.targetLanguage, audioContext: optionen.audioContext, llmModel: optionen.llmModel,
     medienHolen: true, medienEinbetten: optionen.medienEinbetten,

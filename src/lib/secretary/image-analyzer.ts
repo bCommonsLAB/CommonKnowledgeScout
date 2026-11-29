@@ -10,6 +10,7 @@
  */
 
 import { fetchWithTimeout, HttpError, NetworkError, TimeoutError } from '@/lib/utils/fetch-with-timeout'
+import { erfasseVerbrauchAusAntwort } from '@/lib/verbrauch/erschliessung-erfassen'
 import { buildSecretaryServiceApiUrl, getSecretaryImageAnalyzerRelativePath } from '@/lib/env'
 
 /**
@@ -197,6 +198,8 @@ export async function callImageAnalyzerTemplate(p: ImageAnalyzerTemplateParams):
       timeoutMs: p.timeoutMs,
     })
 
+    // Welle K4: Verbrauch der Bildanalyse je Job ablegen (nur mit Job-Kennung).
+    await erfasseVerbrauchAusAntwort(res, p.correlationHeaders, 'bildanalyse')
     if (!res.ok) {
       let errorMessage: string | undefined
       let responseBody: unknown = undefined
