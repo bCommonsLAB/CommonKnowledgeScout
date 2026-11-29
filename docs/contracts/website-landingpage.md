@@ -192,9 +192,14 @@ importiert kein `@commonux/*`.
   **Vollbild der Frage (Telefon, Owner 24.11.2026):** Mit dem Absenden liegt
   DIESELBE Sektion fest ueber dem Bildschirm (`use-story-vollbild.ts`,
   `data-story-vollbild`) — kein Portal, kein zweiter Baum: oben die Fragebox
-  mit Schliessen-Knopf, in der Mitte die Wolke, die Botschaft als Statusblatt
-  am unteren Rand (nie ueber der Wolke); danach scrollt die Antwort als
-  Leseansicht in der Sektion. **Schreiben im Vollbild (R5):** Schon der Tipp
+  mit Schliessen-Knopf, in der Mitte die Wolke, die Botschaft am unteren
+  Rand; danach scrollt die Antwort als Leseansicht in der Sektion.
+  **Kompakt beim Rechnen (Owner 29.11.2026):** Solange gerechnet wird (Suche
+  und Flug der Belege), ist die Fragebox `kompakt` — kleinere Schrift, ohne
+  Leeren- und Anpassen-Knopf, kleiner Sende-Knopf; der Text bekommt die
+  Breite, eine lange Frage waechst zeilenweise. Die Botschaft ist KEIN Blatt
+  mehr: kein Rahmen, kein Hintergrund, kein Schatten — der Text laeuft ueber
+  der Wolke, mit einem Hof in der Farbe der Flaeche (`website-teppich-botschaft.tsx`). **Schreiben im Vollbild (R5):** Schon der Tipp
   in die Fragebox oeffnet es (`oeffnen`), damit ueber der Tastatur Platz ist:
   die Box gross (mehrzeilig, Antwortlaenge, breiter Sende-Knopf), darunter
   die Beispielfragen. Gross ist sie, solange eine neue Frage entsteht (noch
