@@ -200,10 +200,12 @@ importiert kein `@commonux/*`.
   am Ende der Antwort), beim Rechnen auch ohne Leeren-Knopf; der Text bekommt
   die Breite, eine lange Frage waechst zeilenweise. Wer die Frage aendert oder
   leert, bekommt die grosse Box. **Einstellungen beim Rechnen (Owner
-  29.11.2026):** Solange die Frage laeuft, steht unten rechts am Bildschirm
-  die Zeile der Einstellungen (`website-story-einstellungen.tsx`): winzige
-  Labels (Sprache, Laenge, Zahl weiterer Wahlen) und das Regler-Symbol, als
-  EIN Knopf zum Dialog „Antworten anpassen"; die Botschaft laesst ihr Platz
+  29.11.2026):** Solange die Frage laeuft, steht ganz unten am Bildschirm
+  EINE Zeile der Einstellungen (`website-story-einstellungen.tsx`): links
+  nebeneinander winzige Labels mit den gewaehlten WERTEN (Sprachkuerzel,
+  Laenge, je Mehrfach-Feld der erste Wert, bei mehreren mit „…"; nicht
+  Festgelegtes fehlt, die Frage dazu steht nie da), ganz rechts das
+  Regler-Symbol — zusammen EIN Knopf zum Dialog „Antworten anpassen"; die Botschaft laesst ihr Platz
   (`mitFuss`). Wer dort etwas aendert, wartet die alte Antwort nicht ab: die
   laufende Frage wird abgebrochen und mit den neuen Einstellungen neu gestellt
   (`useNeuStellen` mit `neuStarten`, `useStoryStream.neuStarten`). Speichern
