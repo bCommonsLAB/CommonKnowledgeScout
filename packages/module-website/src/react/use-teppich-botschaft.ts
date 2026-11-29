@@ -24,6 +24,8 @@ export interface TeppichBotschaft {
   titel: string
   /** Die Schritte bis zum laufenden, in ihrer Reihenfolge; der letzte ist der laufende. */
   schritte: string[]
+  /** Telefon: unter den Schritten steht rechts die Zeile der Einstellungen — die Botschaft laesst ihr Platz. */
+  mitFuss?: boolean
 }
 
 export function useTeppichBotschaft(

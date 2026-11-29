@@ -134,3 +134,54 @@ describe('useStoryStream', () => {
     expect(onFehler).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('useStoryStream.neuStarten (Owner 29.11.2026)', () => {
+  it('bricht den laufenden Abruf ab und schickt dieselbe Frage mit dem neuen Rahmen; laeuft bleibt wahr', async () => {
+    // Erster Abruf haengt, bis er abgebrochen wird; der zweite antwortet.
+    const fetchMock = vi.fn((_url: string, init: { signal: AbortSignal; body: string }) => {
+      if (fetchMock.mock.calls.length === 1) {
+        return new Promise((_ok, fehler) => init.signal.addEventListener('abort', () => fehler(new DOMException('abgebrochen', 'AbortError'))))
+      }
+      return Promise.resolve(sseAntwort([JSON.stringify({ type: 'complete', answer: 'Answer.', references: [], suggestedQuestions: [], queryId: 'q2' })]))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const instanz = createInstanceApi({ baseUrl: 'https://ks.example' })
+    const onFehler = vi.fn()
+    let sprache: Perspektive['targetLanguage'] = 'de'
+    const hook = renderHook(() => {
+      const [nachrichten, setNachrichten] = useState<Nachricht[]>([])
+      const stream = useStoryStream({
+        libraryId: 'lib', instanz, isSignedIn: false,
+        rahmen: { perspektive: { ...perspektive, targetLanguage: sprache }, antwortLaenge: 'kurz', chatId: null },
+        nachrichten, setNachrichten, onSitzung: vi.fn(), onFehler,
+      })
+      return { nachrichten, ...stream }
+    })
+
+    let gesendet: Promise<void> = Promise.resolve()
+    act(() => { gesendet = hook.result.current.frageSenden('Was ist das?') })
+    await act(async () => { await Promise.resolve() })
+    expect(hook.result.current.laeuft).toBe(true)
+
+    // Die Einstellungen aendern sich, dann der Neustart.
+    sprache = 'en'
+    hook.rerender()
+    await act(async () => { hook.result.current.neuStarten(); await gesendet })
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(String(fetchMock.mock.calls[1][1].body)).toContain('Was ist das?')
+    expect(`${fetchMock.mock.calls[1][0]} ${fetchMock.mock.calls[1][1].body}`).toContain('en')
+    expect(onFehler).not.toHaveBeenCalled()
+    expect(hook.result.current.laeuft).toBe(false)
+    // Eine Frage, eine Antwort — die Frage traegt die neue Sprache.
+    expect(hook.result.current.nachrichten.map((n) => n.art)).toEqual(['frage', 'antwort'])
+    expect(hook.result.current.nachrichten[0].sprache).toBe('en')
+  })
+
+  it('ohne laufende Frage ohne Wirkung', () => {
+    const { hook, onFehler } = montieren(vi.fn())
+    act(() => hook.result.current.neuStarten())
+    expect(hook.result.current.laeuft).toBe(false)
+    expect(onFehler).not.toHaveBeenCalled()
+  })
+})

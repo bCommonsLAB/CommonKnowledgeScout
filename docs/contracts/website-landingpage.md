@@ -199,7 +199,15 @@ importiert kein `@commonux/*`.
   `kompakt` — kleinere Schrift, kleine Knoepfe, ohne Anpassen-Knopf (der steht
   am Ende der Antwort), beim Rechnen auch ohne Leeren-Knopf; der Text bekommt
   die Breite, eine lange Frage waechst zeilenweise. Wer die Frage aendert oder
-  leert, bekommt die grosse Box. Die Botschaft ist KEIN Blatt
+  leert, bekommt die grosse Box. **Einstellungen beim Rechnen (Owner
+  29.11.2026):** Solange die Frage laeuft, steht unten rechts am Bildschirm
+  die Zeile der Einstellungen (`website-story-einstellungen.tsx`): winzige
+  Labels (Sprache, Laenge, Zahl weiterer Wahlen) und das Regler-Symbol, als
+  EIN Knopf zum Dialog „Antworten anpassen"; die Botschaft laesst ihr Platz
+  (`mitFuss`). Wer dort etwas aendert, wartet die alte Antwort nicht ab: die
+  laufende Frage wird abgebrochen und mit den neuen Einstellungen neu gestellt
+  (`useNeuStellen` mit `neuStarten`, `useStoryStream.neuStarten`). Speichern
+  ohne Aenderung startet nichts neu. Die Botschaft ist KEIN Blatt
   mehr: kein Rahmen, kein Hintergrund, kein Schatten — der Text laeuft in schwarzer
   Schrift ueber der Wolke, mit einem Hof in der Farbe der Flaeche (`website-teppich-botschaft.tsx`). **Schreiben im Vollbild (R5):** Schon der Tipp
   in die Fragebox oeffnet es (`oeffnen`), damit ueber der Tastatur Platz ist:

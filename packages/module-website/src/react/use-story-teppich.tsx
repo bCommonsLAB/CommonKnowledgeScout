@@ -45,7 +45,9 @@ export function useStoryTeppich(
   useZurueckTaste(gastgeber.zurueckTaste, an && abgetaucht, graphZu)
   const szene = React.useMemo(() => new TeppichSzene(), [])
   // Erklaert den Rechenweg in Worten, zum Schluss die Storyline (Owner 22.11.2026).
-  const botschaft = useTeppichBotschaft(ablauf.phase, s.k.schritte, kandidaten.length, belege.length, s.katalogAnzahl)
+  const roh = useTeppichBotschaft(ablauf.phase, s.k.schritte, kandidaten.length, belege.length, s.katalogAnzahl)
+  // Mit Dialog „Antworten anpassen" steht auf dem Telefon unter den Schritten die Zeile der Einstellungen.
+  const botschaft = React.useMemo(() => (roh && gastgeber.perspektiveDialog ? { ...roh, mitFuss: true } : roh), [roh, gastgeber.perspektiveDialog])
   if (!an) return { rahmen: {} }
   return {
     rahmen: {

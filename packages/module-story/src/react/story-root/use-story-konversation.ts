@@ -203,6 +203,8 @@ export function useStoryKonversation(p: UseStoryKonversationParams) {
     antwortLaenge,
     setAntwortLaenge,
     frageSenden,
+    /** Die laufende Frage mit den jetzt gueltigen Einstellungen neu starten (`useNeuStellen`). */
+    neuStarten: stream.neuStarten,
     uebersichtNeu,
     frageLoeschen,
   }
