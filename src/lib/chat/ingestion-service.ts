@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
 import { FileLogger } from '@/lib/debug/logger'
 import { splitByPages } from '@/lib/ingestion/page-split'
 import { embedDocumentWithSecretary } from '@/lib/chat/rag-embeddings'
@@ -1823,6 +1824,9 @@ export class IngestionService {
         const chunksMitStatus = await setChunkPublicationStatus(libraryKey, fileId, publicationStatus)
         FileLogger.info('ingestion', 'Veroeffentlichungs-Status an Chunks gespiegelt', { fileId, publicationStatus, chunks: chunksMitStatus })
         FileLogger.info('ingestion', 'Meta-Dokument gespeichert', { fileId, chunks: chunksUpserted, hasEmbedding: !!documentEmbedding })
+        // Der Index hat sich geaendert: Nachbarn und Teppich ziehen von selbst nach (Owner 29.11.2026).
+        const auffrischung = await fordereTeppichAuffrischungNachArbeit({ library: retrieverCtx.ctx.library, libraryId, userEmail, anlass: 'ingest' })
+        if (auffrischung !== 'aus') FileLogger.info('ingestion', 'Auffrischung von Nachbarn und Teppich', { fileId, auffrischung })
         if (jobId) {
           bufferLog(jobId, { phase: 'meta_doc_upserted', message: `Meta-Dokument gespeichert: chunks=${chunksUpserted}, chapters=${chaptersCount}, embedding=${documentEmbedding ? 'ja' : 'nein'}` })
           await emitIngestTraceEvent(repo, jobId, 'meta_doc_upsert_done', {

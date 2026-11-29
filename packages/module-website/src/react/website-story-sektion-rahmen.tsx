@@ -155,7 +155,7 @@ export function WebsiteStorySektionRahmen({
               data-story-vollbild-kopf={vollbild || undefined}
             >
               {vollbild && (
-                <button type="button" onClick={onVollbildZu} aria-label={t("website.story.vollbildZu")} title={t("website.story.vollbildZu")} className={cn("flex w-11 shrink-0 items-center justify-center rounded-full text-current", fragt ? "h-11" : "h-12")} data-story-vollbild-zu>
+                <button type="button" onClick={onVollbildZu} aria-label={t("website.story.vollbildZu")} title={t("website.story.vollbildZu")} className={"flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-current"} data-story-vollbild-zu>
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               )}

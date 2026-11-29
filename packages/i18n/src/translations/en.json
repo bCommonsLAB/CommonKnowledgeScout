@@ -1036,6 +1036,7 @@
       "belegeErneut": "Try again",
       "teppich": {
         "suche": "Searching the documents …",
+        "sucheAnzahl": "Searching {total} documents …",
         "gefunden": "{count} matching documents found",
         "gewichtet": "Weighing the matching documents …",
         "schreiben": "Writing the answer …",

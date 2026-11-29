@@ -16,6 +16,7 @@ import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 import { resolveSourceItem } from './tools-erschliessen-shared'
 import { depubliziereQuelle, publiziereMarkdownQuelle, type PublizierZeile } from './website-publizieren'
+import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
 
 const MAX_STAPEL = 30
 
@@ -110,7 +111,12 @@ export function registerWebsitePublizierenTools(server: McpServer): void {
           { werkzeug: 'dokument_depublizieren', libraryId, akteur: mcpUserEmail(), begruendung, sourceId },
           async () => {
             const library = await requireLibrary(mcpUserEmail(), libraryId)
-            return jsonResult(await depubliziereQuelle({ library, fileId: sourceId }))
+            const ergebnis = await depubliziereQuelle({ library, fileId: sourceId })
+            // Das Dokument ist aus dem Index: Nachbarn und Teppich ziehen von selbst nach.
+            const auffrischung = ergebnis.warPubliziert
+              ? await fordereTeppichAuffrischungNachArbeit({ library, libraryId, userEmail: mcpUserEmail(), anlass: 'dokument_depublizieren' })
+              : undefined
+            return jsonResult({ ...ergebnis, auffrischung })
           },
         )
       } catch (error) {

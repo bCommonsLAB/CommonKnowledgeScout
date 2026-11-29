@@ -21,6 +21,8 @@ export interface EnqueueDocSimilarityResult {
 export async function enqueueDocSimilarityJob(args: {
   libraryId: string
   userEmail: string
+  /** Nach dem Lauf den Teppich einreihen (`teppich-auffrischung.ts`). Ohne Angabe nicht. */
+  danachTeppich?: boolean
 }): Promise<EnqueueDocSimilarityResult> {
   const repo = new ExternalJobsRepository()
   const jobId = crypto.randomUUID()
@@ -45,7 +47,7 @@ export async function enqueueDocSimilarityJob(args: {
     createdAt: new Date(),
     updatedAt: new Date(),
     steps: [{ name: 'phase-doc-similarity', status: 'pending' }],
-    parameters: {},
+    parameters: args.danachTeppich === true ? { danachTeppich: true } : {},
   }
 
   await repo.create(job)

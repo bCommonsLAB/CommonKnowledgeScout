@@ -1036,6 +1036,7 @@
       "belegeErneut": "Réessayer",
       "teppich": {
         "suche": "Recherche dans les documents …",
+        "sucheAnzahl": "Recherche dans {total} documents …",
         "gefunden": "{count} documents pertinents trouvés",
         "gewichtet": "Pondération des documents pertinents …",
         "schreiben": "La réponse se construit …",

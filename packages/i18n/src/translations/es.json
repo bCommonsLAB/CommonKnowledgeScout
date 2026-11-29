@@ -1036,6 +1036,7 @@
       "belegeErneut": "Reintentar",
       "teppich": {
         "suche": "Buscando en los documentos …",
+        "sucheAnzahl": "Buscando en {total} documentos …",
         "gefunden": "{count} documentos pertinentes encontrados",
         "gewichtet": "Ponderando los documentos pertinentes …",
         "schreiben": "La respuesta se está formando …",

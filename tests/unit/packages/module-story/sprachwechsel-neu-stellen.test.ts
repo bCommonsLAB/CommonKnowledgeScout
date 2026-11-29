@@ -60,3 +60,22 @@ describe('neuStellenEntscheiden', () => {
     expect(neuStellenEntscheiden({ zaehler: 1, gemerkt, stand: 'en', laeuft: false, frage: 'F' }).senden).toBe('F')
   })
 })
+
+describe('neuStellenEntscheiden mit neu startbarer Frage (Owner 29.11.2026)', () => {
+  const gemerkt = { zaehler: 0, stand: 'da' }
+
+  it('laufende Antwort, Einstellungen geaendert: sofort neu starten, nichts nachschicken', () => {
+    const e = neuStellenEntscheiden({ zaehler: 1, gemerkt, stand: 'en', laeuft: true, frage: 'F', neuStartbar: true })
+    expect(e).toEqual({ merken: { zaehler: 1, stand: 'en' }, senden: null, neuStarten: true })
+    // Danach ist der Stand gemerkt: die fertige Antwort loest keine zweite Anfrage aus.
+    expect(neuStellenEntscheiden({ zaehler: 1, gemerkt: e.merken!, stand: 'en', laeuft: false, frage: 'F', neuStartbar: true }).senden).toBeNull()
+  })
+
+  it('laufende Antwort, gespeichert ohne Aenderung: kein Neustart', () => {
+    expect(neuStellenEntscheiden({ zaehler: 1, gemerkt, stand: 'da', laeuft: true, frage: 'F', neuStartbar: true })).toEqual({ merken: null, senden: null })
+  })
+
+  it('ohne Speichern nie ein Neustart, auch wenn sich der Stand aendert', () => {
+    expect(neuStellenEntscheiden({ zaehler: 0, gemerkt, stand: 'en', laeuft: true, frage: 'F', neuStartbar: true }).neuStarten).toBeUndefined()
+  })
+})

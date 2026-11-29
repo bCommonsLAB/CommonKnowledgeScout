@@ -9,9 +9,13 @@
  * (`uebersichtLaden`), kommt aber nicht in den Verlauf, sondern als
  * `storyTopicsData` an den Rueckruf. Ein Fehler entfernt die Frage wieder
  * und wird gemeldet — nie still.
+ *
+ * `neuStarten` (Owner 29.11.2026): Wer waehrend des Rechnens die Einstellungen aendert, wartet
+ * nicht erst die alte Antwort ab. Der laufende Abruf wird abgebrochen und DIESELBE Frage mit dem
+ * neuen Rahmen (Perspektive, Antwortlaenge) noch einmal geschickt; `laeuft` bleibt dabei wahr.
  */
 
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useSessionHeaders, type InstanceApi } from '@ks/api-client'
 import { useTranslation } from '@ks/i18n/react'
 import { STORY_TOC_QUESTION, type ChatProcessingStep, type DocReference, type StoryFehlerCode, type StoryTopicsData } from '@ks/contracts'
@@ -53,6 +57,8 @@ export interface UseStoryStreamResult {
   frageSenden: (text: string) => Promise<void>
   /** Themenuebersicht holen; `neu` umgeht den Cache des Servers. */
   uebersichtLaden: (neu?: boolean) => Promise<void>
+  /** Die laufende Frage abbrechen und mit dem jetzt gueltigen Rahmen neu schicken. Ohne laufende Frage ohne Wirkung. */
+  neuStarten: () => void
 }
 
 type Abschluss = Extract<ChatProcessingStep, { type: 'complete' }>
@@ -71,6 +77,11 @@ export function useStoryStream(p: UseStoryStreamParams): UseStoryStreamResult {
   const sessionHeaders = useSessionHeaders(isSignedIn)
   const [laeuft, setLaeuft] = useState(false)
   const [schritte, setSchritte] = useState<ChatProcessingStep[]>([])
+  // Der Rahmen, wie er JETZT gilt: ein Neustart liest ihn frisch, nicht den Stand beim Absenden.
+  const rahmenJetzt = useRef(rahmen)
+  rahmenJetzt.current = rahmen
+  /** Der laufende Abruf einer Frage (nicht der Themenuebersicht) und ob sein Abbruch ein Neustart ist. */
+  const abruf = useRef<{ abbruch: AbortController; neustart: boolean } | null>(null)
 
   const abschliessen = useCallback(
     (schritt: Abschluss, frageId: string | null) => {
@@ -111,32 +122,47 @@ export function useStoryStream(p: UseStoryStreamParams): UseStoryStreamResult {
         onFrage?.(frage)
       }
       try {
-        const res = await instanz.fetch(streamAdresse(libraryId, rahmen), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...sessionHeaders },
-          // Die Themenuebersicht erkennt der Server am Fragetext (STORY_TOC_QUESTION), nicht an `asTOC`.
-          body: JSON.stringify(streamKoerper(text, rahmen, nachrichten, { ohneCache: opts.ohneCache })),
-        })
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
-        const reader = res.body?.getReader()
-        if (!reader) throw new Error('Stream nicht verfügbar')
-        const decoder = new TextDecoder()
-        let puffer = ''
-        for (;;) {
-          const { done, value } = await reader.read()
-          if (done) break
-          const [neue, rest] = sseSchritte(decoder.decode(value, { stream: true }), puffer)
-          puffer = rest
-          for (const schritt of neue) {
-            setSchritte((alt) => [...alt, schritt])
-            if (schritt.type === 'error') throw new StreamFehler(schritt.error || 'Unbekannter Fehler', schritt.code)
-            if (schritt.type === 'complete') {
-              abschliessen(schritt, frageId)
-              return
+        // Ein Durchlauf je Abruf; nur `neuStarten` fuehrt in einen weiteren.
+        for (let gilt = rahmen; ; gilt = rahmenJetzt.current) {
+          const lauf = { abbruch: new AbortController(), neustart: false }
+          if (frageId) abruf.current = lauf
+          try {
+            const res = await instanz.fetch(streamAdresse(libraryId, gilt), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...sessionHeaders },
+              // Die Themenuebersicht erkennt der Server am Fragetext (STORY_TOC_QUESTION), nicht an `asTOC`.
+              body: JSON.stringify(streamKoerper(text, gilt, nachrichten, { ohneCache: opts.ohneCache })),
+              signal: lauf.abbruch.signal,
+            })
+            if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
+            const reader = res.body?.getReader()
+            if (!reader) throw new Error('Stream nicht verfügbar')
+            const decoder = new TextDecoder()
+            let puffer = ''
+            for (;;) {
+              const { done, value } = await reader.read()
+              if (done) break
+              const [neue, rest] = sseSchritte(decoder.decode(value, { stream: true }), puffer)
+              puffer = rest
+              for (const schritt of neue) {
+                setSchritte((alt) => [...alt, schritt])
+                if (schritt.type === 'error') throw new StreamFehler(schritt.error || 'Unbekannter Fehler', schritt.code)
+                if (schritt.type === 'complete') {
+                  abschliessen(schritt, frageId)
+                  return
+                }
+              }
             }
+            throw new Error('Der Stream endete ohne Antwort')
+          } catch (e) {
+            // Nur der eigene, gewollte Abbruch startet neu; jeder andere Fehler bleibt ein Fehler.
+            if (!lauf.neustart) throw e
+            setSchritte([])
+            // Die Frage traegt die Sprache, mit der sie jetzt gestellt wird.
+            const sprache = rahmenJetzt.current.perspektive.targetLanguage
+            setNachrichten((alt) => alt.map((n) => (n.id === frageId ? { ...n, sprache } : n)))
           }
         }
-        throw new Error('Der Stream endete ohne Antwort')
       } catch (e) {
         console.error('[useStoryStream] Fehler beim Senden', e)
         const roh = e instanceof Error ? e.message : String(e)
@@ -144,6 +170,7 @@ export function useStoryStream(p: UseStoryStreamParams): UseStoryStreamResult {
         else onFehler(fehlerText(roh))
         if (frageId) setNachrichten((alt) => alt.filter((m) => m.id !== frageId))
       } finally {
+        abruf.current = null
         setSchritte([])
         setLaeuft(false)
       }
@@ -154,5 +181,12 @@ export function useStoryStream(p: UseStoryStreamParams): UseStoryStreamResult {
   const frageSenden = useCallback((text: string) => senden(text, { uebersicht: false }), [senden])
   const uebersichtLaden = useCallback((neu = false) => senden(STORY_TOC_QUESTION, { uebersicht: true, ohneCache: neu }), [senden])
 
-  return { laeuft, schritte, frageSenden, uebersichtLaden }
+  const neuStarten = useCallback(() => {
+    const lauf = abruf.current
+    if (!lauf) return
+    lauf.neustart = true
+    lauf.abbruch.abort()
+  }, [])
+
+  return { laeuft, schritte, frageSenden, uebersichtLaden, neuStarten }
 }

@@ -40,7 +40,7 @@ export function TeppichBotschaftBlatt({ botschaft, schmal, links }: { botschaft:
     <div
       ref={huelle}
       className={schmal
-        ? 'pointer-events-none fixed inset-x-0 bottom-0 z-30 px-5 text-neutral-900 pb-[max(1rem,env(safe-area-inset-bottom))]'
+        ? `pointer-events-none fixed inset-x-0 bottom-0 z-30 px-5 text-neutral-900 ${botschaft.mitFuss ? 'pb-[calc(max(0.5rem,env(safe-area-inset-bottom))+2.5rem)]' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`
         : 'pointer-events-none absolute top-10 max-w-xs'}
       style={schmal ? { textShadow: hof } : { left: links }}
       aria-live="polite"

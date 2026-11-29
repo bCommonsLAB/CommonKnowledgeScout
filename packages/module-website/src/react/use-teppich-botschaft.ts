@@ -24,10 +24,14 @@ export interface TeppichBotschaft {
   titel: string
   /** Die Schritte bis zum laufenden, in ihrer Reihenfolge; der letzte ist der laufende. */
   schritte: string[]
+  /** Telefon: unter den Schritten steht rechts die Zeile der Einstellungen — die Botschaft laesst ihr Platz. */
+  mitFuss?: boolean
 }
 
 export function useTeppichBotschaft(
   phase: TeppichPhase, schritte: readonly ChatProcessingStep[], kandidaten: number, belege: number,
+  /** Zahl der Dokumente, die durchsucht werden (Katalog der Sektion); 0, solange sie noch nicht geladen ist. */
+  gesamt = 0,
 ): TeppichBotschaft | undefined {
   const { t } = useTranslation()
   const [stufe, setStufe] = useState<BotschaftsStufe>(0)
@@ -47,6 +51,9 @@ export function useTeppichBotschaft(
   gefunden.current = Math.max(gefunden.current, kandidaten)
   const bis = phase === 'landet' ? SCHLUESSEL.length - 1 : stufe
   const zeilen = SCHLUESSEL.slice(0, bis + 1).map((k) => t(k, { count: gefunden.current }))
+  // Erste Zeile mit der Zahl der Dokumente (Owner 29.11.2026: sie steht sonst nirgends auf der Seite).
+  // Ist der Katalog noch nicht gezaehlt, bleibt die Zeile ohne Zahl — keine erfundene.
+  if (gesamt > 0) zeilen[0] = t('website.story.teppich.sucheAnzahl', { total: gesamt })
   if (phase === 'landet') zeilen.push(t('website.story.teppich.storyline', { count: belege }))
   return { titel: t('website.story.teppich.titel'), schritte: zeilen }
 }

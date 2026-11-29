@@ -24,6 +24,7 @@ import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 import { JOB_HINWEIS, type BatchRow } from './tools-erschliessen-shared'
 import { depubliziereQuelle } from './website-publizieren'
+import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
 
 interface TransformationsRecord { markdown?: string; updatedAt?: string }
 
@@ -163,7 +164,13 @@ export function registerIndexTools(server: McpServer): void {
               zeilen.push({ sourceId, fehler: error instanceof Error ? error.message : String(error) })
             }
           }
+          const entfernt = zeilen.filter((z) => z.warPubliziert === true).length
+          // Dokumente sind aus dem Index: Nachbarn und Teppich ziehen von selbst nach.
+          const auffrischung = entfernt > 0
+            ? await fordereTeppichAuffrischungNachArbeit({ library, libraryId, userEmail: mcpUserEmail(), anlass: 'index_entfernen' })
+            : undefined
           return jsonResult({
+            auffrischung,
             entfernt: zeilen.filter((z) => z.warPubliziert === true).length,
             nichtPubliziert: zeilen.filter((z) => z.warPubliziert === false).length,
             gescheitert: zeilen.filter((z) => z.fehler).length,

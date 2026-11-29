@@ -46,6 +46,7 @@ import { useBelegDokumente, useWebsiteStory, type BelegeBlatt } from './use-webs
 import type { WebsiteStoryGastgeber } from './website-story-gastgeber'
 import { useStoryTeppich } from './use-story-teppich'
 import { StoryStatus } from './website-story-status'
+import { StoryEinstellungenZeile } from './website-story-einstellungen'
 import { StoryPopulaereFragen } from './website-story-populaer'
 import { WebsiteStoryKonversation } from './website-story-konversation'
 
@@ -127,8 +128,7 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
   const anzahl = s.paare.length
   const status = <StoryStatus anzahl={anzahl} filter={p.section.filter} />
 
-  let inhalt
-  let eingabe
+  let inhalt, eingabe
   if (s.loading) inhalt = <p className="mt-4 text-sm text-neutral-500">{t('website.story.laden')}</p>
   else if (s.error) inhalt = <p className="mt-4 text-sm text-destructive" role="alert">{s.error}</p>
   else {
@@ -159,13 +159,15 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
         )}
       </>
     )
-    // „Antworten anpassen" (mit der Antwortlaenge) steht dezent in der Fragebox: dort entsteht die Frage (Owner 24.11.2026).
     const anpassen = gastgeber.perspektiveDialog ? <StoryAnpassenKnopf onClick={() => setPerspektiveOffen(true)} /> : undefined
     // R5: Im Vollbild ist die Box gross, solange eine neue Frage entsteht — sonst die schmale Zeile ueber der Antwort.
-    // Solange gerechnet wird (Suche und Flug der Belege), bleibt die Box im Vollbild so niedrig wie moeglich (Owner 29.11.2026).
-    const kompakt = v.vollbild && (s.k.laeuft || teppich.rahmen.fragt === true)
-    const schreibt = v.vollbild && !kompakt && (gestellt === undefined || text !== gestellt)
-    eingabe = <StoryEingabeInline className={v.vollbild ? '' : 'mt-6'} aktion={kompakt ? undefined : anpassen} gross={schreibt} kompakt={kompakt} onFokus={v.oeffnen} text={text} setText={setText} onSenden={() => senden(text)} laeuft={s.k.laeuft} placeholder={platzhalter} />
+    const rechnet = s.k.laeuft || teppich.rahmen.fragt === true
+    const schreibt = v.vollbild && !rechnet && (gestellt === undefined || text !== gestellt)
+    // Vollbild: Box niedrig beim Rechnen UND ueber der fertigen Antwort (29.11.2026); „Anpassen" steht dann am Ende der Antwort.
+    const kompakt = v.vollbild && !schreibt
+    // Solange gerechnet wird: die Einstellungen unten rechts — wer sie aendert, startet die Frage neu.
+    const zeile = v.vollbild && s.k.laeuft && gastgeber.perspektiveDialog && !perspektiveOffen && <StoryEinstellungenZeile perspektive={gastgeber.perspektive} antwortLaenge={s.k.antwortLaenge} onClick={() => setPerspektiveOffen(true)} />
+    eingabe = <><StoryEingabeInline className={v.vollbild ? '' : 'mt-6'} aktion={kompakt ? undefined : anpassen} gross={schreibt} kompakt={kompakt} onFokus={v.oeffnen} text={text} setText={setText} onSenden={() => senden(text)} laeuft={s.k.laeuft} placeholder={platzhalter} />{zeile}</>
   }
 
   return (
