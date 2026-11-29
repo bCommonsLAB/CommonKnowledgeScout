@@ -26,6 +26,7 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 | | `frage_log_lesen` | liest | `getQueryLogById` |
 | **2a Antworten verwalten** | `fragen_log` | liest | Verwaltungssicht wie der Reiter „Fragen & Antworten": `queries-verwaltung.ts` (Hash-Gruppen), `cache-aktualitaet.ts` (Hash gegen heutige Regeln, Facetten, Dokumentzahl) |
 | | `antworten_verwerfen` | schreibt | `verwerfeAntworten`: setzt `cacheInvalidatedAt`, löscht nichts; dieselbe Route wie der Knopf (`queries/invalidate`) |
+| **2b Verbrauch messen** | `verbrauch_messwerte_lesen` | liest | `secretary/metrics.ts` ruft `GET /api/metrics` des Secretary; Grundlage sind die Kennungen aus `secretary/korrelation.ts` (Library, Job, Quelldatei) an jedem Aufruf der Erschließung. Speichert nichts, schätzt nichts |
 
 ## Regeln, die alle Werkzeuge einhalten
 

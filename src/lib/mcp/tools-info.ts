@@ -21,7 +21,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { jsonResult } from './tool-shared'
 
 /** Version des Werkzeugsatzes — bei jeder Werkzeug-/Schema-Aenderung erhoehen. */
-export const TOOLSET_VERSION = '2.94.0'
+export const TOOLSET_VERSION = '2.95.0'
 
 /** Soll-Liste der Werkzeuge (Reihenfolge = Registrierung in tools.ts). */
 export const TOOL_NAMES = [
@@ -102,6 +102,8 @@ export const TOOL_NAMES = [
   // Verwaltungssicht Fragen & Antworten (2.69.0): Antwort-Cache sehen und verwerfen.
   'fragen_log',
   'antworten_verwerfen',
+  // Welle K1 — Kosten einer Library: Messwerte der Erschliessung aus dem Secretary.
+  'verbrauch_messwerte_lesen',
   // Welle E — Einheiten bilden, Abhaengige finden.
   'sammeldatei_anlegen',
   'sammeldatei_pruefen',
@@ -158,6 +160,7 @@ export const TOOL_NAMES = [
  * Werkzeug, aber vier Schema-Aenderungen).
  */
 export const NEU_IN_VERSION: readonly string[] = [
+  '2.95.0: VERBRAUCH DER ERSCHLIESSUNG MESSBAR (Welle K1, Plan Kosten einer Library). NEU: verbrauch_messwerte_lesen (liest) holt aus dem Secretary (GET /api/metrics), was die Erschliessung einer Library verbraucht hat: summe und gruppen je Prozessor und Modell mit aufrufe, tokens, kostenUsd und kostenStatus (bekannt | untergrenze = ein Teil der Aufrufe ohne Preis | unbekannt = kein Preis, kostenUsd ist null | aus_speicher). Filter von/bis, jobId, prozessor; mitEintraegen: true liefert die einzelnen Aufrufe mit ihren Kennungen, geblaettert ueber ab/proSeite. Nichts wird geschaetzt und nichts gespeichert; nur Kennungen und Zahlen. Owner/Moderator. GRUNDLAGE: KnowledgeScout sendet jetzt an allen Aufrufen der Erschliessung Library, Job und Quelldatei als Kennung (X-Library-Id, X-Job-Id, X-Source-Item-Id): Extraktion (PDF, Office, Audio, Video), Bildanalyse, Transformation, Uebersetzung, Cover-Bild, Einbettung beim Ingest, Web-Quellen und Playlists, Beziehungen und Ueberschneidungs-Bericht. Der Secretary legt sie auch bei Jobs mit Rueckruf an der Metrik des Job-Laufs ab — vorher gingen sie dort verloren. Braucht einen Secretary mit Welle K1; ein aelterer antwortet mit einem benannten Fehler. Laeufe vor K1 tragen keine Library und erscheinen nicht. An Rueckrufen, Antworten und gespeicherten Daten aendert sich nichts',
   '2.94.0: NACHBARN UND TEPPICH ZIEHEN VON SELBST NACH (Owner 29.11.). In Libraries mit eingeschaltetem Teppich (carpetEnabled) reiht jede Aenderung am Index — Ingest (dokument_publizieren, index_aktualisieren, transformation_starten mit Ingest, Oberflaeche) sowie dokument_depublizieren, index_entfernen und das Loeschen in der Galerie — einen Lauf Aehnlichkeits-Nachbarn ein, der danach den Teppich anhaengt. Gerechnet wird immer der GANZE Bestand, nicht nur das eine Dokument: ein neues Dokument gehoert auch in die Nachbarlisten der anderen. Ein Stapel loest nicht je Dokument einen Lauf aus: ein wartender Lauf nimmt alles mit, an einem laufenden wird EIN Nachlauf vorgemerkt. dokument_depublizieren und index_entfernen nennen auffrischung (eingereiht | wartet_schon | nachlauf_vorgemerkt | aus | fehler); die Laeufe stehen in job_liste als doc-similarity und doc-teppich. nachbarn_berechnen und teppich_berechnen bleiben fuer den Anstoss von Hand und fuer Libraries ohne Teppich. Kein neues Werkzeug',
   '2.93.0: Heller Kopf der Website (Owner 26.11.). Neues Frontmatter-Feld hero_tone an website-Seiten: dark (Vorgabe, wie bisher) oder light — der Standard-Kopf (hero_layout overlay mit hero_image) zeigt das Bild dann OHNE dunklen Schleier, am rechten Rand ausgerichtet; Text linksbuendig, senkrecht mittig, in den linken drei Fuenfteln (schmale Bildschirme: volle Breite): hero_title gross und fett in der Akzentfarbe des siteTheme, hero_subtitle fett in der Textfarbe der Flaeche default, cta_label als eckiger gefuellter Balken im Akzent — mit leerem cta_url eine reine Kennzeile ohne Link. dokument_publizieren: ein ungueltiger hero_tone ist ein FEHLER (es wird nicht publiziert, auch nicht mit trotzWarnungen); hero_tone light ohne Wirkung (anderes hero_layout, kein hero_image) ist eine Warnung. seite_pruefen nennt je Seite heroTon und meldet dieselben Befunde. Kein neues Werkzeug',
   '2.92.0: ADRESSEN BLEIBEN (Owner-Entscheid 26.11.). Die Adresse eines Dokuments in der Galerie (?doc=<slug>) kam aus dem Frontmatter der Transformation, und das fuellt das Sprachmodell bei jeder Neuerzeugung neu — weitergegebene Links liefen danach ins Leere. Jetzt gilt: Traegt das Dokument im Index schon eine Adresse, behalten transformation_starten (Template-Phase) und der Ingest sie; der neue Vorschlag des Modells wird verworfen und steht in job_status (Ereignis slug_preserved mit slug und verworfen). Ist das Dokument noch nicht ingestiert, bleibt die Adresse der bisherigen Transformation. Erst ein Dokument ohne beides bekommt die Adresse des Modells. Bewusst aendern: dokument_felder_setzen mit dem Feld slug (schreibt Twin und Index). Adressen, die vor dieser Version schon gewechselt haben, kommen nicht zurueck; ab jetzt bleibt die, die im Index steht',
