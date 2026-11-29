@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuth } from '@clerk/nextjs/server';
 // env ungenutzt
 import { getSecretaryConfig } from '@/lib/env'
+import { korrelationsHeader } from '@/lib/secretary/korrelation'
 
 export async function POST(request: NextRequest) {
   try {
@@ -151,7 +152,8 @@ export async function POST(request: NextRequest) {
       method: 'POST',
       body: secretaryFormData,
       headers: (() => {
-        const h: Record<string, string> = { 'Accept': 'application/json' };
+        // Welle K1: Library an die Metrik des Secretary (Kennung, kein Inhalt).
+        const h: Record<string, string> = { ...korrelationsHeader({ libraryId }), 'Accept': 'application/json' };
         const { apiKey } = getSecretaryConfig();
         if (apiKey) { h['Authorization'] = `Bearer ${apiKey}`; h['X-Secretary-Api-Key'] = apiKey; }
         return h;

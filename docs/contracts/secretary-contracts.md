@@ -140,6 +140,35 @@ Funktionen, die Server-Sent-Events oder Chunked Responses lesen
   dokumentiert das als Watchpoint, behebt es nicht (kein Inline-
   Refactor ohne Aufrufer-Migration).
 
+## §6a Kennungen an jedem Aufruf (Welle K1, 29.11.2026)
+
+Jeder Aufruf an den Secretary, der zu einer Library gehoert, traegt deren
+Kennungen als Kopfzeilen, damit der Secretary den Verbrauch an seiner Metrik
+(`request_metrics.correlation`) zuordnen kann.
+
+- **Eine Funktion**: `korrelationsHeader()` aus `src/lib/secretary/korrelation.ts`
+  (`X-Library-Id`, `X-Job-Id`, `X-Source-Item-Id`, `X-Query-Id`, `X-Chat-Id`,
+  Worker-Kennungen). Fuer External-Jobs `jobKorrelationsHeader(job)` aus
+  `src/lib/external-jobs/job-korrelation.ts`. Kein Aufrufer baut diese Kopfzeilen
+  von Hand.
+- **Nur Kennungen, nie Inhalt.** Ein Wert, der keine Kennung ist, wird nicht
+  gesendet und mit dem Header-Namen gemeldet. Eine fehlende Kennung bleibt weg —
+  kein Platzhalter.
+- **Reihenfolge**: Korrelation zuerst, Pflicht-Kopfzeilen (`Authorization`,
+  `X-Secretary-Api-Key`, `Accept`) danach. Der Aufrufer kann Auth nicht
+  ueberschreiben.
+- **Neuer Aufrufweg ⇒ Kennungen mitgeben.** Wer einen neuen Aufruf der
+  Erschliessung baut, reicht `correlationHeaders` bzw. `korrelation` durch.
+- **Lesen**: `leseSecretaryMesswerte()` (`src/lib/secretary/metrics.ts`) ruft
+  `GET /api/metrics`. `cost: null` heisst „kein Preis bekannt" und bleibt `null`;
+  passt die Antwort nicht zum erwarteten Aufbau, wirft die Funktion.
+
+Noch ohne Library-Kennung (die Route kennt die Library nicht; Stand K1):
+`/api/secretary/process-audio`, `/api/secretary/process-video`,
+`/api/secretary/text2image/generate`, `/api/stream-ingest/complete`, der
+Korrekturvorschlag (`src/lib/transkript-korrektur/vorschlag.ts`) sowie die
+Event-/Session-/Track-Routen (ADR 0001, eigene Domaene).
+
 ## §7 Test-Vertrag
 
 - Alle Tests unter `tests/unit/secretary/**` MUESSEN `fetchWithTimeout`

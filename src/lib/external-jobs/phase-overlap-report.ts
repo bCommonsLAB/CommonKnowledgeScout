@@ -49,6 +49,7 @@ import { runLeveragePass } from './overlap-report-leverage'
 import type { ExternalJob } from '@/types/external-job'
 import type { DocCardMeta } from '@ks/contracts'
 import type { Library } from '@/types/library'
+import { jobKorrelation, jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
 /** Default/Hard-Cap der analysierten Massnahmen (Output-Token-Schutz). */
@@ -142,6 +143,7 @@ export async function runOverlapReportPhase(job: ExternalJob): Promise<OverlapRe
     const { data } = await callLlmJson(
       {
         apiKey, model, temperature: 0.2, responseFormat: { type: 'json_object' },
+        korrelation: jobKorrelation(job),
         messages: buildOverlapFactorsMessages({
           catalogTable, sliceRefs: slice.map((e) => e.ref), similarityHints,
         }),
@@ -262,6 +264,7 @@ async function runReportTemplateTransform(args: {
     apiKey,
     timeoutMs: Number(process.env.EXTERNAL_TEMPLATE_TIMEOUT_MS || process.env.EXTERNAL_REQUEST_TIMEOUT_MS || 600000),
     model: args.model,
+    correlationHeaders: jobKorrelationsHeader(args.job),
   })
   const data = (await resp.json()) as { data?: { structured_data?: unknown } }
   const structured = data?.data?.structured_data

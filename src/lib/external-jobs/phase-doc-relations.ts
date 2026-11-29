@@ -40,6 +40,7 @@ import {
   type RelationsCatalogEntry,
 } from './doc-relations-prompt'
 import type { ExternalJob } from '@/types/external-job'
+import { jobKorrelation } from '@/lib/external-jobs/job-korrelation'
 
 const DEFAULT_RELATION_TYPE = 'unterstuetzt'
 const DEFAULT_MODEL = 'gpt-4.1-mini'
@@ -198,6 +199,7 @@ export async function runDocRelationsPhase(job: ExternalJob): Promise<DocRelatio
         temperature: 0.2,
         responseFormat: { type: 'json_object' },
         messages,
+        korrelation: jobKorrelation(job),
       },
       RelationsResultSchema,
       relationsSchemaJson,

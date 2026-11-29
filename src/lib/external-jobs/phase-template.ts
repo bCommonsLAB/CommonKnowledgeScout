@@ -52,6 +52,7 @@ import { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 import { dateFehlt, datumAusPfad } from './datum-aus-pfad'
 import { datumAusZeitstempel } from './datum-aus-datei'
 import { getMediaKind } from '@/lib/media-types'
+import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { applySlidesOption } from '@/lib/external-jobs/template-slides-option'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
@@ -2141,6 +2142,8 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
           const response = await fetch(text2imageUrl, {
             method: 'POST',
             headers: {
+              // Welle K1: Library, Job und Quelldatei an die Metrik des Secretary.
+              ...jobKorrelationsHeader(job),
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${coverApiKey}`,
               'X-Secretary-Api-Key': coverApiKey,

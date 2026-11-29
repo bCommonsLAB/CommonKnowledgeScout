@@ -66,6 +66,7 @@ export async function POST(
         mode,
         docModifiedAt,
       },
+      korrelation: { libraryId, sourceItemId: fileId },
     })
 
     const vectors = ragResult.chunks.map((chunk) => ({

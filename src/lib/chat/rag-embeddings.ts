@@ -89,6 +89,8 @@ export async function embedDocumentWithSecretary(
   options?: {
     documentId?: string
     meta?: Record<string, unknown>
+    /** Welle K1: Library, Job und Dokument fuer die Metrik des Secretary. */
+    korrelation?: SecretaryKorrelation
   }
 ): Promise<{
   chunks: NormalizedChunk[]
@@ -111,6 +113,7 @@ export async function embedDocumentWithSecretary(
     embeddingModel: config.model,
     embedding_dimensions: config.dimensions,
     metadata: options?.meta || {},
+    correlationHeaders: korrelationsHeader(options?.korrelation),
   })
   
   if (response.status !== 'success' || !response.data) {

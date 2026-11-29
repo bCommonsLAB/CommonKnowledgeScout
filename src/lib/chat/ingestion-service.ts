@@ -1620,6 +1620,8 @@ export class IngestionService {
             libraryId,
             userEmail,
           },
+          // Welle K1: auch ohne Job (Publizieren, Promotion) traegt die Metrik die Library.
+          korrelation: { libraryId, jobId, sourceItemId: fileId },
         })
         FileLogger.info('ingestion', 'RAG Embedding erfolgreich', { fileId, chunks: ragResult.chunks.length, dimensions: ragResult.dimensions, model: ragResult.model })
         if (jobId) bufferLog(jobId, { phase: 'ingest_rag_done', message: `RAG Embedding abgeschlossen: ${ragResult.chunks.length} Chunks, ${ragResult.dimensions} Dimensionen` })

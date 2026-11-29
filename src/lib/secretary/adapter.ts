@@ -36,10 +36,13 @@ export interface PdfProcessParams {
   formData: FormData;
   apiKey?: string;
   timeoutMs?: number;
+  /** Kennungen fuer die Metrik des Secretary (`korrelationsHeader`); nie Auth-Header. */
+  correlationHeaders?: Record<string, string>;
 }
 
 export async function callPdfProcess(params: PdfProcessParams): Promise<Response> {
-  const headers: Record<string, string> = { 'Accept': 'application/json' };
+  // Korrelation zuerst, Pflicht-Header danach: der Caller kann Auth nicht ueberschreiben.
+  const headers: Record<string, string> = { ...(params.correlationHeaders ?? {}), 'Accept': 'application/json' };
   if (params.apiKey) { headers['Authorization'] = `Bearer ${params.apiKey}`; headers['X-Secretary-Api-Key'] = params.apiKey; }
   try {
     const res = await fetchWithTimeout(params.url, { method: 'POST', body: params.formData as unknown as BodyInit, headers, timeoutMs: params.timeoutMs });
@@ -68,6 +71,8 @@ export interface TemplateTransformParams {
   timeoutMs?: number;
   /** Optional: LLM-Modell-ID für Template-Transformation (z.B. 'google/gemini-2.5-flash') */
   model?: string;
+  /** Kennungen fuer die Metrik des Secretary (`korrelationsHeader`); nie Auth-Header. */
+  correlationHeaders?: Record<string, string>;
 }
 
 /**
@@ -107,7 +112,9 @@ export async function callTemplateTransform(p: TemplateTransformParams): Promise
     body.model = p.model
   }
   
+  // Korrelation zuerst, Pflicht-Header danach: der Caller kann Auth nicht ueberschreiben.
   const headers: Record<string, string> = { 
+    ...(p.correlationHeaders ?? {}),
     'Accept': 'application/json',
     'Content-Type': 'application/json'
   }
@@ -166,6 +173,8 @@ export interface TextTranslateParams {
   useCache?: boolean;
   apiKey?: string;
   timeoutMs?: number;
+  /** Kennungen fuer die Metrik des Secretary (`korrelationsHeader`); nie Auth-Header. */
+  correlationHeaders?: Record<string, string>;
 }
 
 /**
@@ -182,7 +191,9 @@ export async function callTextTranslate(p: TextTranslateParams): Promise<Respons
     use_cache: p.useCache ?? false,
   }
   
+  // Korrelation zuerst, Pflicht-Header danach: der Caller kann Auth nicht ueberschreiben.
   const headers: Record<string, string> = { 
+    ...(p.correlationHeaders ?? {}),
     'Accept': 'application/json',
     'Content-Type': 'application/json'
   }
@@ -375,6 +386,8 @@ export interface TemplateExtractFromUrlParams {
   containerSelector?: string;
   apiKey?: string;
   timeoutMs?: number;
+  /** Kennungen fuer die Metrik des Secretary (`korrelationsHeader`); nie Auth-Header. */
+  correlationHeaders?: Record<string, string>;
 }
 
 /**
@@ -418,6 +431,7 @@ export async function callTemplateExtractFromUrl(p: TemplateExtractFromUrlParams
   }
   
   const headers: Record<string, string> = {
+    ...(p.correlationHeaders ?? {}),
     'Accept': 'application/json',
     'Content-Type': 'application/x-www-form-urlencoded',
   };
