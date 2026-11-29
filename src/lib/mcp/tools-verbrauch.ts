@@ -24,6 +24,7 @@ import {
   type SecretaryMesswertEintrag,
   type SecretaryMesswertSumme,
 } from '@/lib/secretary/metrics'
+import { dekodiereQuellKennung } from '@/lib/secretary/korrelation'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail } from './tool-shared'
 import { registerVerbrauchGespeichertTool } from './tools-verbrauch-gespeichert'
 
@@ -72,7 +73,11 @@ function eintrag(e: SecretaryMesswertEintrag) {
     secretaryProzessId: e.process_id,
     aufrufeMitPreis: e.priced_requests,
     aufrufeOhnePreis: e.unpriced_requests,
-    kennungen: e.correlation,
+    // Die Quell-Kennung geht kodiert an den Secretary (b64u:…); hier wieder im Klartext,
+    // wie erschliessung_verbrauch_lesen sie nennt. sha256:… laesst sich nicht zuruecklesen.
+    kennungen: e.correlation.source_item_id === undefined
+      ? e.correlation
+      : { ...e.correlation, source_item_id: dekodiereQuellKennung(e.correlation.source_item_id).id },
   }
 }
 

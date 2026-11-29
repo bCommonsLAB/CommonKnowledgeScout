@@ -141,7 +141,7 @@ export async function runOverlapReportPhase(job: ExternalJob): Promise<OverlapRe
   const factorsByRef = new Map<string, AppliedFactors>()
   for (let offset = 0; offset < selected.length; offset += FACTORS_SLICE_SIZE) {
     const slice = selected.slice(offset, offset + FACTORS_SLICE_SIZE)
-    const { data } = await callLlmJson(
+    const { data } = await mitVerbrauchsSchritt('ueberschneidung', () => callLlmJson(
       {
         apiKey, model, temperature: 0.2, responseFormat: { type: 'json_object' },
         korrelation: jobKorrelation(job),
@@ -151,7 +151,7 @@ export async function runOverlapReportPhase(job: ExternalJob): Promise<OverlapRe
       },
       OverlapFactorsSchema,
       overlapFactorsSchemaJson,
-    )
+    ))
     for (const m of data.measures) {
       if (!fileIdByRef.has(m.ref)) continue // unbekannte ref -> unten als withoutFactor sichtbar
       factorsByRef.set(m.ref, {

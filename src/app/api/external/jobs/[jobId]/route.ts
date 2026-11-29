@@ -236,9 +236,12 @@ export async function POST(
     const phase = (typeof body?.phase === 'string' && body.phase) || (typeof (body?.data as { phase?: unknown })?.phase === 'string' && (body!.data as { phase: string }).phase) || undefined;
     const hasError = !!(body as { error?: unknown })?.error;
     // Welle K4: Verbrauch der Extraktion aus dem Abschluss- bzw. Fehler-Rueckruf des
-    // Secretary ablegen. Interne Rueckrufe (eigene Phasen) tragen keinen Verbrauch.
-    // Fehlt der Block `usage`, entsteht ein Eintrag „ohne Angabe" — kein Schaetzwert.
-    if (!internalBypass && (phase === 'completed' || phase === 'error' || hasError)) {
+    // Secretary ablegen. Fehlt der Block `usage`, entsteht ein Eintrag „ohne Angabe" —
+    // kein Schaetzwert. Interne Rueckrufe zaehlen nur MIT Block: Das ist der
+    // Offline-Modus, der die Antwort des Secretary an diese Route weiterreicht
+    // (offline-callback.ts); die eigenen Phasen tragen keinen Verbrauch.
+    const traegtUsage = (body as { usage?: unknown } | undefined)?.usage != null
+    if ((!internalBypass || traegtUsage) && (phase === 'completed' || phase === 'error' || hasError)) {
       await erfasseVerbrauch(
         { libraryId: job.libraryId, jobId, sourceItemId: job.correlation?.source?.itemId ?? null },
         body,

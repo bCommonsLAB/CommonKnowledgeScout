@@ -36,7 +36,9 @@ describe('Block usage des Secretary lesen', () => {
 
   it('liefert null ohne Block und wirft bei unerwartetem Aufbau', () => {
     expect(aufrufAusSecretary({ status: 'success' }, ZEIT)).toBeNull()
-    expect(() => aufrufAusSecretary({ usage: { total_tokens: 5 } }, ZEIT)).toThrow(/nicht den erwarteten Aufbau/)
+    // Flacher Block der Chat-Route vor Welle K3: kein Fehler, sondern „ohne Angabe".
+    expect(aufrufAusSecretary({ usage: { total_tokens: 5, cost: null } }, ZEIT)).toBeNull()
+    expect(() => aufrufAusSecretary({ usage: { process_id: 'p', total_tokens: 5 } }, ZEIT)).toThrow(/nicht den erwarteten Aufbau/)
     expect(() => aufrufAusSecretary({ usage: usage({ cost_status: 'geschaetzt' }) }, ZEIT)).toThrow()
   })
 

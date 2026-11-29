@@ -37,7 +37,7 @@ const ZEILE = z.object({
   pages: z.number().int().nonnegative().optional(),
   seconds: z.number().nonnegative().optional(),
   cost: z.number().nonnegative().nullable(),
-  failed: z.literal(true).optional(),
+  failed: z.boolean().optional(),
 })
 
 /** Block `usage` des Secretary (Welle K3). */
@@ -91,14 +91,18 @@ function zeile(z_: z.infer<typeof ZEILE>): VerbrauchZeile {
 /**
  * Liest den Block `usage` aus einer Antwort oder einem Rueckruf des Secretary.
  *
- * @returns den Aufruf; `null`, wenn die Antwort keinen Block traegt (aelterer
- *   Secretary). Ein Block mit unerwartetem Aufbau wirft — er wird nicht still
+ * @returns den Aufruf; `null`, wenn die Antwort keinen Block aus Welle K3
+ *   traegt (aelterer Secretary). Ein Block mit unerwartetem Aufbau wirft — er wird nicht still
  *   zu „ohne Angabe".
  */
 export function aufrufAusSecretary(antwort: unknown, zeit: string): VerbrauchAufruf | null {
   if (typeof antwort !== 'object' || antwort === null) return null
   const roh = (antwort as { usage?: unknown }).usage
   if (roh === undefined || roh === null) return null
+  // Die Chat-Route traegt seit 10.11.2026 einen flachen Block eines einzelnen
+  // Aufrufs. Ohne `process_id` ist es nicht der Block aus Welle K3: „ohne Angabe",
+  // statt den aelteren Aufbau als Fehler zu verwerfen.
+  if (typeof roh === 'object' && !('process_id' in roh)) return null
   const parsed = SECRETARY_USAGE.safeParse(roh)
   if (!parsed.success) {
     const stelle = parsed.error.issues[0]
