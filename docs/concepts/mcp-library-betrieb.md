@@ -587,3 +587,24 @@ lief danach ins Leere.
   schreibt Twin und Index, und der nächste Lauf behält den neuen Wert.
 - Die Identität eines Dokuments bleibt die Storage-Id seiner Quelle. Die
   Adresse ist ein Name dafür, den ein Lauf nicht mehr austauscht.
+
+## Nachtrag 2.95.0 (29.11.2026): Übersetzungen ansehen und gezielt korrigieren
+
+Der Reiter „Übersetzungen" im Archiv (Datei-Vorschau → Transformation) zeigt je
+Sprache Original und Übersetzung je Feld und Abschnitt und lässt sie von Hand
+korrigieren. Über die Brücke gab es nur das Auslösen (`dokument_uebersetzen`).
+
+- **`uebersetzung_lesen`** (liest nur): ohne `sprache` die Übersicht je Sprache
+  mit Zählern, mit `sprache` die Zeilen. `stand: ["ueberholt", "fehlt"]`
+  liefert, was Arbeit ist. Lange Texte werden gekürzt und so gekennzeichnet.
+- **`uebersetzung_korrigieren`** (Owner und Moderation): ändert eine Zeile
+  (`korrigieren`, `verwerfen`, `behalten`) oder übersetzt eine Sprache neu
+  (`neu_uebersetzen`). Eine Hand-Korrektur bleibt beim Neu-Übersetzen und
+  Neu-Einlesen stehen.
+- **Ein Dienst, zwei Zugänge** (ADR 0007): beide Werkzeuge rufen
+  `src/lib/doc-translations/service.ts`, dieselben Funktionen wie die Route
+  `api/library/[libraryId]/doc-translations`. Die Brücke entscheidet nur über
+  Filter, Kürzung und die Kennung der Zeile (`src/lib/mcp/uebersetzung-sicht.ts`).
+- Gilt für Dokumente der Galerie und Seiten der Website gleichermaßen; bei
+  Seiten prüft der Dienst, dass Sektions-Marker, Gliederung und Bild-Adressen
+  eines Abschnitts erhalten bleiben.

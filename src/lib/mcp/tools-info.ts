@@ -21,7 +21,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { jsonResult } from './tool-shared'
 
 /** Version des Werkzeugsatzes — bei jeder Werkzeug-/Schema-Aenderung erhoehen. */
-export const TOOLSET_VERSION = '2.94.0'
+export const TOOLSET_VERSION = '2.95.0'
 
 /** Soll-Liste der Werkzeuge (Reihenfolge = Registrierung in tools.ts). */
 export const TOOL_NAMES = [
@@ -68,6 +68,9 @@ export const TOOL_NAMES = [
   'dokument_depublizieren',
   // 2.88.0 — Uebersetzung eines publizierten Eintrags ausloesen (auch Seiten der Website).
   'dokument_uebersetzen',
+  // 2.95.0 — Uebersetzungen ansehen und gezielt korrigieren (derselbe Dienst wie der Reiter im Archiv).
+  'uebersetzung_lesen',
+  'uebersetzung_korrigieren',
   'dokument_felder_setzen',
   'seite_pruefen',
   'bild_veroeffentlichen',
@@ -158,6 +161,7 @@ export const TOOL_NAMES = [
  * Werkzeug, aber vier Schema-Aenderungen).
  */
 export const NEU_IN_VERSION: readonly string[] = [
+  '2.95.0: UEBERSETZUNGEN ANSEHEN UND GEZIELT KORRIGIEREN (Owner 29.11.). Zwei neue Werkzeuge, derselbe Dienst wie der Reiter „Uebersetzungen" im Archiv, fuer Dokumente der Galerie und Seiten der Website. uebersetzung_lesen (liest nur): ohne sprache die Uebersicht je Sprache (jobStand, Zaehler maschinell | von_hand | ueberholt | fehlt, verwaiste Korrekturen); mit sprache je Feld und je Abschnitt des Seitentexts eine Zeile mit original, uebersetzung, stand und der maschinellen Fassung, wenn von Hand korrigiert wurde; stand filtert, zeile liefert genau eine, lange Texte werden gekuerzt und gekennzeichnet (maxZeichen). uebersetzung_korrigieren (Owner und Moderation, schreibt, nur nach Bestaetigung): aktion korrigieren (text ersetzt die Uebersetzung EINER Zeile; bleibt bei Neu-Uebersetzen und Neu-Einlesen stehen; bei Seiten der Website muessen Sektions-Marker, Gliederung und Bild-Adressen erhalten bleiben), verwerfen (maschinelle Fassung gilt wieder, auch fuer orphan:<n>), behalten (ueberholte Zeile gilt weiter), neu_uebersetzen (Job fuer die ganze Sprache, Sprachmodell). Die Kennung zeile (field:<schluessel>, section:<n>) kommt aus uebersetzung_lesen. dokument_uebersetzen bleibt der Weg, Uebersetzungen erstmals oder im Stapel auszuloesen',
   '2.94.0: NACHBARN UND TEPPICH ZIEHEN VON SELBST NACH (Owner 29.11.). In Libraries mit eingeschaltetem Teppich (carpetEnabled) reiht jede Aenderung am Index — Ingest (dokument_publizieren, index_aktualisieren, transformation_starten mit Ingest, Oberflaeche) sowie dokument_depublizieren, index_entfernen und das Loeschen in der Galerie — einen Lauf Aehnlichkeits-Nachbarn ein, der danach den Teppich anhaengt. Gerechnet wird immer der GANZE Bestand, nicht nur das eine Dokument: ein neues Dokument gehoert auch in die Nachbarlisten der anderen. Ein Stapel loest nicht je Dokument einen Lauf aus: ein wartender Lauf nimmt alles mit, an einem laufenden wird EIN Nachlauf vorgemerkt. dokument_depublizieren und index_entfernen nennen auffrischung (eingereiht | wartet_schon | nachlauf_vorgemerkt | aus | fehler); die Laeufe stehen in job_liste als doc-similarity und doc-teppich. nachbarn_berechnen und teppich_berechnen bleiben fuer den Anstoss von Hand und fuer Libraries ohne Teppich. Kein neues Werkzeug',
   '2.93.0: Heller Kopf der Website (Owner 26.11.). Neues Frontmatter-Feld hero_tone an website-Seiten: dark (Vorgabe, wie bisher) oder light — der Standard-Kopf (hero_layout overlay mit hero_image) zeigt das Bild dann OHNE dunklen Schleier, am rechten Rand ausgerichtet; Text linksbuendig, senkrecht mittig, in den linken drei Fuenfteln (schmale Bildschirme: volle Breite): hero_title gross und fett in der Akzentfarbe des siteTheme, hero_subtitle fett in der Textfarbe der Flaeche default, cta_label als eckiger gefuellter Balken im Akzent — mit leerem cta_url eine reine Kennzeile ohne Link. dokument_publizieren: ein ungueltiger hero_tone ist ein FEHLER (es wird nicht publiziert, auch nicht mit trotzWarnungen); hero_tone light ohne Wirkung (anderes hero_layout, kein hero_image) ist eine Warnung. seite_pruefen nennt je Seite heroTon und meldet dieselben Befunde. Kein neues Werkzeug',
   '2.92.0: ADRESSEN BLEIBEN (Owner-Entscheid 26.11.). Die Adresse eines Dokuments in der Galerie (?doc=<slug>) kam aus dem Frontmatter der Transformation, und das fuellt das Sprachmodell bei jeder Neuerzeugung neu — weitergegebene Links liefen danach ins Leere. Jetzt gilt: Traegt das Dokument im Index schon eine Adresse, behalten transformation_starten (Template-Phase) und der Ingest sie; der neue Vorschlag des Modells wird verworfen und steht in job_status (Ereignis slug_preserved mit slug und verworfen). Ist das Dokument noch nicht ingestiert, bleibt die Adresse der bisherigen Transformation. Erst ein Dokument ohne beides bekommt die Adresse des Modells. Bewusst aendern: dokument_felder_setzen mit dem Feld slug (schreibt Twin und Index). Adressen, die vor dieser Version schon gewechselt haben, kommen nicht zurueck; ab jetzt bleibt die, die im Index steht',

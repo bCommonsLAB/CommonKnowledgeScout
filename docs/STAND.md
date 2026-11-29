@@ -748,6 +748,11 @@ Durchreichen der Video-Anmeldung in KnowledgeScout ist gebaut) · **Reiter
 laufender Feinschliff bis 29.11.) · **Teppich der Dokumente** auf der
 Startseite (T0b–T4).
 
+Gebaut 29.11. (Brücke 2.95.0): **Übersetzungen über die Brücke ansehen und
+gezielt korrigieren** (`uebersetzung_lesen`, `uebersetzung_korrigieren`;
+derselbe Dienst wie der Reiter „Übersetzungen" im Archiv, für Dokumente und
+Seiten der Website). Live-Abnahme nach dem Deploy offen.
+
 Noch nicht im Betrieb geprüft (Owner 29.11.): `familie_uebergeben`
 (Wunschliste 8) mit zwei Libraries; die Befunde der Wunschlisten 5 und 6 im
 Archiv, die einen systematischen Durchlauf brauchen.
