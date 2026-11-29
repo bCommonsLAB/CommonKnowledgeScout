@@ -5,16 +5,17 @@
  * - `TeppichStaffel`: Die Kandidaten der Suche werden nicht alle im selben Bild markiert, sondern
  *   nacheinander innerhalb von anderthalb Sekunden („eine dynamische Bewegung, nicht so ein
  *   ruckeliges Thema"). Jeder hat seinen Einsatz; ab da zaehlt er fuer die Physik und wird dunkel.
- * - `dreheWolke`: Die Wolke dreht sich ganz langsam um ihre Mitte („dass es nie ruht … so dezent,
- *   ganz langsam"). Gedreht wird nur das Bild, nicht die Rechnung; Punkte mit Gewicht 0 (die Belege
- *   der Storyline) bleiben, wo die Physik sie hinstellt — die Achse steht senkrecht.
+ * - `dreheWolke`: Die Wolke dreht sich um ihre Mitte — in Ruhe ganz langsam („dass es nie ruht … so
+ *   dezent, ganz langsam"), in der Suche schneller (`teppich-wolken-drehung.ts`). Gedreht wird nur
+ *   das Bild, nicht die Rechnung; Punkte mit Gewicht 0 (die Belege der Storyline) bleiben, wo die
+ *   Physik sie hinstellt — die Achse steht senkrecht.
  */
 
 /** In dieser Zeit setzen alle neu gemeldeten Kandidaten ein. */
 export const STAFFEL_MS = 1500
 /** So lange wird ein einzelner Kandidat dunkel. */
 const EINSATZ_MS = 500
-/** Eine Umdrehung der Wolke dauert so lange. */
+/** Eine Umdrehung der Wolke in Ruhe dauert so lange. */
 export const UMDREHUNG_MS = 12 * 60 * 1000
 
 export class TeppichStaffel {
@@ -35,19 +36,17 @@ export class TeppichStaffel {
   }
 }
 
-/** Winkel der Drehung zum Zeitpunkt `zeit` (Bogenmass). */
-export function drehWinkel(zeit: number): number {
-  return ((zeit % UMDREHUNG_MS) / UMDREHUNG_MS) * 2 * Math.PI
-}
-
-/** Dreht die Lagen um (`mx`, `my`); `gewicht(i)` 0..1 sagt, wie weit Punkt `i` mitdreht. */
-export function dreheWolke(x: Float32Array, y: Float32Array, mx: number, my: number, zeit: number, gewicht: (i: number) => number): void {
-  const winkel = drehWinkel(zeit)
-  const c = Math.cos(winkel)
-  const s = Math.sin(winkel)
+/** Dreht die Lagen um (`mx`, `my`): Punkt `i` um `winkel(i)`; `gewicht(i)` 0..1 sagt, wie weit er mitdreht. */
+export function dreheWolke(x: Float32Array, y: Float32Array, mx: number, my: number, winkel: (i: number) => number, gewicht: (i: number) => number): void {
+  let letzter = Number.NaN
+  let c = 1
+  let s = 0
   for (let i = 0; i < x.length; i++) {
     const g = gewicht(i)
     if (g <= 0) continue
+    // Die meisten Punkte teilen den Winkel der Wolke: Sinus und Kosinus nur bei einem anderen neu.
+    const w = winkel(i)
+    if (w !== letzter) { letzter = w; c = Math.cos(w); s = Math.sin(w) }
     const dx = x[i] - mx
     const dy = y[i] - my
     x[i] += (mx + dx * c - dy * s - x[i]) * g

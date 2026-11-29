@@ -410,7 +410,10 @@ darüber beschreibt den ersten Wurf:**
 - **Erste Auswahl bleibt.** Die Kandidaten bleiben bis zur nächsten Frage als dunkleres Grau
   markiert, auch hinter der Antwort: Es gibt mehr passende Dokumente als die zitierten.
 - **Drehung.** Das Bild dreht sich langsam um die Mitte (eine Umdrehung in 12 Minuten); die
-  Rechnung nicht. Die Belege der Storyline drehen nicht mit.
+  Rechnung nicht. Die Belege der Storyline drehen nicht mit. Owner 29.11.2026: In der Suche
+  dreht die Wolke schneller (eine Umdrehung in 40 Sekunden), das Knäuel der Kandidaten noch
+  schneller in die Gegenrichtung (12 Sekunden); mit der Antwort laufen beide Drehungen aus
+  (`teppich-wolken-drehung.ts`).
 - **Ruhiges Layout.** Der Vordergrund bleibt beim Fragen stehen; nur die Teile der Antwort sind
   verborgen und blenden danach ein. Die Wolke liegt hinter der Zone der Antwort, ist zwei Drittel
   des sichtbaren Bereichs hoch (unabhängig von der Höhe der Sektion) und scrollt mit. Die Zone hält

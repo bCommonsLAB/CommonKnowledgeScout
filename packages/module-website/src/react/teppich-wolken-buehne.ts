@@ -1,13 +1,14 @@
 /**
  * Buehne der Animation `wolke` (Plan `teppich-der-dokumente` §3.6, Owner 23.11.2026): fuehrt je
- * Bild die Physik, den gestaffelten Einsatz der Kandidaten und die langsame Drehung zusammen.
+ * Bild die Physik, den gestaffelten Einsatz der Kandidaten und die Drehung (`teppich-wolken-drehung.ts`) zusammen.
  * Die Szene reicht die festen Plaetze herein und bekommt die Lagen des Bilds zurueck.
  */
 
 import type { TeppichPhase } from '..'
 import type { TeppichSzenenStand } from './teppich-zeichnen'
 import { TeppichWolkenPhysik } from './teppich-wolken-physik'
-import { TeppichStaffel, dreheWolke, drehWinkel } from './teppich-wolken-schein'
+import { TeppichStaffel, dreheWolke } from './teppich-wolken-schein'
+import { TeppichDrehung, type DrehModus } from './teppich-wolken-drehung'
 import { weich } from './teppich-wolken-takt'
 
 /** So lange finden die Belege nach der Antwort in die Drehung der Wolke zurueck. */
@@ -16,6 +17,7 @@ const ZURUECK_MS = 5000
 export class TeppichWolkenBuehne {
   private physik = new TeppichWolkenPhysik()
   private staffel = new TeppichStaffel()
+  private drehung = new TeppichDrehung()
   private phase: TeppichPhase = 'ruhe'
   private antwortSeit = Number.NEGATIVE_INFINITY
   private zeit = 0
@@ -35,7 +37,7 @@ export class TeppichWolkenBuehne {
    * die Stelle wird zurueckgedreht, dann haelt die Physik den Punkt dort fest.
    */
   zieh(i: number, x: number, y: number): void {
-    const w = -drehWinkel(this.zeit)
+    const w = -this.drehung.winkel(i)
     const dx = x - this.mitte.x
     const dy = y - this.mitte.y
     this.physik.zieh(i, this.mitte.x + dx * Math.cos(w) - dy * Math.sin(w), this.mitte.y + dx * Math.sin(w) + dy * Math.cos(w))
@@ -48,6 +50,8 @@ export class TeppichWolkenBuehne {
       if (s.phase === 'antwort') this.antwortSeit = zeit
       this.phase = s.phase
     }
+    // Zeit seit dem letzten Bild; nach einer Pause (Reiter im Hintergrund) kein Sprung der Drehung.
+    const dt = Math.min(50, Math.max(0, zeit - this.zeit))
     this.zeit = zeit
     this.mitte = { x: s.breite / 2, y: s.hoehe / 2 }
     // In der Suche setzen die Kandidaten nacheinander ein; danach zaehlen alle.
@@ -61,7 +65,10 @@ export class TeppichWolkenBuehne {
     // finden sie weich in die Drehung zurueck.
     const nummer = new Map(belege.map((i, k) => [i, k]))
     const zurueck = s.phase === 'antwort' ? weich((zeit - this.antwortSeit) / ZURUECK_MS) : 1
-    dreheWolke(x, y, s.breite / 2, s.hoehe / 2, zeit, (i) => {
+    // Mit der Antwort hoeren die Drehungen auf; erst wenn die Belege zurueck in der Wolke sind, dreht sie wieder langsam.
+    const modus: DrehModus = s.phase === 'sucht' ? 'sucht' : s.phase === 'landet' || zurueck < 1 ? 'halt' : 'ruhe'
+    this.drehung.schritt(dt, modus, x.length, aktiv, this.staerke)
+    dreheWolke(x, y, s.breite / 2, s.hoehe / 2, this.drehung.winkel, (i) => {
       const k = nummer.get(i)
       if (k === undefined) return 1
       return s.phase === 'landet' ? 1 - this.physik.belegEin(k) : zurueck
