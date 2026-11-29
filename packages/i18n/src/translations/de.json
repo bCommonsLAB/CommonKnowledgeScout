@@ -1083,6 +1083,7 @@
       "belegeErneut": "Erneut laden",
       "teppich": {
         "suche": "Dokumente werden durchsucht …",
+        "sucheAnzahl": "{total} Dokumente werden durchsucht …",
         "gefunden": "{count} passende Dokumente gefunden",
         "gewichtet": "Die passenden Dokumente werden gewichtet …",
         "schreiben": "Die Antwort entsteht …",

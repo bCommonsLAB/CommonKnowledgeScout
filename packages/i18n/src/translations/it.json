@@ -1036,6 +1036,7 @@
       "belegeErneut": "Riprova",
       "teppich": {
         "suche": "Ricerca nei documenti …",
+        "sucheAnzahl": "Ricerca in {total} documenti …",
         "gefunden": "{count} documenti pertinenti trovati",
         "gewichtet": "Valutazione dei documenti pertinenti …",
         "schreiben": "La risposta prende forma …",

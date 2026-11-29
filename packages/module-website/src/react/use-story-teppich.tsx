@@ -45,7 +45,7 @@ export function useStoryTeppich(
   useZurueckTaste(gastgeber.zurueckTaste, an && abgetaucht, graphZu)
   const szene = React.useMemo(() => new TeppichSzene(), [])
   // Erklaert den Rechenweg in Worten, zum Schluss die Storyline (Owner 22.11.2026).
-  const botschaft = useTeppichBotschaft(ablauf.phase, s.k.schritte, kandidaten.length, belege.length)
+  const botschaft = useTeppichBotschaft(ablauf.phase, s.k.schritte, kandidaten.length, belege.length, s.katalogAnzahl)
   if (!an) return { rahmen: {} }
   return {
     rahmen: {
