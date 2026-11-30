@@ -38,8 +38,14 @@ export function SoRechnenWir({ von, kostenVerfuegbar }: SoRechnenWirProps) {
             gewählten Monats. Antworten aus dem Antwort-Speicher kosten nichts.
           </li>
           <li>
-            <strong className="font-medium text-foreground">Datenhaltung</strong> (Server, Datenbank, Speicher) ist
-            noch nicht erfasst; sie kommt mit Kostenbelegen und Speicher-Schnappschüssen (Welle K6).
+            <strong className="font-medium text-foreground">Datenhaltung</strong> (Server, Datenbank, Speicher) kommt
+            aus den Kostenbelegen des Monats, verteilt im Verhältnis des belegten Platzes laut Schnappschuss desselben
+            Monats. Der Betrag ist ein Anteil, kein Messwert. „kein Beleg“ und „kein Schnappschuss“ heißen: Für den
+            Monat gibt es keinen Betrag — nicht 0 und nicht der Vormonat.
+          </li>
+          <li>
+            Nicht messbar und deshalb nicht in „Belegt“: der Vektor-Suchindex (er liegt außerhalb der Sammlung) und
+            Dateien im Speicher des Owners, die nie erschlossen wurden.
           </li>
           <li>
             {kostenVerfuegbar

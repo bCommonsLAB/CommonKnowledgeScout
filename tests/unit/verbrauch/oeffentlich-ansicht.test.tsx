@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
 
 /**
- * Oeffentliche Verbrauchsseite (Welle K7): Reiter aus der Adresse, alte Links,
- * und die Ehrlichkeitsregeln im Bild — Aufbewahren ohne Zahl, Untergrenze als
- * „mindestens", fehlender Preis nie als 0, Teilbetrag nie als Preis des Archivs.
+ * Oeffentliche Verbrauchsseite (Wellen K7 und K6): Reiter aus der Adresse, alte
+ * Links, und die Ehrlichkeitsregeln im Bild — Aufbewahren nur mit Beleg und
+ * Messung (sonst der Zustand, keine Zahl), Untergrenze als „mindestens",
+ * fehlender Preis nie als 0, Teilbetrag nie als Preis des Archivs, und der
+ * Jahresvergleich macht aus einem Monat nie zwoelf.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import type { AufbauenAntwort } from '@/lib/verbrauch/oeffentlich-aufbauen'
+import type { AufbewahrenAntwort } from '@/lib/verbrauch/oeffentlich-aufbewahren'
 
-const h = vi.hoisted(() => ({ aufbauen: null as unknown, fragenKosten: 3.2 as number | null }))
+const h = vi.hoisted(() => ({ aufbauen: null as unknown, aufbewahren: null as unknown, fragenKosten: 3.2 as number | null }))
 
 vi.mock('@ks/i18n/react', async () => {
   const { t } = await vi.importActual<typeof import('@ks/i18n')>('@ks/i18n')
@@ -23,6 +26,7 @@ vi.mock('@/components/library/verbrauch/use-verbrauch', () => {
     useVerbrauchLibrary: () => library,
     useVerbrauch: () => ({ library, verbrauch: { data: { month: '2026-11', scope: 'all', kostenVerfuegbar: h.fragenKosten !== null, whPro1000Tokens: 0.4, abgeschnitten: false, summen: summen(), eintraege: [] }, error: null } }),
     useAufbauen: () => ({ library, aufbauen: { data: h.aufbauen, error: null } }),
+    useAufbewahren: () => ({ library, aufbewahren: { data: h.aufbewahren, error: null } }),
   }
 })
 
@@ -43,6 +47,12 @@ const LEER: AufbauenAntwort = {
   gesamt: { jobs: 0, aufrufe: 0, ohneAngabe: 0, tokens: 0, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: null, hochgerechnetEur: null, hochgerechnetDokumente: 0, gemessenAnteil: null, gemessenAnteilMindestens: false },
 }
 
+const jahr = (monateBekannt: number, betragEur: number | null, fragenEur: number | null = 38.4): AufbewahrenAntwort['jahr'] => ({
+  von: '2025-12', bis: '2026-11', aufbewahren: { monateBekannt, betragEur },
+  fragen: { kostenEur: fragenEur, kostenStatus: fragenEur === null ? null : 'bekannt', abgeschnitten: false },
+})
+const KEIN_BELEG: AufbewahrenAntwort = { monat: '2026-11', zustand: 'kein_beleg', betragEur: null, jahr: jahr(0, null, null) }
+
 function zeige(searchParams: string) {
   return render(<NuqsTestingAdapter searchParams={searchParams}><VerbrauchAnsicht slug="testarchiv" /></NuqsTestingAdapter>)
 }
@@ -50,7 +60,7 @@ const reiter = (c: HTMLElement) => c.querySelector('[data-verbrauch]')?.getAttri
 const text = (c: HTMLElement) => (c.textContent ?? '').replace(/\s/g, ' ')
 
 describe('VerbrauchAnsicht', () => {
-  beforeEach(() => { h.aufbauen = GEMESSEN; h.fragenKosten = 3.2 })
+  beforeEach(() => { h.aufbauen = GEMESSEN; h.aufbewahren = KEIN_BELEG; h.fragenKosten = 3.2 })
   afterEach(cleanup)
 
   it('oeffnet ohne Parameter den Ueberblick, alte Links mit sicht/monat die Fragen', () => {
@@ -63,7 +73,7 @@ describe('VerbrauchAnsicht', () => {
     expect(reiter(zeige('?ansicht=aufbauen&sicht=session').container)).toBe('aufbauen')
   })
 
-  it('Ueberblick: Untergrenze als „mindestens", Aufbewahren ohne Zahl, Hinweis auf den Messbeginn', () => {
+  it('Ueberblick: Untergrenze als „mindestens", Aufbewahren ohne Beleg ohne Zahl, Hinweis auf den Messbeginn', () => {
     const { container } = zeige('')
     const kacheln = [...container.querySelectorAll('[data-verbrauch-kachel]')].map((k) => (k.textContent ?? '').replace(/\s/g, ' '))
     expect(kacheln).toHaveLength(3)
@@ -71,10 +81,61 @@ describe('VerbrauchAnsicht', () => {
     expect(kacheln[0]).toContain('30. November 2026')
     expect(kacheln[1]).toContain('3,20 €')
     expect(kacheln[2]).toContain('–')
-    expect(kacheln[2]).toContain('wird noch nicht erfasst')
-    expect(kacheln[2]).not.toMatch(/\d/)
+    expect(kacheln[2]).toContain('für diesen Monat liegt noch kein Beleg vor')
+    expect(kacheln[2]).not.toMatch(/\d|€/)
     expect(text(container)).toContain('nicht der Preis des ganzen Archivs')
     expect(container.querySelector('[data-verbrauch-vergleich]')).not.toBeNull()
+  })
+
+  it('Aufbewahren (K6): mit Beleg und Messung ein gerundeter Betrag mit ≈; ohne Messung „noch nicht gemessen"', () => {
+    h.aufbewahren = { monat: '2026-11', zustand: 'verteilt', betragEur: 3.46, jahr: jahr(1, 3.46) } satisfies AufbewahrenAntwort
+    const kachel = (c: HTMLElement) => text(c.querySelectorAll('[data-verbrauch-kachel]')[2] as HTMLElement)
+    const mit = kachel(zeige('').container)
+    expect(mit).toContain('≈ 3,46 €')
+    expect(mit).toContain('verteilt nach belegtem Platz')
+    cleanup()
+    for (const zustand of ['kein_schnappschuss', 'nicht_im_schnappschuss'] as const) {
+      h.aufbewahren = { ...KEIN_BELEG, zustand } satisfies AufbewahrenAntwort
+      const ohne = kachel(zeige('').container)
+      expect(ohne).toContain('noch nicht gemessen')
+      expect(ohne).not.toMatch(/\d|€/)
+      cleanup()
+    }
+  })
+
+  it('Ein Jahr im Vergleich (K6): ein bekannter Monat wird nicht auf zwoelf hochgerechnet — die Seite sagt, was fehlt', () => {
+    h.aufbewahren = { monat: '2026-11', zustand: 'verteilt', betragEur: 3.46, jahr: jahr(1, 3.46) } satisfies AufbewahrenAntwort
+    const { container } = zeige('')
+    const kasten = container.querySelector('[data-verbrauch-jahr]') as HTMLElement
+    expect(kasten.getAttribute('data-verbrauch-jahr')).toBe('unvollstaendig')
+    expect(text(kasten)).toContain('Aufbewahren · 1 von 12 Monaten≈ 3,46 €')
+    expect(text(kasten)).toContain('Das Aufbewahren ist erst für 1 von 12 Monaten bekannt. Die übrigen Monate werden nicht hochgerechnet.')
+    expect(text(kasten)).not.toContain('41,52')
+    expect(text(kasten)).not.toContain('Aufbewahren · 12 Monate')
+    // Ohne vollstaendiges Jahr bleibt der Vergleich der beiden Monatswerte stehen.
+    expect(container.querySelector('[data-verbrauch-vergleich]')).not.toBeNull()
+  })
+
+  it('Ein Jahr im Vergleich (K6): mit allen drei Teilen drei Balken, und der Monatsvergleich entfaellt', () => {
+    h.aufbewahren = { monat: '2026-11', zustand: 'verteilt', betragEur: 3.46, jahr: jahr(12, 41.5) } satisfies AufbewahrenAntwort
+    const { container } = zeige('')
+    const kasten = container.querySelector('[data-verbrauch-jahr]') as HTMLElement
+    expect(kasten.getAttribute('data-verbrauch-jahr')).toBe('vollstaendig')
+    expect(text(kasten)).toContain('Aufbauen · einmaligmindestens 12 €')
+    expect(text(kasten)).toContain('Fragen · 12 Monate38 €')
+    expect(text(kasten)).toContain('Aufbewahren · 12 Monate≈ 42 €')
+    expect(kasten.querySelector('[data-verbrauch-jahr-fehlt]')).toBeNull()
+    expect(kasten.querySelectorAll('[style*="width"]')).toHaveLength(3)
+    expect(container.querySelector('[data-verbrauch-vergleich]')).toBeNull()
+  })
+
+  it('Ein Jahr im Vergleich (K6): ohne jeden Betrag nennt der Kasten alle drei Luecken und keine Zahl', () => {
+    h.aufbauen = LEER
+    const kasten = zeige('').container.querySelector('[data-verbrauch-jahr]') as HTMLElement
+    expect(text(kasten)).toContain('Für das Aufbauen liegt noch kein Betrag vor.')
+    expect(text(kasten)).toContain('Für die Fragen der zwölf Monate liegt noch kein Betrag vor.')
+    expect(text(kasten)).toContain('Für das Aufbewahren liegt in den zwölf Monaten noch kein Betrag vor.')
+    expect(text(kasten)).not.toContain('€')
   })
 
   it('Ueberblick ohne Messwerte: sagt es, zeigt keinen Betrag und keinen Vergleich', () => {

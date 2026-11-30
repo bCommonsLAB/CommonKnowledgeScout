@@ -671,8 +671,7 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   (Kennungen an allen Aufrufen, Lese-Route, Werkzeug
   `verbrauch_messwerte_lesen`) gemergt am 29.11.; K2 abgeschlossen (Preis je Einheit im Plan, Abschnitt 3.4; offen ein Lauf der Bildanalyse), dazu
   Schalter `ohneSpeicher` (2.96.0) und Minutenpreis der Transkription im
-  Secretary. Der Entwurf der Admin-Seite „Speicher“ liegt auf einem eigenen
-  Branch, nicht auf `master`. Bildanalyse seit Werkzeugsatz 2.97.0 über die Brücke startbar. K3 (Secretary: Block
+  Secretary. Bildanalyse seit Werkzeugsatz 2.97.0 über die Brücke startbar. K3 (Secretary: Block
   `usage` in Antworten und Rückrufen, Kostenstatus „kostenlos“) und K4 (KS speichert den
   Verbrauch je Job und Schritt in `erschliessung_verbrauch__<libraryId>`, Werkzeug
   `erschliessung_verbrauch_lesen`, 2.98.0) gebaut am 29.11., gemergt und am 30.11. in der Test-Library abgenommen
@@ -685,8 +684,18 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   `verbrauch_nachtragen` trägt die Metriken des Secretary als gemessen nach und
   rechnet den Altbestand aus gemessenen Läufen hoch (`herkunft: hochgerechnet`,
   in beiden Sichten mit „≈“ und gemessenem Anteil); nur Unit-Tests, gegen keine
-  echte Datenbank gelaufen, in keiner Library ausgeführt. Geplant: Abnahme von
-  K5 an einer Test-Library, K6, Rest von K7; Plan über KS und Secretary:
+  echte Datenbank gelaufen, in keiner Library ausgeführt. K6 und der Rest von
+  K7 gebaut am 30.11.: Kostenbelege (Seite „Belege“, nur Plattform-Admin),
+  monatlicher Schnappschuss der Sammlungsgrößen (automatisch im Takt des
+  Jobs-Workers, dazu von Hand), Monatskosten nach belegtem Platz verteilt —
+  beim Lesen gerechnet, nicht gespeichert —, Gegenprobe für Sprachmodelle,
+  „Datenhaltung im Detail“ und öffentlich die Kachel „Aufbewahren“ mit „Ein
+  Jahr im Vergleich“; ohne Beleg oder Schnappschuss steht der Zustand da, nie
+  0. Der Entwurf der Seite „Speicher“ ist darin aufgegangen. Nur Unit-Tests,
+  gegen keine echte Datenbank gelaufen, nicht im Browser angesehen; die
+  Rechnung als Datei fehlt. Geplant: Abnahme von K5 und K6 an echten Daten,
+  die Annahmen aus K6 vom Owner bestätigen lassen (O7, O9), Rechnung als
+  Datei; Plan über KS und Secretary:
   [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
   der stille Sprach-Rückfall A1 aus `docs/refactor/shadow-twin-deterministic/`

@@ -57,3 +57,25 @@ export async function findeLibraryKurz(libraryId: string): Promise<LibraryKurz |
   const gruppen = await col.aggregate<Gruppe>(alleLibrariesPipeline(libraryId)).toArray()
   return gruppen.length > 0 ? kurz(gruppen[0]) : null
 }
+
+export interface LibraryKennungZeile extends LibraryKurz {
+  /** Name der Vektor-Sammlung aus der Config; null = (noch) keine eingetragen. */
+  vektorSammlung: string | null
+}
+
+/** Wie `listeAlleLibraries`, dazu der Name der Vektor-Sammlung — fuer die Speicher-Zuordnung (Welle K6). */
+export async function listeLibraryKennungen(): Promise<LibraryKennungZeile[]> {
+  const col = await getCollection(sammlung())
+  const gruppen = await col
+    .aggregate<Gruppe & { vektorSammlung?: unknown }>([
+      { $unwind: '$libraries' },
+      { $match: { 'libraries.id': { $type: 'string', $ne: '' } } },
+      { $group: { _id: '$libraries.id', label: { $first: '$libraries.label' }, vektorSammlung: { $first: '$libraries.config.chat.vectorStore.collectionName' } } },
+      { $sort: { label: 1, _id: 1 } },
+    ])
+    .toArray()
+  return gruppen.map((g) => ({
+    ...kurz(g),
+    vektorSammlung: typeof g.vektorSammlung === 'string' && g.vektorSammlung.trim() !== '' ? g.vektorSammlung.trim() : null,
+  }))
+}

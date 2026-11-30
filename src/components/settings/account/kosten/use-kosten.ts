@@ -1,16 +1,19 @@
 "use client"
 
 /**
- * Server-Zustand der Konto-Seite „Kosten" (Welle K7). Spricht nur mit
- * `/api/admin/kosten/**`; die Routen prüfen den Admin selbst.
+ * Server-Zustand der Konto-Seite „Kosten" (Wellen K7 und K6). Spricht nur mit
+ * `/api/admin/kosten/**` und `/api/admin/speicher/**`; die Routen prüfen den
+ * Admin selbst.
  */
 
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { LibraryAufschluesselung } from "@/lib/speicher/library-aufschluesseln"
 import type { KostenLibrary, KostenUebersicht } from "@/types/admin-kosten"
 
 const BASE = "/api/admin/kosten"
+const SPEICHER = "/api/admin/speicher"
 
-async function lesen<T>(antwort: Response): Promise<T> {
+export async function lesen<T>(antwort: Response): Promise<T> {
   if (!antwort.ok) {
     const body = (await antwort.json().catch((error: unknown) => {
       console.debug("[useKosten] Fehlerantwort ohne JSON:", error)
@@ -42,12 +45,42 @@ export function useKostenUebersicht(monat: string): Zustand<KostenUebersicht> {
   return { daten: q.data ?? null, laedt: q.isPending, fehler: q.isError ? fehlerText(q.error) : null }
 }
 
-/** Eine Library mit den Schritten der Erschließung. */
-export function useKostenLibrary(libraryId: string): Zustand<KostenLibrary> {
+/** Eine Library mit den Schritten der Erschließung und ihrer Datenhaltung im Monat `JJJJ-MM`. */
+export function useKostenLibrary(libraryId: string, monat: string): Zustand<KostenLibrary> {
   const q = useQuery({
-    queryKey: ["admin-kosten-library", libraryId],
-    queryFn: async () => lesen<KostenLibrary>(await fetch(`${BASE}/${encodeURIComponent(libraryId)}`)),
+    queryKey: ["admin-kosten-library", libraryId, monat],
+    queryFn: async () => lesen<KostenLibrary>(await fetch(`${BASE}/${encodeURIComponent(libraryId)}?month=${encodeURIComponent(monat)}`)),
     retry: false,
   })
   return { daten: q.data ?? null, laedt: q.isPending, fehler: q.isError ? fehlerText(q.error) : null }
+}
+
+/**
+ * Aufschlüsselung einer Library, jetzt gemessen. Erst auf Knopfdruck (`aktiv`):
+ * Die Route liest alle Dokumente der Library einmal durch.
+ */
+export function useAufschluesselung(libraryId: string, aktiv: boolean): Zustand<LibraryAufschluesselung> {
+  const q = useQuery({
+    queryKey: ["admin-speicher-library", libraryId],
+    queryFn: async () => lesen<LibraryAufschluesselung>(await fetch(`${SPEICHER}/${encodeURIComponent(libraryId)}`)),
+    enabled: aktiv,
+    retry: false,
+    staleTime: 5 * 60_000,
+  })
+  return { daten: q.data ?? null, laedt: aktiv && q.isPending, fehler: q.isError ? fehlerText(q.error) : null }
+}
+
+/** „Schnappschuss jetzt nehmen" für den laufenden Monat; danach werden die Kosten-Sichten neu geladen. */
+export function useSchnappschussNehmen() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async () => lesen<{ monat: string; genommenAm: string }>(await fetch(`${SPEICHER}/schnappschuss`, { method: "POST" })),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["admin-kosten"] }),
+        client.invalidateQueries({ queryKey: ["admin-kosten-library"] }),
+      ])
+    },
+    onError: (error) => console.error("[useSchnappschussNehmen] Schnappschuss gescheitert:", error),
+  })
 }

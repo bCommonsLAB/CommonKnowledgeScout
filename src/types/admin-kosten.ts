@@ -5,6 +5,7 @@
 
 import type { ErschliessungAuswertung, SchrittSumme } from '@/lib/verbrauch/erschliessung-auswerten'
 import type { VerbrauchKostenStatus } from '@/lib/verbrauch/erschliessung-typen'
+import type { DatenhaltungAnteil, DatenhaltungLibrary, DatenhaltungMonat, Gegenprobe } from './admin-datenhaltung'
 
 /** Erstellen: alles, was seit Beginn der Messung gespeichert ist (einmalige Kosten). */
 export interface KostenErstellen {
@@ -49,8 +50,8 @@ export interface KostenZeile {
   /** null nur zusammen mit `fehler`. */
   erstellen: KostenErstellen | null
   befragen: KostenBefragen | null
-  /** Noch nicht erfasst (Belege und Schnappschuesse kommen mit Welle K6). */
-  datenhaltung: null
+  /** Anteil an den Monatskosten (Welle K6) — ein Betrag oder ein ausdruecklicher Zustand, nie 0 statt „unbekannt". */
+  datenhaltung: DatenhaltungAnteil
   /** Gesetzt, wenn das Lesen dieser Library gescheitert ist; die Zeile bleibt stehen. */
   fehler?: string
 }
@@ -65,7 +66,6 @@ export interface KostenSumme {
     von: string | null
   }
   befragen: Pick<KostenBefragen, 'fragen' | 'kostenEur' | 'ohnePreis'> & { unvollstaendig: boolean }
-  datenhaltung: null
   /** Libraries, deren Zeile ein `fehler` traegt. */
   fehler: number
 }
@@ -76,6 +76,11 @@ export interface KostenUebersicht {
   kostenVerfuegbar: boolean
   libraries: KostenZeile[]
   summe: KostenSumme
+  /** Der Monat als Ganzes: Betrag aus Belegen, Schnappschuss, was verteilt wurde. */
+  datenhaltung: DatenhaltungMonat
+  /** „Gemeinsam und verwaist": belegter Platz ohne Library; null ohne Schnappschuss. */
+  gemeinsam: { belegtBytes: number; gemeinsamBytes: number; verwaistBytes: number } | null
+  gegenprobe: Gegenprobe
 }
 
 export interface SchrittKosten extends SchrittSumme {
@@ -94,4 +99,6 @@ export interface KostenLibrary {
   hochrechnungVom: string | null
   gesamt: ErschliessungAuswertung['gesamt'] & { kostenEur: number | null; hochgerechnetEur: number | null }
   schritte: SchrittKosten[]
+  /** Datenhaltung im gewaehlten Monat (Welle K6). */
+  datenhaltung: DatenhaltungLibrary
 }
