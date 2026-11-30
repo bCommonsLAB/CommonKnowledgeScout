@@ -99,6 +99,13 @@ describe('Herkunft, Posten, Hinweis', () => {
     const a: VerbrauchHochrechnung = { ...POSTEN, art: null, einheit: 'zeichen', modell: 'm', preisJeModell: true, rueckfall: null }
     const schluessel = [a, { ...a, preisJeModell: false }, { ...a, modell: null, preisJeModell: false }, { ...a, einheit: 'artefakte' as const, modell: null, rueckfall: 'umfang_unbekannt' as const }, POSTEN].map(postenSchluessel)
     expect(new Set(schluessel).size).toBe(5)
+    // Auch bei Modellnamen, die wie die uebrigen Teile aussehen: kodiert, „nicht vermerkt" hat ein eigenes Zeichen.
+    const heikel = [
+      { ...a, modell: 'unbekannt', preisJeModell: false }, { ...a, modell: null, preisJeModell: false },
+      { ...a, modell: 'x-m', preisJeModell: false }, { ...a, modell: 'x', preisJeModell: true },
+      { ...a, modell: 'x|m', preisJeModell: false }, { ...a, modell: 'anbieter/modell:frei' },
+    ].map(postenSchluessel)
+    expect(new Set(heikel).size).toBe(6)
   })
 
   it('sagt, ob eine Hochrechnung gelaufen ist und von wann', () => {

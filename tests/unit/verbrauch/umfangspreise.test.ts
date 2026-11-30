@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { einheitspreise, findePreis, modellDesAufrufs } from '@/lib/verbrauch/einheitspreise'
 import type { VerbrauchAufruf, VerbrauchZeile } from '@/lib/verbrauch/erschliessung-typen'
 import { STICHPROBE_MIN_JOBS } from '@/lib/verbrauch/hochrechnung-typen'
-import { trenneNachStichprobe, umfangspreise, type UmfangMessung } from '@/lib/verbrauch/umfangspreise'
+import { modelFromTemplateResponse } from '@/lib/external-jobs/template-response-model'
+import { modellDerZeilen } from '@/lib/verbrauch/modell-regel'
+import { transkriptAlsBezug, trenneNachStichprobe, umfangspreise, type UmfangMessung } from '@/lib/verbrauch/umfangspreise'
 
 const zeile = (modell: string, kostenUsd: number | null, ueber: Partial<VerbrauchZeile> = {}): VerbrauchZeile =>
   ({ zweck: 'template_transform', modell, einheit: 'tokens', menge: 1000, promptTokens: 800, completionTokens: 200, kostenUsd, gescheitert: false, ...ueber })
@@ -67,6 +69,25 @@ describe('umfangspreise', () => {
   })
 })
 
+describe('transkriptAlsBezug', () => {
+  const lage = (ueber: Partial<Parameters<typeof transkriptAlsBezug>[0]> = {}) => ({ sourceName: 'bericht.pdf', sammeldatei: false, transkriptAlterAufbau: false, transkriptZeichen: 4000, ...ueber })
+
+  it('nimmt das Transkript nur, wo es der Eingang der Transformation war', () => {
+    expect(transkriptAlsBezug(lage())).toEqual({ zeichen: 4000 })
+    expect(transkriptAlsBezug(lage({ sourceName: 'aufnahme.mp3' }))).toEqual({ zeichen: 4000 })
+    // Text und Markdown: die Datei selbst geht hinaus; Sammeldatei: der Text ihrer Quellen.
+    for (const sourceName of ['notiz.md', 'liste.txt', 'seite.html', 'untertitel.vtt']) expect(transkriptAlsBezug(lage({ sourceName }))).toEqual({ grund: 'eingang_nicht_transkript' })
+    expect(transkriptAlsBezug(lage({ sammeldatei: true }))).toEqual({ grund: 'eingang_nicht_transkript' })
+    expect(transkriptAlsBezug(lage({ sourceName: 'ohne-endung', sammeldatei: true, transkriptZeichen: null }))).toEqual({ grund: 'eingang_nicht_transkript' })
+  })
+
+  it('sagt beim alten Aufbau, dass das Transkript da ist — und nur ohne Transkript „unbekannt"', () => {
+    expect(transkriptAlsBezug(lage({ transkriptAlterAufbau: true, transkriptZeichen: null }))).toEqual({ grund: 'transkript_alter_aufbau' })
+    expect(transkriptAlsBezug(lage({ transkriptZeichen: null }))).toEqual({ grund: 'umfang_unbekannt' })
+    expect(transkriptAlsBezug(lage({ transkriptZeichen: 0 }))).toEqual({ grund: 'umfang_unbekannt' })
+  })
+})
+
 describe('trenneNachStichprobe', () => {
   const preis = (einheit: 'zeichen' | 'artefakte' | 'seiten', modell: string | null, jobs: number) =>
     ({ schritt: 'transformation' as const, art: null, einheit, modell, preisUsd: 1, stichprobe: { zeilen: jobs, jobs, menge: jobs, libraries: 1 } })
@@ -92,6 +113,34 @@ describe('Preis je Artefakt je Modell', () => {
     expect(findePreis(preise, 'transformation', null, 'artefakte')?.preisUsd).toBeCloseTo(0.08 / 3)
     expect(findePreis(preise, 'transformation', null, 'artefakte', 'modell-a')).toMatchObject({ preisUsd: 0.01, stichprobe: { jobs: 1, menge: 1 } })
     expect(findePreis(preise, 'transformation', null, 'artefakte', 'modell-b')?.preisUsd).toBeCloseTo(0.03)
+  })
+
+  it('benutzt fuer Stempel und Preis DIESELBE Regel: derselbe Lauf ergibt an beiden Stellen dasselbe Modell', () => {
+    // Ein Lauf des Secretary in beiden Formen: als Antwort (Stempel) und als gespeicherter Aufruf (Preis).
+    const faelle: Array<Array<{ purpose: string; model: string; unit: 'tokens' | 'pages'; failed?: boolean }>> = [
+      [{ purpose: 'template_transform', model: 'modell-a', unit: 'tokens' }],
+      // Nebenzeile eines anderen Modells: Die Zeile der Transformation entscheidet — an BEIDEN Stellen.
+      [{ purpose: 'template_transform', model: 'modell-a', unit: 'tokens' }, { purpose: 'embedding', model: 'embed', unit: 'tokens' }],
+      [{ purpose: 'template_transform', model: 'modell-a', unit: 'tokens' }, { purpose: 'ocr', model: 'ocr-modell', unit: 'pages' }],
+      [{ purpose: 'template_transform', model: 'modell-a', unit: 'tokens' }, { purpose: 'template_transform', model: 'modell-b', unit: 'tokens' }],
+      [{ purpose: 'template_transform', model: 'modell-b', unit: 'tokens', failed: true }, { purpose: 'template_transform', model: 'modell-a', unit: 'tokens' }],
+      [{ purpose: 'transformer', model: 'modell-a', unit: 'tokens' }],
+      [{ purpose: 'ocr', model: 'ocr-modell', unit: 'pages' }],
+    ]
+    const erwartet = ['modell-a', 'modell-a', 'modell-a', null, 'modell-a', 'modell-a', null]
+    for (const [i, requests] of faelle.entries()) {
+      const gestempelt = modelFromTemplateResponse({ usage: { requests: requests.map((r) => ({ ...r, tokens: 10, cost: 0.01 })) } })
+      const imPreis = modellDesAufrufs(aufruf(requests.map((r) => zeile(r.model, 0.01, { zweck: r.purpose, einheit: r.unit === 'pages' ? 'seiten' : 'tokens', gescheitert: r.failed === true }))))
+      expect([i, gestempelt, imPreis]).toEqual([i, erwartet[i], erwartet[i]])
+    }
+    expect(modellDerZeilen([])).toBeNull()
+  })
+
+  it('zaehlt einen Lauf mit Nebenzeile im Preis des Modells, das auch gestempelt wird', () => {
+    const lauf = aufruf([zeile('modell-a', 0.01), zeile('embed', 0.001, { zweck: 'embedding' })])
+    const preise = einheitspreise([{ libraryId: 'lib-a', jobId: 'j1', schritt: 'transformation', aufrufe: [lauf] }])
+    expect(findePreis(preise, 'transformation', null, 'artefakte', 'modell-a')?.preisUsd).toBeCloseTo(0.011)
+    expect(findePreis(preise, 'transformation', null, 'artefakte', 'embed')).toBeNull()
   })
 
   it('nennt das Modell eines Aufrufs nur, wenn seine gelungenen Zeilen genau eines tragen', () => {

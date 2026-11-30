@@ -17,6 +17,12 @@ import type { VerbrauchKostenStatus, VerbrauchSchritt, VerbrauchSumme } from './
 export interface AufbauenSchritt {
   schritt: VerbrauchSchritt
   jobs: number
+  /**
+   * Verschiedene Quelldateien der gemessenen Laeufe (Dokumente, nicht Laeufe).
+   * Laeufe ohne Quell-Kennung zaehlen nicht mit — ihre Dokumente koennen in der
+   * Hochrechnung stehen und wuerden sonst doppelt gezaehlt.
+   */
+  quellen: number
   tokens: number
   seiten: number
   sekunden: number
@@ -81,10 +87,10 @@ function mengen(posten: ReadonlyArray<VerbrauchHochrechnung>): HochgerechneteMen
   return { seiten: summe('seiten'), sekunden: summe('sekunden'), zeichen: summe('zeichen') }
 }
 
-function zahlen(s: VerbrauchSumme & HochrechnungAnteil & { jobs: number }, posten: ReadonlyArray<VerbrauchHochrechnung>, kurs: number | null): Omit<AufbauenSchritt, 'schritt'> {
+function zahlen(s: VerbrauchSumme & HochrechnungAnteil & { jobs: number; quellen: number }, posten: ReadonlyArray<VerbrauchHochrechnung>, kurs: number | null): Omit<AufbauenSchritt, 'schritt'> {
   return {
     hochgerechnetMenge: mengen(posten),
-    jobs: s.jobs, tokens: s.tokens, seiten: s.seiten, sekunden: s.sekunden, kostenEur: eur(s.kostenUsd, kurs), kostenStatus: s.kostenStatus,
+    jobs: s.jobs, quellen: s.quellen, tokens: s.tokens, seiten: s.seiten, sekunden: s.sekunden, kostenEur: eur(s.kostenUsd, kurs), kostenStatus: s.kostenStatus,
     // Von der Hochrechnung nur Betrag, Mengen und Anteil — Preis je Einheit, Stichprobe und Modell bleiben in der Admin-Sicht.
     hochgerechnetEur: eur(s.hochgerechnetUsd, kurs), hochgerechnetDokumente: s.hochgerechnetDokumente, gemessenAnteil: s.gemessenAnteil,
     gemessenAnteilMindestens: s.gemessenAnteilMindestens,

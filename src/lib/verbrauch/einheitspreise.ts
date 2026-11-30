@@ -23,6 +23,7 @@
 
 import { summiereAufrufe, type VerbrauchAufruf, type VerbrauchSchritt, type VerbrauchZeile } from './erschliessung-typen'
 import { rundeUsd, type PreisStichprobe, type QuellArt } from './hochrechnung-typen'
+import { modellDerZeilen } from './modell-regel'
 
 /** Ein gemessener Eintrag (je Job und Schritt) als Grundlage der Preise. */
 export interface GemessenerEintrag {
@@ -85,10 +86,9 @@ export function gelungen(aufruf: VerbrauchAufruf): boolean {
   return !aufruf.zeilen.some((z) => z.gescheitert)
 }
 
-/** Das Modell eines Aufrufs; `null`, wenn seine Zeilen keines oder mehrere nennen — dann zaehlt er nur im Preis ueber alle Modelle. */
+/** Das Modell eines Aufrufs nach der gemeinsamen Regel (`modell-regel.ts`) — dieselbe wie beim Stempel `llm_model`. */
 export function modellDesAufrufs(aufruf: VerbrauchAufruf): string | null {
-  const modelle = new Set(aufruf.zeilen.filter((z) => !z.gescheitert && z.modell.trim() !== '').map((z) => z.modell.trim()))
-  return modelle.size === 1 ? [...modelle][0] : null
+  return modellDerZeilen(aufruf.zeilen)
 }
 
 /** Sammelt Kosten und Menge je Schluessel und bildet daraus Preise; auch von `umfangspreise.ts` benutzt. */

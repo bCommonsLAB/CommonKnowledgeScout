@@ -30,8 +30,10 @@ export interface QuellBestand {
   seiten: number | null
   /** Dauer der Aufnahme aus dem Frontmatter des Transkripts; `null`, wenn sie dort nicht steht. */
   sekunden: number | null
-  /** Zeichen des Transkripts am Twin; `null`, wenn es dort nicht als Text steht. */
+  /** Zeichen des Transkripts, soweit es der Eingang der Transformation war (`transkriptAlsBezug`); sonst `null`. */
   transkriptZeichen: number | null
+  /** Warum `transkriptZeichen` fehlt; ohne Angabe `umfang_unbekannt`. */
+  transkriptGrund?: RueckfallGrund
   /** `llm_model` der Transformationen, die eines tragen; die uebrigen sind ohne Modell (aller Bestand vor 2.102.0). */
   transformationsModelle: ReadonlyArray<string>
 }
@@ -46,6 +48,8 @@ export interface HochrechnungEingabe {
   preise: ReadonlyArray<EinheitsPreis>
   /** Zeichen der Chunks je ingestiertem Dokument (`fileId`); fehlt eines, ist sein Umfang nicht zaehlbar. */
   indexZeichen: ReadonlyMap<string, number>
+  /** Warum ein Dokument in `indexZeichen` fehlt, wenn die Zaehlung als Ganzes ausfiel (Zeitlimit); ohne Angabe `umfang_unbekannt`. */
+  indexGrund?: RueckfallGrund
   /** Preise, die wegen zu kleiner Stichprobe nicht benutzt werden — nur fuer den Grund des Rueckfalls. */
   preiseZuKlein: ReadonlyArray<EinheitsPreis>
 }
@@ -129,7 +133,7 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
    * Artefakte eines Modells (`null` = nicht vermerkt) an einer Quelle. Reihenfolge der Preise:
    * je Zeichen fuer das Modell, je Zeichen ueber alle, je Artefakt fuer das Modell, je Artefakt ueber alle.
    */
-  const artefakte = (schritt: VerbrauchSchritt, modell: string | null, anzahl: number, zeichen: number | null) => {
+  const artefakte = (schritt: VerbrauchSchritt, modell: string | null, anzahl: number, zeichen: number | null, ohneZeichen: RueckfallGrund) => {
     if (anzahl <= 0) return
     if (schritt === 'transformation' && zeichen !== null) {
       const eigen = modell === null ? null : findePreis(e.preise, schritt, null, 'zeichen', modell)
@@ -137,7 +141,7 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
       if (preis) return zaehle(schritt, null, 'zeichen', anzahl * zeichen, anzahl, preis, { modell, preisJeModell: eigen !== null, rueckfall: null })
     }
     // Die Bildanalyse hat keinen Textumfang: dort gibt es keinen Rueckfall zu nennen.
-    const rueckfall = schritt !== 'transformation' ? undefined : zeichen === null ? 'umfang_unbekannt' : ohneUmfangspreis(schritt)
+    const rueckfall = schritt !== 'transformation' ? undefined : zeichen === null ? ohneZeichen : ohneUmfangspreis(schritt)
     const eigen = modell === null ? null : findePreis(e.preise, schritt, null, 'artefakte', modell)
     if (eigen) zaehle(schritt, null, 'artefakte', anzahl, anzahl, eigen, { modell, preisJeModell: true, rueckfall })
     else jeStueck(schritt, null, null, anzahl, { modell, preisJeModell: false, rueckfall })
@@ -167,8 +171,9 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
       const zeichen = q.transkriptZeichen !== null && q.transkriptZeichen > 0 ? q.transkriptZeichen : null
       const jeModell = new Map<string, number>()
       for (const m of q.transformationsModelle.slice(0, q.transformationen)) jeModell.set(m, (jeModell.get(m) ?? 0) + 1)
-      for (const [modell, anzahl] of jeModell) artefakte(schritt, modell, anzahl, zeichen)
-      artefakte(schritt, null, q.transformationen - Math.min(q.transformationsModelle.length, q.transformationen), zeichen)
+      const grund = q.transkriptGrund ?? 'umfang_unbekannt'
+      for (const [modell, anzahl] of jeModell) artefakte(schritt, modell, anzahl, zeichen, grund)
+      artefakte(schritt, null, q.transformationen - Math.min(q.transformationsModelle.length, q.transformationen), zeichen, grund)
     }
   }
   for (const fileId of new Set(e.ingestiert)) {
@@ -179,7 +184,7 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
     const zeichen = e.indexZeichen.get(fileId) ?? null
     const preis = zeichen === null ? null : findePreis(e.preise, 'einbettung', null, 'zeichen')
     if (zeichen !== null && preis !== null) zaehle('einbettung', null, 'zeichen', zeichen, 1, preis, { rueckfall: null })
-    else jeStueck('einbettung', null, null, 1, { rueckfall: zeichen === null ? 'umfang_unbekannt' : ohneUmfangspreis('einbettung') })
+    else jeStueck('einbettung', null, null, 1, { rueckfall: zeichen === null ? (e.indexGrund ?? 'umfang_unbekannt') : ohneUmfangspreis('einbettung') })
   }
   for (const schritt of NICHT_AUSZAEHLBAR) auslass.set(`${schritt}||nicht_auszaehlbar`, { schritt, art: null, dokumente: null, grund: 'nicht_auszaehlbar' })
 

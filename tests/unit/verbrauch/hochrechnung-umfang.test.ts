@@ -29,6 +29,22 @@ describe('Transformation nach Textumfang', () => {
     ])
   })
 
+  it('nennt den genauen Grund, warum der Umfang fehlt: Eingang kein Transkript, alter Aufbau, Zeitlimit im Index', () => {
+    const p = plan([
+      quelle('text', { sourceName: 'notiz.md', transkriptGrund: 'eingang_nicht_transkript' }),
+      quelle('alt', { transkriptGrund: 'transkript_alter_aufbau' }),
+      quelle('ohne'),
+    ], PREISE)
+    expect(p.posten.map((x) => [x.einheit, x.dokumente, x.rueckfall])).toEqual([
+      ['artefakte', 1, 'eingang_nicht_transkript'], ['artefakte', 1, 'transkript_alter_aufbau'], ['artefakte', 1, 'umfang_unbekannt'],
+    ])
+    const einbettung = hochrechnungPlanen({
+      quellen: [], ingestiert: ['f1', 'f2'], gemessen: new Set(), preise: [preis('einbettung', 'zeichen', 0.00000005), preis('einbettung', 'dokumente', 0.005)],
+      indexZeichen: new Map(), preiseZuKlein: [], indexGrund: 'umfang_zeitlimit',
+    })
+    expect(einbettung.posten.map((x) => [x.schritt, x.einheit, x.dokumente, x.rueckfall])).toEqual([['einbettung', 'dokumente', 2, 'umfang_zeitlimit']])
+  })
+
   it('nennt den Grund, wenn es keinen Preis je Zeichen gibt bzw. seine Stichprobe zu klein ist', () => {
     const nurStueck = [preis('transformation', 'artefakte', 0.02)]
     expect(plan([quelle('s1', { transkriptZeichen: 10_000 })], nurStueck).posten.map(kurz)).toEqual([['transformation', 'artefakte', 1, 1, 0.02, null, false, 'ohne_umfangspreis']])

@@ -23,9 +23,31 @@
 
 import { PreisSammler, gelungen, modellDesAufrufs, type EinheitsPreis } from './einheitspreise'
 import { summiereAufrufe, type VerbrauchAufruf } from './erschliessung-typen'
-import { STICHPROBE_MIN_JOBS } from './hochrechnung-typen'
+import { STICHPROBE_MIN_JOBS, quellArtAusName, type RueckfallGrund } from './hochrechnung-typen'
 
 export type UmfangSchritt = 'transformation' | 'einbettung'
+
+/** Was die Zaehlung am Twin ueber eine Quelle sagt (`textumfang-zaehlen.ts`). */
+export interface TranskriptLage {
+  sourceName: string
+  sammeldatei: boolean
+  transkriptAlterAufbau: boolean
+  transkriptZeichen: number | null
+}
+
+/**
+ * Ob das Transkript am Twin die Bezugsgroesse einer Transformation sein kann —
+ * fuer Stichprobe UND Bestand dieselbe Antwort. Nicht bei Text- und
+ * Markdown-Quellen (die Datei selbst geht an das Modell, ein Transkript am Twin
+ * waere ein anderer oder aelterer Text) und nicht bei Sammeldateien (hinaus geht
+ * der zusammengesetzte Text ihrer Quellen, der nirgends gespeichert ist).
+ */
+export function transkriptAlsBezug(q: TranskriptLage): { zeichen: number } | { grund: RueckfallGrund } {
+  if (q.sammeldatei || quellArtAusName(q.sourceName) === 'text') return { grund: 'eingang_nicht_transkript' }
+  if (q.transkriptAlterAufbau) return { grund: 'transkript_alter_aufbau' }
+  if (q.transkriptZeichen === null || !(q.transkriptZeichen > 0)) return { grund: 'umfang_unbekannt' }
+  return { zeichen: q.transkriptZeichen }
+}
 
 /** Ein gemessener Eintrag mit bekannter Quelle und dem Textumfang, der fuer ihn zaehlbar war. */
 export interface UmfangMessung {

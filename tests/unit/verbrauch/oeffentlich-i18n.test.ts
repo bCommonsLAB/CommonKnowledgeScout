@@ -45,8 +45,8 @@ describe('verbrauch in allen Sprachen', () => {
       ...mengeTeile({ seiten: 0, sekunden: 600, tokens: 5000 }),
       ...mengeTeile({ seiten: 0, sekunden: 90000, tokens: 5_000_000 }),
       // 2.102.0: Stueckzahlen je Schritt und die Textmenge der Hochrechnung in Zeichen.
-      ...(['extraktion', 'transformation', 'bildanalyse'] as const).flatMap((schritt) => schrittMenge(schritt, { jobs: 1, seiten: 0, sekunden: 0, tokens: 0, hochgerechnetDokumente: 1, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 0 } })),
-      ...[500, 5000, 5_000_000].flatMap((zeichen) => schrittMenge('einbettung', { jobs: 0, seiten: 0, sekunden: 0, tokens: 0, hochgerechnetDokumente: 0, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen } })),
+      ...(['extraktion', 'transformation', 'bildanalyse'] as const).flatMap((schritt) => schrittMenge(schritt, { quellen: 1, seiten: 0, sekunden: 0, tokens: 0, hochgerechnetDokumente: 1, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 0 } })),
+      ...[500, 5000, 5_000_000].flatMap((zeichen) => schrittMenge('einbettung', { quellen: 0, seiten: 0, sekunden: 0, tokens: 0, hochgerechnetDokumente: 0, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen } })),
     ].map((t) => t.art)
     expect(Object.keys(DE.menge as Baum).sort()).toEqual([...new Set(arten)].sort())
   })

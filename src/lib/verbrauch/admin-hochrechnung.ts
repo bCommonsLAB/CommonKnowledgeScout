@@ -85,6 +85,9 @@ const EINHEIT: Record<HochrechnungEinheit, { name: string; faktor: number; menge
 
 const RUECKFALL_KURZ: Record<RueckfallGrund, string> = {
   umfang_unbekannt: 'je Stück, weil der Textumfang nicht zählbar ist',
+  eingang_nicht_transkript: 'je Stück, weil Text-Quellen und Sammeldateien kein gespeichertes Transkript als Eingang haben',
+  transkript_alter_aufbau: 'je Stück, weil das Transkript im alten Aufbau steht und seine Länge dort nicht gezählt wird',
+  umfang_zeitlimit: 'je Stück, weil die Zählung im Index das Zeitlimit überschritten hat',
   ohne_umfangspreis: 'je Stück, weil es keinen Preis je Zeichen gibt',
   stichprobe_zu_klein: 'je Stück, weil die Stichprobe für einen Preis je Zeichen zu klein ist',
 }
@@ -144,7 +147,9 @@ export function mengeZeilen(gemessen: string, posten: ReadonlyArray<VerbrauchHoc
 
 /** Schluessel eines Postens fuer Listen in der Anzeige: eindeutig je Schritt. */
 export function postenSchluessel(p: VerbrauchHochrechnung): string {
-  return [p.art ?? 'alle', p.einheit, p.modell === undefined ? '' : (p.modell ?? 'unbekannt'), p.preisJeModell === true ? 'm' : '', p.rueckfall ?? ''].join('-')
+  // Kodiert, mit eigenem Zeichen fuer „nicht vermerkt": Ein Modell namens „unbekannt" oder mit „-" im Namen faellt mit nichts zusammen.
+  const modell = p.modell === undefined ? '' : p.modell === null ? '?' : `=${encodeURIComponent(p.modell)}`
+  return [p.art ?? 'alle', p.einheit, modell, p.preisJeModell === true ? 'm' : '', p.rueckfall ?? ''].join('|')
 }
 
 /** Ob und seit wann der aeltere Bestand hochgerechnet ist. */

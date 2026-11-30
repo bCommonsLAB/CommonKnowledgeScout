@@ -13,14 +13,14 @@
 
 import { leseIngestierteFileIds, zaehleTwinBestand } from '@/lib/repositories/bestand-zaehlen'
 import { ersetzeHochrechnung, leseHochrechnungen, type HochrechnungErsetzt, type HochrechnungSchreiben } from '@/lib/repositories/erschliessung-hochrechnung-repo'
-import { zaehleIndexUmfang, zaehleTwinUmfang } from '@/lib/repositories/textumfang-zaehlen'
+import { UmfangZeitlimitError, zaehleIndexUmfang, zaehleTwinUmfang } from '@/lib/repositories/textumfang-zaehlen'
 import { einheitspreise, preisAngabe, type PreisAngabe } from './einheitspreise'
 import type { VerbrauchSchritt } from './erschliessung-typen'
 import { zieheOhneQuelleAb, type AbzugBericht } from './hochrechnung-abzug'
 import { hochrechnungPlanen, type HochrechnungAuslass, type HochrechnungPosten, type QuellBestand } from './hochrechnung-planen'
-import { leseStichprobe } from './hochrechnung-stichprobe'
+import { leseStichprobe, type StichprobeUmfang } from './hochrechnung-stichprobe'
 import { STICHPROBE_MIN_JOBS, quellArtAusName, rundeUsd, type QuellArt } from './hochrechnung-typen'
-import { trenneNachStichprobe, umfangspreise, type UmfangSchritt } from './umfangspreise'
+import { transkriptAlsBezug, trenneNachStichprobe, umfangspreise, type UmfangSchritt } from './umfangspreise'
 
 export interface HochrechnungAuftrag {
   libraryId: string
@@ -57,8 +57,12 @@ export interface HochrechnungErgebnis {
     transformationen: number
     /** Transformationen, deren Frontmatter `llm_model` traegt (seit 2.102.0 gestempelt). */
     transformationenMitModell: number
-    /** Quellen mit Transformation, deren Transkript als Text am Twin steht (Umfang zaehlbar). */
+    /** Quellen mit Transformation, deren Transkript als Text am Twin steht UND ihr Eingang war (Umfang zaehlbar). */
     mitTranskriptUmfang: number
+    /** Quellen mit Transformation, deren Eingang nicht das Transkript ist (Text, Markdown, Sammeldatei): je Stueck. */
+    eingangNichtTranskript: number
+    /** Quellen mit Transformation, deren Transkript im alten Aufbau steht: da, aber nicht gezaehlt. */
+    transkriptAlterAufbau: number
     ingestiert: number
     /** Ingestierte Dokumente, deren Chunks im Index zaehlbar sind. */
     ingestiertMitUmfang: number
@@ -70,15 +74,14 @@ export interface HochrechnungErgebnis {
   }
   /** `nichtGelesen` = fremde Libraries, deren Messwerte sich nicht lesen liessen; sie fehlen in der Stichprobe. */
   stichprobe: { libraries: number; librariesMitMesswerten: number; eintraege: number; abgeschnitten: number; nichtGelesen: number }
-  /** Grundlage der Preise je Zeichen: was einging und was nicht. */
-  umfang: {
+  /** Grundlage der Preise je Zeichen: was einging und was nicht (Felder der Stichprobe siehe `StichprobeUmfang`). */
+  umfang: Omit<StichprobeUmfang, 'ohneQuelle'> & {
     mindestJobs: number
-    /** Gemessene Eintraege von Transformation und Einbettung mit Quell-Kennung. */
+    /** Gemessene Eintraege von Transformation und Einbettung mit Quell-Kennung, die in den Preis je Zeichen eingehen koennen. */
     eintraegeMitQuelle: number
     eintraegeOhneQuelle: number
     /** Davon ohne zaehlbaren Umfang, je Schritt. */
     ohneUmfang: Partial<Record<UmfangSchritt, number>>
-    librariesNichtGezaehlt: number
   }
   /** Gemessene Eintraege der Library ohne Quell-Kennung, je Schritt: ihre Quellen sind nicht erkennbar und koennen zusaetzlich geschaetzt sein. */
   gemessenOhneQuelle: Partial<Record<VerbrauchSchritt, number>>
@@ -115,18 +118,30 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
   const { benutzbar: preise, zuKlein } = trenneNachStichprobe([...einheitspreise(stichprobe.eintraege), ...jeZeichen.preise])
 
   // 2. Bestand zaehlen und planen.
+  // Ueberschreitet die Zaehlung der Chunks das Zeitlimit, bricht der Lauf nicht ab: Die Einbettung wird je Dokument gerechnet, mit eigenem Grund.
+  let indexZeitlimit = false
+  const indexUmfang = zaehleIndexUmfang(a.libraryKey, a.libraryId, null).catch((error: unknown) => {
+    if (!(error instanceof UmfangZeitlimitError)) throw error
+    indexZeitlimit = true
+    console.error('[verbrauch/hochrechnung] Bestand:', error.message)
+    return new Map<string, number>()
+  })
   const [zeilen, twinUmfang, ingestiert, indexZeichen, vorgaengerDocs] = await Promise.all([
-    zaehleTwinBestand(a.libraryId),
-    zaehleTwinUmfang(a.libraryId, null),
-    leseIngestierteFileIds(a.libraryKey, a.libraryId),
-    zaehleIndexUmfang(a.libraryKey, a.libraryId, null),
-    leseHochrechnungen(a.libraryId),
+    zaehleTwinBestand(a.libraryId), zaehleTwinUmfang(a.libraryId, null), leseIngestierteFileIds(a.libraryKey, a.libraryId), indexUmfang, leseHochrechnungen(a.libraryId),
   ])
   const quellen = zeilen.map((z): QuellBestand & { seitenAus: typeof z.seitenAus } => {
     const umfang = twinUmfang.get(z.sourceId)
-    return { ...z, transkriptZeichen: umfang?.transkriptZeichen ?? null, transformationsModelle: (umfang?.modelle ?? []).slice(0, z.transformationen) }
+    // Dieselbe Regel wie in der Stichprobe: Das Transkript zaehlt nur, wo es der Eingang der Transformation war.
+    const bezug = umfang === undefined ? { grund: 'umfang_unbekannt' as const } : transkriptAlsBezug({ ...umfang, sourceName: z.sourceName })
+    return {
+      ...z, transformationsModelle: (umfang?.modelle ?? []).slice(0, z.transformationen),
+      ...('zeichen' in bezug ? { transkriptZeichen: bezug.zeichen } : { transkriptZeichen: null, transkriptGrund: bezug.grund }),
+    }
   })
-  const plan = hochrechnungPlanen({ quellen, ingestiert, gemessen: stichprobe.gemessen, preise, indexZeichen, preiseZuKlein: zuKlein })
+  const plan = hochrechnungPlanen({
+    quellen, ingestiert, gemessen: stichprobe.gemessen, preise, indexZeichen, preiseZuKlein: zuKlein,
+    ...(indexZeitlimit ? { indexGrund: 'umfang_zeitlimit' as const } : {}),
+  })
   const abzug = a.ohneQuelleAbziehen ? zieheOhneQuelleAb(plan.posten, stichprobe.gemessenOhneQuelle) : null
   const posten = abzug === null ? plan.posten : abzug.posten
 
@@ -156,6 +171,8 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
       transformationen: quellen.reduce((s, q) => s + q.transformationen, 0),
       transformationenMitModell: quellen.reduce((s, q) => s + q.transformationsModelle.length, 0),
       mitTranskriptUmfang: quellen.filter((q) => q.transformationen > 0 && q.transkriptZeichen !== null).length,
+      eingangNichtTranskript: quellen.filter((q) => q.transformationen > 0 && q.transkriptGrund === 'eingang_nicht_transkript').length,
+      transkriptAlterAufbau: quellen.filter((q) => q.transformationen > 0 && q.transkriptGrund === 'transkript_alter_aufbau').length,
       ingestiert: ingestiertEindeutig.size,
       ingestiertMitUmfang: [...ingestiertEindeutig].filter((id) => indexZeichen.has(id)).length,
       mitSeitenzahl: quellen.filter((q) => q.seiten !== null && quellArtAusName(q.sourceName) === 'pdf').length,
@@ -169,6 +186,9 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
     umfang: {
       mindestJobs: STICHPROBE_MIN_JOBS, eintraegeMitQuelle: stichprobe.messungen.length, eintraegeOhneQuelle: stichprobe.umfang.ohneQuelle,
       ohneUmfang: jeZeichen.ohneUmfang, librariesNichtGezaehlt: stichprobe.umfang.librariesNichtGezaehlt,
+      ausgeschlossenEingang: stichprobe.umfang.ausgeschlossenEingang, transkriptAlterAufbau: stichprobe.umfang.transkriptAlterAufbau,
+      // Eigene Library: Zeitlimit in der Stichprobe ODER beim Zaehlen des Bestands.
+      indexZeitlimit: { eigene: stichprobe.umfang.indexZeitlimit.eigene || indexZeitlimit, fremde: stichprobe.umfang.indexZeitlimit.fremde },
     },
     gemessenOhneQuelle: stichprobe.gemessenOhneQuelle,
     abgezogen: abzug === null ? null : abzug.abgezogen,

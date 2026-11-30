@@ -35,11 +35,16 @@ export type HochrechnungEinheit = 'seiten' | 'sekunden' | 'zeichen' | 'dokumente
 export const STICHPROBE_MIN_JOBS = 3
 
 /** Warum ein Posten je Stueck statt je Zeichen gerechnet ist. Jeder Grund ist benannt. */
-export const RUECKFALL_GRUENDE = ['umfang_unbekannt', 'ohne_umfangspreis', 'stichprobe_zu_klein'] as const
+export const RUECKFALL_GRUENDE = [
+  'umfang_unbekannt', 'eingang_nicht_transkript', 'transkript_alter_aufbau', 'umfang_zeitlimit', 'ohne_umfangspreis', 'stichprobe_zu_klein',
+] as const
 export type RueckfallGrund = (typeof RUECKFALL_GRUENDE)[number]
 
 export const RUECKFALL_TEXT: Record<RueckfallGrund, string> = {
   umfang_unbekannt: 'je Stueck: der Textumfang ist an der Quelle nicht zaehlbar (kein Transkript am Twin bzw. keine Chunks im Index)',
+  eingang_nicht_transkript: 'je Stueck: Text- und Markdown-Quellen gehen selbst an das Modell, Sammeldateien als Text ihrer Quellen — beides ist nicht als Transkript gespeichert, sein Umfang also nicht zaehlbar',
+  transkript_alter_aufbau: 'je Stueck: das Transkript steht im alten, nach Sprache geschluesselten Aufbau am Twin — es ist da, seine Laenge wird in diesem Aufbau aber nicht gezaehlt',
+  umfang_zeitlimit: 'je Stueck: die Zaehlung der Chunks im Index hat das Zeitlimit ueberschritten, der Umfang ist deshalb in diesem Lauf nicht bekannt',
   ohne_umfangspreis: 'je Stueck: kein gemessener Lauf mit bekannter Quelle und zaehlbarem Textumfang, also kein Preis je Zeichen',
   stichprobe_zu_klein: `je Stueck: der Preis je Zeichen beruht auf weniger als ${STICHPROBE_MIN_JOBS} Jobs und wird nicht benutzt`,
 }

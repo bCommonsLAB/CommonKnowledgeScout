@@ -630,8 +630,8 @@ daneben.
   `umfang_unbekannt`, `ohne_umfangspreis`, `stichprobe_zu_klein`), auch im
   gespeicherten Block.
 - **Weiter je Stück und warum:** die Bildanalyse (ein Bild hat keinen
-  Textumfang); Transformationen von Sammeldateien und von Textquellen ohne
-  Transkript am Twin (ihr Eingangstext steht nicht als ein Transkript da);
+  Textumfang); Transformationen von Sammeldateien und von Text- und
+  Markdown-Quellen (ihr Eingangstext ist nicht das Transkript am Twin);
   Transkripte im alten, nach Sprache geschlüsselten Aufbau; ingestierte
   Dokumente ohne Chunks; die Extraktion ohne Seitenzahl bzw. Dauer wie bisher.
 - **Modell.** Die Transformation stempelt `llm_model` flach ins Frontmatter,
@@ -664,8 +664,48 @@ daneben.
   Admin-Tabelle nennt in der Spalte „Menge“ ebenfalls die Menge der
   Hochrechnung.
 
+Nachbesserung nach der Durchsicht (30.11.2026, weiter Werkzeugsatz 2.102.0):
+
+- **Stückzahl auf der öffentlichen Seite.** Gemessen zählen verschiedene
+  Quelldateien, nicht Läufe (`quellen` in Auswertung und Antwort der Route):
+  Eine zweimal erschlossene Datei ist ein Dokument. Läufe ohne Quell-Kennung
+  zählen nicht mit — ihre Dokumente stehen im Bestand und damit in der
+  Hochrechnung; ein Schritt, der nur solche Läufe hat, nennt keine Stückzahl.
+  Lesen und Vorbereiten für die Suche: gemessene Quelldateien und geschätzte
+  Dokumente sind dieselbe Einheit und stehen als eine Zahl da. Transformation
+  und Bildanalyse: geschätzt werden Artefakte (eines je Vorlage und Sprache),
+  gemessen sind Quelldateien — getrennt benannt („Dokumente gemessen: N ·
+  Aufbereitungen geschätzt: M“), nie addiert.
+- **Welche Jobs in den Preis je Zeichen der Transformation eingehen.** Das
+  Transkript am Twin ist nur dann die Bezugsgröße, wenn es der Eingang des
+  Modells war. Bei Text- und Markdown-Quellen geht die Datei selbst hinaus,
+  bei Sammeldateien der zusammengesetzte Text ihrer Quellen, der nirgends
+  gespeichert ist. Solche Jobs sind aus der Stichprobe ausgeschlossen und
+  gezählt (`umfang.ausgeschlossenEingang`); erkannt an der Endung des Namens
+  (Art `text`) und am Merker `compositeSources` am Twin. Im Bestand laufen
+  diese Quellen je Stück, mit dem Grund `eingang_nicht_transkript`.
+- **Transkript im alten Aufbau** (nach Sprache geschlüsselt): eigener Grund
+  `transkript_alter_aufbau` — das Transkript ist da, seine Länge wird in
+  diesem Aufbau nicht gezählt.
+- **Zeitlimit der Zählung im Index:** 60 Sekunden (`maxTimeMS`). Läuft sie in
+  einer fremden Library darüber, fehlen deren Einbettungen im Preis je
+  Zeichen (`umfang.indexZeitlimit.fremde`); in der eigenen bricht der Lauf
+  nicht ab, die Einbettung wird je Dokument gerechnet (`umfang_zeitlimit`).
+  Ein Index auf `{ kind, libraryId, fileId }` wird benutzt, wenn es ihn gibt;
+  angelegt wird keiner.
+- **Eine Regel für „das Modell eines Aufrufs“** (`modell-regel.ts`), benutzt
+  vom Stempel `llm_model` und vom Preis je Modell: nicht gescheiterte
+  Token-Zeilen; gibt es darunter Zeilen `template_transform`, entscheiden nur
+  diese; genau ein Modell, sonst keines.
+- **Kennungen der Posten** (`hochrechnungJobId`, Schlüssel der Anzeige)
+  kodieren den Modellnamen; „:“ und „/“ darin führen nicht mehr zu gleichen
+  Kennungen.
+
 Offen dazu:
 
+- **Die Admin-Tabelle** nennt in der Spalte „Herkunft“ weiter „gemessen: N von
+  M Dokumenten“ aus Jobs plus geschätzten Stück; dort ist die Zählung nach
+  Quelldateien noch nicht nachgezogen.
 - **Nicht gegen eine echte Datenbank gelaufen.** Ob die Aggregationen auf
   großen Sammlungen schnell genug sind (die Zählung der Chunks liest jede
   Library der Stichprobe mit gemessenen Einbettungen), ist nicht gemessen.

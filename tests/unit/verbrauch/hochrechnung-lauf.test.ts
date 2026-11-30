@@ -2,7 +2,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ gemessen: vi.fn(), hochrechnungen: vi.fn(), ersetze: vi.fn(), twins: vi.fn(), ingestiert: vi.fn(), twinUmfang: vi.fn(), indexUmfang: vi.fn() }))
-vi.mock('@/lib/repositories/textumfang-zaehlen', () => ({ zaehleTwinUmfang: h.twinUmfang, zaehleIndexUmfang: h.indexUmfang }))
+vi.mock('@/lib/repositories/shadow-twin-repo', () => ({ getShadowTwinCollection: vi.fn() }))
+vi.mock('@/lib/repositories/vector-repo', () => ({ getCollectionOnly: vi.fn() }))
+vi.mock('@/lib/repositories/textumfang-zaehlen', async (original) => ({ ...(await original<typeof import('@/lib/repositories/textumfang-zaehlen')>()), zaehleTwinUmfang: h.twinUmfang, zaehleIndexUmfang: h.indexUmfang }))
 vi.mock('@/lib/repositories/erschliessung-hochrechnung-repo', () => ({ leseGemessenenVerbrauch: h.gemessen, leseHochrechnungen: h.hochrechnungen, ersetzeHochrechnung: h.ersetze }))
 vi.mock('@/lib/repositories/bestand-zaehlen', async (original) => ({ ...(await original<typeof import('@/lib/repositories/bestand-zaehlen')>()), zaehleTwinBestand: h.twins, leseIngestierteFileIds: h.ingestiert }))
 
@@ -116,14 +118,14 @@ describe('rechneAltbestandHoch: Textumfang, Modell und Abzug (2.102.0)', () => {
     const transkripte: Record<string, number> = { m1: 20_000, f1: 30_000, s1: 100_000, s2: 5_000 }
     h.twinUmfang.mockImplementation(async (_lib: string, ids: string[] | null) => new Map(
       (ids ?? ['s1', 's2', 's3']).filter((id) => transkripte[id] !== undefined || ids === null).map((id) => [id, {
-        sourceId: id, transkriptZeichen: transkripte[id] ?? null, modelle: id === 's1' ? ['modell-a'] : [],
+        sourceId: id, sourceName: `${id}.pdf`, transkriptAlterAufbau: false, sammeldatei: false, transkriptZeichen: transkripte[id] ?? null, modelle: id === 's1' ? ['modell-a'] : [],
       }]),
     ))
     h.indexUmfang.mockImplementation(async (_key: string, _lib: string, ids: string[] | null) => new Map(ids === null ? [['s1', 90_000]] : [['m1', 10_000]]))
     h.twins.mockResolvedValue([
-      { sourceId: 's1', sourceName: 'a.md', hatTranskript: false, transformationen: 2, seiten: null, seitenAus: null, sekunden: null },
-      { sourceId: 's2', sourceName: 'b.md', hatTranskript: false, transformationen: 1, seiten: null, seitenAus: null, sekunden: null },
-      { sourceId: 's3', sourceName: 'c.md', hatTranskript: false, transformationen: 1, seiten: null, seitenAus: null, sekunden: null },
+      { sourceId: 's1', sourceName: 'a.pdf', hatTranskript: false, transformationen: 2, seiten: null, seitenAus: null, sekunden: null },
+      { sourceId: 's2', sourceName: 'b.pdf', hatTranskript: false, transformationen: 1, seiten: null, seitenAus: null, sekunden: null },
+      { sourceId: 's3', sourceName: 'c.pdf', hatTranskript: false, transformationen: 1, seiten: null, seitenAus: null, sekunden: null },
     ])
     h.ingestiert.mockResolvedValue(['s1', 's4'])
   })
@@ -136,7 +138,7 @@ describe('rechneAltbestandHoch: Textumfang, Modell und Abzug (2.102.0)', () => {
     // Drei Jobs mit Umfang: m1 (0,002 / 20.000), f1 (0,003 / 30.000) — und m2, f2 ohne Transkript nicht.
     const jeZeichen = e.preiseNichtBenutzt.find((p) => p.schritt === 'transformation' && p.einheit === 'zeichen' && p.modell === null)
     expect(jeZeichen).toMatchObject({ preisJeEinheitUsd: 0.0000001, stichprobe: { jobs: 2, menge: 50_000, libraries: 2 } })
-    expect(e.umfang).toEqual({ mindestJobs: 3, eintraegeMitQuelle: 5, eintraegeOhneQuelle: 1, ohneUmfang: { transformation: 2 }, librariesNichtGezaehlt: 0 })
+    expect(e.umfang).toEqual({ mindestJobs: 3, eintraegeMitQuelle: 5, eintraegeOhneQuelle: 1, ohneUmfang: { transformation: 2 }, librariesNichtGezaehlt: 0, ausgeschlossenEingang: 0, transkriptAlterAufbau: 0, indexZeitlimit: { eigene: false, fremde: 0 } })
     // Zwei Jobs sind unter der Schwelle: Es bleibt beim Preis je Artefakt, und der Posten sagt warum.
     expect(e.posten.filter((p) => p.schritt === 'transformation').map((p) => [p.einheit, p.dokumente, p.modell, p.preisJeModell, p.rueckfall])).toEqual([
       ['artefakte', 1, 'modell-a', true, 'stichprobe_zu_klein'],
@@ -191,6 +193,63 @@ describe('rechneAltbestandHoch: Textumfang, Modell und Abzug (2.102.0)', () => {
     const e = await rechneAltbestandHoch({ ...AUFTRAG, vorschau: true, indexSammlungen: { 'lib-2': null } })
     expect(h.indexUmfang).not.toHaveBeenCalledWith(null, expect.anything(), expect.anything())
     expect(e.umfang.librariesNichtGezaehlt).toBe(0)
+  })
+
+  it('schliesst Jobs an Text-Quellen und Sammeldateien aus dem Preis je Zeichen aus und rechnet solchen Bestand je Stueck', async () => {
+    // m1 ist eine Markdown-Quelle, f1 eine Sammeldatei: Ihr Transkript am Twin war nicht der Eingang des Modells.
+    const basis = h.twinUmfang.getMockImplementation() as (lib: string, ids: string[] | null) => Promise<Map<string, Record<string, unknown>>>
+    h.twinUmfang.mockImplementation(async (lib: string, ids: string[] | null) => {
+      const karte = await basis(lib, ids)
+      for (const [id, z] of karte) {
+        if (id === 'm1') z.sourceName = 'notiz.md'
+        if (id === 'f1') z.sammeldatei = true
+        if (id === 's2') z.sourceName = 'bericht.txt'
+        if (id === 's3') { z.transkriptAlterAufbau = true; z.transkriptZeichen = null }
+      }
+      return karte
+    })
+    h.twins.mockResolvedValue([
+      { sourceId: 's1', sourceName: 'a.pdf', hatTranskript: false, transformationen: 1, seiten: null, seitenAus: null, sekunden: null },
+      { sourceId: 's2', sourceName: 'bericht.txt', hatTranskript: false, transformationen: 1, seiten: null, seitenAus: null, sekunden: null },
+      { sourceId: 's3', sourceName: 'c.pdf', hatTranskript: false, transformationen: 1, seiten: null, seitenAus: null, sekunden: null },
+    ])
+    const e = await rechneAltbestandHoch({ ...AUFTRAG, vorschau: true })
+    // Zwei Jobs ausgeschlossen und gezaehlt; es bleibt kein Job mit zaehlbarem Transkript, also kein Preis je Zeichen der Transformation.
+    expect(e.umfang).toMatchObject({ ausgeschlossenEingang: 2, eintraegeMitQuelle: 3, ohneUmfang: { transformation: 2 } })
+    expect([...e.preise, ...e.preiseNichtBenutzt].some((p) => p.schritt === 'transformation' && p.einheit === 'zeichen')).toBe(false)
+    expect(e.posten.filter((p) => p.schritt === 'transformation').map((p) => [p.einheit, p.rueckfall]).sort()).toEqual([
+      ['artefakte', 'eingang_nicht_transkript'], ['artefakte', 'ohne_umfangspreis'], ['artefakte', 'transkript_alter_aufbau'],
+    ])
+    expect(e.bestand).toMatchObject({ mitTranskriptUmfang: 1, eingangNichtTranskript: 1, transkriptAlterAufbau: 1 })
+  })
+
+  it('faellt beim Zeitlimit der Chunk-Zaehlung der eigenen Library auf den Preis je Dokument zurueck, statt abzubrechen', async () => {
+    const { UmfangZeitlimitError } = await import('@/lib/repositories/textumfang-zaehlen')
+    // Wie die echte Zaehlung: Ohne angefragte Dokumente (lib-2 hat keine gemessene Einbettung) gibt es keine Abfrage, also kein Zeitlimit.
+    h.indexUmfang.mockImplementation(async (_key: string, lib: string, ids: string[] | null) => { if (ids !== null && ids.length === 0) return new Map(); throw new UmfangZeitlimitError(lib) })
+    const e = await rechneAltbestandHoch({ ...AUFTRAG, vorschau: true })
+    expect(e.umfang.indexZeitlimit).toEqual({ eigene: true, fremde: 0 })
+    expect(e.posten.filter((p) => p.schritt === 'einbettung').map((p) => [p.einheit, p.dokumente, p.rueckfall])).toEqual([['dokumente', 2, 'umfang_zeitlimit']])
+    // Die Transformation ist davon nicht beruehrt.
+    expect(e.posten.some((p) => p.schritt === 'transformation')).toBe(true)
+    expect(e.bestand.ingestiertMitUmfang).toBe(0)
+  })
+
+  it('zaehlt ein Zeitlimit in einer fremden Library, behaelt aber deren Transformationen im Preis', async () => {
+    const { UmfangZeitlimitError } = await import('@/lib/repositories/textumfang-zaehlen')
+    const basisGemessen = h.gemessen.getMockImplementation() as (id: string) => Promise<{ abgeschnitten: boolean; eintraege: unknown[] }>
+    h.gemessen.mockImplementation(async (libraryId: string) => {
+      const g = await basisGemessen(libraryId)
+      return libraryId === 'lib-2' ? { ...g, eintraege: [...g.eintraege, { jobId: 'j9', schritt: 'einbettung', sourceItemId: 'f1', aufrufe: [emb('p9', 0.001)] }] } : g
+    })
+    const basisIndex = h.indexUmfang.getMockImplementation() as (key: string, lib: string, ids: string[] | null) => Promise<unknown>
+    h.indexUmfang.mockImplementation(async (key: string, lib: string, ids: string[] | null) => {
+      if (lib === 'lib-2') throw new UmfangZeitlimitError(lib)
+      return basisIndex(key, lib, ids)
+    })
+    const e = await rechneAltbestandHoch({ ...AUFTRAG, vorschau: true })
+    expect(e.umfang).toMatchObject({ indexZeitlimit: { eigene: false, fremde: 1 }, librariesNichtGezaehlt: 0, ohneUmfang: { transformation: 2, einbettung: 1 } })
+    expect(e.preiseNichtBenutzt.find((p) => p.schritt === 'transformation' && p.einheit === 'zeichen' && p.modell === null)?.stichprobe).toMatchObject({ jobs: 2, libraries: 2 })
   })
 
   it('zieht gemessene Jobs ohne Quelle nur auf Wunsch ab und nennt, was abgezogen wurde', async () => {

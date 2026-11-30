@@ -159,10 +159,10 @@ export const VERBRAUCH_AUSWERTUNG_MAX = 20000
  */
 export async function leseErschliessungVerbrauchFuerAuswertung(
   libraryId: string,
-): Promise<{ eintraege: Array<Pick<ErschliessungVerbrauchDocument, 'jobId' | 'schritt' | 'zeit' | 'aufrufe' | 'herkunft' | 'hochrechnung' | 'updatedAt'>>; abgeschnitten: boolean }> {
+): Promise<{ eintraege: Array<Pick<ErschliessungVerbrauchDocument, 'jobId' | 'schritt' | 'sourceItemId' | 'zeit' | 'aufrufe' | 'herkunft' | 'hochrechnung' | 'updatedAt'>>; abgeschnitten: boolean }> {
   const col = await getCol(libraryId)
   const eintraege = await col
-    .find({ herkunft: { $in: ['gemessen', 'hochgerechnet'] } }, { projection: { _id: 0, jobId: 1, schritt: 1, zeit: 1, aufrufe: 1, herkunft: 1, hochrechnung: 1, updatedAt: 1 } })
+    .find({ herkunft: { $in: ['gemessen', 'hochgerechnet'] } }, { projection: { _id: 0, jobId: 1, schritt: 1, sourceItemId: 1, zeit: 1, aufrufe: 1, herkunft: 1, hochrechnung: 1, updatedAt: 1 } })
     .sort({ zeit: -1 })
     .limit(VERBRAUCH_AUSWERTUNG_MAX + 1)
     .toArray()

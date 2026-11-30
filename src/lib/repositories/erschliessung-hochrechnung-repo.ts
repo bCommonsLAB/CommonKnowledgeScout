@@ -64,7 +64,8 @@ export interface HochrechnungSchreiben {
  */
 export function hochrechnungJobId(h: Pick<VerbrauchHochrechnung, 'lauf' | 'art' | 'einheit' | 'modell' | 'preisJeModell' | 'rueckfall'>): string {
   const teile = [`nachtrag:${h.lauf}:${h.art ?? 'alle'}:${h.einheit}`]
-  if (h.modell !== undefined) teile.push(h.modell === null ? 'modell-unbekannt' : `modell=${h.modell}${h.preisJeModell === true ? '' : '/preis-alle'}`)
+  // Der Modellname ist kodiert: „:" und „/" in ihm koennten sonst zwei Posten dieselbe Kennung geben.
+  if (h.modell !== undefined) teile.push(h.modell === null ? 'modell-unbekannt' : `modell=${encodeURIComponent(h.modell)}${h.preisJeModell === true ? '' : '/preis-alle'}`)
   if (h.rueckfall !== undefined && h.rueckfall !== null) teile.push(h.rueckfall)
   return teile.join(':')
 }

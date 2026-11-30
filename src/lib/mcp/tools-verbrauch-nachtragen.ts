@@ -49,7 +49,9 @@ const BESCHREIBUNG =
   'Transformation: Zeichen des Transkripts der Quelle je Artefakt (Vorlage mal Sprache); Einbettung: Zeichen der Chunks des Dokuments im ' +
   'Index. Der Preis je Zeichen ist Summe der Kosten durch Summe der Zeichen ueber gemessene Jobs mit bekannter Quelle. Ist der Umfang ' +
   'nicht zaehlbar oder beruht der Preis auf weniger als 3 Jobs, gilt AUSDRUECKLICH der Preis je Stueck (Artefakt bzw. Dokument); der ' +
-  'Posten nennt den Grund in rueckfall (umfang_unbekannt, ohne_umfangspreis, stichprobe_zu_klein). Bildanalyse je Artefakt. Modell: ' +
+  'Posten nennt den Grund in rueckfall (umfang_unbekannt, eingang_nicht_transkript = Text-/Markdown-Quelle oder Sammeldatei, deren ' +
+  'Eingang nicht das Transkript ist — solche Jobs zaehlen auch nicht im Preis je Zeichen; transkript_alter_aufbau; umfang_zeitlimit = ' +
+  'die Zaehlung der Chunks lief ueber 60 s; ohne_umfangspreis; stichprobe_zu_klein). Bildanalyse je Artefakt. Modell: ' +
   'Eine Transformation, deren Frontmatter llm_model traegt (seit 2.102.0 gestempelt), bekommt den Preis ihres Modells, wenn mindestens ' +
   '3 Jobs dieses Modells gemessen sind (preisJeModell: true); sonst und fuer allen aelteren Bestand gilt der Preis ueber alle Modelle — ' +
   'modell: null heisst „Modell nicht vermerkt", nie das heute eingestellte Modell der Library. einheiten in der Antwort sagt je Schritt, ' +

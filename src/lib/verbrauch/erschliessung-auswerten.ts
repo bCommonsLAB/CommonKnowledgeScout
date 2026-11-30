@@ -27,6 +27,8 @@ export interface ErschliessungEintrag {
   schritt: VerbrauchSchritt
   zeit: string
   aufrufe: VerbrauchAufruf[]
+  /** Quelldatei des Laufs; fehlt oder `null` = der Eintrag nennt keine (nachgetragene aeltere Messwerte). */
+  sourceItemId?: string | null
   /** Fehlt = `gemessen` (Eintraege vor Welle K5 tragen das Feld immer, Testdaten nicht). */
   herkunft?: VerbrauchHerkunft
   /** Pflicht bei `hochgerechnet`. */
@@ -55,6 +57,14 @@ export interface SchrittSumme extends VerbrauchSumme, HochrechnungAnteil {
   schritt: VerbrauchSchritt
   /** Jobs, die in diesem Schritt mindestens einen Aufruf hatten. */
   jobs: number
+  /**
+   * Verschiedene Quelldateien der gemessenen Eintraege — die Zahl der DOKUMENTE,
+   * nicht der Laeufe: Eine zweimal erschlossene Datei zaehlt einmal. Eintraege
+   * ohne Quell-Kennung zaehlen hier nicht (siehe `jobsOhneQuelle`).
+   */
+  quellen: number
+  /** Jobs ohne Quell-Kennung: Ihre Dokumente sind nicht erkennbar und koennen in einer Hochrechnung noch einmal stehen. */
+  jobsOhneQuelle: number
   /** Modell-Aufrufe des Secretary, die als gescheitert gemeldet sind (haben gekostet). */
   gescheitert: number
   /** Die Posten der Hochrechnung dieses Schritts (Einheit, Preis, Stichprobe). */
@@ -62,7 +72,7 @@ export interface SchrittSumme extends VerbrauchSumme, HochrechnungAnteil {
 }
 
 export interface ErschliessungAuswertung {
-  gesamt: VerbrauchSumme & HochrechnungAnteil & { jobs: number; gescheitert: number }
+  gesamt: VerbrauchSumme & HochrechnungAnteil & { jobs: number; gescheitert: number; quellen: number; jobsOhneQuelle: number }
   /** Nur Schritte mit Eintraegen, in der Reihenfolge von `VERBRAUCH_SCHRITTE`. */
   schritte: SchrittSumme[]
   /** Zeit des aeltesten bzw. juengsten GEMESSENEN Eintrags (ISO); null ohne Messwerte. */
@@ -121,13 +131,25 @@ function trenne(eintraege: ReadonlyArray<ErschliessungEintrag>): { gemessen: Ers
   return { gemessen, posten: juengster === null ? [] : alle.filter((p) => p.h.lauf === juengster.lauf) }
 }
 
+/** Verschiedene Quelldateien und, getrennt, die Jobs ohne Quell-Kennung — nie zu einer Zahl addiert. */
+function quellenZahl(eintraege: ReadonlyArray<ErschliessungEintrag>): { quellen: number; jobsOhneQuelle: number } {
+  const mit = new Set<string>()
+  const ohne = new Set<string>()
+  for (const e of eintraege) {
+    if (typeof e.sourceItemId === 'string' && e.sourceItemId !== '') mit.add(e.sourceItemId)
+    else ohne.add(e.jobId)
+  }
+  return { quellen: mit.size, jobsOhneQuelle: ohne.size }
+}
+
 /** Verdichtet Eintraege (je Job und Schritt) zu einer Zeile je Schritt und einer Gesamtsumme. */
 export function erschliessungAuswerten(eintraege: ReadonlyArray<ErschliessungEintrag>): ErschliessungAuswertung {
   const { gemessen, posten } = trenne(eintraege)
-  const jeSchritt = new Map<VerbrauchSchritt, { jobs: Set<string>; aufrufe: VerbrauchAufruf[] }>()
+  const jeSchritt = new Map<VerbrauchSchritt, { jobs: Set<string>; aufrufe: VerbrauchAufruf[]; eintraege: ErschliessungEintrag[] }>()
   for (const e of gemessen) {
-    const sammlung = jeSchritt.get(e.schritt) ?? { jobs: new Set<string>(), aufrufe: [] }
+    const sammlung = jeSchritt.get(e.schritt) ?? { jobs: new Set<string>(), aufrufe: [], eintraege: [] }
     sammlung.jobs.add(e.jobId)
+    sammlung.eintraege.push(e)
     sammlung.aufrufe.push(...e.aufrufe)
     jeSchritt.set(e.schritt, sammlung)
   }
@@ -137,13 +159,13 @@ export function erschliessungAuswerten(eintraege: ReadonlyArray<ErschliessungEin
     const eigene = posten.filter((p) => p.schritt === schritt).map((p) => p.h)
     if (!sammlung && eigene.length === 0) continue
     const summe = summiereAufrufe(sammlung?.aufrufe ?? [])
-    schritte.push({ schritt, jobs: sammlung?.jobs.size ?? 0, gescheitert: gescheiterte(sammlung?.aufrufe ?? []), ...summe, ...anteil(summe, eigene), posten: eigene })
+    schritte.push({ schritt, jobs: sammlung?.jobs.size ?? 0, ...quellenZahl(sammlung?.eintraege ?? []), gescheitert: gescheiterte(sammlung?.aufrufe ?? []), ...summe, ...anteil(summe, eigene), posten: eigene })
   }
   const alle = gemessen.flatMap((e) => e.aufrufe)
   const zeiten = gemessen.map((e) => e.zeit).sort()
   const summe = summiereAufrufe(alle)
   return {
-    gesamt: { ...summe, ...anteil(summe, posten.map((p) => p.h)), jobs: new Set(gemessen.map((e) => e.jobId)).size, gescheitert: gescheiterte(alle) },
+    gesamt: { ...summe, ...anteil(summe, posten.map((p) => p.h)), jobs: new Set(gemessen.map((e) => e.jobId)).size, ...quellenZahl(gemessen), gescheitert: gescheiterte(alle) },
     schritte,
     von: zeiten[0] ?? null,
     bis: zeiten[zeiten.length - 1] ?? null,

@@ -89,7 +89,7 @@ export function fragenKostenStatus(s: Pick<VerbrauchSummen, 'fragen' | 'neuBerec
 }
 
 export type MengeArt =
-  | 'dokumente' | 'aufbereitungen' | 'bilder'
+  | 'dokumente' | 'quellenGemessen' | 'aufbereitungen' | 'bilder'
   | 'seiten' | 'unterMinute' | 'minuten' | 'stunden'
   | 'textWenig' | 'textTausend' | 'textMillionen'
   | 'zeichenWenig' | 'zeichenTausend' | 'zeichenMillionen'

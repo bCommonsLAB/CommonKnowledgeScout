@@ -56,10 +56,10 @@ const MESSWERTE = { gelesen: 4, gespeichert: 2, schonVorhanden: 1, ohneJob: 1, u
 const STICHPROBE = { zeilen: 5, jobs: 5, menge: 286, libraries: 3 }
 const HOCHRECHNUNG = {
   lauf: 'lauf-1', datum: '2026-11-30T12:00:00.000Z', summeUsd: 0.1, preise: [], preiseNichtBenutzt: [] as unknown[], gemessenOhneQuelle: { extraktion: 2 },
-  abgezogen: null as null | unknown[], umfang: { mindestJobs: 3, eintraegeMitQuelle: 0, eintraegeOhneQuelle: 0, ohneUmfang: {}, librariesNichtGezaehlt: 0 },
+  abgezogen: null as null | unknown[], umfang: { mindestJobs: 3, eintraegeMitQuelle: 0, eintraegeOhneQuelle: 0, ohneUmfang: {} as Record<string, number>, librariesNichtGezaehlt: 0, ausgeschlossenEingang: 0, transkriptAlterAufbau: 0, indexZeitlimit: { eigene: false, fremde: 0 } },
   posten: [{ schritt: 'extraktion', art: 'pdf', einheit: 'seiten', dokumente: 2, menge: 100, kostenUsd: 0.1, ohneModell: false, preis: { schritt: 'extraktion', art: null, einheit: 'seiten', modell: null, preisUsd: 0.001, stichprobe: STICHPROBE } }] as Array<Record<string, unknown>>,
   ausgelassen: [{ schritt: 'extraktion', art: 'aufnahme', dokumente: 3, grund: 'ohne_stichprobe' }],
-  bestand: { quellen: 5, jeArt: { pdf: 2, aufnahme: 3 }, mitTranskript: 5, transformationen: 0, transformationenMitModell: 0, mitTranskriptUmfang: 0, ingestiert: 0, ingestiertMitUmfang: 0, mitSeitenzahl: 2, seitenAusTransformation: 0, mitDauer: 0 },
+  bestand: { quellen: 5, jeArt: { pdf: 2, aufnahme: 3 }, mitTranskript: 5, transformationen: 0, transformationenMitModell: 0, mitTranskriptUmfang: 0, eingangNichtTranskript: 0, transkriptAlterAufbau: 0, ingestiert: 0, ingestiertMitUmfang: 0, mitSeitenzahl: 2, seitenAusTransformation: 0, mitDauer: 0 },
   stichprobe: { libraries: 3, librariesMitMesswerten: 2, eintraege: 12, abgeschnitten: 0, nichtGelesen: 0 },
   vorgaenger: { laeufe: ['alt'], eintraege: 2 }, geschrieben: null as null | { geschrieben: number; ersetzt: number; ersetzteLaeufe: string[] },
 }
@@ -162,7 +162,7 @@ describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
     ],
     preiseNichtBenutzt: [{ schritt: 'einbettung', art: null, einheit: 'zeichen', modell: null, preisJeEinheitUsd: 0.0000001, stichprobe: { zeilen: 2, jobs: 2, menge: 9000, libraries: 1 } }],
     bestand: { ...HOCHRECHNUNG.bestand, transformationen: 7, transformationenMitModell: 2 },
-    umfang: { mindestJobs: 3, eintraegeMitQuelle: 6, eintraegeOhneQuelle: 4, ohneUmfang: { einbettung: 1 }, librariesNichtGezaehlt: 1 },
+    umfang: { ...HOCHRECHNUNG.umfang, eintraegeMitQuelle: 6, eintraegeOhneQuelle: 4, ohneUmfang: { einbettung: 1 }, librariesNichtGezaehlt: 1 },
     gemessenOhneQuelle: { transformation: 1 },
     abgezogen: [{ schritt: 'transformation', gemessenOhneQuelle: 1, vorherDokumente: 8, abgezogenDokumente: 1, nichtAbziehbar: 0, abgezogenUsd: 0.02, anteilig: false }],
   }
@@ -191,6 +191,28 @@ describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
     expect(hinweise).toMatch(/ohneQuelleAbziehen — transformation: 1 von 8 Stueck abgezogen/)
     expect(hinweise).toMatch(/1 Preise sind gebildet, aber nicht benutzt/)
     expect(hinweise).toMatch(/In 1 Libraries liess sich der Textumfang nicht zaehlen/)
+  })
+
+  it('sagt bei alten Transkripten, Text-Quellen und Zeitlimit, was wirklich der Grund ist', async () => {
+    h.hochrechnen.mockResolvedValue({
+      ...MIT_UMFANG,
+      posten: [{ ...MIT_UMFANG.posten[1], rueckfall: 'transkript_alter_aufbau', abgezogenDokumente: undefined }, { ...MIT_UMFANG.posten[1], rueckfall: 'eingang_nicht_transkript' }, { schritt: 'einbettung', art: null, einheit: 'dokumente', dokumente: 9, menge: 9, kostenUsd: 0.1, ohneModell: false, preis: preisStueck, rueckfall: 'umfang_zeitlimit' }],
+      bestand: { ...MIT_UMFANG.bestand, eingangNichtTranskript: 4, transkriptAlterAufbau: 3 },
+      umfang: { ...MIT_UMFANG.umfang, ohneUmfang: { transformation: 2 }, ausgeschlossenEingang: 5, transkriptAlterAufbau: 2, indexZeitlimit: { eigene: true, fremde: 1 } },
+    })
+    const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', begruendung: 'Test' })
+    const posten = a.wert?.posten as Array<Record<string, string>>
+    // Ein Transkript im alten Aufbau IST am Twin — der Grund sagt das, nicht „kein Transkript".
+    expect(posten[0].rueckfallErklaerung).toMatch(/alten, nach Sprache geschluesselten Aufbau.*es ist da/)
+    expect(posten[0].rueckfallErklaerung).not.toMatch(/kein Transkript/)
+    expect(posten[1].rueckfallErklaerung).toMatch(/Text- und Markdown-Quellen gehen selbst an das Modell, Sammeldateien/)
+    expect(posten[2].rueckfallErklaerung).toMatch(/Zeitlimit ueberschritten/)
+    const hinweise = (a.wert?.hinweise as string[]).join(' ')
+    expect(hinweise).toMatch(/Transkripte im alten, nach Sprache geschluesselten Aufbau \(Stichprobe: 2 Jobs, Bestand: 3 Quellen\): Das Transkript ist da/)
+    expect(hinweise).toMatch(/Stichprobe: 5 Jobs ausgeschlossen, Bestand: 4 Quellen je Stueck/)
+    expect(hinweise).toMatch(/Index DIESER Library hat das Zeitlimit ueberschritten.*Der Lauf ist trotzdem gerechnet/)
+    expect(hinweise).toMatch(/In 1 fremden Libraries hat die Zaehlung der Chunks das Zeitlimit/)
+    expect(a.wert?.umfang).toMatchObject({ ausgeschlossenEingang: 5, transkriptAlterAufbau: 2, indexZeitlimit: { eigene: true, fremde: 1 } })
   })
 
   it('laesst an Posten ohne Modell am Bestand die Felder weg und sagt ohne Abzug, dass doppelt geschaetzt sein kann', async () => {

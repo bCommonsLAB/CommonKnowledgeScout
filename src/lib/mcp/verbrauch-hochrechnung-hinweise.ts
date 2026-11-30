@@ -34,8 +34,18 @@ export function hochrechnungHinweise(vorschau: boolean, e: HochrechnungErgebnis)
     hinweise.push(`${e.umfang.eintraegeOhneQuelle} gemessene Eintraege von Transformation und Einbettung tragen keine Quell-Kennung: Ihr Textumfang ist nicht zaehlbar, sie fehlen im Preis je Zeichen.`)
   }
   if (Object.keys(e.umfang.ohneUmfang).length > 0) {
-    hinweise.push(`Gemessene Eintraege mit Quelle, aber ohne zaehlbaren Umfang (${liste(e.umfang.ohneUmfang)}): kein Transkript am Twin bzw. keine Chunks im Index; sie fehlen im Preis je Zeichen.`)
+    hinweise.push(`Gemessene Eintraege mit Quelle, aber ohne zaehlbaren Umfang (${liste(e.umfang.ohneUmfang)}): Transformation — der Twin traegt kein Transkript, oder es steht im alten Aufbau; Einbettung — keine Chunks im Index oder die Zaehlung lief ins Zeitlimit. Sie fehlen im Preis je Zeichen.`)
   }
+  if (e.umfang.transkriptAlterAufbau > 0 || e.bestand.transkriptAlterAufbau > 0) {
+    hinweise.push(`Transkripte im alten, nach Sprache geschluesselten Aufbau (Stichprobe: ${e.umfang.transkriptAlterAufbau} Jobs, Bestand: ${e.bestand.transkriptAlterAufbau} Quellen): Das Transkript ist da, seine Laenge wird in diesem Aufbau aber nicht gezaehlt — je Stueck gerechnet (rueckfall transkript_alter_aufbau).`)
+  }
+  if (e.umfang.ausgeschlossenEingang > 0 || e.bestand.eingangNichtTranskript > 0) {
+    hinweise.push(`Text-/Markdown-Quellen und Sammeldateien (Stichprobe: ${e.umfang.ausgeschlossenEingang} Jobs ausgeschlossen, Bestand: ${e.bestand.eingangNichtTranskript} Quellen je Stueck): An das Modell geht dort die Datei selbst bzw. der Text der Quellen, nicht ein gespeichertes Transkript — fuer den Preis je Zeichen gibt es keine zaehlbare Bezugsgroesse.`)
+  }
+  if (e.umfang.indexZeitlimit.eigene) {
+    hinweise.push('Die Zaehlung der Chunks im Index DIESER Library hat das Zeitlimit ueberschritten: Wo der Umfang deshalb fehlt, ist die Einbettung je Dokument gerechnet (rueckfall umfang_zeitlimit), und ihre gemessenen Einbettungen fehlen im Preis je Zeichen. Der Lauf ist trotzdem gerechnet.')
+  }
+  if (e.umfang.indexZeitlimit.fremde > 0) hinweise.push(`In ${e.umfang.indexZeitlimit.fremde} fremden Libraries hat die Zaehlung der Chunks das Zeitlimit ueberschritten; ihre Einbettungen fehlen im Preis je Zeichen.`)
   if (e.umfang.librariesNichtGezaehlt > 0) hinweise.push(`In ${e.umfang.librariesNichtGezaehlt} Libraries liess sich der Textumfang nicht zaehlen; ihre Laeufe fehlen im Preis je Zeichen, der Lauf ist trotzdem gerechnet.`)
 
   // Modell: aelterer Bestand traegt keines.
