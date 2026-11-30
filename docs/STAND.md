@@ -679,7 +679,9 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   (acht Läufe, KS und Secretary stimmen überein; offen Bildanalyse, Übersetzung, Cover,
   Offline-Modus und der Preis der Sprechererkennung — der seit 30.11. gegenstandslos ist:
   Route `audio/process-diarized` entfernt, Schalter `sprecherErkennung` aus der Brücke
-  genommen, Werkzeugsatz 2.99.0; Sprecher im Reiter „Korrektur"). Geplant: K5–K7; Plan über KS
+  genommen, Werkzeugsatz 2.99.0; Sprecher im Reiter „Korrektur"). K7 erster Teil gebaut am 30.11.: Admin-Sicht
+  „Kosten“ und die öffentliche Verbrauchsseite mit drei Reitern; Datenhaltung und
+  Altbestand fehlen dort noch. Geplant: K5, K6, Rest von K7; Plan über KS
   und Secretary:
   [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
