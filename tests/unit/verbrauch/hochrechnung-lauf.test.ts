@@ -93,7 +93,7 @@ describe('rechneAltbestandHoch', () => {
 describe('twinBestandPipeline', () => {
   it('uebertraegt kein Markdown: nur Namen und Zahlen', () => {
     const projekt = (twinBestandPipeline('lib-1')[1] as { $project: Record<string, unknown> }).$project
-    expect(Object.keys(projekt).sort()).toEqual(['_id', 'audioDauer', 'hatTranskript', 'seiten', 'sourceId', 'sourceName', 'transformationen', 'videoDauer'])
+    expect(Object.keys(projekt).sort()).toEqual(['_id', 'audioDauer', 'hatTranskript', 'seiten', 'seitenTransformation', 'sourceId', 'sourceName', 'transformationen', 'videoDauer'])
     expect(JSON.stringify(projekt)).not.toContain('markdown')
   })
 })

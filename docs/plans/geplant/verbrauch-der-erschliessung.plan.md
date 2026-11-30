@@ -582,6 +582,17 @@ Offen:
   Preis je Dokument mit der Summe aller Läufe.
 - Die Übersetzungen en/it/fr/es der neuen Texte sind nicht gegengelesen.
 
+Nachtrag 30.11.2026 (Abnahme und Seitenzahl): `verbrauch_nachtragen` ist in
+der Test-Library gegen die echte Datenbank gelaufen. Der Nachtrag der Messwerte
+legt nichts doppelt ab (zweiter Lauf: alles schon vorhanden). Die Vorschau der
+Hochrechnung zählte an keiner Quelle eine Seitenzahl, weil keine Seitenbilder
+gespeichert waren; seit Werkzeugsatz 2.101.0 nimmt sie die Seitenzahl eines PDF
+auch aus dem Feld `pages` im Frontmatter einer Transformation. Diese Zahl hat
+das Sprachmodell aus dem Text gelesen; sie ist keine Abrechnungsgröße des
+Anbieters, und das Werkzeug weist sie eigens aus. Offen bleibt die Frage, ob
+gemessene Läufe ohne Quelldatei von der Zahl der zu schätzenden Dokumente
+abgezogen werden.
+
 ### K6 · Kostenbelege und Datenhaltung — gebaut 30.11.2026
 
 Vorgabe (Owner):
