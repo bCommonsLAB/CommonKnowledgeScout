@@ -79,9 +79,11 @@ beforeEach(() => {
 
 describe('Registrierung', () => {
   it('steht in der Soll-Liste nach erschliessung_verbrauch_lesen, mit Version und Eintrag', () => {
-    expect(TOOLSET_VERSION).toBe('2.100.0')
+    // Die Version waechst mit spaeteren Aenderungen; geprueft wird, dass sie nicht hinter 2.100.0 liegt.
+    const [haupt, neben] = TOOLSET_VERSION.split('.').map(Number)
+    expect(haupt > 2 || (haupt === 2 && neben >= 100)).toBe(true)
     expect(TOOL_NAMES.indexOf('verbrauch_nachtragen')).toBe(TOOL_NAMES.indexOf('erschliessung_verbrauch_lesen') + 1)
-    expect(NEU_IN_VERSION[0]).toMatch(/^2\.100\.0: .*verbrauch_nachtragen/)
+    expect(NEU_IN_VERSION.some((eintrag) => /^2\.100\.0: .*verbrauch_nachtragen/.test(eintrag))).toBe(true)
   })
 
   it('sagt in der Beschreibung, was fuer Schaetzungen gilt', () => {
