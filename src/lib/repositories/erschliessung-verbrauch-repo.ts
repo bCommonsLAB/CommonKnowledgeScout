@@ -130,3 +130,23 @@ export async function leseErschliessungVerbrauch(
   }
   return col.find(query, { projection: { _id: 0 } }).sort({ zeit: -1 }).limit(limit).toArray()
 }
+
+/** Obergrenze fuer die Auswertung einer ganzen Library; wird sie erreicht, sagt das Ergebnis es. */
+export const VERBRAUCH_AUSWERTUNG_MAX = 20000
+
+/**
+ * Alle Eintraege einer Library fuer die Auswertung je Schritt (K7), ohne die
+ * Kennung der Quelldatei. `abgeschnitten` heisst: es gibt mehr als die
+ * Obergrenze, die Summen sind dann unvollstaendig.
+ */
+export async function leseErschliessungVerbrauchFuerAuswertung(
+  libraryId: string,
+): Promise<{ eintraege: Array<Pick<ErschliessungVerbrauchDocument, 'jobId' | 'schritt' | 'zeit' | 'aufrufe'>>; abgeschnitten: boolean }> {
+  const col = await getCol(libraryId)
+  const eintraege = await col
+    .find({ herkunft: 'gemessen' }, { projection: { _id: 0, jobId: 1, schritt: 1, zeit: 1, aufrufe: 1 } })
+    .sort({ zeit: -1 })
+    .limit(VERBRAUCH_AUSWERTUNG_MAX + 1)
+    .toArray()
+  return { eintraege: eintraege.slice(0, VERBRAUCH_AUSWERTUNG_MAX), abgeschnitten: eintraege.length > VERBRAUCH_AUSWERTUNG_MAX }
+}

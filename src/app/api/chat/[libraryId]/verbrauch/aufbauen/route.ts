@@ -1,0 +1,48 @@
+/**
+ * GET /api/chat/[libraryId]/verbrauch/aufbauen
+ *
+ * Was das Aufbauen eines Archivs gekostet hat (Welle K7, oeffentliche Sicht):
+ * Summe und eine Zeile je Schritt der Erschliessung, ueber alle gemessenen
+ * Laeufe. Anonym lesbar, sobald die Library oeffentlich ist — dieselbe Regel
+ * wie `../route.ts`. Es kommen NUR Zahlen: kein Modell, keine Job- oder
+ * Datei-Kennung, kein Titel, keine Person.
+ *
+ * Gemessen wird erst seit Welle K4; `von` nennt den Tag des aeltesten
+ * Messwerts. Aelteres ist nicht enthalten und wird hier nicht geschaetzt.
+ */
+
+import { auth, currentUser } from '@clerk/nextjs/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { explorerGate } from '@ks/module-explorer'
+import { loadLibraryChatContext } from '@/lib/chat/loader'
+import { FileLogger } from '@/lib/debug/logger'
+import { leseErschliessungVerbrauchFuerAuswertung } from '@/lib/repositories/erschliessung-verbrauch-repo'
+import { erschliessungAuswerten } from '@/lib/verbrauch/erschliessung-auswerten'
+import { aufbauenOeffentlich } from '@/lib/verbrauch/oeffentlich-aufbauen'
+import { usdEurKurs } from '@/lib/verbrauch/rechnen'
+
+export async function GET(req: NextRequest, { params }: { params: Promise<{ libraryId: string }> }) {
+  const gated = explorerGate(req)
+  if (gated) return gated
+  try {
+    const { libraryId } = await params
+    const { userId } = await auth()
+    const user = await currentUser()
+    const userEmail = user?.emailAddresses?.[0]?.emailAddress || ''
+    const ctx = await loadLibraryChatContext(userEmail, libraryId)
+    if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+    if (!ctx.library.config?.publicPublishing?.isPublic && !userId) {
+      return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
+    }
+
+    // Fehlt der Kurs, zeigt die Seite keine Kosten — sichtbar im Protokoll, nicht still 0.
+    const kurs = usdEurKurs()
+    if (kurs === null) console.warn('[api/chat/verbrauch/aufbauen] VERBRAUCH_USD_EUR_KURS ist nicht gesetzt — Kosten werden nicht ausgewiesen')
+
+    const { eintraege, abgeschnitten } = await leseErschliessungVerbrauchFuerAuswertung(libraryId)
+    return NextResponse.json(aufbauenOeffentlich(erschliessungAuswerten(eintraege), { kurs, abgeschnitten }))
+  } catch (error) {
+    FileLogger.error('api/chat/verbrauch/aufbauen', 'Aufbau-Verbrauch konnte nicht gelesen werden', { error: error instanceof Error ? error.message : String(error) })
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Interner Fehler' }, { status: 500 })
+  }
+}

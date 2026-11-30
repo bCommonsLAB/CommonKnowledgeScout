@@ -74,6 +74,15 @@ Settings-Formulare dürfen diese API-Endpunkte aufrufen:
   Probe über den Secretary; gelöscht wird nie. Sichtbar ist der Eintrag nur,
   wenn `GET /api/admin/status` `istAdmin: true` meldet (`useKsAdmin`).
 
+### Konto-Seite Kosten (`/api/admin/kosten`, nur `KS_ADMIN_EMAIL`, Welle K7)
+- `GET /api/admin/kosten?month=JJJJ-MM` und `GET …/[libraryId]` über
+  `useKostenUebersicht` / `useKostenLibrary`
+  (`src/components/settings/account/kosten/`). Nur lesend. Sichtbar wie
+  „Sprachmodelle" nur mit `istAdmin: true`. Darstellung der Beträge
+  ausschließlich über `src/lib/verbrauch/admin-darstellung.ts`: Untergrenze
+  mit „≥", fehlender Preis „ohne Preis" (nie 0), Datenhaltung „noch nicht
+  erfasst" bis Welle K6.
+
 ### Chat-Form (`/api/library/[id]/chat-config`)
 - `GET/PUT /api/library/[id]/chat-config` — Chat-Konfiguration
 

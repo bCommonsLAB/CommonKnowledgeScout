@@ -1,0 +1,157 @@
+/**
+ * Welle K7: Admin-Routen `/api/admin/kosten` — Gate, Monat, und dass eine
+ * gescheiterte Library als Zeile mit `fehler` stehen bleibt.
+ * Clerk und die Datenbank-Leser sind gemockt; Auswertung und Summe laufen echt.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const h = vi.hoisted(() => ({
+  auth: vi.fn(), currentUser: vi.fn(), getPreferredUserEmail: vi.fn(),
+  listeAlleLibraries: vi.fn(), findeLibraryKurz: vi.fn(), leseErschliessung: vi.fn(), listVerbrauchZeilen: vi.fn(),
+}))
+
+vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/user-email', async (importActual) => ({
+  ...(await importActual<typeof import('@/lib/auth/user-email')>()),
+  getPreferredUserEmail: h.getPreferredUserEmail,
+}))
+vi.mock('@/lib/debug/logger', () => ({ FileLogger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() } }))
+vi.mock('@/lib/admin/alle-libraries', () => ({ listeAlleLibraries: h.listeAlleLibraries, findeLibraryKurz: h.findeLibraryKurz }))
+vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', () => ({ leseErschliessungVerbrauchFuerAuswertung: h.leseErschliessung }))
+vi.mock('@/lib/db/queries-verbrauch', () => ({ listVerbrauchZeilen: h.listVerbrauchZeilen }))
+
+import { GET as getDetail } from '@/app/api/admin/kosten/[libraryId]/route'
+import { GET } from '@/app/api/admin/kosten/route'
+import { begrenztParallel } from '@/lib/admin/kosten-laden'
+
+const ADMIN = 'admin@example.org'
+const ocr = {
+  jobId: 'j1', schritt: 'extraktion', zeit: '2026-11-30T09:00:00.000Z',
+  aufrufe: [{
+    prozessId: 'p1', zeit: '2026-11-30T09:00:00.000Z', angabe: true, kostenStatus: 'bekannt', kostenUsd: 0.08, tokens: 0, ausSpeicher: false,
+    zeilen: [{ zweck: 'ocr', modell: 'ocr-1', einheit: 'seiten', menge: 80, promptTokens: null, completionTokens: null, kostenUsd: 0.08, gescheitert: false }],
+  }],
+}
+
+function login(email: string): void {
+  h.auth.mockResolvedValue({ userId: 'user-1' })
+  h.currentUser.mockResolvedValue({})
+  h.getPreferredUserEmail.mockReturnValue(email)
+}
+const liste = (query = '') => GET(new Request(`http://localhost/api/admin/kosten${query}`))
+const detail = (libraryId: string) => getDetail(new Request(`http://localhost/api/admin/kosten/${libraryId}`), { params: Promise.resolve({ libraryId }) })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.stubEnv('KS_ADMIN_EMAIL', ADMIN)
+  vi.stubEnv('VERBRAUCH_USD_EUR_KURS', '0.5')
+  h.listVerbrauchZeilen.mockResolvedValue({ zeilen: [], abgeschnitten: false })
+})
+afterEach(() => vi.unstubAllEnvs())
+
+describe('Gate', () => {
+  it('antwortet 401 ohne Anmeldung und 403 für Nicht-Admins, ohne etwas zu lesen', async () => {
+    h.auth.mockResolvedValue({ userId: null })
+    expect((await liste()).status).toBe(401)
+    login('jemand@example.org')
+    expect((await liste()).status).toBe(403)
+    expect((await detail('lib-a')).status).toBe(403)
+    expect(h.listeAlleLibraries).not.toHaveBeenCalled()
+    expect(h.findeLibraryKurz).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /api/admin/kosten', () => {
+  beforeEach(() => login(ADMIN))
+
+  it('lehnt einen Monat in falscher Form mit 400 ab', async () => {
+    const antwort = await liste('?month=2026-13')
+    expect(antwort.status).toBe(400)
+    expect(h.listeAlleLibraries).not.toHaveBeenCalled()
+  })
+
+  it('liefert je Library Erstellen, Befragen und Datenhaltung null; nichts erfasst ist Status null', async () => {
+    h.listeAlleLibraries.mockResolvedValue([{ libraryId: 'lib-a', label: 'Beispiel A' }, { libraryId: 'lib-b', label: null }])
+    h.leseErschliessung.mockImplementation(async (id: string) => ({ eintraege: id === 'lib-a' ? [ocr] : [], abgeschnitten: false }))
+    h.listVerbrauchZeilen.mockImplementation(async ({ libraryId }: { libraryId: string }) => ({
+      zeilen: libraryId === 'lib-a' ? [{ createdAt: '2026-11-10T08:00:00.000Z', tokenUsage: { totalTokens: 100, cost: 0.02 } }, { createdAt: '2026-11-11T08:00:00.000Z', tokenUsage: { totalTokens: 50 } }] : [],
+      abgeschnitten: false,
+    }))
+    const antwort = await liste('?month=2026-11')
+    expect(antwort.status).toBe(200)
+    const body = await antwort.json()
+    expect(body).toMatchObject({ monat: '2026-11', kostenVerfuegbar: true })
+    expect(body.libraries[0]).toEqual({
+      libraryId: 'lib-a', label: 'Beispiel A', datenhaltung: null,
+      erstellen: { kostenUsd: 0.08, kostenEur: 0.04, kostenStatus: 'bekannt', jobs: 1, ohneAngabe: 0, abgeschnitten: false, von: '2026-11-30T09:00:00.000Z' },
+      befragen: { fragen: 2, kostenEur: 0.01, ohnePreis: 1, abgeschnitten: false },
+    })
+    expect(body.libraries[1].erstellen).toMatchObject({ kostenUsd: null, kostenEur: null, kostenStatus: null, jobs: 0, von: null })
+    expect(body.summe).toMatchObject({ erstellen: { kostenUsd: 0.08, kostenEur: 0.04, kostenStatus: 'bekannt', jobs: 1 }, befragen: { fragen: 2, ohnePreis: 1 }, datenhaltung: null, fehler: 0 })
+    expect(h.listVerbrauchZeilen).toHaveBeenCalledWith({ libraryId: 'lib-a', von: new Date('2026-11-01T00:00:00.000Z'), bis: new Date('2026-12-01T00:00:00.000Z') })
+  })
+
+  it('lässt eine gescheiterte Library als Zeile mit fehler stehen', async () => {
+    h.listeAlleLibraries.mockResolvedValue([{ libraryId: 'lib-a', label: 'Beispiel A' }, { libraryId: 'lib-b', label: 'Beispiel B' }])
+    h.leseErschliessung.mockImplementation(async (id: string) => {
+      if (id === 'lib-b') throw new Error('Sammlung nicht lesbar')
+      return { eintraege: [ocr], abgeschnitten: false }
+    })
+    const body = await (await liste('?month=2026-11')).json()
+    expect(body.libraries).toHaveLength(2)
+    expect(body.libraries[1]).toEqual({ libraryId: 'lib-b', label: 'Beispiel B', erstellen: null, befragen: null, datenhaltung: null, fehler: 'Sammlung nicht lesbar' })
+    expect(body.summe).toMatchObject({ fehler: 1, erstellen: { kostenStatus: 'untergrenze', unvollstaendig: true } })
+  })
+
+  it('meldet ohne Kurs kostenVerfuegbar false und keine Euro-Beträge', async () => {
+    vi.stubEnv('VERBRAUCH_USD_EUR_KURS', '')
+    h.listeAlleLibraries.mockResolvedValue([{ libraryId: 'lib-a', label: 'Beispiel A' }])
+    h.leseErschliessung.mockResolvedValue({ eintraege: [ocr], abgeschnitten: false })
+    const body = await (await liste()).json()
+    expect(body.kostenVerfuegbar).toBe(false)
+    expect(body.libraries[0].erstellen).toMatchObject({ kostenUsd: 0.08, kostenEur: null })
+    expect(body.libraries[0].befragen.kostenEur).toBeNull()
+  })
+})
+
+describe('GET /api/admin/kosten/[libraryId]', () => {
+  beforeEach(() => login(ADMIN))
+
+  it('antwortet 404 für eine unbekannte Library, ohne ihre Sammlung zu lesen', async () => {
+    h.findeLibraryKurz.mockResolvedValue(null)
+    expect((await detail('lib-x')).status).toBe(404)
+    expect(h.leseErschliessung).not.toHaveBeenCalled()
+  })
+
+  it('liefert die Schritte mit Euro-Beträgen', async () => {
+    h.findeLibraryKurz.mockResolvedValue({ libraryId: 'lib-a', label: 'Beispiel A' })
+    h.leseErschliessung.mockResolvedValue({ eintraege: [ocr], abgeschnitten: true })
+    const body = await (await detail('lib-a')).json()
+    expect(body).toMatchObject({
+      libraryId: 'lib-a', label: 'Beispiel A', kostenVerfuegbar: true, abgeschnitten: true,
+      von: '2026-11-30T09:00:00.000Z', bis: '2026-11-30T09:00:00.000Z',
+      gesamt: { kostenUsd: 0.08, kostenEur: 0.04, kostenStatus: 'bekannt', jobs: 1, aufrufe: 1, gescheitert: 0 },
+    })
+    expect(body.schritte).toHaveLength(1)
+    expect(body.schritte[0]).toMatchObject({ schritt: 'extraktion', seiten: 80, kostenUsd: 0.08, kostenEur: 0.04, jobs: 1, modelle: ['ocr-1'] })
+  })
+})
+
+describe('begrenztParallel', () => {
+  it('hält die Grenze ein und die Reihenfolge der Ergebnisse', async () => {
+    let laufend = 0
+    let hoechstens = 0
+    const ergebnis = await begrenztParallel([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {
+      laufend += 1
+      hoechstens = Math.max(hoechstens, laufend)
+      await new Promise((fertig) => setTimeout(fertig, 2))
+      laufend -= 1
+      return n * 2
+    })
+    expect(ergebnis).toEqual([2, 4, 6, 8, 10, 12, 14])
+    expect(hoechstens).toBe(3)
+  })
+  it('lehnt eine Grenze unter 1 ab', async () => {
+    await expect(begrenztParallel([1], 0, async (n) => n)).rejects.toThrow(/grenze/)
+  })
+})
