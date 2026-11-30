@@ -1,0 +1,72 @@
+/** Welle K7: Summe der Admin-Sicht „Kosten" über alle Libraries. */
+import { describe, expect, it } from 'vitest'
+import { inEur, kostenSumme, summenStatus } from '@/lib/verbrauch/admin-kosten'
+import type { KostenErstellen, KostenZeile } from '@/types/admin-kosten'
+
+function zeile(libraryId: string, erstellen: Partial<KostenErstellen>, befragen = { fragen: 0, kostenEur: 0 as number | null, ohnePreis: 0, abgeschnitten: false }): KostenZeile {
+  return {
+    libraryId, label: libraryId, datenhaltung: null, befragen,
+    erstellen: { kostenUsd: null, kostenEur: null, kostenStatus: null, jobs: 0, ohneAngabe: 0, abgeschnitten: false, von: null, ...erstellen },
+  }
+}
+
+describe('inEur', () => {
+  it('rechnet nur mit Betrag und Kurs', () => {
+    expect(inEur(2, 0.5)).toBe(1)
+    expect(inEur(2, null)).toBeNull()
+    expect(inEur(null, 0.5)).toBeNull()
+  })
+})
+
+describe('summenStatus', () => {
+  it('ist null, solange keine Library etwas erfasst hat', () => {
+    expect(summenStatus([null, null], false)).toBeNull()
+    expect(summenStatus([], true)).toBeNull()
+  })
+  it('bleibt bekannt, wenn alle Beträge vollständig sind (kostenlos zählt mit)', () => {
+    expect(summenStatus(['bekannt', 'kostenlos', null], false)).toBe('bekannt')
+  })
+  it('wird zur Untergrenze durch fehlenden Preis oder unvollständiges Lesen', () => {
+    expect(summenStatus(['bekannt', 'unbekannt'], false)).toBe('untergrenze')
+    expect(summenStatus(['bekannt', 'untergrenze'], false)).toBe('untergrenze')
+    expect(summenStatus(['bekannt'], true)).toBe('untergrenze')
+    expect(summenStatus(['kostenlos', 'unbekannt'], false)).toBe('untergrenze')
+  })
+  it('unterscheidet „ohne Preis" von „kostenlos"', () => {
+    expect(summenStatus(['unbekannt', 'unbekannt'], false)).toBe('unbekannt')
+    expect(summenStatus(['kostenlos', 'aus_speicher'], false)).toBe('kostenlos')
+  })
+})
+
+describe('kostenSumme', () => {
+  it('summiert Beträge, Jobs und Fragen; Libraries ohne Einträge zählen nicht als 0', () => {
+    const s = kostenSumme([
+      zeile('lib-a', { kostenUsd: 0.1, kostenEur: 0.09, kostenStatus: 'bekannt', jobs: 2, von: '2026-11-30T10:00:00.000Z' }, { fragen: 3, kostenEur: 0.2, ohnePreis: 1, abgeschnitten: false }),
+      zeile('lib-b', { kostenUsd: 0.2, kostenEur: 0.18, kostenStatus: 'bekannt', jobs: 1, ohneAngabe: 1, von: '2026-11-30T09:00:00.000Z' }, { fragen: 1, kostenEur: 0.1, ohnePreis: 0, abgeschnitten: false }),
+      zeile('lib-c', {}),
+    ], 0.9)
+    expect(s.erstellen).toMatchObject({ kostenUsd: 0.3, kostenStatus: 'bekannt', jobs: 3, ohneAngabe: 1, unvollstaendig: false, von: '2026-11-30T09:00:00.000Z' })
+    expect(s.erstellen.kostenEur).toBeCloseTo(0.27)
+    expect(s.befragen.fragen).toBe(4)
+    expect(s.befragen.ohnePreis).toBe(1)
+    expect(s.befragen.kostenEur).toBeCloseTo(0.3)
+    expect(s.datenhaltung).toBeNull()
+    expect(s.fehler).toBe(0)
+  })
+  it('liefert ohne Kurs keine Euro-Beträge', () => {
+    const s = kostenSumme([zeile('lib-a', { kostenUsd: 0.1, kostenStatus: 'bekannt' }, { fragen: 2, kostenEur: null, ohnePreis: 0, abgeschnitten: false })], null)
+    expect(s.erstellen).toMatchObject({ kostenUsd: 0.1, kostenEur: null })
+    expect(s.befragen).toMatchObject({ fragen: 2, kostenEur: null })
+  })
+  it('macht die Summe zur Untergrenze, wenn eine Library nicht gelesen wurde', () => {
+    const kaputt: KostenZeile = { libraryId: 'lib-b', label: null, erstellen: null, befragen: null, datenhaltung: null, fehler: 'Zeitüberschreitung' }
+    const s = kostenSumme([zeile('lib-a', { kostenUsd: 0.1, kostenStatus: 'bekannt' }), kaputt], 1)
+    expect(s.fehler).toBe(1)
+    expect(s.erstellen).toMatchObject({ kostenUsd: 0.1, kostenStatus: 'untergrenze', unvollstaendig: true })
+    expect(s.befragen.unvollstaendig).toBe(true)
+  })
+  it('hat keinen Betrag, wenn nirgends etwas erfasst ist oder kein Preis bekannt ist', () => {
+    expect(kostenSumme([zeile('lib-a', {})], 1).erstellen).toMatchObject({ kostenUsd: null, kostenEur: null, kostenStatus: null })
+    expect(kostenSumme([zeile('lib-a', { kostenStatus: 'unbekannt' })], 1).erstellen).toMatchObject({ kostenUsd: null, kostenStatus: 'unbekannt' })
+  })
+})

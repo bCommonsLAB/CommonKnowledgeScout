@@ -1,0 +1,47 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@ks/ui"
+import { datumText } from "@/lib/verbrauch/admin-darstellung"
+
+interface SoRechnenWirProps {
+  /** Ältester gemessener Eintrag; null, wenn noch nichts erfasst ist. */
+  von: string | null
+  kostenVerfuegbar: boolean
+}
+
+/** Erklärt, was die Zahlen der Kosten-Seiten bedeuten — und was noch fehlt. */
+export function SoRechnenWir({ von, kostenVerfuegbar }: SoRechnenWirProps) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-medium">So rechnen wir</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>
+            <strong className="font-medium text-foreground">Erstellen</strong> zählt nur gemessene Läufe
+            {von ? ` seit ${datumText(von)}` : " seit Beginn der Messung (noch kein Eintrag)"}: jeden Aufruf, den der
+            Secretary für einen Job gemeldet hat, auch gescheiterte. Der ältere Bestand ist noch nicht
+            hochgerechnet (Welle K5).
+          </li>
+          <li>
+            Ein Betrag mit <strong className="font-medium text-foreground">≥</strong> ist eine Untergrenze: Für einen
+            Teil der Aufrufe ist kein Preis bekannt. „ohne Preis“ heißt: gar kein Preis bekannt, nicht 0.
+            „0 € · kein Modell“ heißt: Der Weg arbeitet ohne Modell.
+          </li>
+          <li>
+            <strong className="font-medium text-foreground">Befragen</strong> sind die beantworteten Fragen des
+            gewählten Monats. Antworten aus dem Antwort-Speicher kosten nichts.
+          </li>
+          <li>
+            <strong className="font-medium text-foreground">Datenhaltung</strong> (Server, Datenbank, Speicher) ist
+            noch nicht erfasst; sie kommt mit Kostenbelegen und Speicher-Schnappschüssen (Welle K6).
+          </li>
+          <li>
+            {kostenVerfuegbar
+              ? "Der Secretary meldet US-Dollar; umgerechnet wird mit dem Kurs aus VERBRAUCH_USD_EUR_KURS."
+              : "Kein Kurs gesetzt (VERBRAUCH_USD_EUR_KURS): Erstellen steht in US-Dollar, Befragen ohne Betrag."}
+          </li>
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}

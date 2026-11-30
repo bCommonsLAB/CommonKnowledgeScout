@@ -1,0 +1,83 @@
+/**
+ * @fileoverview Antworten der Admin-Routen `/api/admin/kosten` (Welle K7,
+ * Plan „Kosten einer Library"). Geteilt von Route und Konto-Seite „Kosten".
+ */
+
+import type { ErschliessungAuswertung, SchrittSumme } from '@/lib/verbrauch/erschliessung-auswerten'
+import type { VerbrauchKostenStatus } from '@/lib/verbrauch/erschliessung-typen'
+
+/** Erstellen: alles, was seit Beginn der Messung gespeichert ist (einmalige Kosten). */
+export interface KostenErstellen {
+  /** Summe der bekannten Betraege; null = kein Preis bekannt oder nichts erfasst. */
+  kostenUsd: number | null
+  /** null, wenn kein Kurs gesetzt ist oder `kostenUsd` null ist. */
+  kostenEur: number | null
+  /** null = fuer diese Library ist noch nichts erfasst (nicht 0). */
+  kostenStatus: VerbrauchKostenStatus | null
+  jobs: number
+  /** Aufrufe ohne Block des Secretary. */
+  ohneAngabe: number
+  /** true = mehr Eintraege als die Obergrenze; die Summe ist unvollstaendig. */
+  abgeschnitten: boolean
+  /** Zeit des aeltesten Eintrags (ISO): seit wann gemessen wird. */
+  von: string | null
+}
+
+/** Befragen: die Fragen des gewaehlten Monats. */
+export interface KostenBefragen {
+  fragen: number
+  /** null, wenn kein Kurs gesetzt ist. */
+  kostenEur: number | null
+  /** Neu berechnete Fragen ohne Preis — dann ist `kostenEur` eine Untergrenze. */
+  ohnePreis: number
+  abgeschnitten: boolean
+}
+
+export interface KostenZeile {
+  libraryId: string
+  /** null = die Library traegt keinen Namen. */
+  label: string | null
+  /** null nur zusammen mit `fehler`. */
+  erstellen: KostenErstellen | null
+  befragen: KostenBefragen | null
+  /** Noch nicht erfasst (Belege und Schnappschuesse kommen mit Welle K6). */
+  datenhaltung: null
+  /** Gesetzt, wenn das Lesen dieser Library gescheitert ist; die Zeile bleibt stehen. */
+  fehler?: string
+}
+
+export interface KostenSumme {
+  erstellen: Pick<KostenErstellen, 'kostenUsd' | 'kostenEur' | 'kostenStatus' | 'jobs' | 'ohneAngabe'> & {
+    /** true, wenn eine Library abgeschnitten ist oder nicht gelesen wurde. */
+    unvollstaendig: boolean
+    /** Aeltester Eintrag ueber alle Libraries. */
+    von: string | null
+  }
+  befragen: Pick<KostenBefragen, 'fragen' | 'kostenEur' | 'ohnePreis'> & { unvollstaendig: boolean }
+  datenhaltung: null
+  /** Libraries, deren Zeile ein `fehler` traegt. */
+  fehler: number
+}
+
+export interface KostenUebersicht {
+  monat: string
+  /** false = `VERBRAUCH_USD_EUR_KURS` ist nicht gesetzt: keine Euro-Betraege. */
+  kostenVerfuegbar: boolean
+  libraries: KostenZeile[]
+  summe: KostenSumme
+}
+
+export interface SchrittKosten extends SchrittSumme {
+  kostenEur: number | null
+}
+
+export interface KostenLibrary {
+  libraryId: string
+  label: string | null
+  kostenVerfuegbar: boolean
+  abgeschnitten: boolean
+  von: string | null
+  bis: string | null
+  gesamt: ErschliessungAuswertung['gesamt'] & { kostenEur: number | null }
+  schritte: SchrittKosten[]
+}
