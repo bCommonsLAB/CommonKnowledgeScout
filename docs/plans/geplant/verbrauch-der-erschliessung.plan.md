@@ -390,8 +390,8 @@ Aus K2 (Abschnitt 3.5) kommt dazu, vor oder mit K4:
 
 ### Stand nach K3 und K4 (29.11.2026)
 
-Gebaut, mit Unit-Tests in beiden Repos; **nicht** gegen einen ausgerollten
-Secretary gelaufen. Beschreibung des Blocks:
+Gebaut, gemergt (KS #527, Secretary #57) und am 30.11.2026 gegen die
+ausgerollten Dienste abgenommen, siehe „Abnahme" unten. Beschreibung des Blocks:
 [`usage.md`](../../_secretary-service-docu/usage.md).
 
 Entschieden (Owner 29.11.):
@@ -435,8 +435,31 @@ Offen:
   gespeichert: kein Modell, und das Laden liefert Binärdaten ohne Block. Im
   Secretary stehen sie als „kostenlos“.
 - **Ältere Session-Jobs** des Secretary senden keinen Rückruf mit `usage`.
-- **Abnahme:** nach dem Ausrollen beider Dienste je Weg einen Lauf fahren und
-  `erschliessung_verbrauch_lesen` gegen `verbrauch_messwerte_lesen` halten.
+- **Leere Antwort bei der Transformation:** Dasselbe lange PDF lief mit
+  demselben Modell einmal durch und scheiterte zweimal mit leerem Text. Die
+  Ursache ist von außen nicht bestimmbar. Im Secretary wiederholt die
+  Transformation eine leere Antwort jetzt einmal ohne JSON-Antwortmodus und
+  protokolliert `finish_reason`; ob das hilft, ist nicht belegt.
+
+Abnahme (30.11.2026, Test-Library, über die Brücke). Je Lauf stimmen
+`erschliessung_verbrauch_lesen` und `verbrauch_messwerte_lesen` in
+Lauf-Kennung, Menge und Kosten überein:
+
+| Weg | Gespeichert |
+|---|---|
+| Video mit Rückruf | Extraktion in Sekunden; nur Transkription, kein Sprachmodell mehr |
+| Office | kostenlos, 0 USD |
+| PDF mit OCR und Ingest | Extraktion in Seiten (80 Seiten, 0,08 USD), Einbettung in Tokens |
+| Transformation, gelungen | Tokens mit Eingabe und Ausgabe, Preis bekannt |
+| Transformation, gescheitert (leere Antwort) | Aufruf mit Modell und Kosten, als gescheitert markiert; im Secretary `error` |
+| Audio ohne Sprechererkennung | Sekunden, Preis bekannt; Quell-Kennung mit `=` kommt an |
+| Audio mit Sprechererkennung | Tokens mit Aufteilung, Preis unbekannt |
+| Web-Quelle mit Tonspur | Auflösen und Laden im Secretary kostenlos; Transkription als Extraktion |
+
+Nicht gelaufen, nur durch Unit-Tests gedeckt: Bildanalyse (keine Vorlage für
+Bilder in der Test-Library), Übersetzung (publiziert den Eintrag),
+Cover-Bild-Generierung und Offline-Modus (über die Brücke nicht startbar).
+Das Szenario mit Dateien und Job-Kennungen steht im Handover im Archiv.
 
 ### K5 · Altbestand nachtragen und hochrechnen
 

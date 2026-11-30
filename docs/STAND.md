@@ -675,8 +675,9 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Branch, nicht auf `master`. Bildanalyse seit Werkzeugsatz 2.97.0 über die Brücke startbar. K3 (Secretary: Block
   `usage` in Antworten und Rückrufen, Kostenstatus „kostenlos“) und K4 (KS speichert den
   Verbrauch je Job und Schritt in `erschliessung_verbrauch__<libraryId>`, Werkzeug
-  `erschliessung_verbrauch_lesen`, 2.98.0) gebaut am 29.11., noch nicht gegen einen
-  ausgerollten Secretary gelaufen. Geplant: Abnahme K3/K4, dann K5–K7; Plan über KS
+  `erschliessung_verbrauch_lesen`, 2.98.0) gebaut am 29.11., gemergt und am 30.11. in der Test-Library abgenommen
+  (acht Läufe, KS und Secretary stimmen überein; offen Bildanalyse, Übersetzung, Cover,
+  Offline-Modus und der Preis der Sprechererkennung). Geplant: K5–K7; Plan über KS
   und Secretary:
   [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
