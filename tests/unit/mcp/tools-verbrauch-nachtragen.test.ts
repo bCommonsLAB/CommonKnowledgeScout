@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({ protokolliereAktion: h.protokoll, MAX_BEGRUENDUNG: 500 }))
-vi.mock('@/lib/admin/alle-libraries', () => ({ listeAlleLibraries: h.alle }))
+vi.mock('@/lib/admin/alle-libraries', () => ({ listeLibraryKennungen: h.alle }))
 vi.mock('@/lib/external-jobs/secretary-url', () => ({ resolveLibrarySecretaryConfig: () => ({ override: {}, source: 'env' }) }))
 vi.mock('@/lib/repositories/vector-repo', () => ({ getCollectionNameForLibrary: () => 'doc_meta__lib-1' }))
 vi.mock('@/lib/secretary/metrics', () => ({ leseSecretaryMesswerte: h.metrics }))
@@ -55,10 +55,11 @@ function rufe(name: string, args: Record<string, unknown>): Promise<Antwort> {
 const MESSWERTE = { gelesen: 4, gespeichert: 2, schonVorhanden: 1, ohneJob: 1, uebersprungenMedia: 0, unbekannteProzessoren: [{ prozessor: 'booklet', eintraege: 1 }], seitenUnbekannt: 0, ohneZeit: 0, jeSchritt: { transformation: 1, nicht_zugeordnet: 1 }, abgeschnitten: false, fehlerhaft: 0, fehlerhafteEintraege: [] as Array<{ prozessId: string | null; grund: string }>, hochrechnungVeraltet: false }
 const STICHPROBE = { zeilen: 5, jobs: 5, menge: 286, libraries: 3 }
 const HOCHRECHNUNG = {
-  lauf: 'lauf-1', datum: '2026-11-30T12:00:00.000Z', summeUsd: 0.1, preise: [], gemessenOhneQuelle: { extraktion: 2 },
-  posten: [{ schritt: 'extraktion', art: 'pdf', einheit: 'seiten', dokumente: 2, menge: 100, kostenUsd: 0.1, ohneModell: false, preis: { schritt: 'extraktion', art: null, einheit: 'seiten', preisUsd: 0.001, stichprobe: STICHPROBE } }],
+  lauf: 'lauf-1', datum: '2026-11-30T12:00:00.000Z', summeUsd: 0.1, preise: [], preiseNichtBenutzt: [] as unknown[], gemessenOhneQuelle: { extraktion: 2 },
+  abgezogen: null as null | unknown[], umfang: { mindestJobs: 3, eintraegeMitQuelle: 0, eintraegeOhneQuelle: 0, ohneUmfang: {}, librariesNichtGezaehlt: 0 },
+  posten: [{ schritt: 'extraktion', art: 'pdf', einheit: 'seiten', dokumente: 2, menge: 100, kostenUsd: 0.1, ohneModell: false, preis: { schritt: 'extraktion', art: null, einheit: 'seiten', modell: null, preisUsd: 0.001, stichprobe: STICHPROBE } }] as Array<Record<string, unknown>>,
   ausgelassen: [{ schritt: 'extraktion', art: 'aufnahme', dokumente: 3, grund: 'ohne_stichprobe' }],
-  bestand: { quellen: 5, jeArt: { pdf: 2, aufnahme: 3 }, mitTranskript: 5, transformationen: 0, ingestiert: 0, mitSeitenzahl: 2, mitDauer: 0 },
+  bestand: { quellen: 5, jeArt: { pdf: 2, aufnahme: 3 }, mitTranskript: 5, transformationen: 0, transformationenMitModell: 0, mitTranskriptUmfang: 0, ingestiert: 0, ingestiertMitUmfang: 0, mitSeitenzahl: 2, seitenAusTransformation: 0, mitDauer: 0 },
   stichprobe: { libraries: 3, librariesMitMesswerten: 2, eintraege: 12, abgeschnitten: 0, nichtGelesen: 0 },
   vorgaenger: { laeufe: ['alt'], eintraege: 2 }, geschrieben: null as null | { geschrieben: number; ersetzt: number; ersetzteLaeufe: string[] },
 }
@@ -71,7 +72,7 @@ beforeEach(() => {
   h.requireOwner.mockResolvedValue(undefined)
   h.requireLibrary.mockResolvedValue({ id: 'lib-1' })
   h.protokoll.mockResolvedValue(undefined)
-  h.alle.mockResolvedValue([{ libraryId: 'lib-2', label: null }])
+  h.alle.mockResolvedValue([{ libraryId: 'lib-2', label: null, vektorSammlung: 'doc_meta__lib-2' }])
   h.messwerte.mockResolvedValue(MESSWERTE)
   h.hochrechnen.mockResolvedValue(HOCHRECHNUNG)
   h.darfLesen.mockResolvedValue(true)
@@ -116,7 +117,7 @@ describe('verbrauch_nachtragen', () => {
 
   it('rechnet mit plattformweiter Stichprobe hoch und nennt Posten, Auslass und was ersetzt wuerde', async () => {
     const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', begruendung: 'Test' })
-    expect(h.hochrechnen).toHaveBeenCalledWith(expect.objectContaining({ libraryId: 'lib-1', libraryKey: 'doc_meta__lib-1', vorschau: true, stichprobeLibraries: ['lib-2', 'lib-1'] }))
+    expect(h.hochrechnen).toHaveBeenCalledWith(expect.objectContaining({ libraryId: 'lib-1', libraryKey: 'doc_meta__lib-1', vorschau: true, stichprobeLibraries: ['lib-2', 'lib-1'], indexSammlungen: { 'lib-2': 'doc_meta__lib-2' }, ohneQuelleAbziehen: false }))
     expect(a.wert).toMatchObject({
       modus: 'hochrechnen', vorschau: true, geschrieben: false, herkunft: 'hochgerechnet', waehrung: 'USD', schaetzungUsd: 0.1,
       posten: [{ schritt: 'extraktion', art: 'pdf', dokumente: 2, menge: 100, einheit: 'seiten', preisJeEinheitUsd: 0.001, stichprobe: STICHPROBE, schaetzungUsd: 0.1, ohneModell: false }],
@@ -147,6 +148,57 @@ describe('verbrauch_nachtragen', () => {
     h.hochrechnen.mockResolvedValue({ ...HOCHRECHNUNG, geschrieben: { geschrieben: 1, ersetzt: 2, ersetzteLaeufe: ['alt'] } })
     const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', vorschau: false, begruendung: 'Test' })
     expect(a.wert).toMatchObject({ geschrieben: true, ersetzt: { neueEintraege: 1, entfernteEintraege: 2, abgeloesteLaeufe: ['alt'] } })
+  })
+})
+
+describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
+  const preisZeichen = { schritt: 'transformation', art: null, einheit: 'zeichen', modell: 'modell-a', preisUsd: 0.0000002, stichprobe: { zeilen: 4, jobs: 4, menge: 400000, libraries: 2 } }
+  const preisStueck = { schritt: 'transformation', art: null, einheit: 'artefakte', modell: null, preisUsd: 0.02, stichprobe: STICHPROBE }
+  const MIT_UMFANG = {
+    ...HOCHRECHNUNG,
+    posten: [
+      { schritt: 'transformation', art: null, einheit: 'zeichen', dokumente: 2, menge: 100000, kostenUsd: 0.02, ohneModell: false, preis: preisZeichen, modell: 'modell-a', preisJeModell: true, rueckfall: null },
+      { schritt: 'transformation', art: null, einheit: 'artefakte', dokumente: 5, menge: 5, kostenUsd: 0.1, ohneModell: false, preis: preisStueck, modell: null, preisJeModell: false, rueckfall: 'umfang_unbekannt', abgezogenDokumente: 1 },
+    ],
+    preiseNichtBenutzt: [{ schritt: 'einbettung', art: null, einheit: 'zeichen', modell: null, preisJeEinheitUsd: 0.0000001, stichprobe: { zeilen: 2, jobs: 2, menge: 9000, libraries: 1 } }],
+    bestand: { ...HOCHRECHNUNG.bestand, transformationen: 7, transformationenMitModell: 2 },
+    umfang: { mindestJobs: 3, eintraegeMitQuelle: 6, eintraegeOhneQuelle: 4, ohneUmfang: { einbettung: 1 }, librariesNichtGezaehlt: 1 },
+    gemessenOhneQuelle: { transformation: 1 },
+    abgezogen: [{ schritt: 'transformation', gemessenOhneQuelle: 1, vorherDokumente: 8, abgezogenDokumente: 1, nichtAbziehbar: 0, abgezogenUsd: 0.02, anteilig: false }],
+  }
+
+  it('reicht ohneQuelleAbziehen nur bei ausdruecklichem true durch und weist es im Modus messwerte ab', async () => {
+    await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', ohneQuelleAbziehen: true, begruendung: 'Test' })
+    expect(h.hochrechnen).toHaveBeenLastCalledWith(expect.objectContaining({ ohneQuelleAbziehen: true }))
+    expect((await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'messwerte', ohneQuelleAbziehen: true, begruendung: 'Test' })).fehler).toMatch(/nur fuer modus "hochrechnen"/)
+    const text = h.registriert.get('verbrauch_nachtragen')?.schema.description ?? ''
+    for (const teil of ['ohneQuelleAbziehen', 'einheit "zeichen"', 'llm_model', 'rueckfall', 'modell: null']) expect(text).toContain(teil)
+  })
+
+  it('nennt je Posten Einheit, Modell und Grund des Rueckfalls — und was nicht benutzt und was abgezogen wurde', async () => {
+    h.hochrechnen.mockResolvedValue(MIT_UMFANG)
+    const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', ohneQuelleAbziehen: true, begruendung: 'Test' })
+    const posten = a.wert?.posten as Array<Record<string, unknown>>
+    expect(posten[0]).toMatchObject({ einheit: 'zeichen', menge: 100000, dokumente: 2, modell: 'modell-a', preisJeModell: true, rueckfall: null, rueckfallErklaerung: null })
+    expect(posten[1]).toMatchObject({ einheit: 'artefakte', modell: null, preisJeModell: false, rueckfall: 'umfang_unbekannt', rueckfallErklaerung: expect.stringContaining('nicht zaehlbar'), abgezogenDokumente: 1 })
+    expect(a.wert).toMatchObject({ ohneQuelleAbziehen: true, abgezogen: MIT_UMFANG.abgezogen, umfang: MIT_UMFANG.umfang })
+    expect(a.wert?.preiseNichtBenutzt).toEqual([{ ...MIT_UMFANG.preiseNichtBenutzt[0], grund: 'Stichprobe unter 3 Jobs' }])
+    expect(a.wert?.einheiten).toMatchObject({ transformation: expect.stringContaining('zeichen'), einbettung: expect.stringContaining('Chunks') })
+    const hinweise = (a.wert?.hinweise as string[]).join(' ')
+    expect(hinweise).toMatch(/Je Stueck statt je Zeichen gerechnet \(transformation: 5 wegen umfang_unbekannt\)/)
+    expect(hinweise).toMatch(/5 von 7 Transformationen nennen kein Modell/)
+    expect(hinweise).toMatch(/nicht angenommen/)
+    expect(hinweise).toMatch(/ohneQuelleAbziehen — transformation: 1 von 8 Stueck abgezogen/)
+    expect(hinweise).toMatch(/1 Preise sind gebildet, aber nicht benutzt/)
+    expect(hinweise).toMatch(/In 1 Libraries liess sich der Textumfang nicht zaehlen/)
+  })
+
+  it('laesst an Posten ohne Modell am Bestand die Felder weg und sagt ohne Abzug, dass doppelt geschaetzt sein kann', async () => {
+    const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', begruendung: 'Test' })
+    const posten = (a.wert?.posten as Array<Record<string, unknown>>)[0]
+    for (const feld of ['modell', 'preisJeModell', 'rueckfall', 'abgezogenDokumente']) expect(posten).not.toHaveProperty(feld)
+    expect(a.wert).toMatchObject({ ohneQuelleAbziehen: false, abgezogen: null })
+    expect((a.wert?.hinweise as string[]).join(' ')).toMatch(/ohneQuelleAbziehen: true/)
   })
 })
 

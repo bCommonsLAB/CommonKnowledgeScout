@@ -1182,7 +1182,13 @@
       "stunden": "Recordings: {anzahl} hours",
       "textWenig": "Text volume: fewer than 1,000 tokens",
       "textTausend": "Text volume: about {anzahl} thousand tokens",
-      "textMillionen": "Text volume: about {anzahl} million tokens"
+      "textMillionen": "Text volume: about {anzahl} million tokens",
+      "dokumente": "Documents: {anzahl}",
+      "aufbereitungen": "Prepared versions: {anzahl}",
+      "bilder": "Images: {anzahl}",
+      "zeichenWenig": "Text volume: fewer than 1,000 characters",
+      "zeichenTausend": "Text volume: about {anzahl} thousand characters",
+      "zeichenMillionen": "Text volume: about {anzahl} million characters"
     }
   },
   "climateDetail": {

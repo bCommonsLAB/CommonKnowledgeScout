@@ -32,19 +32,21 @@ vi.mock('@/components/library/verbrauch/use-verbrauch', () => {
 
 import { VerbrauchAnsicht } from '@/components/library/verbrauch/verbrauch-ansicht'
 
+/** Ohne Hochrechnung in Seiten, Sekunden oder Zeichen. */
+const KEINE_MENGE = { seiten: 0, sekunden: 0, zeichen: 0 }
 const GEMESSEN: AufbauenAntwort = {
   kostenVerfuegbar: true, abgeschnitten: false, von: '2026-11-30', bis: '2026-12-02', hochrechnungVom: null,
-  gesamt: { jobs: 2, aufrufe: 5, ohneAngabe: 0, tokens: 4000, seiten: 80, sekunden: 5400, kostenEur: 12.6, kostenStatus: 'untergrenze', hochgerechnetEur: null, hochgerechnetDokumente: 0, gemessenAnteil: null, gemessenAnteilMindestens: false },
+  gesamt: { jobs: 2, aufrufe: 5, ohneAngabe: 0, tokens: 4000, seiten: 80, sekunden: 5400, kostenEur: 12.6, kostenStatus: 'untergrenze', hochgerechnetEur: null, hochgerechnetDokumente: 0, hochgerechnetMenge: KEINE_MENGE, gemessenAnteil: null, gemessenAnteilMindestens: false },
   schritte: [
-    { schritt: 'extraktion', jobs: 2, tokens: 0, seiten: 80, sekunden: 5400, kostenEur: 0.072, kostenStatus: 'bekannt', hochgerechnetEur: null, hochgerechnetDokumente: 0, gemessenAnteil: null, gemessenAnteilMindestens: false },
-    { schritt: 'transformation', jobs: 1, tokens: 4000, seiten: 0, sekunden: 0, kostenEur: 12.5, kostenStatus: 'untergrenze', hochgerechnetEur: null, hochgerechnetDokumente: 0, gemessenAnteil: null, gemessenAnteilMindestens: false },
-    { schritt: 'uebersetzung', jobs: 1, tokens: 900, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: 'unbekannt', hochgerechnetEur: null, hochgerechnetDokumente: 0, gemessenAnteil: null, gemessenAnteilMindestens: false },
-    { schritt: 'nicht_zugeordnet', jobs: 1, tokens: 0, seiten: 0, sekunden: 0, kostenEur: 0, kostenStatus: 'kostenlos', hochgerechnetEur: null, hochgerechnetDokumente: 0, gemessenAnteil: null, gemessenAnteilMindestens: false },
+    { schritt: 'extraktion', jobs: 2, tokens: 0, seiten: 80, sekunden: 5400, kostenEur: 0.072, kostenStatus: 'bekannt', hochgerechnetEur: null, hochgerechnetDokumente: 0, hochgerechnetMenge: KEINE_MENGE, gemessenAnteil: null, gemessenAnteilMindestens: false },
+    { schritt: 'transformation', jobs: 1, tokens: 4000, seiten: 0, sekunden: 0, kostenEur: 12.5, kostenStatus: 'untergrenze', hochgerechnetEur: null, hochgerechnetDokumente: 0, hochgerechnetMenge: KEINE_MENGE, gemessenAnteil: null, gemessenAnteilMindestens: false },
+    { schritt: 'uebersetzung', jobs: 1, tokens: 900, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: 'unbekannt', hochgerechnetEur: null, hochgerechnetDokumente: 0, hochgerechnetMenge: KEINE_MENGE, gemessenAnteil: null, gemessenAnteilMindestens: false },
+    { schritt: 'nicht_zugeordnet', jobs: 1, tokens: 0, seiten: 0, sekunden: 0, kostenEur: 0, kostenStatus: 'kostenlos', hochgerechnetEur: null, hochgerechnetDokumente: 0, hochgerechnetMenge: KEINE_MENGE, gemessenAnteil: null, gemessenAnteilMindestens: false },
   ],
 }
 const LEER: AufbauenAntwort = {
   kostenVerfuegbar: true, abgeschnitten: false, von: null, bis: null, hochrechnungVom: null, schritte: [],
-  gesamt: { jobs: 0, aufrufe: 0, ohneAngabe: 0, tokens: 0, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: null, hochgerechnetEur: null, hochgerechnetDokumente: 0, gemessenAnteil: null, gemessenAnteilMindestens: false },
+  gesamt: { jobs: 0, aufrufe: 0, ohneAngabe: 0, tokens: 0, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: null, hochgerechnetEur: null, hochgerechnetDokumente: 0, hochgerechnetMenge: KEINE_MENGE, gemessenAnteil: null, gemessenAnteilMindestens: false },
 }
 
 const jahr = (monateBekannt: number, betragEur: number | null, fragenEur: number | null = 38.4): AufbewahrenAntwort['jahr'] => ({
@@ -164,11 +166,13 @@ describe('VerbrauchAnsicht', () => {
   it('Aufbauen: Schritte in Alltagssprache, fehlender Preis nie als 0', () => {
     const { container } = zeige('?ansicht=aufbauen')
     const zeile = (schritt: string) => text(container.querySelector(`[data-verbrauch-schritt="${schritt}"]`) as HTMLElement)
-    expect(zeile('extraktion')).toBe('Texte und Aufnahmen lesenSeiten: 80 · Aufnahmen: 90 Minuten0,07 €')
-    expect(zeile('transformation')).toBe('Zu Seiten aufbereitenTextmenge: rund 4 Tsd. Tokensmindestens 12 €')
+    // Seit 2.102.0 steht die Stueckzahl voran: gemessene Jobs zaehlen als Dokumente bzw. Aufbereitungen.
+    expect(zeile('extraktion')).toBe('Texte und Aufnahmen lesenDokumente: 2 · Seiten: 80 · Aufnahmen: 90 Minuten0,07 €')
+    expect(zeile('transformation')).toBe('Zu Seiten aufbereitenAufbereitungen: 1 · Textmenge: rund 4 Tsd. Tokensmindestens 12 €')
     expect(zeile('uebersetzung')).toBe('ÜbersetzenTextmenge: weniger als 1.000 Tokensnoch ohne Preis')
     expect(zeile('nicht_zugeordnet')).toBe('Sonstiges–kostet nichts')
-    expect(text(container.querySelector('[data-verbrauch-summe]') as HTMLElement)).toContain('mindestens 12 €')
+    // Zusammen: gelesene Dokumente, Seiten, Aufnahmezeit — Textmengen verschiedener Schritte werden nicht addiert.
+    expect(text(container.querySelector('[data-verbrauch-summe]') as HTMLElement)).toBe('ZusammenDokumente: 2 · Seiten: 80 · Aufnahmen: 90 Minutenmindestens 12 €')
     expect(text(container)).toContain('„Mindestens“ heißt')
     expect(text(container)).toContain('nicht der Preis des ganzen Archivs')
     expect(text(container)).not.toMatch(/extraktion|transformation|einbettung/)
@@ -176,10 +180,10 @@ describe('VerbrauchAnsicht', () => {
   it('mit Hochrechnung (K5): Betrag mit ≈, Erklaerung und gemessener Anteil — nie als gemessene Zahl', () => {
     h.aufbauen = {
       ...GEMESSEN, hochrechnungVom: '2026-11-30',
-      gesamt: { ...GEMESSEN.gesamt, kostenEur: 2, kostenStatus: 'bekannt', hochgerechnetEur: 38, hochgerechnetDokumente: 120, gemessenAnteil: 0.05, gemessenAnteilMindestens: false },
+      gesamt: { ...GEMESSEN.gesamt, kostenEur: 2, kostenStatus: 'bekannt', hochgerechnetEur: 38, hochgerechnetDokumente: 120, hochgerechnetMenge: { seiten: 1620, sekunden: 3600, zeichen: 2_340_000 }, gemessenAnteil: 0.05, gemessenAnteilMindestens: false },
       schritte: [
-        { ...GEMESSEN.schritte[0], hochgerechnetEur: 30, hochgerechnetDokumente: 100, gemessenAnteil: 0.0024, gemessenAnteilMindestens: false },
-        { schritt: 'einbettung', jobs: 0, tokens: 0, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: null, hochgerechnetEur: 8, hochgerechnetDokumente: 20, gemessenAnteil: 0, gemessenAnteilMindestens: false },
+        { ...GEMESSEN.schritte[0], hochgerechnetEur: 30, hochgerechnetDokumente: 100, hochgerechnetMenge: { seiten: 1620, sekunden: 3600, zeichen: 0 }, gemessenAnteil: 0.0024, gemessenAnteilMindestens: false },
+        { schritt: 'einbettung', jobs: 0, tokens: 0, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: null, hochgerechnetEur: 8, hochgerechnetDokumente: 20, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 2_340_000 }, gemessenAnteil: 0, gemessenAnteilMindestens: false },
       ],
     } satisfies AufbauenAntwort
     const ueberblick = zeige('').container
@@ -195,7 +199,11 @@ describe('VerbrauchAnsicht', () => {
     expect(zeile('extraktion')).toContain('≈ 30 €')
     // Ein Schritt, den es nur als Schaetzung gibt, steht da — mit ≈, nicht als „–".
     expect(zeile('einbettung')).toContain('≈ 8,00 €')
-    expect(text(aufbauen.querySelector('[data-verbrauch-summe]') as HTMLElement)).toContain('≈ 40 €')
+    // 2.102.0: Die Menge der hochgerechneten Teile steht da — gemessen und geschaetzt zusammen, kein Strich.
+    expect(zeile('extraktion')).toBe('Texte und Aufnahmen lesenDokumente: 102 · Seiten: 1.700 · Aufnahmen: 2,5 Stunden≈ 30 €')
+    expect(zeile('einbettung')).toBe('Für die Suche vorbereitenDokumente: 20 · Textmenge: rund 2,3 Mio. Zeichen≈ 8,00 €')
+    expect(text(aufbauen.querySelector('[data-verbrauch-summe]') as HTMLElement)).toBe('ZusammenDokumente: 102 · Seiten: 1.700 · Aufnahmen: 2,5 Stunden≈ 40 €')
+    expect(text(aufbauen)).not.toMatch(/modell|Stichprobe|je Zeichen/i)
   })
 
   it('nur Hochrechnung, keine Messwerte: sagt, dass der Betrag vollstaendig geschaetzt ist', () => {
@@ -210,7 +218,7 @@ describe('VerbrauchAnsicht', () => {
     h.aufbauen = {
       ...GEMESSEN, hochrechnungVom: '2026-11-30', abgeschnitten: true,
       gesamt: { ...GEMESSEN.gesamt, kostenEur: 2, kostenStatus: 'untergrenze', hochgerechnetEur: 38, hochgerechnetDokumente: 120, gemessenAnteil: 0.05, gemessenAnteilMindestens: true },
-      schritte: [{ schritt: 'uebersetzung', jobs: 1, tokens: 900, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: 'unbekannt', hochgerechnetEur: 8, hochgerechnetDokumente: 20, gemessenAnteil: null, gemessenAnteilMindestens: false }],
+      schritte: [{ schritt: 'uebersetzung', jobs: 1, tokens: 900, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: 'unbekannt', hochgerechnetEur: 8, hochgerechnetDokumente: 20, hochgerechnetMenge: KEINE_MENGE, gemessenAnteil: null, gemessenAnteilMindestens: false }],
     } satisfies AufbauenAntwort
     const ueberblick = zeige('').container
     const kachel = text(ueberblick.querySelector('[data-verbrauch-kachel]') as HTMLElement)
@@ -223,6 +231,8 @@ describe('VerbrauchAnsicht', () => {
     const aufbauen = zeige('?ansicht=aufbauen').container
     // Der gemessene Teil ohne Preis steht nicht als 0 in der Zeile: ≈ 8 €, und der Hinweis sagt, was fehlt.
     expect(text(aufbauen.querySelector('[data-verbrauch-schritt="uebersetzung"]') as HTMLElement)).toContain('≈ 8,00 €')
+    // Kein Schritt „Lesen" da: Die Zeile „Zusammen" nennt keine Menge — leer, ohne Strich.
+    expect(text(aufbauen.querySelector('[data-verbrauch-summe]') as HTMLElement)).not.toContain('–')
     expect(text(aufbauen)).toContain('Für einen Teil der gemessenen Arbeit liegt noch kein Preis vor.')
   })
 })

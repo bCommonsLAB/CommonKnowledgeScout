@@ -1,6 +1,6 @@
 /** Welle K5: Darstellung der Hochrechnung in der Admin-Sicht — „≈", Anteil, Herkunft. */
 import { describe, expect, it } from 'vitest'
-import { anteilText, gesamtBetragText, herkunftText, hochrechnungHinweis, postenText } from '@/lib/verbrauch/admin-hochrechnung'
+import { anteilText, gesamtBetragText, herkunftText, hochrechnungHinweis, mengeZeilen, postenSchluessel, postenText } from '@/lib/verbrauch/admin-hochrechnung'
 import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'
 
 const nbsp = (s: string) => s.replace(/ /g, ' ')
@@ -65,6 +65,40 @@ describe('Herkunft, Posten, Hinweis', () => {
     // Artefakte: der Nenner sind gelungene Aufrufe, nicht Jobs.
     expect(nbsp(postenText({ ...POSTEN, art: null, einheit: 'artefakte', menge: 12, preisJeEinheitUsd: 0.02, stichprobe: { zeilen: 9, jobs: 4, menge: 9, libraries: 2 } })))
       .toBe('12 Artefakte · 0,020 $ je Artefakt (ein Aufruf) · Stichprobe: 9 Aufrufe in 4 Jobs aus 2 Libraries')
+  })
+
+  it('zeigt die Einheit Zeichen je 1.000, mit Modell und Stichprobe (2.102.0)', () => {
+    const zeichen: VerbrauchHochrechnung = { ...POSTEN, art: null, einheit: 'zeichen', menge: 403000, dokumente: 3, preisJeEinheitUsd: 0.0000001, stichprobe: { zeilen: 9, jobs: 4, menge: 223000, libraries: 2 }, modell: null, preisJeModell: false, rueckfall: null }
+    expect(nbsp(postenText(zeichen))).toBe('403.000 Zeichen in 3 Stücken · 0,0001 $ je 1.000 Zeichen · Modell nicht vermerkt, Preis über alle Modelle · Stichprobe: 223.000 Zeichen in 4 Jobs aus 2 Libraries')
+    expect(nbsp(postenText({ ...zeichen, dokumente: 1, modell: 'modell-a', preisJeModell: true }))).toContain('in 1 Stück · 0,0001 $ je 1.000 Zeichen · Modell modell-a · Stichprobe')
+    expect(postenText({ ...zeichen, modell: 'modell-a', preisJeModell: false })).toContain('Modell modell-a, Preis über alle Modelle')
+    // Einbettung: kein Modell am Bestand — das Feld fehlt, also steht nichts dazu da.
+    expect(postenText({ ...zeichen, modell: undefined, preisJeModell: undefined })).not.toContain('Modell')
+  })
+
+  it('nennt den Grund, wenn je Stueck statt je Zeichen gerechnet ist, und einen Abzug', () => {
+    const stueck: VerbrauchHochrechnung = { ...POSTEN, art: null, einheit: 'artefakte', menge: 5, dokumente: 5, preisJeEinheitUsd: 0.02, stichprobe: { zeilen: 9, jobs: 4, menge: 9, libraries: 2 }, modell: null, preisJeModell: false, rueckfall: 'umfang_unbekannt', abgezogenDokumente: 2 }
+    expect(nbsp(postenText(stueck))).toBe('5 Artefakte · 0,020 $ je Artefakt (ein Aufruf) · Modell nicht vermerkt, Preis über alle Modelle · Stichprobe: 9 Aufrufe in 4 Jobs aus 2 Libraries · je Stück, weil der Textumfang nicht zählbar ist · 2 abgezogen (gemessene Läufe ohne Quelle)')
+    expect(postenText({ ...stueck, rueckfall: 'stichprobe_zu_klein' })).toContain('Stichprobe für einen Preis je Zeichen zu klein')
+    expect(postenText({ ...stueck, rueckfall: 'ohne_umfangspreis' })).toContain('keinen Preis je Zeichen')
+  })
+
+  it('zeigt aeltere gespeicherte Posten ohne die neuen Felder unveraendert und scheitert laut an einer unbekannten Einheit', () => {
+    expect(nbsp(postenText(POSTEN))).toBe('PDF: 1.200 Seiten · 0,001 $ je Seite · Stichprobe: 5 Jobs aus 3 Libraries')
+    expect(() => postenText({ ...POSTEN, einheit: 'woerter' as VerbrauchHochrechnung['einheit'] })).toThrow(/unbekannter Einheit/)
+  })
+
+  it('nennt in der Spalte Menge auch die Menge der Hochrechnung — kein Strich fuer einen nur geschaetzten Schritt', () => {
+    expect(mengeZeilen('–', [])).toEqual(['–'])
+    expect(mengeZeilen('80 Seiten', [])).toEqual(['80 Seiten'])
+    expect(mengeZeilen('–', [POSTEN, { ...POSTEN, einheit: 'dokumente', menge: 5, dokumente: 5 }]).map(nbsp)).toEqual(['hochgerechnet: ≈ 45 Stück · 1.200 Seiten'])
+    expect(mengeZeilen('2.000 Tokens', [{ ...POSTEN, art: null, einheit: 'zeichen', menge: 403000, dokumente: 3 }]).map(nbsp)).toEqual(['2.000 Tokens', 'hochgerechnet: ≈ 3 Stück · 403.000 Zeichen'])
+  })
+
+  it('gibt Posten desselben Schritts verschiedene Schluessel', () => {
+    const a: VerbrauchHochrechnung = { ...POSTEN, art: null, einheit: 'zeichen', modell: 'm', preisJeModell: true, rueckfall: null }
+    const schluessel = [a, { ...a, preisJeModell: false }, { ...a, modell: null, preisJeModell: false }, { ...a, einheit: 'artefakte' as const, modell: null, rueckfall: 'umfang_unbekannt' as const }, POSTEN].map(postenSchluessel)
+    expect(new Set(schluessel).size).toBe(5)
   })
 
   it('sagt, ob eine Hochrechnung gelaufen ist und von wann', () => {

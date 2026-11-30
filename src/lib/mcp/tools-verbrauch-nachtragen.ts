@@ -17,7 +17,7 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { listeAlleLibraries } from '@/lib/admin/alle-libraries'
+import { listeLibraryKennungen } from '@/lib/admin/alle-libraries'
 import { resolveLibrarySecretaryConfig } from '@/lib/external-jobs/secretary-url'
 import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { leseSecretaryMesswerte } from '@/lib/secretary/metrics'
@@ -43,17 +43,29 @@ const BESCHREIBUNG =
   'Library schon eine Hochrechnung, sagt die Antwort, dass sie durch neue Messwerte veraltet ist (hochrechnungVeraltet). OCR-Laeufe ' +
   'vor Welle K3 trugen den Platzhalter „1 Token": Menge 0, die Seitenzahl ist dort unbekannt (seitenUnbekannt). ' +
   'modus "hochrechnen": zaehlt am Bestand (Twins, Index — ohne Dateiinhalte), was erschlossen wurde, und schaetzt je Schritt nur, ' +
-  'wo das Artefakt da ist UND es fuer Quelle und Schritt keinen gemessenen Eintrag gibt. Preis: je Seite bzw. Sekunde, wenn die ' +
-  'Menge an der Quelle gespeichert ist, sonst je Stueck: Extraktion je Dokument (ein Job), getrennt nach Art (pdf, aufnahme = Audio und ' +
-  'Video, office, bild, text); Transformation und Bildanalyse je Artefakt (Vorlage mal Sprache; Preis je gelungenem Aufruf); Einbettung je ' +
-  'ingestiertem Dokument (ein Job) — einheiten in der Antwort sagt je Schritt, was ein Stueck ist. Office und Text arbeiten ohne Modell: 0 USD, festgehalten. Ohne Stichprobe keine Schaetzung — der Teil ' +
-  'steht unter ausgelassen mit Grund (ohne_stichprobe, schon_gemessen, unbekannte_art, nicht_auszaehlbar). Uebersetzung, Cover, ' +
-  'Beziehungen und Ueberschneidung sind am Bestand nicht auszaehlbar und werden nicht geschaetzt. ' +
+  'wo das Artefakt da ist UND es fuer Quelle und Schritt keinen gemessenen Eintrag gibt. Extraktion: je Seite bzw. Sekunde, wenn die ' +
+  'Menge an der Quelle gespeichert ist, sonst je Dokument (ein Job), getrennt nach Art (pdf, aufnahme = Audio und Video, office, bild, ' +
+  'text). Transformation und Einbettung: je ZEICHEN (einheit "zeichen"), weil ein langes Dokument ein Mehrfaches eines kurzen kostet — ' +
+  'Transformation: Zeichen des Transkripts der Quelle je Artefakt (Vorlage mal Sprache); Einbettung: Zeichen der Chunks des Dokuments im ' +
+  'Index. Der Preis je Zeichen ist Summe der Kosten durch Summe der Zeichen ueber gemessene Jobs mit bekannter Quelle. Ist der Umfang ' +
+  'nicht zaehlbar oder beruht der Preis auf weniger als 3 Jobs, gilt AUSDRUECKLICH der Preis je Stueck (Artefakt bzw. Dokument); der ' +
+  'Posten nennt den Grund in rueckfall (umfang_unbekannt, ohne_umfangspreis, stichprobe_zu_klein). Bildanalyse je Artefakt. Modell: ' +
+  'Eine Transformation, deren Frontmatter llm_model traegt (seit 2.102.0 gestempelt), bekommt den Preis ihres Modells, wenn mindestens ' +
+  '3 Jobs dieses Modells gemessen sind (preisJeModell: true); sonst und fuer allen aelteren Bestand gilt der Preis ueber alle Modelle — ' +
+  'modell: null heisst „Modell nicht vermerkt", nie das heute eingestellte Modell der Library. einheiten in der Antwort sagt je Schritt, ' +
+  'was gezaehlt wird; preiseNichtBenutzt nennt gebildete Preise mit zu kleiner Stichprobe. Office und Text arbeiten ohne Modell: 0 USD, ' +
+  'festgehalten. Ohne Stichprobe keine Schaetzung — der Teil steht unter ausgelassen mit Grund (ohne_stichprobe, schon_gemessen, ' +
+  'unbekannte_art, nicht_auszaehlbar). Uebersetzung, Cover, Beziehungen und Ueberschneidung sind am Bestand nicht auszaehlbar und werden ' +
+  'nicht geschaetzt. ' +
+  'ohneQuelleAbziehen (Vorgabe false): Nachgetragene aeltere Messwerte tragen keine Quelle; ihre Dokumente koennen zusaetzlich geschaetzt ' +
+  'sein (gemessenOhneQuelle). Mit true wird je Schritt die Zahl dieser Jobs von der Zahl der zu schaetzenden Stuecke abgezogen (nie unter ' +
+  '0), nach Stueckzahl auf die Posten verteilt; bei Seiten, Sekunden und Zeichen sinkt die Menge im selben Verhaeltnis (Durchschnitt je ' +
+  'Stueck). abgezogen nennt je Schritt, was abgezogen wurde. ' +
   'Die Schaetzung ist als hochgerechnet gekennzeichnet, steht in den Ansichten mit ≈ und wird NIE zu einem Messwert. Die ' +
-  'Stichprobe ist plattformweit (gemessene Laeufe aller Libraries, nur Zahlen) und kurz nach Beginn der Messung klein — die ' +
-  'Antwort nennt je Preis Jobs, Menge und Zahl der Libraries. Ein neuer Lauf ersetzt die hochgerechneten Eintraege des vorigen ' +
-  '(erst schreiben, dann entfernen), nie gemessene. Laufende Jobs werden nie geschaetzt. Kosten in USD. Nur Owner. SCHREIBT mit ' +
-  'vorschau: false.'
+  'Stichprobe ist plattformweit (gemessene Laeufe aller Libraries, nur Zahlen — Kosten, Mengen, Textlaengen; nie Text) und kurz nach ' +
+  'Beginn der Messung klein — die Antwort nennt je Preis Jobs, Menge und Zahl der Libraries. Ein neuer Lauf ersetzt die hochgerechneten ' +
+  'Eintraege des vorigen (erst schreiben, dann entfernen), nie gemessene. Laufende Jobs werden nie geschaetzt. Kosten in USD. Nur Owner. ' +
+  'SCHREIBT mit vorschau: false.'
 
 function zeitpunkt(name: string, wert: string | undefined): string | undefined {
   if (wert === undefined) return undefined
@@ -86,11 +98,12 @@ export function registerVerbrauchNachtragenTool(server: McpServer): void {
         vorschau: z.boolean().optional().describe('Vorgabe true: rechnet und meldet alles, schreibt nichts. false = schreiben'),
         von: z.string().trim().min(1).optional().describe('Nur modus messwerte: Beginn, ISO-8601, einschliesslich'),
         bis: z.string().trim().min(1).optional().describe('Nur modus messwerte: Ende, ISO-8601, ausschliesslich'),
+        ohneQuelleAbziehen: z.boolean().optional().describe('Nur modus hochrechnen. Vorgabe false: nichts abziehen. true = gemessene Jobs ohne Quell-Kennung je Schritt von der Zahl der zu schaetzenden Stuecke abziehen'),
         begruendung: BEGRUENDUNG,
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    async ({ libraryId, modus, vorschau, von, bis, begruendung }) => {
+    async ({ libraryId, modus, vorschau, von, bis, ohneQuelleAbziehen, begruendung }) => {
       // Nur ein ausdrueckliches false schreibt.
       const nurVorschau = vorschau !== false
       try {
@@ -102,6 +115,7 @@ export function registerVerbrauchNachtragenTool(server: McpServer): void {
           const jetzt = new Date().toISOString()
 
           if (modus === 'messwerte') {
+            if (ohneQuelleAbziehen !== undefined) throw new Error('ohneQuelleAbziehen gilt nur fuer modus "hochrechnen"')
             const ergebnis = await trageMesswerteNach({
               libraryId, vorschau: nurVorschau, jetzt,
               leseSeite: seitenLeser(library, zeitpunkt('von', von), zeitpunkt('bis', bis)),
@@ -110,12 +124,16 @@ export function registerVerbrauchNachtragenTool(server: McpServer): void {
           }
           if (von !== undefined || bis !== undefined) throw new Error('von/bis gelten nur fuer modus "messwerte" — die Hochrechnung zaehlt immer den ganzen Bestand')
 
-          // Stichprobe plattformweit: aus fremden Libraries kommen nur Zahlen in die Preise.
-          const alle = (await listeAlleLibraries()).map((l) => l.libraryId)
+          // Stichprobe plattformweit: aus fremden Libraries kommen nur Zahlen (Kosten, Mengen, Textlaengen) in die Preise.
+          const alle = await listeLibraryKennungen()
+          const kennungen = alle.map((l) => l.libraryId)
           const ergebnis = await rechneAltbestandHoch({
             libraryId, libraryKey: getCollectionNameForLibrary(library), vorschau: nurVorschau, jetzt,
             lauf: `${jetzt.slice(0, 19).replace(/[-:]/g, '')}-${randomUUID().slice(0, 8)}`,
-            stichprobeLibraries: alle.includes(libraryId) ? alle : [...alle, libraryId],
+            stichprobeLibraries: kennungen.includes(libraryId) ? kennungen : [...kennungen, libraryId],
+            indexSammlungen: Object.fromEntries(alle.map((l) => [l.libraryId, l.vektorSammlung])),
+            // Nur ein ausdrueckliches true zieht ab.
+            ohneQuelleAbziehen: ohneQuelleAbziehen === true,
           })
           return jsonResult(hochrechnungAntwort({ libraryId, vorschau: nurVorschau }, ergebnis))
         })

@@ -17,7 +17,8 @@
  *   Sprache), und ein Aufruf erzeugt eines — ein Job kann mehrere enthalten.
  *
  * Der Nenner meint damit immer dasselbe wie die Stueckzahl, mit der der Preis
- * malgenommen wird (`STUECK_BEDEUTUNG`).
+ * malgenommen wird (`STUECK_BEDEUTUNG`). Preise je Artefakt gibt es zusaetzlich
+ * je Modell; Preise je Zeichen bildet `umfangspreise.ts`.
  */
 
 import { summiereAufrufe, type VerbrauchAufruf, type VerbrauchSchritt, type VerbrauchZeile } from './erschliessung-typen'
@@ -31,7 +32,7 @@ export interface GemessenerEintrag {
   aufrufe: VerbrauchAufruf[]
 }
 
-export type PreisEinheit = VerbrauchZeile['einheit'] | 'dokumente' | 'artefakte'
+export type PreisEinheit = VerbrauchZeile['einheit'] | 'zeichen' | 'dokumente' | 'artefakte'
 
 /** Schritte, deren Stueckpreis je gelungenem Aufruf gebildet wird (ein Aufruf = ein Artefakt). */
 export const SCHRITTE_JE_ARTEFAKT: ReadonlySet<VerbrauchSchritt> = new Set<VerbrauchSchritt>(['transformation', 'bildanalyse'])
@@ -41,6 +42,8 @@ export interface EinheitsPreis {
   /** Nur bei einem Preis je Dokument der Extraktion gesetzt; sonst `null`. */
   art: QuellArt | null
   einheit: PreisEinheit
+  /** `null` = ueber alle Modelle; sonst nur aus Aufrufen dieses Modells (Preise je Artefakt und je Zeichen). */
+  modell: string | null
   /** US-Dollar je Einheit, ungerundet. */
   preisUsd: number
   stichprobe: PreisStichprobe
@@ -77,49 +80,60 @@ function zaehlbar(aufruf: VerbrauchAufruf, zeile: VerbrauchZeile): boolean {
 }
 
 /** Ein Aufruf taugt als Stueck der Stichprobe: Preis bekannt, nicht aus dem Speicher, keine gescheiterte Zeile. */
-function gelungen(aufruf: VerbrauchAufruf): boolean {
+export function gelungen(aufruf: VerbrauchAufruf): boolean {
   if (aufruf.ausSpeicher === true || aufruf.kostenStatus !== 'bekannt') return false
   return !aufruf.zeilen.some((z) => z.gescheitert)
 }
 
-interface Sammler { kosten: number; menge: number; zeilen: number; jobs: Set<string>; libraries: Set<string> }
-const neuerSammler = (): Sammler => ({ kosten: 0, menge: 0, zeilen: 0, jobs: new Set(), libraries: new Set() })
+/** Das Modell eines Aufrufs; `null`, wenn seine Zeilen keines oder mehrere nennen — dann zaehlt er nur im Preis ueber alle Modelle. */
+export function modellDesAufrufs(aufruf: VerbrauchAufruf): string | null {
+  const modelle = new Set(aufruf.zeilen.filter((z) => !z.gescheitert && z.modell.trim() !== '').map((z) => z.modell.trim()))
+  return modelle.size === 1 ? [...modelle][0] : null
+}
 
-function sammle(karte: Map<string, Sammler>, schluessel: string): Sammler {
-  const vorhanden = karte.get(schluessel)
-  if (vorhanden) return vorhanden
-  const neu = neuerSammler()
-  karte.set(schluessel, neu)
-  return neu
+/** Sammelt Kosten und Menge je Schluessel und bildet daraus Preise; auch von `umfangspreise.ts` benutzt. */
+export class PreisSammler {
+  private readonly karte = new Map<string, { kopf: Pick<EinheitsPreis, 'schritt' | 'art' | 'einheit' | 'modell'>; kosten: number; menge: number; zeilen: number; jobs: Set<string>; libraries: Set<string> }>()
+
+  zaehle(kopf: Pick<EinheitsPreis, 'schritt' | 'art' | 'einheit' | 'modell'>, wert: { kosten: number; menge: number; zeilen: number; job: string; libraryId: string }): void {
+    const schluessel = [kopf.schritt, kopf.art ?? '', kopf.einheit, kopf.modell ?? ''].join('\u0000')
+    const s = this.karte.get(schluessel) ?? { kopf, kosten: 0, menge: 0, zeilen: 0, jobs: new Set<string>(), libraries: new Set<string>() }
+    s.kosten += wert.kosten
+    s.menge += wert.menge
+    s.zeilen += wert.zeilen
+    s.jobs.add(wert.job)
+    s.libraries.add(wert.libraryId)
+    this.karte.set(schluessel, s)
+  }
+
+  preise(): EinheitsPreis[] {
+    return [...this.karte.values()].filter((s) => s.menge > 0).map((s) => ({
+      ...s.kopf, preisUsd: s.kosten / s.menge,
+      stichprobe: { zeilen: s.zeilen, jobs: s.jobs.size, menge: s.menge, libraries: s.libraries.size },
+    }))
+  }
 }
 
 /** Bildet alle Preise, die die Stichprobe hergibt. Leere Stichprobe → leere Liste. */
 export function einheitspreise(eintraege: ReadonlyArray<GemessenerEintrag>): EinheitsPreis[] {
-  const jeEinheit = new Map<string, Sammler>()
-  const jeStueck = new Map<string, Sammler>()
+  const jeEinheit = new PreisSammler()
+  const jeStueck = new PreisSammler()
   for (const e of eintraege) {
     const job = `${e.libraryId}\u0000${e.jobId}`
     for (const aufruf of e.aufrufe) {
       for (const zeile of aufruf.zeilen) {
         if (!zaehlbar(aufruf, zeile)) continue
-        const s = sammle(jeEinheit, `${e.schritt}|${zeile.einheit}`)
-        s.kosten += zeile.kostenUsd ?? 0
-        s.menge += zeile.menge
-        s.zeilen += 1
-        s.jobs.add(job)
-        s.libraries.add(e.libraryId)
+        jeEinheit.zaehle({ schritt: e.schritt, art: null, einheit: zeile.einheit, modell: null }, { kosten: zeile.kostenUsd ?? 0, menge: zeile.menge, zeilen: 1, job, libraryId: e.libraryId })
       }
     }
     if (SCHRITTE_JE_ARTEFAKT.has(e.schritt)) {
-      // Je Artefakt: jeder gelungene Aufruf mit bekanntem Preis zaehlt einmal.
+      // Je Artefakt: jeder gelungene Aufruf mit bekanntem Preis zaehlt einmal — ueber alle Modelle und, wo er genau eines nennt, fuer dieses.
       for (const aufruf of e.aufrufe) {
         if (!gelungen(aufruf) || aufruf.kostenUsd === null) continue
-        const s = sammle(jeStueck, `${e.schritt}||artefakte`)
-        s.kosten += aufruf.kostenUsd
-        s.menge += 1
-        s.zeilen += aufruf.zeilen.length
-        s.jobs.add(job)
-        s.libraries.add(e.libraryId)
+        const wert = { kosten: aufruf.kostenUsd, menge: 1, zeilen: aufruf.zeilen.length, job, libraryId: e.libraryId }
+        jeStueck.zaehle({ schritt: e.schritt, art: null, einheit: 'artefakte', modell: null }, wert)
+        const modell = modellDesAufrufs(aufruf)
+        if (modell !== null) jeStueck.zaehle({ schritt: e.schritt, art: null, einheit: 'artefakte', modell }, wert)
       }
       continue
     }
@@ -128,37 +142,20 @@ export function einheitspreise(eintraege: ReadonlyArray<GemessenerEintrag>): Ein
     if (summe.kostenStatus !== 'bekannt' || summe.kostenUsd === null || !e.aufrufe.every(gelungen)) continue
     const art = e.schritt === 'extraktion' ? artAusZeilen(e.aufrufe) : null
     if (e.schritt === 'extraktion' && art === null) continue
-    const s = sammle(jeStueck, `${e.schritt}|${art ?? ''}|dokumente`)
-    s.kosten += summe.kostenUsd
-    s.menge += 1
-    s.zeilen += e.aufrufe.reduce((n, a) => n + a.zeilen.length, 0)
-    s.jobs.add(job)
-    s.libraries.add(e.libraryId)
+    jeStueck.zaehle({ schritt: e.schritt, art, einheit: 'dokumente', modell: null }, { kosten: summe.kostenUsd, menge: 1, zeilen: e.aufrufe.reduce((n, a) => n + a.zeilen.length, 0), job, libraryId: e.libraryId })
   }
-
-  const preise: EinheitsPreis[] = []
-  for (const [schluessel, s] of jeEinheit) {
-    const [schritt, einheit] = schluessel.split('|') as [VerbrauchSchritt, VerbrauchZeile['einheit']]
-    if (s.menge <= 0) continue
-    preise.push({ schritt, art: null, einheit, preisUsd: s.kosten / s.menge, stichprobe: { zeilen: s.zeilen, jobs: s.jobs.size, menge: s.menge, libraries: s.libraries.size } })
-  }
-  for (const [schluessel, s] of jeStueck) {
-    const [schritt, art, einheit] = schluessel.split('|') as [VerbrauchSchritt, QuellArt | '', 'dokumente' | 'artefakte']
-    if (s.menge <= 0) continue
-    preise.push({
-      schritt, art: art === '' ? null : art, einheit, preisUsd: s.kosten / s.menge,
-      stichprobe: { zeilen: s.zeilen, jobs: s.jobs.size, menge: s.menge, libraries: s.libraries.size },
-    })
-  }
-  return preise
+  return [...jeEinheit.preise(), ...jeStueck.preise()]
 }
 
-/** Der Preis fuer Schritt, Art und Einheit; `null`, wenn die Stichprobe keinen hergibt. */
-export function findePreis(preise: ReadonlyArray<EinheitsPreis>, schritt: VerbrauchSchritt, art: QuellArt | null, einheit: PreisEinheit): EinheitsPreis | null {
-  return preise.find((p) => p.schritt === schritt && p.art === art && p.einheit === einheit) ?? null
+/** Der Preis fuer Schritt, Art, Einheit und Modell (`null` = ueber alle Modelle); `null`, wenn die Stichprobe keinen hergibt. */
+export function findePreis(preise: ReadonlyArray<EinheitsPreis>, schritt: VerbrauchSchritt, art: QuellArt | null, einheit: PreisEinheit, modell: string | null = null): EinheitsPreis | null {
+  return preise.find((p) => p.schritt === schritt && p.art === art && p.einheit === einheit && p.modell === modell) ?? null
 }
+
+export type PreisAngabe = Pick<EinheitsPreis, 'schritt' | 'art' | 'einheit' | 'modell'> & { preisJeEinheitUsd: number; stichprobe: PreisStichprobe }
 
 /** Preis fuer die Antwort eines Werkzeugs: gerundet, mit Stichprobe. */
-export function preisAngabe(p: EinheitsPreis): { schritt: VerbrauchSchritt; art: QuellArt | null; einheit: PreisEinheit; preisJeEinheitUsd: number; stichprobe: PreisStichprobe } {
-  return { schritt: p.schritt, art: p.art, einheit: p.einheit, preisJeEinheitUsd: Math.round(p.preisUsd * 1e9) / 1e9, stichprobe: { ...p.stichprobe, menge: rundeUsd(p.stichprobe.menge) } }
+export function preisAngabe(p: EinheitsPreis): PreisAngabe {
+  // Zwoelf Stellen: ein Preis je Zeichen liegt um 1e-7 und verloere bei neun Stellen seine Genauigkeit.
+  return { schritt: p.schritt, art: p.art, einheit: p.einheit, modell: p.modell, preisJeEinheitUsd: Math.round(p.preisUsd * 1e12) / 1e12, stichprobe: { ...p.stichprobe, menge: rundeUsd(p.stichprobe.menge) } }
 }

@@ -40,7 +40,9 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         'kostenlos = der Weg arbeitet ohne Modell. ohneAngabe zaehlt Aufrufe, zu denen der Secretary keinen Verbrauch ' +
         'gemeldet hat (aelterer Secretary) — dort steht keine Zahl. herkunft je Eintrag: gemessen | hochgerechnet. ' +
         'Hochgerechnete Eintraege (Altbestand, aus verbrauch_nachtragen) haben keine aufrufe, sondern den Block ' +
-        'hochrechnung (lauf, datum, art, einheit, menge, dokumente, preisJeEinheitUsd, kostenUsd, ohneModell, stichprobe). ' +
+        'hochrechnung (lauf, datum, art, einheit, menge, dokumente, preisJeEinheitUsd, kostenUsd, ohneModell, stichprobe; ' +
+        'seit 2.102.0 bei Transformation und Einbettung auch einheit "zeichen" und rueckfall, bei Transformation und ' +
+        'Bildanalyse modell — null = am Bestand nicht vermerkt — und preisJeModell; abgezogenDokumente nur mit ohneQuelleAbziehen). ' +
         'summe zaehlt NUR Gemessenes UND nur die gezeigten eintraege (Filter, Obergrenze). summen gilt dagegen immer ' +
         'fuer die GANZE Library, unabhaengig von jobId/von/bis (summen.bereich: ganze_library): gemessenUsd, ' +
         'hochgerechnetUsd, zusammenUngefaehrUsd (eine Schaetzung, sobald Hochgerechnetes ueber 0 dabei ist; null, wenn der ' +

@@ -12,14 +12,15 @@
  */
 
 import { leseIngestierteFileIds, zaehleTwinBestand } from '@/lib/repositories/bestand-zaehlen'
-import {
-  ersetzeHochrechnung, leseGemessenenVerbrauch, leseHochrechnungen,
-  type HochrechnungErsetzt, type HochrechnungSchreiben,
-} from '@/lib/repositories/erschliessung-hochrechnung-repo'
-import { einheitspreise, preisAngabe, type GemessenerEintrag } from './einheitspreise'
+import { ersetzeHochrechnung, leseHochrechnungen, type HochrechnungErsetzt, type HochrechnungSchreiben } from '@/lib/repositories/erschliessung-hochrechnung-repo'
+import { zaehleIndexUmfang, zaehleTwinUmfang } from '@/lib/repositories/textumfang-zaehlen'
+import { einheitspreise, preisAngabe, type PreisAngabe } from './einheitspreise'
 import type { VerbrauchSchritt } from './erschliessung-typen'
-import { gemessenSchluessel, hochrechnungPlanen, type HochrechnungAuslass, type HochrechnungPosten } from './hochrechnung-planen'
-import { quellArtAusName, rundeUsd, type QuellArt } from './hochrechnung-typen'
+import { zieheOhneQuelleAb, type AbzugBericht } from './hochrechnung-abzug'
+import { hochrechnungPlanen, type HochrechnungAuslass, type HochrechnungPosten, type QuellBestand } from './hochrechnung-planen'
+import { leseStichprobe } from './hochrechnung-stichprobe'
+import { STICHPROBE_MIN_JOBS, quellArtAusName, rundeUsd, type QuellArt } from './hochrechnung-typen'
+import { trenneNachStichprobe, umfangspreise, type UmfangSchritt } from './umfangspreise'
 
 export interface HochrechnungAuftrag {
   libraryId: string
@@ -32,6 +33,10 @@ export interface HochrechnungAuftrag {
   jetzt: string
   /** Libraries der Stichprobe (plattformweit); die eigene gehoert dazu. */
   stichprobeLibraries: ReadonlyArray<string>
+  /** Index-Sammlung je FREMDER Library der Stichprobe (`null` = keine); fuer die eigene gilt `libraryKey`. */
+  indexSammlungen: Readonly<Record<string, string | null>>
+  /** true = gemessene Jobs ohne Quell-Kennung je Schritt von der Schaetzung abziehen. Vorgabe des Werkzeugs: false. */
+  ohneQuelleAbziehen: boolean
 }
 
 export interface HochrechnungErgebnis {
@@ -41,13 +46,22 @@ export interface HochrechnungErgebnis {
   ausgelassen: HochrechnungAuslass[]
   /** Summe aller Posten in US-Dollar; `null`, wenn es keinen Posten gibt. */
   summeUsd: number | null
-  preise: Array<ReturnType<typeof preisAngabe>>
+  /** Benutzte Preise. */
+  preise: PreisAngabe[]
+  /** Preise je Zeichen bzw. je Modell, deren Stichprobe unter `mindestJobs` liegt: gebildet, nicht benutzt. */
+  preiseNichtBenutzt: PreisAngabe[]
   bestand: {
     quellen: number
     jeArt: Partial<Record<QuellArt, number>>
     mitTranskript: number
     transformationen: number
+    /** Transformationen, deren Frontmatter `llm_model` traegt (seit 2.102.0 gestempelt). */
+    transformationenMitModell: number
+    /** Quellen mit Transformation, deren Transkript als Text am Twin steht (Umfang zaehlbar). */
+    mitTranskriptUmfang: number
     ingestiert: number
+    /** Ingestierte Dokumente, deren Chunks im Index zaehlbar sind. */
+    ingestiertMitUmfang: number
     /** PDFs mit gespeicherter Seitenzahl bzw. Aufnahmen mit gespeicherter Dauer. */
     mitSeitenzahl: number
     /** Davon PDFs, deren Seitenzahl aus dem Feld `pages` einer Transformation stammt (vom Sprachmodell gelesen). */
@@ -56,8 +70,20 @@ export interface HochrechnungErgebnis {
   }
   /** `nichtGelesen` = fremde Libraries, deren Messwerte sich nicht lesen liessen; sie fehlen in der Stichprobe. */
   stichprobe: { libraries: number; librariesMitMesswerten: number; eintraege: number; abgeschnitten: number; nichtGelesen: number }
+  /** Grundlage der Preise je Zeichen: was einging und was nicht. */
+  umfang: {
+    mindestJobs: number
+    /** Gemessene Eintraege von Transformation und Einbettung mit Quell-Kennung. */
+    eintraegeMitQuelle: number
+    eintraegeOhneQuelle: number
+    /** Davon ohne zaehlbaren Umfang, je Schritt. */
+    ohneUmfang: Partial<Record<UmfangSchritt, number>>
+    librariesNichtGezaehlt: number
+  }
   /** Gemessene Eintraege der Library ohne Quell-Kennung, je Schritt: ihre Quellen sind nicht erkennbar und koennen zusaetzlich geschaetzt sein. */
   gemessenOhneQuelle: Partial<Record<VerbrauchSchritt, number>>
+  /** `null` = `ohneQuelleAbziehen` war aus (Vorgabe): nichts abgezogen. */
+  abgezogen: AbzugBericht[] | null
   /** Vorschau: was ein Lauf ersetzen wuerde; sonst: was ersetzt wurde. */
   vorgaenger: { laeufe: string[]; eintraege: number }
   geschrieben: HochrechnungErsetzt | null
@@ -70,6 +96,10 @@ function schreibPosten(p: HochrechnungPosten, lauf: string, datum: string): Hoch
       lauf, datum, art: p.art, einheit: p.einheit, menge: rundeUsd(p.menge), dokumente: p.dokumente,
       preisJeEinheitUsd: p.preis === null ? 0 : p.preis.preisUsd, kostenUsd: p.kostenUsd, ohneModell: p.ohneModell,
       stichprobe: p.preis === null ? { zeilen: 0, jobs: 0, menge: 0, libraries: 0 } : p.preis.stichprobe,
+      // Nur, wo der Posten sie traegt: `modell: null` heisst „nicht vermerkt", ein fehlendes Feld „kein Modell am Bestand".
+      ...(p.modell !== undefined ? { modell: p.modell, preisJeModell: p.preisJeModell === true } : {}),
+      ...(p.rueckfall !== undefined ? { rueckfall: p.rueckfall } : {}),
+      ...(p.abgezogenDokumente !== undefined ? { abgezogenDokumente: p.abgezogenDokumente } : {}),
     },
   }
 }
@@ -77,72 +107,71 @@ function schreibPosten(p: HochrechnungPosten, lauf: string, datum: string): Hoch
 export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<HochrechnungErgebnis> {
   if (!a.stichprobeLibraries.includes(a.libraryId)) throw new Error(`Hochrechnung: Die Library ${a.libraryId} fehlt in ihrer eigenen Stichprobe`)
 
-  // 1. Stichprobe: gemessene Eintraege aller Libraries.
-  const stichprobe: GemessenerEintrag[] = []
-  const gemessen = new Set<string>()
-  const gemessenOhneQuelle: Partial<Record<VerbrauchSchritt, number>> = {}
-  let mitMesswerten = 0
-  let abgeschnitten = 0
-  let nichtGelesen = 0
-  for (const libraryId of a.stichprobeLibraries) {
-    let gelesen: Awaited<ReturnType<typeof leseGemessenenVerbrauch>>
-    try {
-      gelesen = await leseGemessenenVerbrauch(libraryId)
-    } catch (error) {
-      // Die eigene Library muss lesbar sein. Eine fremde, die scheitert, fehlt in der Stichprobe — gezaehlt und gemeldet.
-      if (libraryId === a.libraryId) throw error
-      nichtGelesen += 1
-      console.error('[verbrauch/hochrechnung] Stichprobe: Messwerte einer Library nicht gelesen:', error instanceof Error ? error.message : String(error))
-      continue
-    }
-    if (gelesen.abgeschnitten) abgeschnitten += 1
-    if (gelesen.eintraege.length > 0) mitMesswerten += 1
-    for (const e of gelesen.eintraege) {
-      stichprobe.push({ libraryId, jobId: e.jobId, schritt: e.schritt, aufrufe: e.aufrufe })
-      if (libraryId !== a.libraryId) continue
-      if (e.sourceItemId !== null) gemessen.add(gemessenSchluessel(e.sourceItemId, e.schritt))
-      else gemessenOhneQuelle[e.schritt] = (gemessenOhneQuelle[e.schritt] ?? 0) + 1
-    }
-  }
-  const preise = einheitspreise(stichprobe)
+  // 1. Stichprobe: gemessene Eintraege aller Libraries, dazu der Textumfang ihrer Quellen.
+  const stichprobe = await leseStichprobe({
+    libraryId: a.libraryId, stichprobeLibraries: a.stichprobeLibraries, indexSammlungen: { ...a.indexSammlungen, [a.libraryId]: a.libraryKey },
+  })
+  const jeZeichen = umfangspreise(stichprobe.messungen)
+  const { benutzbar: preise, zuKlein } = trenneNachStichprobe([...einheitspreise(stichprobe.eintraege), ...jeZeichen.preise])
 
   // 2. Bestand zaehlen und planen.
-  const [quellen, ingestiert, vorgaengerDocs] = await Promise.all([
+  const [zeilen, twinUmfang, ingestiert, indexZeichen, vorgaengerDocs] = await Promise.all([
     zaehleTwinBestand(a.libraryId),
+    zaehleTwinUmfang(a.libraryId, null),
     leseIngestierteFileIds(a.libraryKey, a.libraryId),
+    zaehleIndexUmfang(a.libraryKey, a.libraryId, null),
     leseHochrechnungen(a.libraryId),
   ])
-  const plan = hochrechnungPlanen({ quellen, ingestiert, gemessen, preise })
+  const quellen = zeilen.map((z): QuellBestand & { seitenAus: typeof z.seitenAus } => {
+    const umfang = twinUmfang.get(z.sourceId)
+    return { ...z, transkriptZeichen: umfang?.transkriptZeichen ?? null, transformationsModelle: (umfang?.modelle ?? []).slice(0, z.transformationen) }
+  })
+  const plan = hochrechnungPlanen({ quellen, ingestiert, gemessen: stichprobe.gemessen, preise, indexZeichen, preiseZuKlein: zuKlein })
+  const abzug = a.ohneQuelleAbziehen ? zieheOhneQuelleAb(plan.posten, stichprobe.gemessenOhneQuelle) : null
+  const posten = abzug === null ? plan.posten : abzug.posten
 
   const jeArt: Partial<Record<QuellArt, number>> = {}
   for (const q of quellen) {
     const art = quellArtAusName(q.sourceName)
     jeArt[art] = (jeArt[art] ?? 0) + 1
   }
+  const ingestiertEindeutig = new Set(ingestiert)
 
   // 3. Schreiben (nie in der Vorschau): erst neu, dann die Vorgaenger entfernen.
-  const geschrieben = a.vorschau ? null : await ersetzeHochrechnung(a.libraryId, a.lauf, plan.posten.map((p) => schreibPosten(p, a.lauf, a.jetzt)))
+  const geschrieben = a.vorschau ? null : await ersetzeHochrechnung(a.libraryId, a.lauf, posten.map((p) => schreibPosten(p, a.lauf, a.jetzt)))
   const vorgaengerLaeufe = [...new Set(vorgaengerDocs.flatMap((d) => (d.nachtragLauf ? [d.nachtragLauf] : [])))].sort()
 
   return {
     lauf: a.lauf,
     datum: a.jetzt,
-    posten: plan.posten,
+    posten,
     ausgelassen: plan.ausgelassen,
-    summeUsd: plan.posten.length === 0 ? null : rundeUsd(plan.posten.reduce((s, p) => s + p.kostenUsd, 0)),
+    summeUsd: posten.length === 0 ? null : rundeUsd(posten.reduce((s, p) => s + p.kostenUsd, 0)),
     preise: preise.map(preisAngabe),
+    preiseNichtBenutzt: zuKlein.map(preisAngabe),
     bestand: {
       quellen: quellen.length,
       jeArt,
       mitTranskript: quellen.filter((q) => q.hatTranskript).length,
       transformationen: quellen.reduce((s, q) => s + q.transformationen, 0),
-      ingestiert: new Set(ingestiert).size,
+      transformationenMitModell: quellen.reduce((s, q) => s + q.transformationsModelle.length, 0),
+      mitTranskriptUmfang: quellen.filter((q) => q.transformationen > 0 && q.transkriptZeichen !== null).length,
+      ingestiert: ingestiertEindeutig.size,
+      ingestiertMitUmfang: [...ingestiertEindeutig].filter((id) => indexZeichen.has(id)).length,
       mitSeitenzahl: quellen.filter((q) => q.seiten !== null && quellArtAusName(q.sourceName) === 'pdf').length,
       seitenAusTransformation: quellen.filter((q) => q.seitenAus === 'transformation' && quellArtAusName(q.sourceName) === 'pdf').length,
       mitDauer: quellen.filter((q) => q.sekunden !== null && quellArtAusName(q.sourceName) === 'aufnahme').length,
     },
-    stichprobe: { libraries: a.stichprobeLibraries.length, librariesMitMesswerten: mitMesswerten, eintraege: stichprobe.length, abgeschnitten, nichtGelesen },
-    gemessenOhneQuelle,
+    stichprobe: {
+      libraries: a.stichprobeLibraries.length, librariesMitMesswerten: stichprobe.librariesMitMesswerten, eintraege: stichprobe.eintraege.length,
+      abgeschnitten: stichprobe.abgeschnitten, nichtGelesen: stichprobe.nichtGelesen,
+    },
+    umfang: {
+      mindestJobs: STICHPROBE_MIN_JOBS, eintraegeMitQuelle: stichprobe.messungen.length, eintraegeOhneQuelle: stichprobe.umfang.ohneQuelle,
+      ohneUmfang: jeZeichen.ohneUmfang, librariesNichtGezaehlt: stichprobe.umfang.librariesNichtGezaehlt,
+    },
+    gemessenOhneQuelle: stichprobe.gemessenOhneQuelle,
+    abgezogen: abzug === null ? null : abzug.abgezogen,
     vorgaenger: { laeufe: vorgaengerLaeufe, eintraege: vorgaengerDocs.length },
     geschrieben,
   }

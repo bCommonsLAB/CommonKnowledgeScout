@@ -1,6 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ks/ui"
 import { SCHRITT_NAMEN, jeEinheitText, mengeText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
-import { gesamtBetragText, herkunftText, postenText } from "@/lib/verbrauch/admin-hochrechnung"
+import { gesamtBetragText, herkunftText, mengeZeilen, postenSchluessel, postenText } from "@/lib/verbrauch/admin-hochrechnung"
 import type { SchrittKosten } from "@/types/admin-kosten"
 
 function Zeile({ schritt }: { schritt: SchrittKosten }) {
@@ -19,7 +19,12 @@ function Zeile({ schritt }: { schritt: SchrittKosten }) {
           {schritt.modelle.length > 0 ? ` · ${schritt.modelle.join(", ")}` : ""}
         </span>
       </TableCell>
-      <TableCell className="tabular-nums">{mengeText(schritt)}</TableCell>
+      <TableCell className="tabular-nums">
+        {/* Gemessene Menge, darunter die der Hochrechnung — nie nur ein Strich, wenn der Schritt geschaetzt ist. */}
+        {mengeZeilen(mengeText(schritt), schritt.posten).map((zeile) => (
+          <span key={zeile} className="block">{zeile}</span>
+        ))}
+      </TableCell>
       <TableCell>
         <span className="tabular-nums">{betrag.text}</span>
         {zusatz.map((zeile) => (
@@ -30,7 +35,7 @@ function Zeile({ schritt }: { schritt: SchrittKosten }) {
         <span className="tabular-nums">{jeEinheitText(schritt)}</span>
         {/* Preis je Einheit und Stichprobe der Hochrechnung — je Posten eine Zeile. */}
         {schritt.posten.map((posten) => (
-          <span key={`${posten.art ?? "alle"}-${posten.einheit}`} className="block text-xs text-muted-foreground">{posten.ohneModell ? "" : "≈ "}{postenText(posten)}</span>
+          <span key={postenSchluessel(posten)} className="block text-xs text-muted-foreground">{posten.ohneModell ? "" : "≈ "}{postenText(posten)}</span>
         ))}
       </TableCell>
       <TableCell className="text-muted-foreground">{herkunftText(schritt)}</TableCell>

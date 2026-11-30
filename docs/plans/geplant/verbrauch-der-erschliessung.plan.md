@@ -550,7 +550,8 @@ Abweichend von der Skizze oben:
   beiden ein Lauf war.
 - **Zeichen werden nicht benutzt.** Die Länge der Transkripte ist zählbar,
   aber es gibt keinen gemessenen Preis je Zeichen; Transformation und
-  Einbettung laufen deshalb je Dokument.
+  Einbettung laufen deshalb je Dokument. (Überholt seit 2.102.0, siehe
+  „Nachtrag 30.11.2026 (Textumfang und Modell)“ unten.)
 - **Übersetzung, Cover, Beziehungen und Überschneidung** sind am Bestand
   nicht auszählbar und werden nicht geschätzt; die Antwort sagt es.
 
@@ -592,6 +593,92 @@ das Sprachmodell aus dem Text gelesen; sie ist keine Abrechnungsgröße des
 Anbieters, und das Werkzeug weist sie eigens aus. Offen bleibt die Frage, ob
 gemessene Läufe ohne Quelldatei von der Zahl der zu schätzenden Dokumente
 abgezogen werden.
+
+Nachtrag 30.11.2026 (Textumfang und Modell, Werkzeugsatz 2.102.0). Anlass:
+In einem gemessenen Lauf kostete die Transformation eines PDF mit 80 Seiten
+knapp das Dreifache der eines PDF mit einer Seite, die Einbettung mehr als
+das Dreißigfache. Der Preis je Stück lag damit in beide Richtungen weit
+daneben.
+
+- **Transformation und Einbettung je Zeichen.** Bezugsgröße ist, was sich in
+  MongoDB zählen lässt, ohne Text zu übertragen (`$strLenCP` in der
+  Aggregation, `textumfang-zaehlen.ts`):
+  - *Transformation:* Zeichen des Transkripts am Twin, je Artefakt (Vorlage
+    mal Sprache) einmal. Abgerechnet werden Vorlage, Transkript und Antwort;
+    das Transkript ist der Teil, der mit dem Dokument wächst.
+  - *Einbettung:* Zeichen der Chunks des Dokuments im Index. Eingebettet wird
+    nicht nur die Transformation, sondern ein Vorspann aus den Metadaten, der
+    Text des Dokuments und — wo vorhanden — ein Anhang aus den Transkripten
+    der verbundenen Quellen (`ingestion-service.ts`). Die Chunks sind genau
+    dieser Text samt Überlappung. Der gespeicherte Chunk-Text ist auf 1.200
+    Zeichen gekürzt; wo der Chunk seine Lage trägt (`startChar`, `endChar`),
+    zählt die Spanne, sonst die Länge des Textes, jeweils der größere Wert.
+- **Preis je Zeichen** = Summe der Kosten durch Summe der Zeichen über
+  gemessene Einträge mit Quell-Kennung, deren Umfang in ihrer Library zählbar
+  ist (`umfangspreise.ts`). Transformation: je gelungenem Aufruf mit Preis
+  einmal das Transkript. Einbettung: der Job als Ganzes, wenn seine Kosten
+  vollständig bekannt sind. Gescheitertes, Aufrufe ohne Preis und Antworten
+  aus dem Speicher zählen nicht. Aus fremden Libraries kommen nur Längen;
+  lässt sich der Umfang einer fremden Library nicht zählen, fehlen ihre Läufe
+  im Preis je Zeichen und sie wird gezählt (`umfang.librariesNichtGezaehlt`).
+- **Mindest-Stichprobe:** Ein Preis je Zeichen und ein Preis für ein einzelnes
+  Modell wird erst ab 3 Jobs benutzt (`STICHPROBE_MIN_JOBS`). Darunter steht er
+  unter `preiseNichtBenutzt`.
+- **Rückfall, ausdrücklich:** Ist der Umfang an der Quelle nicht zählbar, gibt
+  es keinen Preis je Zeichen oder ist seine Stichprobe zu klein, gilt weiter
+  der Preis je Stück. Der Posten nennt den Grund (`rueckfall`:
+  `umfang_unbekannt`, `ohne_umfangspreis`, `stichprobe_zu_klein`), auch im
+  gespeicherten Block.
+- **Weiter je Stück und warum:** die Bildanalyse (ein Bild hat keinen
+  Textumfang); Transformationen von Sammeldateien und von Textquellen ohne
+  Transkript am Twin (ihr Eingangstext steht nicht als ein Transkript da);
+  Transkripte im alten, nach Sprache geschlüsselten Aufbau; ingestierte
+  Dokumente ohne Chunks; die Extraktion ohne Seitenzahl bzw. Dauer wie bisher.
+- **Modell.** Die Transformation stempelt `llm_model` flach ins Frontmatter,
+  wenn die Antwort des Secretary das Modell nennt (`usage.requests[].model`
+  der Zeile `template_transform`, sonst `process.llm_info`); nennt sie keines
+  oder mehrere, wird nichts geschrieben. Die Hochrechnung bildet Preise je
+  Artefakt und je Zeichen zusätzlich je Modell und nimmt für eine
+  Transformation mit `llm_model` den Preis ihres Modells, wenn die Stichprobe
+  reicht. **Aller Bestand vor 2.102.0 trägt das Feld nicht:** Er steht mit
+  `modell: null` da und bekommt den Preis über alle Modelle; das heute
+  eingestellte Modell der Library wird nie angenommen.
+  `bestand.transformationenMitModell` zählt, wie viele es tragen. Die
+  Bildanalyse schreibt ihr Ergebnis nicht über den Stempel und trägt kein
+  Modell; die Einbettung ebenfalls nicht (ihr Preis je Zeichen gilt über alle
+  Modelle).
+- **Gemessene Läufe ohne Quelle** (die offene Frage oben): als Schalter
+  gebaut, Vorgabe unverändert. `ohneQuelleAbziehen: true` zieht je Schritt die
+  Zahl dieser Jobs von der Zahl der zu schätzenden Stücke ab — nie unter 0,
+  nach Stückzahl auf die Posten verteilt, bei Seiten, Sekunden und Zeichen im
+  selben Verhältnis (`hochrechnung-abzug.ts`). Die Antwort nennt je Schritt,
+  was abgezogen wurde. Der Owner-Entscheid, ob das die Vorgabe wird, steht
+  aus.
+- **Öffentliche Seite:** Der Reiter „Aufbauen im Einzelnen“ zeigte für
+  hochgerechnete Zeilen in der Spalte „Menge“ einen Strich, weil nur gemessene
+  Mengen ankamen. Die Route liefert jetzt zusätzlich `hochgerechnetMenge`
+  (Seiten, Sekunden, Zeichen — nur Zahlen); die Spalte nennt gemessene und
+  geschätzte Mengen zusammen („Dokumente: 953 · Seiten: 16.429“), die Textmenge
+  der Schätzung gerundet in Zeichen. „Zusammen“ nennt nur die gelesenen
+  Dokumente, ihre Seiten und ihre Aufnahmezeit und bleibt sonst leer. Die
+  Admin-Tabelle nennt in der Spalte „Menge“ ebenfalls die Menge der
+  Hochrechnung.
+
+Offen dazu:
+
+- **Nicht gegen eine echte Datenbank gelaufen.** Ob die Aggregationen auf
+  großen Sammlungen schnell genug sind (die Zählung der Chunks liest jede
+  Library der Stichprobe mit gemessenen Einbettungen), ist nicht gemessen.
+- **Ob der Secretary in der Antwort der Transformation das Modell nennt**, ist
+  nur aus dem Aufbau des Blocks `usage` geschlossen, nicht an einem echten
+  Lauf geprüft.
+- **Die Stichprobe für Preise je Zeichen ist anfangs klein:** Sie braucht
+  Läufe mit Quell-Kennung (seit 30.11.2026 gespeichert); nachgetragene ältere
+  Messwerte tragen keine.
+- **Ein neu ingestiertes Dokument** zählt im Preis je Zeichen mit den Kosten
+  aller Läufe seines Jobs, der Index aber nur mit dem letzten Stand.
+- **Der Abzug zählt bei Transformation und Bildanalyse einen Job als ein
+  Artefakt**; nach Art der Quelle (PDF, Aufnahme) wird nicht getrennt.
 
 ### K6 · Kostenbelege und Datenhaltung — gebaut 30.11.2026
 

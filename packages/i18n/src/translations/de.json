@@ -1229,7 +1229,13 @@
       "stunden": "Aufnahmen: {anzahl} Stunden",
       "textWenig": "Textmenge: weniger als 1.000 Tokens",
       "textTausend": "Textmenge: rund {anzahl} Tsd. Tokens",
-      "textMillionen": "Textmenge: rund {anzahl} Mio. Tokens"
+      "textMillionen": "Textmenge: rund {anzahl} Mio. Tokens",
+      "dokumente": "Dokumente: {anzahl}",
+      "aufbereitungen": "Aufbereitungen: {anzahl}",
+      "bilder": "Bilder: {anzahl}",
+      "zeichenWenig": "Textmenge: weniger als 1.000 Zeichen",
+      "zeichenTausend": "Textmenge: rund {anzahl} Tsd. Zeichen",
+      "zeichenMillionen": "Textmenge: rund {anzahl} Mio. Zeichen"
     }
   },
   "climateDetail": {

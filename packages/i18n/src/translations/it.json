@@ -1182,7 +1182,13 @@
       "stunden": "Registrazioni: {anzahl} ore",
       "textWenig": "Quantità di testo: meno di 1.000 token",
       "textTausend": "Quantità di testo: circa {anzahl} mila token",
-      "textMillionen": "Quantità di testo: circa {anzahl} milioni di token"
+      "textMillionen": "Quantità di testo: circa {anzahl} milioni di token",
+      "dokumente": "Documenti: {anzahl}",
+      "aufbereitungen": "Versioni preparate: {anzahl}",
+      "bilder": "Immagini: {anzahl}",
+      "zeichenWenig": "Quantità di testo: meno di 1.000 caratteri",
+      "zeichenTausend": "Quantità di testo: circa {anzahl} mila caratteri",
+      "zeichenMillionen": "Quantità di testo: circa {anzahl} milioni di caratteri"
     }
   },
   "climateDetail": {
