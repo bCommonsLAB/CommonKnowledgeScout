@@ -1,0 +1,69 @@
+'use client'
+
+/**
+ * Reiter „Aufbauen im Einzelnen": eine Zeile je Schritt der Erschliessung —
+ * Schritt, Menge, Kosten — in Alltagssprache. Nur Zahlen; welche Dokumente
+ * und welche Modelle dahinterstehen, zeigt diese Seite nicht.
+ *
+ * Abgedeckt ist nur, was seit Beginn der Messung aufgebaut wurde.
+ */
+
+import { useTranslation } from '@ks/i18n/react'
+import { kostenAnzeige, mengeTeile } from '@/lib/verbrauch/oeffentlich-format'
+import { useAufbauen } from './use-verbrauch'
+import { AufbauenHinweise, VerbrauchLaden } from './verbrauch-hinweise'
+import { kostenText, mengeText } from './verbrauch-texte'
+
+export function VerbrauchAufbauen({ slug }: { slug: string }) {
+  const { t, locale } = useTranslation()
+  const { library, aufbauen } = useAufbauen(slug)
+  const fehler = library.error ?? aufbauen.error
+  const a = aufbauen.data
+  if (fehler || !a) return <VerbrauchLaden fehler={fehler} laedt />
+
+  const gesamt = kostenAnzeige(a.gesamt.kostenEur, a.gesamt.kostenStatus, a.abgeschnitten)
+  const zeilen = a.schritte.map((s) => ({ ...s, kosten: kostenAnzeige(s.kostenEur, s.kostenStatus, a.abgeschnitten) }))
+  const mindestens = gesamt.mindestens || zeilen.some((z) => z.kosten.mindestens)
+
+  return (
+    <>
+      <h2 className="mt-8 text-xl font-semibold tracking-tight">{t('verbrauch.aufbauenTitel')}</h2>
+      <p className="mt-2 max-w-2xl text-sm text-neutral-500">{t('verbrauch.aufbauenIntro')}</p>
+
+      <AufbauenHinweise antwort={a} mindestens={mindestens} />
+
+      {a.von !== null && (
+        <section className="mt-6 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-neutral-200 bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-500">
+                  <th className="px-5 py-2 font-medium">{t('verbrauch.spalteSchritt')}</th>
+                  <th className="px-5 py-2 font-medium">{t('verbrauch.spalteMenge')}</th>
+                  <th className="px-5 py-2 text-right font-medium">{t('verbrauch.kosten')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {zeilen.map((z) => (
+                  <tr key={z.schritt} className="border-b border-neutral-100" data-verbrauch-schritt={z.schritt}>
+                    <td className="px-5 py-3 font-medium">{t(`verbrauch.schritt.${z.schritt}`)}</td>
+                    <td className="px-5 py-3 text-neutral-600">{mengeText(mengeTeile(z), t, locale)}</td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{kostenText(z.kosten, t, locale)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="bg-neutral-50 font-semibold" data-verbrauch-summe>
+                  <td className="px-5 py-3">{t('verbrauch.summe')}</td>
+                  <td className="px-5 py-3 font-normal text-neutral-600">{mengeText(mengeTeile(a.gesamt), t, locale)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{kostenText(gesamt, t, locale)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p className="border-t border-neutral-200 px-5 py-3 text-xs leading-relaxed text-neutral-500">{t('verbrauch.rundungHinweis')}</p>
+        </section>
+      )}
+    </>
+  )
+}

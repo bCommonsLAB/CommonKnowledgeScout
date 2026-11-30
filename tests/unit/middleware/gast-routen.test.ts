@@ -64,6 +64,11 @@ describe('Middleware: anonym lesbare Chat-Routen', () => {
     expect(chatAusnahme().test(`${lib}/verbrauch/x`)).toBe(false)
   })
 
+  it('laesst die Kosten des Aufbauens (verbrauch/aufbauen) ohne Konto durch, nichts darunter (Welle K7)', () => {
+    expect(chatAusnahme().test(`${lib}/verbrauch/aufbauen`)).toBe(true)
+    expect(chatAusnahme().test(`${lib}/verbrauch/aufbauen/x`)).toBe(false)
+  })
+
   it('die bisherigen Lese-Routen bleiben offen', () => {
     for (const route of ['docs', 'facets', 'config', 'doc-meta', 'doc-by-slug', 'popular-questions']) {
       expect(chatAusnahme().test(`${lib}/${route}`)).toBe(true)

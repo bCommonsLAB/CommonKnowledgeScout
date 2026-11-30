@@ -495,7 +495,32 @@ Vorgängers, nie gemessene.
   Speicher des Owners.
 - Rechnungsdateien sind nie öffentlich.
 
-### K7 · Sichten
+### K7 · Sichten — erster Teil gebaut 30.11.2026
+
+Gebaut vor K5 und K6, deshalb mit Lücken, die die Seiten selbst nennen:
+
+- **Admin** unter „Mein Konto → Kosten" (`/settings/account/kosten`, nur
+  `KS_ADMIN_EMAIL`): alle Libraries mit Erstellen (gemessen, seit Beginn der
+  Messung), Befragen im Monat und Datenhaltung; Detailseite je Library mit den
+  Schritten (Menge, Kosten, Preis je Einheit, Herkunft). Routen
+  `/api/admin/kosten` und `/api/admin/kosten/[libraryId]`.
+- **Öffentlich** auf `/explore/<slug>/verbrauch`: drei Reiter „Überblick",
+  „Fragen im Einzelnen" (die bisherige Seite), „Aufbauen im Einzelnen"; fünf
+  Sprachen. Route `/api/chat/[libraryId]/verbrauch/aufbauen`, anonym lesbar wie
+  die Fragen, nur Zahlen je Schritt. Alte Links mit `sicht`/`monat` landen im
+  Reiter Fragen.
+- **Datenhaltung / Aufbewahren** zeigt „noch nicht erfasst", keine Zahl (K6).
+- **Erstellen / Aufbauen** umfasst nur, was seit dem 30.11.2026 gemessen ist;
+  der Altbestand fehlt bis K5. Die Teilzahl steht nie als Kosten des ganzen
+  Archivs da.
+- Für den Bau angenommen, vom Owner noch nicht bestätigt: **O6** (öffentlich
+  auch die Schritte) und **O4** (Testläufe und gescheiterte Aufrufe zählen mit).
+- Nicht gebaut: Belege (Figma E) und Speicher-Details (Figma B, unterer Teil) —
+  beides K6. Nicht im Browser gegen echte Daten angesehen; die Übersetzungen
+  en/it/fr/es sind nicht gegengelesen.
+
+Ursprünglicher Zuschnitt:
+
 
 - **Admin** (`KS_ADMIN_EMAIL`), Figma A, B, E: alle Libraries mit Erstellen,
   Befragen, Datenhaltung und gemessenem Anteil; eine Library mit Schritten

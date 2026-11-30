@@ -167,9 +167,11 @@ export default clerkMiddleware(async (auth, req) => {
   // im Fuß jeder Antwort). Ohne diesen Eintrag bekamen anonyme Besucher 404 und die Seite zeigte einen
   // JSON-Fehler. Die Route verlangt selbst eine öffentliche Library und liefert nur Zahlen, keine
   // Fragetexte, Kennungen oder Personen.
+  // `verbrauch/aufbauen` (Welle K7): die Kosten des Aufbauens für dieselbe Seite — gleiche Regel, nur Zahlen
+  // je Schritt, keine Modelle, Job- oder Datei-Kennungen.
   if (!isPublic) {
     const path = req.nextUrl.pathname;
-    const isChatApiPath = /^\/api\/chat\/[^/]+\/(docs|docs\/by-fileids|facets|config|stats|doc-meta|chats|doc-by-slug|speaker-images|popular-questions|teppich|verbrauch)$/.test(path);
+    const isChatApiPath = /^\/api\/chat\/[^/]+\/(docs|docs\/by-fileids|facets|config|stats|doc-meta|chats|doc-by-slug|speaker-images|popular-questions|teppich|verbrauch|verbrauch\/aufbauen)$/.test(path);
     const isChatQueriesPath = /^\/api\/chat\/[^/]+\/queries(\/[^/]+)?$/.test(path);
     const isChatStreamPath = /^\/api\/chat\/[^/]+\/stream$/.test(path);
     if (
