@@ -18,7 +18,7 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
-import { leseErschliessungVerbrauch } from '@/lib/repositories/erschliessung-verbrauch-repo'
+import { leseErschliessungVerbrauch, leseErschliessungVerbrauchFuerAuswertung } from '@/lib/repositories/erschliessung-verbrauch-repo'
 import { erschliessungAuswerten } from '@/lib/verbrauch/erschliessung-auswerten'
 import { summiereAufrufe } from '@/lib/verbrauch/erschliessung-typen'
 import { rundeUsd } from '@/lib/verbrauch/hochrechnung-typen'
@@ -41,9 +41,12 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         'gemeldet hat (aelterer Secretary) — dort steht keine Zahl. herkunft je Eintrag: gemessen | hochgerechnet. ' +
         'Hochgerechnete Eintraege (Altbestand, aus verbrauch_nachtragen) haben keine aufrufe, sondern den Block ' +
         'hochrechnung (lauf, datum, art, einheit, menge, dokumente, preisJeEinheitUsd, kostenUsd, ohneModell, stichprobe). ' +
-        'summe zaehlt NUR Gemessenes; summen nennt gemessenUsd, hochgerechnetUsd, zusammenUngefaehrUsd (eine Schaetzung, ' +
-        'sobald Hochgerechnetes dabei ist) und gemessenAnteil — die beiden werden nie zu einer Zahl ohne Kennzeichnung ' +
-        'verrechnet. Gemessen wird seit Welle K4; aeltere Laeufe traegt verbrauch_nachtragen (modus messwerte) nach. ' +
+        'summe zaehlt NUR Gemessenes UND nur die gezeigten eintraege (Filter, Obergrenze). summen gilt dagegen immer ' +
+        'fuer die GANZE Library, unabhaengig von jobId/von/bis (summen.bereich: ganze_library): gemessenUsd, ' +
+        'hochgerechnetUsd, zusammenUngefaehrUsd (eine Schaetzung, sobald Hochgerechnetes ueber 0 dabei ist; null, wenn der ' +
+        'gemessene Teil keinen Preis hat), gemessenAnteil (null, wenn der gemessene Betrag unbekannt ist; mit ' +
+        'gemessenAnteilMindestens eine Untergrenze), hochrechnungVom, unvollstaendig. Die beiden werden nie zu einer Zahl ' +
+        'ohne Kennzeichnung verrechnet. hinweise sagt, wenn nach der Hochrechnung neue Messwerte dazukamen (veraltet). Gemessen wird seit Welle K4; aeltere Laeufe traegt verbrauch_nachtragen (modus messwerte) nach. ' +
         'secretaryProzessId je Aufruf ist dieselbe Kennung wie dort. Filter: jobId, von/bis. Hoechstens ' +
         `${HOECHSTENS} Eintraege, neueste zuerst; abgeschnitten: true nennt, wenn es mehr gibt. Nur Kennungen und ` +
         'Zahlen. Owner/Moderator. Liest nur.',
@@ -68,20 +71,34 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         const gelesen = await leseErschliessungVerbrauch(libraryId, { jobId, von: iso(von), bis: iso(bis) }, HOECHSTENS + 1)
         const eintraege = gelesen.slice(0, HOECHSTENS)
         const gemessen = eintraege.filter((e) => e.herkunft === 'gemessen')
-        // Die Auswertung trennt gemessen und hochgerechnet und zaehlt bei mehreren Laeufen nur den juengsten.
-        const a = erschliessungAuswerten(eintraege).gesamt
+        // Summen aus der GANZEN Library, nicht aus dem Fenster: Eine Schaetzung fehlt so nie, weil sie hinter Eintrag 500 laege.
+        const ganz = await leseErschliessungVerbrauchFuerAuswertung(libraryId)
+        const auswertung = erschliessungAuswerten(ganz.eintraege)
+        const a = auswertung.gesamt
+        const gefiltert = jobId !== undefined || von !== undefined || bis !== undefined
+        const hinweise: string[] = []
+        if (gefiltert) hinweise.push('summen gilt fuer die ganze Library; eintraege und summe sind das gefilterte Fenster.')
+        if (auswertung.hochrechnungVom !== null && auswertung.gemessenZuletzt !== null && auswertung.gemessenZuletzt > auswertung.hochrechnungVom) {
+          hinweise.push('Nach der Hochrechnung sind neue Messwerte dazugekommen: Die Schaetzung ist veraltet. verbrauch_nachtragen mit modus "hochrechnen" neu fahren.')
+        }
         return jsonResult({
           libraryId,
           waehrung: 'USD',
           summe: summiereAufrufe(gemessen.flatMap((e) => e.aufrufe)),
           summen: {
+            bereich: 'ganze_library',
             gemessenUsd: a.kostenUsd,
             gemessenKostenStatus: a.kostenStatus,
             hochgerechnetUsd: a.hochgerechnetUsd,
             hochgerechnetDokumente: a.hochgerechnetDokumente,
-            zusammenUngefaehrUsd: a.hochgerechnetUsd === null ? null : rundeUsd((a.kostenUsd ?? 0) + a.hochgerechnetUsd),
+            // Ein gemessener Teil ohne Preis wird nicht als 0 addiert: dann gibt es keine gemeinsame Zahl.
+            zusammenUngefaehrUsd: a.hochgerechnetUsd === null || a.kostenStatus === 'unbekannt' ? null : rundeUsd((a.kostenUsd ?? 0) + a.hochgerechnetUsd),
             gemessenAnteil: a.gemessenAnteil,
+            gemessenAnteilMindestens: a.gemessenAnteilMindestens,
+            hochrechnungVom: auswertung.hochrechnungVom,
+            unvollstaendig: ganz.abgeschnitten,
           },
+          hinweise,
           eintraege: eintraege.map((e) => ({
             jobId: e.jobId, schritt: e.schritt, quelldatei: e.sourceItemId, herkunft: e.herkunft, zeit: e.zeit,
             ...(e.herkunft === 'hochgerechnet'

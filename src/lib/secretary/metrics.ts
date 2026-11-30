@@ -9,7 +9,8 @@
  * Kein Preis wird hier ergaenzt oder geschaetzt: `cost: null` des Secretary
  * heisst „kein Preis bekannt" und bleibt `null`. Passt die Antwort nicht zum
  * erwarteten Aufbau, wirft die Funktion — sie liefert nie eine leere Summe
- * anstelle eines Fehlers.
+ * anstelle eines Fehlers. Einzelne Eintraege mit unerwartetem Aufbau brechen
+ * die Antwort nicht ab: Sie stehen mit Grund in `fehlerhafteEintraege`.
  */
 
 import { z } from 'zod'
@@ -70,12 +71,24 @@ const ANTWORT = z.object({
     }),
     totals: SUMME,
     groups: z.array(GRUPPE),
-    entries: z.array(EINTRAG).optional(),
+    // Je Eintrag einzeln geprueft (siehe `pruefeEintraege`): Ein kaputter Eintrag verwirft nicht die ganze Seite.
+    entries: z.array(z.unknown()).optional(),
     paging: z.object({ offset: z.number().int(), limit: z.number().int(), next_offset: z.number().int().nullable() }).optional(),
   }),
 })
 
-export type SecretaryMesswerte = z.infer<typeof ANTWORT>['data']
+/** Ein Eintrag der Antwort, der nicht dem erwarteten Aufbau entspricht — uebersprungen, nicht verschluckt. */
+export interface FehlerhafterMesswert {
+  /** `process_id`, soweit lesbar. */
+  prozessId: string | null
+  grund: string
+}
+
+export type SecretaryMesswerte = Omit<z.infer<typeof ANTWORT>['data'], 'entries'> & {
+  entries?: SecretaryMesswertEintrag[]
+  /** Nur mit `entries`: Eintraege mit unerwartetem Aufbau, mit Grund. Leer, wenn alle lesbar sind. */
+  fehlerhafteEintraege?: FehlerhafterMesswert[]
+}
 export type SecretaryMesswertSumme = z.infer<typeof SUMME>
 export type SecretaryMesswertEintrag = z.infer<typeof EINTRAG>
 
@@ -96,6 +109,20 @@ export interface SecretaryMesswerteAnfrage {
   overrideApiKey?: string
   /** Tests injizieren einen Fetch. */
   fetchImpl?: typeof fetch
+}
+
+/** Prueft jeden Eintrag einzeln; ein unlesbarer wird mit Kennung und Grund gemeldet. */
+function pruefeEintraege(roh: ReadonlyArray<unknown>): { entries: SecretaryMesswertEintrag[]; fehlerhaft: FehlerhafterMesswert[] } {
+  const entries: SecretaryMesswertEintrag[] = []
+  const fehlerhaft: FehlerhafterMesswert[] = []
+  for (const eintrag of roh) {
+    const parsed = EINTRAG.safeParse(eintrag)
+    if (parsed.success) { entries.push(parsed.data); continue }
+    const stelle = parsed.error.issues[0]
+    const id = typeof eintrag === 'object' && eintrag !== null ? (eintrag as { process_id?: unknown }).process_id : undefined
+    fehlerhaft.push({ prozessId: typeof id === 'string' && id !== '' ? id : null, grund: `${stelle?.path.join('.') || 'Wurzel'}: ${stelle?.message ?? 'unbekannt'}` })
+  }
+  return { entries, fehlerhaft }
 }
 
 /** Query-String der Route; leere Angaben werden nicht gesendet. */
@@ -141,5 +168,8 @@ export async function leseSecretaryMesswerte(a: SecretaryMesswerteAnfrage): Prom
     const stelle = parsed.error.issues[0]
     throw new Error(`Secretary metrics: Antwort hat nicht den erwarteten Aufbau (${stelle?.path.join('.') || 'Wurzel'}: ${stelle?.message ?? 'unbekannt'})`)
   }
-  return parsed.data.data
+  const { entries: roh, ...daten } = parsed.data.data
+  if (roh === undefined) return daten
+  const { entries, fehlerhaft } = pruefeEintraege(roh)
+  return { ...daten, entries, fehlerhafteEintraege: fehlerhaft }
 }

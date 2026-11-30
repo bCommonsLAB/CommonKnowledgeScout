@@ -8,7 +8,7 @@ function zeile(libraryId: string, erstellen: Partial<KostenErstellen>, befragen 
     libraryId, label: libraryId, datenhaltung: null, befragen,
     erstellen: {
       kostenUsd: null, kostenEur: null, kostenStatus: null, jobs: 0, ohneAngabe: 0, abgeschnitten: false, von: null,
-      hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: null, hochrechnungVom: null, ...erstellen,
+      hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: null, gemessenAnteilMindestens: false, hochrechnungVom: null, ...erstellen,
     },
   }
 }
@@ -89,5 +89,12 @@ describe('kostenSumme mit Hochrechnung (K5)', () => {
   it('ohne Hochrechnung bleibt der hochgerechnete Betrag null, nicht 0', () => {
     const s = kostenSumme([zeile('lib-a', { kostenUsd: 1, kostenEur: 0.9, kostenStatus: 'bekannt', jobs: 1 })], 0.9)
     expect(s.erstellen).toMatchObject({ hochgerechnetUsd: null, hochgerechnetEur: null, hochgerechnetLibraries: 0, gemessenAnteil: 1 })
+  })
+
+  it('nennt keinen Anteil, wenn der gemessene Teil keinen Preis hat, und eine Untergrenze als solche', () => {
+    const ohnePreis = kostenSumme([zeile('lib-a', { kostenStatus: 'unbekannt', jobs: 1, hochgerechnetUsd: 3, hochgerechnetEur: 2.7 })], 0.9)
+    expect(ohnePreis.erstellen).toMatchObject({ kostenUsd: null, kostenStatus: 'unbekannt', hochgerechnetUsd: 3, gemessenAnteil: null, gemessenAnteilMindestens: false })
+    const untergrenze = kostenSumme([zeile('lib-a', { kostenUsd: 1, kostenEur: 0.9, kostenStatus: 'untergrenze', jobs: 1, hochgerechnetUsd: 3, hochgerechnetEur: 2.7 })], 0.9)
+    expect(untergrenze.erstellen).toMatchObject({ gemessenAnteil: 0.25, gemessenAnteilMindestens: true })
   })
 })

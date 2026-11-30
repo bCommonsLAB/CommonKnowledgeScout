@@ -10,7 +10,8 @@
  */
 
 import { useTranslation } from '@ks/i18n/react'
-import { kostenAnzeigeMitSchaetzung, mengeTeile } from '@/lib/verbrauch/oeffentlich-format'
+import { mengeTeile } from '@/lib/verbrauch/oeffentlich-format'
+import { kostenAnzeigeMitSchaetzung } from '@/lib/verbrauch/oeffentlich-schaetzung'
 import { useAufbauen } from './use-verbrauch'
 import { AufbauenHinweise, VerbrauchLaden } from './verbrauch-hinweise'
 import { kostenText, mengeText } from './verbrauch-texte'
@@ -25,13 +26,14 @@ export function VerbrauchAufbauen({ slug }: { slug: string }) {
   const gesamt = kostenAnzeigeMitSchaetzung(a.gesamt, a.abgeschnitten)
   const zeilen = a.schritte.map((s) => ({ ...s, kosten: kostenAnzeigeMitSchaetzung(s, a.abgeschnitten) }))
   const mindestens = gesamt.mindestens || zeilen.some((z) => z.kosten.mindestens)
+  const teilOhnePreis = gesamt.teilOhnePreis === true || zeilen.some((z) => z.kosten.teilOhnePreis === true)
 
   return (
     <>
       <h2 className="mt-8 text-xl font-semibold tracking-tight">{t('verbrauch.aufbauenTitel')}</h2>
       <p className="mt-2 max-w-2xl text-sm text-neutral-500">{t('verbrauch.aufbauenIntro')}</p>
 
-      <AufbauenHinweise antwort={a} mindestens={mindestens} />
+      <AufbauenHinweise antwort={a} mindestens={mindestens} teilOhnePreis={teilOhnePreis} />
 
       {(a.von !== null || a.hochrechnungVom !== null) && (
         <section className="mt-6 overflow-hidden rounded-xl border border-neutral-200 bg-white">

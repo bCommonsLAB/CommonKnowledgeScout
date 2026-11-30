@@ -4,8 +4,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ ids: vi.fn(), speichern: vi.fn() }))
-vi.mock('@/lib/repositories/erschliessung-hochrechnung-repo', () => ({ leseGespeicherteProzessIds: h.ids }))
+const h = vi.hoisted(() => ({ ids: vi.fn(), speichern: vi.fn(), hochrechnungen: vi.fn() }))
+vi.mock('@/lib/repositories/erschliessung-hochrechnung-repo', () => ({ leseGespeicherteProzessIds: h.ids, leseHochrechnungen: h.hochrechnungen }))
 vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', () => ({ speichereVerbrauchAufruf: h.speichern }))
 vi.mock('@/lib/env', () => ({ getSecretaryConfig: () => ({ baseUrl: 'https://s.example/api', apiKey: 'key' }) }))
 
@@ -90,7 +90,29 @@ describe('ordneMesswertEin', () => {
   })
 })
 
+describe('ordneMesswertEin: Eintraege, die selbst nicht stimmen', () => {
+  it('ordnet einen Eintrag ohne Lauf-Kennung und eine Zeile ohne Menge als fehlerhaft ein, statt zu werfen', () => {
+    expect(ordneMesswertEin(eintrag({ process_id: '' }), JETZT)).toEqual({ art: 'fehlerhaft', grund: 'ohne process_id' })
+    const ohneSeiten = eintrag({ requests: [{ purpose: 'mistral_ocr', model: 'ocr', unit: 'pages', tokens: 0, prompt_tokens: null, completion_tokens: null, cost: 0.012 }] })
+    expect(ordneMesswertEin(ohneSeiten, JETZT)).toEqual({ art: 'fehlerhaft', grund: expect.stringContaining('nennt keine Menge') })
+    const ohneSekunden = eintrag({ processor: 'audio', requests: [{ purpose: 'transcription', model: 't', unit: 'seconds', tokens: 0, prompt_tokens: null, completion_tokens: null, cost: 0.02 }] })
+    expect(ordneMesswertEin(ohneSekunden, JETZT)).toMatchObject({ art: 'fehlerhaft' })
+  })
+})
+
 describe('Messwerte mit requests lesen', () => {
+  it('verwirft wegen eines kaputten Eintrags nicht die ganze Seite: nennt ihn mit Kennung und Grund', async () => {
+    const SUMME = { requests: 3, total_tokens: 0, cost: 0.012, cost_currency: 'USD', cost_status: 'known', cost_status_counts: { known: 3, partial: 0, unknown: 0, cache: 0, free: 0 } }
+    const kaputt = { ...eintrag({ process_id: 'p-kaputt' }), requests: [{ purpose: 'x', model: 'm', unit: 'bananen', tokens: 0, prompt_tokens: null, completion_tokens: null, cost: 0 }] }
+    const body = { status: 'success', data: { filter: { library_id: 'lib-1', job_id: null, from: null, to: null, processor: null }, totals: SUMME, groups: [], entries: [eintrag(), kaputt, 'kein Objekt'], paging: { offset: 0, limit: 100, next_offset: null } } }
+    const daten = await leseSecretaryMesswerte({ libraryId: 'lib-1', includeEntries: true, fetchImpl: (async () => new Response(JSON.stringify(body))) as unknown as typeof fetch })
+    expect(daten.entries?.map((e) => e.process_id)).toEqual(['proc-1'])
+    expect(daten.fehlerhafteEintraege).toEqual([
+      { prozessId: 'p-kaputt', grund: expect.stringContaining('requests.0.unit') },
+      { prozessId: null, grund: expect.any(String) },
+    ])
+  })
+
   it('nimmt requests an, auch null und fehlend', async () => {
     const SUMME = { requests: 3, total_tokens: 0, cost: 0.012, cost_currency: 'USD', cost_status: 'known', cost_status_counts: { known: 3, partial: 0, unknown: 0, cache: 0, free: 0 } }
     const { requests: _weg, ...ohne } = eintrag({ process_id: 'p3' })
@@ -105,8 +127,9 @@ describe('trageMesswerteNach', () => {
     vi.clearAllMocks()
     h.ids.mockResolvedValue(new Set(['schon-da']))
     h.speichern.mockResolvedValue('gespeichert')
+    h.hochrechnungen.mockResolvedValue([])
   })
-  const seiten = (...s: SecretaryMesswertEintrag[][]) => vi.fn(async (offset: number) => ({ entries: s[offset] ?? [], nextOffset: offset + 1 < s.length ? offset + 1 : null }))
+  const seiten = (...s: SecretaryMesswertEintrag[][]) => vi.fn(async (offset: number) => ({ entries: s[offset] ?? [], nextOffset: offset + 1 < s.length ? offset + 1 : null, fehlerhaft: [] }))
 
   it('blaettert durch alle Seiten, speichert neue und zaehlt den Rest mit Grund', async () => {
     const leseSeite = seiten(
@@ -136,9 +159,41 @@ describe('trageMesswerteNach', () => {
   })
 
   it('meldet die Obergrenze der Abrufe statt still aufzuhoeren, und wirft, wenn das Blaettern nicht vorankommt', async () => {
-    const endlos = vi.fn(async (offset: number) => ({ entries: [], nextOffset: offset + 1 }))
+    const endlos = vi.fn(async (offset: number) => ({ entries: [], nextOffset: offset + 1, fehlerhaft: [] }))
     expect((await trageMesswerteNach({ libraryId: 'lib-1', vorschau: true, jetzt: JETZT, leseSeite: endlos })).abgeschnitten).toBe(true)
     expect(endlos).toHaveBeenCalledTimes(NACHTRAG_MAX_SEITEN)
-    await expect(trageMesswerteNach({ libraryId: 'lib-1', vorschau: true, jetzt: JETZT, leseSeite: async () => ({ entries: [], nextOffset: 0 }) })).rejects.toThrow(/Blaettern/)
+    await expect(trageMesswerteNach({ libraryId: 'lib-1', vorschau: true, jetzt: JETZT, leseSeite: async () => ({ entries: [], nextOffset: 0, fehlerhaft: [] }) })).rejects.toThrow(/Blaettern/)
+  })
+
+  it('ueberspringt fehlerhafte Eintraege, zaehlt sie mit Grund und verarbeitet den Rest — in Vorschau und Lauf gleich', async () => {
+    const ohneMenge = eintrag({ process_id: 'p-ohne-menge', requests: [{ purpose: 'mistral_ocr', model: 'ocr', unit: 'pages', tokens: 0, prompt_tokens: null, completion_tokens: null, cost: 0.012 }] })
+    const leseSeite = () => vi.fn(async () => ({
+      entries: [eintrag({ process_id: '' }), ohneMenge, eintrag({ process_id: 'p-gut' })],
+      nextOffset: null, fehlerhaft: [{ prozessId: 'p-schema', grund: 'requests.0.unit: Invalid enum value' }],
+    }))
+    const lauf = await trageMesswerteNach({ libraryId: 'lib-1', vorschau: false, jetzt: JETZT, leseSeite: leseSeite() })
+    expect(lauf).toMatchObject({ gelesen: 4, gespeichert: 1, fehlerhaft: 3 })
+    expect(lauf.fehlerhafteEintraege).toEqual([
+      { prozessId: 'p-schema', grund: 'requests.0.unit: Invalid enum value' },
+      { prozessId: null, grund: 'ohne process_id' },
+      { prozessId: 'p-ohne-menge', grund: expect.stringContaining('nennt keine Menge') },
+    ])
+    expect(h.speichern).toHaveBeenCalledTimes(1)
+    vi.clearAllMocks()
+    h.ids.mockResolvedValue(new Set())
+    h.hochrechnungen.mockResolvedValue([])
+    const vorschau = await trageMesswerteNach({ libraryId: 'lib-1', vorschau: true, jetzt: JETZT, leseSeite: leseSeite() })
+    expect(h.speichern).not.toHaveBeenCalled()
+    expect(vorschau).toEqual(lauf)
+  })
+
+  it('meldet, dass eine bestehende Hochrechnung durch neue Messwerte veraltet — nur dann', async () => {
+    h.hochrechnungen.mockResolvedValue([{ nachtragLauf: 'alt' }])
+    expect((await trageMesswerteNach({ libraryId: 'lib-1', vorschau: false, jetzt: JETZT, leseSeite: seiten([eintrag()]) })).hochrechnungVeraltet).toBe(true)
+    // Nichts Neues gespeichert: die Schaetzung bleibt gueltig.
+    expect((await trageMesswerteNach({ libraryId: 'lib-1', vorschau: false, jetzt: JETZT, leseSeite: seiten([eintrag({ process_id: 'schon-da' })]) })).hochrechnungVeraltet).toBe(false)
+    // Keine Hochrechnung vorhanden: nichts kann veralten.
+    h.hochrechnungen.mockResolvedValue([])
+    expect((await trageMesswerteNach({ libraryId: 'lib-1', vorschau: false, jetzt: JETZT, leseSeite: seiten([eintrag({ process_id: 'p-neu-2' })]) })).hochrechnungVeraltet).toBe(false)
   })
 })

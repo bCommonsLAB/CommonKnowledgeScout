@@ -38,12 +38,15 @@ const BESCHREIBUNG =
   'einbettung; image-analyzer → bildanalyse; text2image → cover; transformer → transformation (der Secretary kann eine ' +
   'Uebersetzung nicht von einer Transformation unterscheiden: nachgetragene Uebersetzungen stehen unter transformation); media ' +
   '(Aufloesen und Laden von Web-Quellen, kein Modell) wird uebersprungen; ein unbekannter Prozessor wird nicht geraten, er steht ' +
-  'unter nicht_zugeordnet und in unbekannteProzessoren. Eintraege ohne Job-Kennung lassen sich nicht ablegen (ohneJob). OCR-Laeufe ' +
+  'unter nicht_zugeordnet und in unbekannteProzessoren. Eintraege ohne Job-Kennung lassen sich nicht ablegen (ohneJob); ein Eintrag, ' +
+  'der selbst nicht stimmt (keine Lauf-Kennung, Zeile ohne Menge), wird uebersprungen und mit Grund genannt (fehlerhaft). Traegt die ' +
+  'Library schon eine Hochrechnung, sagt die Antwort, dass sie durch neue Messwerte veraltet ist (hochrechnungVeraltet). OCR-Laeufe ' +
   'vor Welle K3 trugen den Platzhalter „1 Token": Menge 0, die Seitenzahl ist dort unbekannt (seitenUnbekannt). ' +
   'modus "hochrechnen": zaehlt am Bestand (Twins, Index — ohne Dateiinhalte), was erschlossen wurde, und schaetzt je Schritt nur, ' +
   'wo das Artefakt da ist UND es fuer Quelle und Schritt keinen gemessenen Eintrag gibt. Preis: je Seite bzw. Sekunde, wenn die ' +
-  'Menge an der Quelle gespeichert ist, sonst je Dokument; bei der Extraktion getrennt nach Art (pdf, aufnahme = Audio und Video, ' +
-  'office, bild, text). Office und Text arbeiten ohne Modell: 0 USD, festgehalten. Ohne Stichprobe keine Schaetzung — der Teil ' +
+  'Menge an der Quelle gespeichert ist, sonst je Stueck: Extraktion je Dokument (ein Job), getrennt nach Art (pdf, aufnahme = Audio und ' +
+  'Video, office, bild, text); Transformation und Bildanalyse je Artefakt (Vorlage mal Sprache; Preis je gelungenem Aufruf); Einbettung je ' +
+  'ingestiertem Dokument (ein Job) — einheiten in der Antwort sagt je Schritt, was ein Stueck ist. Office und Text arbeiten ohne Modell: 0 USD, festgehalten. Ohne Stichprobe keine Schaetzung — der Teil ' +
   'steht unter ausgelassen mit Grund (ohne_stichprobe, schon_gemessen, unbekannte_art, nicht_auszaehlbar). Uebersetzung, Cover, ' +
   'Beziehungen und Ueberschneidung sind am Bestand nicht auszaehlbar und werden nicht geschaetzt. ' +
   'Die Schaetzung ist als hochgerechnet gekennzeichnet, steht in den Ansichten mit ≈ und wird NIE zu einem Messwert. Die ' +
@@ -67,7 +70,7 @@ function seitenLeser(library: Library, von: string | undefined, bis: string | un
       overrideBaseUrl: override.overrideBaseUrl, overrideApiKey: override.overrideApiKey,
     })
     if (!daten.entries || !daten.paging) throw new Error('Secretary metrics: Antwort ohne Eintraege, obwohl include_entries gesetzt ist')
-    return { entries: daten.entries, nextOffset: daten.paging.next_offset }
+    return { entries: daten.entries, nextOffset: daten.paging.next_offset, fehlerhaft: daten.fehlerhafteEintraege ?? [] }
   }
 }
 

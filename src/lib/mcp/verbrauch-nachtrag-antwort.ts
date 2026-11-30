@@ -7,7 +7,7 @@
  */
 
 import type { HochrechnungErgebnis } from '@/lib/verbrauch/hochrechnung-lauf'
-import { AUSLASS_TEXT } from '@/lib/verbrauch/hochrechnung-typen'
+import { AUSLASS_TEXT, STUECK_BEDEUTUNG } from '@/lib/verbrauch/hochrechnung-typen'
 import type { MesswerteNachtragErgebnis } from '@/lib/verbrauch/nachtrag-messwerte-lauf'
 
 export function messwerteAntwort(a: { libraryId: string; vorschau: boolean; von?: string; bis?: string }, e: MesswerteNachtragErgebnis) {
@@ -25,6 +25,12 @@ export function messwerteAntwort(a: { libraryId: string; vorschau: boolean; von?
   }
   if (e.seitenUnbekannt > 0) hinweise.push(`${e.seitenUnbekannt} OCR-Laeufe vor Welle K3 trugen den Platzhalter „1 Token": Menge 0 gespeichert, die Seitenzahl ist fuer diese Laeufe unbekannt (die Kosten stimmen).`)
   if (e.ohneZeit > 0) hinweise.push(`${e.ohneZeit} Eintraege ohne lesbare Zeit: mit der Zeit dieses Nachtrags abgelegt.`)
+  if (e.fehlerhaft > 0) hinweise.push(`${e.fehlerhaft} Eintraege stimmen selbst nicht (siehe fehlerhafteEintraege mit Grund): uebersprungen, der Rest ist verarbeitet.`)
+  if (e.hochrechnungVeraltet) {
+    hinweise.push(a.vorschau
+      ? 'Diese Library traegt eine Hochrechnung. Mit vorschau: false kaemen neue Messwerte dazu — die Schaetzung waere dann veraltet; danach modus "hochrechnen" neu fahren.'
+      : 'Die Hochrechnung dieser Library ist jetzt VERALTET: Was eben als gemessen dazukam, steckt dort noch als Schaetzung. modus "hochrechnen" neu fahren.')
+  }
   if (e.abgeschnitten) hinweise.push('Obergrenze der Abrufe erreicht: Es gibt weitere Eintraege. Mit von/bis in Abschnitten nachtragen.')
   if (e.gespeichert > 0 || e.schonVorhanden > 0) hinweise.push('Danach modus "hochrechnen" fuer den Rest des Bestands.')
   return {
@@ -43,6 +49,9 @@ export function messwerteAntwort(a: { libraryId: string; vorschau: boolean; von?
     seitenUnbekannt: e.seitenUnbekannt,
     ohneZeit: e.ohneZeit,
     gespeichertJeSchritt: e.jeSchritt,
+    fehlerhaft: e.fehlerhaft,
+    fehlerhafteEintraege: e.fehlerhafteEintraege,
+    hochrechnungVeraltet: e.hochrechnungVeraltet,
     abgeschnitten: e.abgeschnitten,
     hinweise,
   }
@@ -56,6 +65,7 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
   } else {
     hinweise.push(`Stichprobe plattformweit: ${e.stichprobe.eintraege} gemessene Eintraege aus ${e.stichprobe.librariesMitMesswerten} von ${e.stichprobe.libraries} Libraries. Kurz nach Beginn der Messung ist sie klein — je Posten steht, worauf sein Preis beruht.`)
   }
+  if (e.stichprobe.nichtGelesen > 0) hinweise.push(`${e.stichprobe.nichtGelesen} Libraries liessen sich nicht lesen und fehlen in der Stichprobe; der Lauf ist trotzdem gerechnet.`)
   if (e.stichprobe.abgeschnitten > 0) hinweise.push(`${e.stichprobe.abgeschnitten} Libraries haben mehr gemessene Eintraege als die Obergrenze; ihre Stichprobe ist unvollstaendig.`)
   const ohneQuelle = Object.entries(e.gemessenOhneQuelle)
   if (ohneQuelle.length > 0) {
@@ -90,6 +100,7 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
       schaetzungUsd: p.kostenUsd,
     })),
     ausgelassen: e.ausgelassen.map((x) => ({ ...x, erklaerung: AUSLASS_TEXT[x.grund] })),
+    einheiten: STUECK_BEDEUTUNG,
     bestand: e.bestand,
     preise: e.preise,
     stichprobe: e.stichprobe,

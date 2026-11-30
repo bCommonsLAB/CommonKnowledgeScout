@@ -30,7 +30,7 @@ function Zeile({ schritt }: { schritt: SchrittKosten }) {
         <span className="tabular-nums">{jeEinheitText(schritt)}</span>
         {/* Preis je Einheit und Stichprobe der Hochrechnung — je Posten eine Zeile. */}
         {schritt.posten.map((posten) => (
-          <span key={`${posten.art ?? "alle"}-${posten.einheit}`} className="block text-xs text-muted-foreground">≈ {postenText(posten)}</span>
+          <span key={`${posten.art ?? "alle"}-${posten.einheit}`} className="block text-xs text-muted-foreground">{posten.ohneModell ? "" : "≈ "}{postenText(posten)}</span>
         ))}
       </TableCell>
       <TableCell className="text-muted-foreground">{herkunftText(schritt)}</TableCell>

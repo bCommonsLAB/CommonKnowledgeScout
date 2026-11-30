@@ -42,7 +42,7 @@ describe('rechneAltbestandHoch', () => {
     expect(e.summeUsd).toBe(0.4)
     expect(e.ausgelassen).toContainEqual({ schritt: 'extraktion', art: 'pdf', dokumente: 1, grund: 'schon_gemessen' })
     expect(e.gemessenOhneQuelle).toEqual({ extraktion: 1 })
-    expect(e.stichprobe).toEqual({ libraries: 2, librariesMitMesswerten: 2, eintraege: 3, abgeschnitten: 0 })
+    expect(e.stichprobe).toEqual({ libraries: 2, librariesMitMesswerten: 2, eintraege: 3, abgeschnitten: 0, nichtGelesen: 0 })
     expect(e.bestand).toMatchObject({ quellen: 3, jeArt: { pdf: 2, office: 1 }, mitTranskript: 3, mitSeitenzahl: 2, mitDauer: 0 })
     expect(e).toMatchObject({ geschrieben: null, vorgaenger: { laeufe: ['alt'], eintraege: 2 } })
   })
@@ -65,6 +65,24 @@ describe('rechneAltbestandHoch', () => {
     expect(e.posten.map((p) => [p.art, p.kostenUsd])).toEqual([['office', 0]])
     expect(e.ausgelassen).toContainEqual({ schritt: 'extraktion', art: 'pdf', dokumente: 2, grund: 'ohne_stichprobe' })
     expect(e.preise).toEqual([])
+  })
+
+  it('bricht nicht ab, wenn eine fremde Library nicht lesbar ist: zaehlt sie und rechnet weiter', async () => {
+    const alle = h.gemessen.getMockImplementation() as (id: string) => Promise<unknown>
+    h.gemessen.mockImplementation(async (libraryId: string) => {
+      if (libraryId === 'lib-2') throw new Error('Sammlung nicht lesbar')
+      return alle(libraryId)
+    })
+    const e = await rechneAltbestandHoch({ ...AUFTRAG, vorschau: true })
+    expect(e.stichprobe).toEqual({ libraries: 2, librariesMitMesswerten: 1, eintraege: 2, abgeschnitten: 0, nichtGelesen: 1 })
+    // Der Preis stammt nur noch aus der eigenen Library; geschaetzt wird trotzdem.
+    expect(e.posten[0]).toMatchObject({ einheit: 'seiten', menge: 400 })
+    expect(e.posten[0].preis?.stichprobe).toMatchObject({ jobs: 2, libraries: 1 })
+  })
+
+  it('scheitert laut, wenn die eigene Library nicht lesbar ist', async () => {
+    h.gemessen.mockRejectedValue(new Error('Sammlung nicht lesbar'))
+    await expect(rechneAltbestandHoch({ ...AUFTRAG, vorschau: true })).rejects.toThrow('Sammlung nicht lesbar')
   })
 
   it('verlangt die eigene Library in der Stichprobe', async () => {

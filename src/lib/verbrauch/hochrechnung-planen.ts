@@ -6,12 +6,12 @@
  * stattgefunden hat (Artefakt vorhanden) UND es fuer Quelle und Schritt keinen
  * gemessenen Eintrag gibt. Der Preis ist der genaueste, den die Daten tragen:
  * je Seite bzw. Sekunde, wenn die Menge an der Quelle gespeichert ist, sonst je
- * Dokument. Ohne Stichprobe gibt es keine Schaetzung — der Teil wird gezaehlt
+ * Stueck (Dokument bzw. Artefakt, siehe `STUECK_BEDEUTUNG`). Ohne Stichprobe gibt es keine Schaetzung — der Teil wird gezaehlt
  * und mit Grund gemeldet.
  */
 
 import { kodiereQuellKennung } from '@/lib/secretary/korrelation'
-import { findePreis, type EinheitsPreis } from './einheitspreise'
+import { SCHRITTE_JE_ARTEFAKT, findePreis, type EinheitsPreis } from './einheitspreise'
 import type { VerbrauchSchritt } from './erschliessung-typen'
 import { quellArtAusName, rundeUsd, type AuslassGrund, type HochrechnungEinheit, type QuellArt } from './hochrechnung-typen'
 
@@ -92,11 +92,12 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
     g.menge += menge
     gruppen.set(schluessel, g)
   }
-  /** Je Dokument: mit Preis zaehlen, ohne Preis als „ohne Stichprobe" melden. */
-  const jeDokument = (schritt: VerbrauchSchritt, art: QuellArt | null, preisArt: QuellArt | null, dokumente: number) => {
-    const preis = findePreis(e.preise, schritt, preisArt, 'dokumente')
-    if (preis) zaehle(schritt, art, 'dokumente', dokumente, dokumente, preis)
-    else lasseAus(schritt, art, 'ohne_stichprobe', dokumente)
+  /** Je Stueck (Dokument bzw. Artefakt): mit Preis zaehlen, ohne Preis als „ohne Stichprobe" melden. */
+  const jeStueck = (schritt: VerbrauchSchritt, art: QuellArt | null, preisArt: QuellArt | null, stueck: number) => {
+    const einheit = SCHRITTE_JE_ARTEFAKT.has(schritt) ? 'artefakte' : 'dokumente'
+    const preis = findePreis(e.preise, schritt, preisArt, einheit)
+    if (preis) zaehle(schritt, art, einheit, stueck, stueck, preis)
+    else lasseAus(schritt, art, 'ohne_stichprobe', stueck)
   }
 
   for (const q of e.quellen) {
@@ -110,19 +111,19 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
         const preis = einheit === null ? null : findePreis(e.preise, 'extraktion', null, einheit)
         const menge = einheit === 'seiten' ? q.seiten : einheit === 'sekunden' ? q.sekunden : null
         if (einheit !== null && preis !== null && menge !== null) zaehle('extraktion', art, einheit, menge, 1, preis)
-        else jeDokument('extraktion', art, art, 1)
+        else jeStueck('extraktion', art, art, 1)
       }
     }
     if (q.transformationen > 0) {
       // Ein Bild geht mit der Vorlage direkt an die Bildanalyse; seine Transformation IST dieser Schritt.
       const schritt: VerbrauchSchritt = art === 'bild' ? 'bildanalyse' : 'transformation'
       if (istGemessen(q.sourceId, schritt)) lasseAus(schritt, null, 'schon_gemessen', q.transformationen)
-      else jeDokument(schritt, null, null, q.transformationen)
+      else jeStueck(schritt, null, null, q.transformationen)
     }
   }
   for (const fileId of new Set(e.ingestiert)) {
     if (istGemessen(fileId, 'einbettung')) lasseAus('einbettung', null, 'schon_gemessen', 1)
-    else jeDokument('einbettung', null, null, 1)
+    else jeStueck('einbettung', null, null, 1)
   }
   for (const schritt of NICHT_AUSZAEHLBAR) auslass.set(`${schritt}||nicht_auszaehlbar`, { schritt, art: null, dokumente: null, grund: 'nicht_auszaehlbar' })
 

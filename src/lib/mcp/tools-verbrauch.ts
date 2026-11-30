@@ -141,6 +141,8 @@ export function registerVerbrauchTools(server: McpServer): void {
           summe: summe(daten.totals),
           gruppen: daten.groups.map((g) => ({ prozessor: g.processor, modelle: g.models, ...summe(g) })),
           ...(daten.entries ? { eintraege: daten.entries.map(eintrag) } : {}),
+          // Eintraege mit unerwartetem Aufbau fehlen in eintraege — mit Kennung und Grund genannt, nicht verschluckt.
+          ...(daten.fehlerhafteEintraege && daten.fehlerhafteEintraege.length > 0 ? { fehlerhafteEintraege: daten.fehlerhafteEintraege } : {}),
           ...(daten.paging ? { blaettern: { ab: daten.paging.offset, proSeite: daten.paging.limit, naechstesAb: daten.paging.next_offset } } : {}),
           hinweise,
         })

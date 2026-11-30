@@ -29,6 +29,7 @@ export function erstellenAus(a: ErschliessungAuswertung, abgeschnitten: boolean,
     hochgerechnetUsd: a.gesamt.hochgerechnetUsd,
     hochgerechnetEur: inEur(a.gesamt.hochgerechnetUsd, kurs),
     gemessenAnteil: a.gesamt.gemessenAnteil,
+    gemessenAnteilMindestens: a.gesamt.gemessenAnteilMindestens,
     hochrechnungVom: a.hochrechnungVom,
   }
 }
@@ -83,7 +84,7 @@ export function kostenSumme(zeilen: ReadonlyArray<KostenZeile>, kurs: number | n
       von: zeiten[0] ?? null,
       hochgerechnetUsd,
       hochgerechnetEur: inEur(hochgerechnetUsd, kurs),
-      gemessenAnteil: gemessenerAnteil(usd, hochgerechnetUsd),
+      ...gemessenerAnteil({ kostenUsd: usd, kostenStatus: status }, hochgerechnetUsd),
       hochgerechnetLibraries: mitHochrechnung.length,
     },
     befragen: {

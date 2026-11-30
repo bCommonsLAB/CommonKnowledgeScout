@@ -8,7 +8,8 @@
 
 import { useTranslation } from '@ks/i18n/react'
 import type { AufbauenAntwort } from '@/lib/verbrauch/oeffentlich-aufbauen'
-import { anteilProzent, datumLang } from '@/lib/verbrauch/oeffentlich-format'
+import { datumLang } from '@/lib/verbrauch/oeffentlich-format'
+import { anteilProzent } from '@/lib/verbrauch/oeffentlich-schaetzung'
 
 export function VerbrauchLaden({ fehler, laedt }: { fehler: Error | null; laedt: boolean }) {
   const { t } = useTranslation()
@@ -25,9 +26,10 @@ export function VerbrauchLaden({ fehler, laedt }: { fehler: Error | null; laedt:
 
 /**
  * Was die Zahl „Aufbauen" abdeckt. `mindestens` = der gezeigte Betrag ist eine
- * Untergrenze und braucht die Erklaerung dazu.
+ * Untergrenze und braucht die Erklaerung dazu. `teilOhnePreis` = ein Betrag
+ * mit „≈" enthaelt einen gemessenen Teil ohne Preis nicht; auch das wird gesagt.
  */
-export function AufbauenHinweise({ antwort, mindestens }: { antwort: AufbauenAntwort; mindestens: boolean }) {
+export function AufbauenHinweise({ antwort, mindestens, teilOhnePreis = false }: { antwort: AufbauenAntwort; mindestens: boolean; teilOhnePreis?: boolean }) {
   const { t, locale } = useTranslation()
   const geschaetzt = antwort.hochrechnungVom !== null
   if (antwort.von === null && !geschaetzt) {
@@ -46,10 +48,11 @@ export function AufbauenHinweise({ antwort, mindestens }: { antwort: AufbauenAnt
       {antwort.hochrechnungVom !== null && (
         <p data-verbrauch-schaetzung>
           {t('verbrauch.etwaErklaerung')}
-          {anteil !== null && ` ${t('verbrauch.gemessenAnteil', { anteil, stand: datumLang(antwort.hochrechnungVom, locale) })}`}
+          {anteil !== null && ` ${t(antwort.gesamt.gemessenAnteilMindestens ? 'verbrauch.gemessenAnteilMindestens' : 'verbrauch.gemessenAnteil', { anteil, stand: datumLang(antwort.hochrechnungVom, locale) })}`}
         </p>
       )}
       {mindestens && <p>{t('verbrauch.mindestensErklaerung')}</p>}
+      {teilOhnePreis && <p data-verbrauch-teil-ohne-preis>{t('verbrauch.etwaOhnePreis')}</p>}
       {antwort.abgeschnitten && <p>{t('verbrauch.unvollstaendig')}</p>}
       {!antwort.kostenVerfuegbar && <p>{t('verbrauch.kostenFehlen')}</p>}
     </div>

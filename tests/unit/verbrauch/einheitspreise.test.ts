@@ -50,7 +50,7 @@ describe('einheitspreise', () => {
     ])
     const dok = findePreis(preise, 'einbettung', null, 'dokumente')
     expect(dok?.preisUsd).toBeCloseTo(0.004)
-    expect(dok?.stichprobe).toEqual({ zeilen: 0, jobs: 2, menge: 2, libraries: 2 })
+    expect(dok?.stichprobe).toEqual({ zeilen: 2, jobs: 2, menge: 2, libraries: 2 })
   })
 
   it('trennt den Preis je Dokument der Extraktion nach Art der Quelle', () => {
@@ -63,6 +63,40 @@ describe('einheitspreise', () => {
     // Kein gemischter Preis ueber alle Arten.
     expect(findePreis(preise, 'extraktion', null, 'dokumente')).toBeNull()
     expect(findePreis(preise, 'extraktion', 'bild', 'dokumente')).toBeNull()
+  })
+})
+
+describe('Stueckpreise: Nenner und gescheiterte Aufrufe', () => {
+  const t = (menge: number, kostenUsd: number | null, ueber: Partial<VerbrauchZeile> = {}) => zeile({ zweck: 'template_transform', einheit: 'tokens', menge, kostenUsd, ...ueber })
+
+  it('laesst im Preis je Dokument Jobs mit gescheiterter Zeile weg — wie im Preis je Einheit', () => {
+    const preise = einheitspreise([
+      eintrag('lib-a', 'j1', 'einbettung', [aufruf([t(1000, 0.002)])]),
+      // Vollstaendig bepreist, aber gescheitert: zaehlt nicht in den Preis je Dokument.
+      eintrag('lib-a', 'j2', 'einbettung', [aufruf([t(1000, 0.002)]), aufruf([t(50000, 0.9, { gescheitert: true })])]),
+    ])
+    const dok = findePreis(preise, 'einbettung', null, 'dokumente')
+    expect(dok?.preisUsd).toBeCloseTo(0.002)
+    expect(dok?.stichprobe).toMatchObject({ jobs: 1, menge: 1 })
+  })
+
+  it('bildet den Preis der Transformation je gelungenem Aufruf, nicht je Job', () => {
+    const preise = einheitspreise([
+      // Ein Job, drei Aufrufe (drei Artefakte): 0,06 USD — je Artefakt 0,02, nicht 0,06 je Job.
+      eintrag('lib-a', 'j1', 'transformation', [aufruf([t(1000, 0.02)]), aufruf([t(1000, 0.02)]), aufruf([t(1000, 0.02)])]),
+      eintrag('lib-b', 'j2', 'transformation', [
+        aufruf([t(1000, 0.04)]),
+        aufruf([t(9000, 0.5, { gescheitert: true })]),
+        aufruf([t(1000, null)]),
+        aufruf([t(1000, 0)], { ausSpeicher: true, kostenStatus: 'aus_speicher', kostenUsd: 0 }),
+      ]),
+    ])
+    const artefakt = findePreis(preise, 'transformation', null, 'artefakte')
+    expect(artefakt?.preisUsd).toBeCloseTo(0.025)
+    expect(artefakt?.stichprobe).toEqual({ zeilen: 4, jobs: 2, menge: 4, libraries: 2 })
+    // Fuer diesen Schritt gibt es keinen Preis je Job.
+    expect(findePreis(preise, 'transformation', null, 'dokumente')).toBeNull()
+    expect(findePreis(einheitspreise([eintrag('lib-a', 'j1', 'bildanalyse', [aufruf([t(100, 0.0009)])])]), 'bildanalyse', null, 'artefakte')?.preisUsd).toBeCloseTo(0.0009)
   })
 })
 

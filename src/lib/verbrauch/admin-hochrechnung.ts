@@ -14,31 +14,53 @@ export interface GesamtAngabe extends BetragAngabe {
   hochgerechnetUsd: number | null
   hochgerechnetEur: number | null
   gemessenAnteil: number | null
+  gemessenAnteilMindestens: boolean
 }
 
-/** „83 %"; ohne bekannten Betrag „–". */
-export function anteilText(anteil: number | null): string {
+/** „83 %" bzw. „mindestens 83 %", wenn der gemessene Betrag eine Untergrenze ist; ohne bekannten Anteil „–". */
+export function anteilText(anteil: number | null, mindestens = false): string {
   if (anteil === null) return '–'
-  return `${zahl(Math.round(anteil * 100))} %`
+  return `${mindestens ? 'mindestens ' : ''}${zahl(Math.round(anteil * 100))} %`
 }
 
 /**
- * Betrag samt Hochrechnung. Ohne Hochrechnung der gemessene Betrag wie bisher;
- * mit Hochrechnung „≈ Summe", der Hinweis nennt beide Teile und den gemessenen Anteil.
+ * Betrag samt Hochrechnung.
+ *
+ * - Ohne Hochrechnung: der gemessene Betrag wie bisher.
+ * - Hochrechnung von 0 (nur Wege ohne Modell): der gemessene Betrag bleibt
+ *   OHNE „≈" — eine Null schaetzt nichts dazu.
+ * - Sonst „≈ Summe". In die Summe geht der gemessene Betrag nur ein, wenn er
+ *   bekannt ist (auch als Untergrenze). Ein gemessener Teil OHNE Preis wird
+ *   nicht als 0 mitgezaehlt; der Hinweis sagt, dass er im Betrag fehlt.
  */
 export function gesamtBetragText(a: GesamtAngabe): BetragText {
   const gemessen = betragText(a)
   if (a.hochgerechnetUsd === null) return gemessen
+  const mit = (hinweis: string): string => (gemessen.hinweis === null ? hinweis : `${gemessen.hinweis} · ${hinweis}`)
+  if (a.hochgerechnetUsd === 0) {
+    const ohneModell = 'älterer Bestand: nur Wege ohne Modell, 0 € (nichts geschätzt)'
+    return a.kostenStatus === null ? { text: geld(0, 'EUR'), hinweis: ohneModell } : { text: gemessen.text, hinweis: mit(ohneModell) }
+  }
   const inEuro = a.hochgerechnetEur !== null
-  const hoch = inEuro ? (a.hochgerechnetEur ?? 0) : a.hochgerechnetUsd
-  const mess = (inEuro ? a.kostenEur : a.kostenUsd) ?? 0
   const waehrung = inEuro ? 'EUR' : 'USD'
-  const teile = [
-    `davon hochgerechnet ${geld(hoch, waehrung)}`,
-    `gemessen: ${gemessen.text} (${anteilText(a.gemessenAnteil)} des Betrags)`,
-    gemessen.hinweis,
-  ].filter((t): t is string => t !== null)
-  return { text: `≈ ${geld(mess + hoch, waehrung)}`, hinweis: teile.join(' · ') }
+  const hoch = inEuro ? (a.hochgerechnetEur ?? 0) : a.hochgerechnetUsd
+  const hochText = `davon hochgerechnet ${geld(hoch, waehrung)}`
+  switch (a.kostenStatus) {
+    case null:
+      return { text: `≈ ${geld(hoch, waehrung)}`, hinweis: 'vollständig hochgerechnet, nichts gemessen' }
+    case 'unbekannt':
+      return { text: `≈ ${geld(hoch, waehrung)}`, hinweis: 'nur der hochgerechnete Teil — der gemessene Teil hat keinen Preis und fehlt im Betrag' }
+    case 'kostenlos':
+    case 'aus_speicher':
+      return { text: `≈ ${geld(hoch, waehrung)}`, hinweis: `${hochText} · gemessen: ${gemessen.text} (${gemessen.hinweis ?? 'ohne Kosten'})` }
+    case 'bekannt':
+    case 'untergrenze': {
+      const mess = inEuro ? a.kostenEur : a.kostenUsd
+      if (mess === null) throw new Error(`Kostenstatus "${a.kostenStatus}" ohne Betrag in ${waehrung}`)
+      const teile = [hochText, `gemessen: ${gemessen.text} (${anteilText(a.gemessenAnteil, a.gemessenAnteilMindestens)} des Betrags)`, gemessen.hinweis]
+      return { text: `≈ ${geld(mess + hoch, waehrung)}`, hinweis: teile.filter((t): t is string => t !== null).join(' · ') }
+    }
+  }
 }
 
 /** Spalte „Herkunft" je Schritt. */
@@ -57,6 +79,7 @@ const EINHEIT: Record<HochrechnungEinheit, { name: string; faktor: number; menge
   seiten: { name: 'je Seite', faktor: 1, menge: (n) => `${zahl(n)} Seiten` },
   sekunden: { name: 'je Minute', faktor: 60, menge: (n) => `${zahl(n / 60)} Minuten` },
   dokumente: { name: 'je Dokument', faktor: 1, menge: (n) => `${zahl(n)} Dokumente` },
+  artefakte: { name: 'je Artefakt (ein Aufruf)', faktor: 1, menge: (n) => `${zahl(n)} Artefakte` },
 }
 
 /**
@@ -68,7 +91,14 @@ export function postenText(p: VerbrauchHochrechnung): string {
   const kopf = `${p.art === null ? '' : `${ART_NAMEN[p.art]}: `}${e.menge(p.menge)}`
   if (p.ohneModell) return `${kopf} · kein Modell, 0 $`
   const s = p.stichprobe
-  return `${kopf} · ${geld(p.preisJeEinheitUsd * e.faktor, 'USD')} ${e.name} · Stichprobe: ${zahl(s.jobs)} Jobs aus ${zahl(s.libraries)} ${s.libraries === 1 ? 'Library' : 'Libraries'}`
+  return `${kopf} · ${geld(p.preisJeEinheitUsd * e.faktor, 'USD')} ${e.name} · Stichprobe: ${stichprobeText(p)} aus ${zahl(s.libraries)} ${s.libraries === 1 ? 'Library' : 'Libraries'}`
+}
+
+/** Nenner des Preises in Worten: Zeilen bei Seiten/Sekunden, Jobs bei Dokumenten, Aufrufe bei Artefakten. */
+function stichprobeText(p: VerbrauchHochrechnung): string {
+  const s = p.stichprobe
+  if (p.einheit === 'artefakte') return `${zahl(s.menge)} Aufrufe in ${zahl(s.jobs)} Jobs`
+  return `${zahl(s.jobs)} Jobs`
 }
 
 /** Ob und seit wann der aeltere Bestand hochgerechnet ist. */

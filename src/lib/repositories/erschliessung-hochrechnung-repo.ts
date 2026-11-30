@@ -4,23 +4,26 @@
  * Sammlung `erschliessung_verbrauch__<libraryId>`.
  *
  * Hochgerechnete Eintraege sind eigene Dokumente (`herkunft: 'hochgerechnet'`,
- * `aufrufe: []`, Block `hochrechnung`). Ein neuer Lauf ersetzt alle aelteren:
+ * `aufrufe: []`, Block `hochrechnung`). Ein neuer Lauf ersetzt die aelteren:
  * ERST werden die neuen Dokumente geschrieben, DANN die der frueheren Laeufe
  * geloescht. Scheitert das Schreiben, bleibt die alte Schaetzung stehen;
  * scheitert das Loeschen, stehen beide da und der Fehler nennt es — gemessene
  * Eintraege fasst keine der Funktionen an.
+ *
+ * Die Lesewege gehen OHNE `createIndex` an die Sammlung: Vorschau und
+ * Stichprobe lesen jede Library der Plattform und duerfen dort nichts anlegen.
  */
 
 import type { VerbrauchAufruf, VerbrauchSchritt } from '@/lib/verbrauch/erschliessung-typen'
 import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'
 import {
-  VERBRAUCH_AUSWERTUNG_MAX, getErschliessungVerbrauchCollection,
+  VERBRAUCH_AUSWERTUNG_MAX, getErschliessungVerbrauchCollection, getErschliessungVerbrauchCollectionNurLesen,
   type ErschliessungVerbrauchDocument,
 } from './erschliessung-verbrauch-repo'
 
 /** `process_id` aller gemessenen Aufrufe einer Library — ueber alle Jobs und Schritte. */
 export async function leseGespeicherteProzessIds(libraryId: string): Promise<Set<string>> {
-  const col = await getErschliessungVerbrauchCollection(libraryId)
+  const col = await getErschliessungVerbrauchCollectionNurLesen(libraryId)
   const ids = await col.distinct('aufrufe.prozessId', { herkunft: 'gemessen' })
   return new Set(ids.filter((id): id is string => typeof id === 'string' && id !== ''))
 }
@@ -34,7 +37,7 @@ export interface GemessenerVerbrauch {
 
 /** Gemessene Eintraege einer Library als Grundlage fuer Preise und „schon gemessen". */
 export async function leseGemessenenVerbrauch(libraryId: string): Promise<{ eintraege: GemessenerVerbrauch[]; abgeschnitten: boolean }> {
-  const col = await getErschliessungVerbrauchCollection(libraryId)
+  const col = await getErschliessungVerbrauchCollectionNurLesen(libraryId)
   const docs = await col
     .find({ herkunft: 'gemessen' }, { projection: { _id: 0, jobId: 1, schritt: 1, sourceItemId: 1, aufrufe: 1 } })
     .limit(VERBRAUCH_AUSWERTUNG_MAX + 1)
@@ -45,7 +48,7 @@ export async function leseGemessenenVerbrauch(libraryId: string): Promise<{ eint
 
 /** Hochgerechnete Eintraege einer Library (alle Laeufe, die noch stehen). */
 export async function leseHochrechnungen(libraryId: string): Promise<ErschliessungVerbrauchDocument[]> {
-  const col = await getErschliessungVerbrauchCollection(libraryId)
+  const col = await getErschliessungVerbrauchCollectionNurLesen(libraryId)
   return col.find({ herkunft: 'hochgerechnet' }, { projection: { _id: 0 } }).toArray()
 }
 
@@ -70,11 +73,17 @@ export interface HochrechnungErsetzt {
 
 /**
  * Schreibt die Posten eines Laufs und loescht danach die hochgerechneten
- * Dokumente aller anderen Laeufe. Gemessene Eintraege bleiben unberuehrt
- * (jeder Filter nennt `herkunft: 'hochgerechnet'`).
+ * Dokumente AELTERER Laeufe. Gemessene Eintraege bleiben unberuehrt (jeder
+ * Filter nennt `herkunft: 'hochgerechnet'`).
  *
- * Ein Lauf ohne Posten ersetzt seinen Vorgaenger ebenfalls — dann gibt es
- * nichts mehr hochzurechnen.
+ * Lauf-Kennungen beginnen mit einem sortierbaren Zeitstempel. Geloescht wird
+ * nur, was VOR dem eigenen Lauf sortiert: Zwei Laeufe zugleich loeschen sich
+ * so nicht gegenseitig — der aeltere laesst den juengeren stehen, und die
+ * Sichten zaehlen ohnehin nur den juengsten.
+ *
+ * Scheitert das Schreiben mittendrin, wird der eigene Teil-Lauf wieder
+ * entfernt; die Schaetzung des Vorgaengers bleibt dann die gueltige. Ein Lauf
+ * ohne Posten ersetzt seinen Vorgaenger ebenfalls.
  */
 export async function ersetzeHochrechnung(libraryId: string, lauf: string, posten: ReadonlyArray<HochrechnungSchreiben>): Promise<HochrechnungErsetzt> {
   if (!libraryId || !lauf) throw new Error('Hochrechnung speichern: libraryId und lauf sind Pflicht')
@@ -87,18 +96,30 @@ export async function ersetzeHochrechnung(libraryId: string, lauf: string, poste
     herkunft: 'hochgerechnet', nachtragLauf: lauf, hochrechnung: p.hochrechnung,
     zeit: p.hochrechnung.datum, aufrufe: [], createdAt: jetzt, updatedAt: jetzt,
   }))
-  if (docs.length > 0) await col.insertMany(docs)
+  const grund = (error: unknown) => (error instanceof Error ? error.message : String(error))
+  if (docs.length > 0) {
+    try {
+      await col.insertMany(docs)
+    } catch (error) {
+      // Ein Teil kann schon stehen: wieder entfernen, sonst zaehlten die Sichten eine halbe Schaetzung als die juengste.
+      try {
+        await col.deleteMany({ herkunft: 'hochgerechnet', nachtragLauf: lauf })
+      } catch (aufraeumen) {
+        throw new Error(`Hochrechnung ${lauf}: Schreiben gescheitert (${grund(error)}), und der Teil-Lauf liess sich nicht entfernen (${grund(aufraeumen)}). Die Schaetzung dieser Library ist bis zum naechsten gelungenen Lauf unvollstaendig.`)
+      }
+      throw new Error(`Hochrechnung ${lauf}: Schreiben gescheitert (${grund(error)}). Der Teil-Lauf ist wieder entfernt; die Schaetzung des Vorgaengers gilt weiter.`)
+    }
+  }
 
-  const aeltere = { herkunft: 'hochgerechnet' as const, nachtragLauf: { $ne: lauf } }
+  const aeltere = { herkunft: 'hochgerechnet' as const, nachtragLauf: { $lt: lauf } }
   try {
-    const ersetzteLaeufe = (await col.distinct('nachtragLauf', aeltere)).filter((l): l is string => typeof l === 'string')
+    const ersetzteLaeufe = (await col.distinct('nachtragLauf', aeltere)).filter((l): l is string => typeof l === 'string').sort()
     const geloescht = await col.deleteMany(aeltere)
     return { geschrieben: docs.length, ersetzt: geloescht.deletedCount, ersetzteLaeufe }
   } catch (error) {
-    const grund = error instanceof Error ? error.message : String(error)
     throw new Error(
-      `Hochrechnung ${lauf}: ${docs.length} neue Eintraege sind geschrieben, die frueherer Laeufe liessen sich nicht entfernen (${grund}). ` +
-      'Bis zum naechsten gelungenen Lauf stehen beide da — die Summe der Schaetzungen ist so lange zu hoch.',
+      `Hochrechnung ${lauf}: ${docs.length} neue Eintraege sind geschrieben, die frueherer Laeufe liessen sich nicht entfernen (${grund(error)}). ` +
+      'Die Sichten zaehlen nur den juengsten Lauf; der naechste gelungene Lauf raeumt auf.',
     )
   }
 }

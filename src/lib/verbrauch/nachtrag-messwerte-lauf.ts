@@ -12,9 +12,9 @@
  * In der Vorschau wird nichts geschrieben; gezaehlt wird dasselbe.
  */
 
-import { leseGespeicherteProzessIds } from '@/lib/repositories/erschliessung-hochrechnung-repo'
+import { leseGespeicherteProzessIds, leseHochrechnungen } from '@/lib/repositories/erschliessung-hochrechnung-repo'
 import { speichereVerbrauchAufruf } from '@/lib/repositories/erschliessung-verbrauch-repo'
-import type { SecretaryMesswertEintrag } from '@/lib/secretary/metrics'
+import type { FehlerhafterMesswert, SecretaryMesswertEintrag } from '@/lib/secretary/metrics'
 import type { VerbrauchSchritt } from './erschliessung-typen'
 import { ordneMesswertEin } from './nachtrag-messwerte'
 
@@ -27,7 +27,12 @@ export interface MesswertSeite {
   entries: SecretaryMesswertEintrag[]
   /** `null` = letzte Seite. */
   nextOffset: number | null
+  /** Eintraege der Seite, die schon beim Lesen nicht dem erwarteten Aufbau entsprachen. */
+  fehlerhaft: FehlerhafterMesswert[]
 }
+
+/** So viele fehlerhafte Eintraege nennt das Ergebnis einzeln; gezaehlt werden alle. */
+export const FEHLERHAFT_LISTE_MAX = 50
 
 export interface MesswerteNachtragAuftrag {
   libraryId: string
@@ -56,6 +61,12 @@ export interface MesswerteNachtragErgebnis {
   jeSchritt: Partial<Record<VerbrauchSchritt, number>>
   /** true = die Obergrenze der Abrufe ist erreicht, es gibt weitere Eintraege. */
   abgeschnitten: boolean
+  /** Eintraege, die selbst nicht stimmen: uebersprungen, in `gelesen` mitgezaehlt. In Vorschau und Lauf dieselbe Zahl. */
+  fehlerhaft: number
+  /** Die ersten fehlerhaften Eintraege mit Grund (hoechstens `FEHLERHAFT_LISTE_MAX`). */
+  fehlerhafteEintraege: FehlerhafterMesswert[]
+  /** true = die Library traegt eine Hochrechnung, und dieser Lauf legt neue Messwerte ab (Vorschau: wuerde ablegen) — sie ist dann veraltet. */
+  hochrechnungVeraltet: boolean
 }
 
 export async function trageMesswerteNach(a: MesswerteNachtragAuftrag): Promise<MesswerteNachtragErgebnis> {
@@ -64,6 +75,12 @@ export async function trageMesswerteNach(a: MesswerteNachtragAuftrag): Promise<M
   const e: MesswerteNachtragErgebnis = {
     gelesen: 0, gespeichert: 0, schonVorhanden: 0, ohneJob: 0, uebersprungenMedia: 0,
     unbekannteProzessoren: [], seitenUnbekannt: 0, ohneZeit: 0, jeSchritt: {}, abgeschnitten: false,
+    fehlerhaft: 0, fehlerhafteEintraege: [], hochrechnungVeraltet: false,
+  }
+  const merke = (f: FehlerhafterMesswert) => {
+    e.gelesen += 1
+    e.fehlerhaft += 1
+    if (e.fehlerhafteEintraege.length < FEHLERHAFT_LISTE_MAX) e.fehlerhafteEintraege.push(f)
   }
 
   let offset: number | null = 0
@@ -73,9 +90,11 @@ export async function trageMesswerteNach(a: MesswerteNachtragAuftrag): Promise<M
       break
     }
     const antwort: MesswertSeite = await a.leseSeite(offset, NACHTRAG_PRO_SEITE)
+    antwort.fehlerhaft.forEach(merke)
     for (const eintrag of antwort.entries) {
-      e.gelesen += 1
       const einordnung = ordneMesswertEin(eintrag, a.jetzt)
+      if (einordnung.art === 'fehlerhaft') { merke({ prozessId: eintrag.process_id === '' ? null : eintrag.process_id, grund: einordnung.grund }); continue }
+      e.gelesen += 1
       if (einordnung.art === 'ohne_job') { e.ohneJob += 1; continue }
       if (einordnung.art === 'media') { e.uebersprungenMedia += 1; continue }
       if (vorhanden.has(einordnung.aufruf.prozessId)) { e.schonVorhanden += 1; continue }
@@ -96,6 +115,8 @@ export async function trageMesswerteNach(a: MesswerteNachtragAuftrag): Promise<M
     }
     offset = antwort.nextOffset
   }
+  // Neue Messwerte machen eine bestehende Schaetzung alt: Was jetzt gemessen ist, steckt dort noch als Schaetzung.
+  if (e.gespeichert > 0) e.hochrechnungVeraltet = (await leseHochrechnungen(a.libraryId)).length > 0
   e.unbekannteProzessoren = [...unbekannt].map(([prozessor, eintraege]) => ({ prozessor, eintraege })).sort((x, y) => x.prozessor.localeCompare(y.prozessor))
   return e
 }

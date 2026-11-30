@@ -11,7 +11,7 @@ const quelle = (sourceId: string, sourceName: string, ueber: Partial<QuellBestan
 const PREISE = [
   preis('extraktion', null, 'seiten', 0.001),
   preis('extraktion', 'pdf', 'dokumente', 0.04),
-  preis('transformation', null, 'dokumente', 0.02),
+  preis('transformation', null, 'artefakte', 0.02),
   preis('einbettung', null, 'dokumente', 0.005),
 ]
 const plan = (quellen: QuellBestand[], o: { ingestiert?: string[]; gemessen?: string[]; preise?: EinheitsPreis[] } = {}) =>
@@ -40,7 +40,8 @@ describe('hochrechnungPlanen', () => {
       { gemessen: [gemessenSchluessel('s1', 'extraktion'), gemessenSchluessel(kodiereQuellKennung(lang), 'extraktion')], ingestiert: ['s1'] },
     )
     // Extraktion beider Quellen ist gemessen; Transformation und Einbettung von s1 nicht.
-    expect(p.posten.map((x) => [x.schritt, x.dokumente])).toEqual([['transformation', 2], ['einbettung', 1]])
+    // Zwei Transformationen am Twin = zwei Artefakte, mal Preis je gelungenem Aufruf.
+    expect(p.posten.map((x) => [x.schritt, x.einheit, x.dokumente, x.kostenUsd])).toEqual([['transformation', 'artefakte', 2, 0.04], ['einbettung', 'dokumente', 1, 0.005]])
     expect(p.ausgelassen).toContainEqual({ schritt: 'extraktion', art: 'pdf', dokumente: 2, grund: 'schon_gemessen' })
   })
 
@@ -65,8 +66,14 @@ describe('hochrechnungPlanen', () => {
   })
 
   it('zaehlt die Transformation eines Bilds als Bildanalyse und meldet nicht Auszaehlbares', () => {
-    const p = plan([quelle('s1', 'a.png', { hatTranskript: false, transformationen: 1 })], { preise: [preis('bildanalyse', null, 'dokumente', 0.0009)] })
-    expect(p.posten).toEqual([expect.objectContaining({ schritt: 'bildanalyse', dokumente: 1, kostenUsd: 0.0009 })])
+    const p = plan([quelle('s1', 'a.png', { hatTranskript: false, transformationen: 1 })], { preise: [preis('bildanalyse', null, 'artefakte', 0.0009)] })
+    expect(p.posten).toEqual([expect.objectContaining({ schritt: 'bildanalyse', einheit: 'artefakte', dokumente: 1, kostenUsd: 0.0009 })])
     expect(p.ausgelassen.filter((a) => a.grund === 'nicht_auszaehlbar').map((a) => a.schritt)).toEqual(['uebersetzung', 'cover', 'beziehungen', 'ueberschneidung'])
+  })
+
+  it('nimmt fuer Transformationen keinen Preis je Job — ohne Preis je Artefakt wird nicht geschaetzt', () => {
+    const p = plan([quelle('s1', 'a.pdf', { hatTranskript: false, transformationen: 3 })], { preise: [preis('transformation', null, 'dokumente', 0.5)] })
+    expect(p.posten).toEqual([])
+    expect(p.ausgelassen).toContainEqual({ schritt: 'transformation', art: null, dokumente: 3, grund: 'ohne_stichprobe' })
   })
 })

@@ -33,8 +33,14 @@ export interface KostenAnzeige {
   stellen: 0 | 2
   /** true = Untergrenze („mindestens"). */
   mindestens: boolean
-  /** Nur gesetzt, wenn der Betrag eine Hochrechnung enthaelt: Anzeige mit „≈". */
+  /** Nur gesetzt, wenn der Betrag eine Hochrechnung enthaelt: Anzeige mit „≈" (`oeffentlich-schaetzung.ts`). */
   etwa?: true
+  /**
+   * Nur neben `etwa`: Fuer einen Teil der GEMESSENEN Arbeit fehlt der Preis
+   * (Untergrenze oder gar kein Preis). Er steckt nicht im Betrag — die Seite
+   * sagt das dazu, statt ihn still als 0 zu zaehlen.
+   */
+  teilOhnePreis?: true
 }
 
 function anzeige(art: KostenArt, mindestens = false): KostenAnzeige {
@@ -72,33 +78,6 @@ export function kostenAnzeige(kostenEur: number | null, status: VerbrauchKostenS
       throw new Error(`Unbekannter Kostenstatus: "${String(unerwartet)}"`)
     }
   }
-}
-
-/**
- * Wie `kostenAnzeige`, aber mit dem hochgerechneten Teil (Welle K5): Gibt es
- * eine Hochrechnung, ist der gezeigte Betrag gemessen PLUS hochgerechnet und
- * traegt `etwa` — er steht mit „≈" da, nie als gemessene Zahl. Ein gemessener
- * Teil ohne Preis zaehlt dabei nicht mit; die Zeile bleibt eine Schaetzung.
- */
-export function kostenAnzeigeMitSchaetzung(
-  a: { kostenEur: number | null; kostenStatus: VerbrauchKostenStatus | null; hochgerechnetEur: number | null },
-  unvollstaendig = false,
-): KostenAnzeige {
-  const gemessen = kostenAnzeige(a.kostenEur, a.kostenStatus, unvollstaendig)
-  if (a.hochgerechnetEur === null) return gemessen
-  if (gemessen.art === 'keinKurs') return gemessen
-  const betrag = (a.kostenStatus === 'bekannt' || a.kostenStatus === 'untergrenze' ? a.kostenEur ?? 0 : 0) + a.hochgerechnetEur
-  if (betrag === 0) return gemessen
-  const stellen = betrag >= 10 ? 0 : 2
-  const faktor = stellen === 0 ? 1 : 100
-  const eur = Math.round(betrag * faktor) / faktor
-  if (eur === 0) return { art: 'unterCent', eur: null, stellen: 2, mindestens: false, etwa: true }
-  return { art: 'betrag', eur, stellen, mindestens: false, etwa: true }
-}
-
-/** Gemessener Anteil als ganze Prozentzahl; null, wenn kein Betrag bekannt ist. */
-export function anteilProzent(anteil: number | null): number | null {
-  return anteil === null ? null : Math.round(anteil * 100)
 }
 
 /** Kostenstatus der Fragen eines Monats, in der Sprache der Erschliessung. */

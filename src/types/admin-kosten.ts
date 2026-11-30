@@ -26,6 +26,8 @@ export interface KostenErstellen {
   hochgerechnetEur: number | null
   /** Gemessene Kosten durch (gemessen + hochgerechnet), 0 bis 1; null, wenn kein Betrag bekannt ist. */
   gemessenAnteil: number | null
+  /** true = der gemessene Betrag ist eine Untergrenze, der Anteil also auch. */
+  gemessenAnteilMindestens: boolean
   /** Datum des Nachtrag-Laufs (ISO); null = keiner gelaufen. */
   hochrechnungVom: string | null
 }
@@ -54,7 +56,7 @@ export interface KostenZeile {
 }
 
 export interface KostenSumme {
-  erstellen: Pick<KostenErstellen, 'kostenUsd' | 'kostenEur' | 'kostenStatus' | 'jobs' | 'ohneAngabe' | 'hochgerechnetUsd' | 'hochgerechnetEur' | 'gemessenAnteil'> & {
+  erstellen: Pick<KostenErstellen, 'kostenUsd' | 'kostenEur' | 'kostenStatus' | 'jobs' | 'ohneAngabe' | 'hochgerechnetUsd' | 'hochgerechnetEur' | 'gemessenAnteil' | 'gemessenAnteilMindestens'> & {
     /** Libraries, fuer die eine Hochrechnung steht. */
     hochgerechnetLibraries: number
     /** true, wenn eine Library abgeschnitten ist oder nicht gelesen wurde. */

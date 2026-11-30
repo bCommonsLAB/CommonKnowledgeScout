@@ -69,7 +69,7 @@ export function KostenUebersichtSection() {
                 summe.erstellen.unvollstaendig ? "unvollständig: nicht jede Library ist ganz gelesen" : null,
                 summe.erstellen.hochgerechnetLibraries === 0
                   ? "Für keine Library ist der ältere Bestand hochgerechnet; er fehlt in der Summe."
-                  : `Älterer Bestand hochgerechnet in ${zahl(summe.erstellen.hochgerechnetLibraries)} von ${zahl(daten.libraries.length)} Libraries; davon gemessen: ${anteilText(summe.erstellen.gemessenAnteil)}.`,
+                  : `Älterer Bestand hochgerechnet in ${zahl(summe.erstellen.hochgerechnetLibraries)} von ${zahl(daten.libraries.length)} Libraries; davon gemessen: ${anteilText(summe.erstellen.gemessenAnteil, summe.erstellen.gemessenAnteilMindestens)}.`,
               ]}
             />
             <KostenKachel

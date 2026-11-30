@@ -6,6 +6,9 @@
  * laufende Jobs werden nie geschaetzt. Die Stichprobe ist plattformweit: Eine
  * einzelne Library hat kurz nach Beginn der Messung zu wenige gemessene Laeufe.
  * Aus fremden Libraries kommen nur Zahlen (Kosten, Mengen), keine Namen.
+ *
+ * Alles vor dem Schreiben ist reines Lesen ohne `createIndex`: Die Vorschau
+ * legt in keiner Library etwas an.
  */
 
 import { leseIngestierteFileIds, zaehleTwinBestand } from '@/lib/repositories/bestand-zaehlen'
@@ -49,7 +52,8 @@ export interface HochrechnungErgebnis {
     mitSeitenzahl: number
     mitDauer: number
   }
-  stichprobe: { libraries: number; librariesMitMesswerten: number; eintraege: number; abgeschnitten: number }
+  /** `nichtGelesen` = fremde Libraries, deren Messwerte sich nicht lesen liessen; sie fehlen in der Stichprobe. */
+  stichprobe: { libraries: number; librariesMitMesswerten: number; eintraege: number; abgeschnitten: number; nichtGelesen: number }
   /** Gemessene Eintraege der Library ohne Quell-Kennung, je Schritt: ihre Quellen sind nicht erkennbar und koennen zusaetzlich geschaetzt sein. */
   gemessenOhneQuelle: Partial<Record<VerbrauchSchritt, number>>
   /** Vorschau: was ein Lauf ersetzen wuerde; sonst: was ersetzt wurde. */
@@ -77,8 +81,18 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
   const gemessenOhneQuelle: Partial<Record<VerbrauchSchritt, number>> = {}
   let mitMesswerten = 0
   let abgeschnitten = 0
+  let nichtGelesen = 0
   for (const libraryId of a.stichprobeLibraries) {
-    const gelesen = await leseGemessenenVerbrauch(libraryId)
+    let gelesen: Awaited<ReturnType<typeof leseGemessenenVerbrauch>>
+    try {
+      gelesen = await leseGemessenenVerbrauch(libraryId)
+    } catch (error) {
+      // Die eigene Library muss lesbar sein. Eine fremde, die scheitert, fehlt in der Stichprobe — gezaehlt und gemeldet.
+      if (libraryId === a.libraryId) throw error
+      nichtGelesen += 1
+      console.error('[verbrauch/hochrechnung] Stichprobe: Messwerte einer Library nicht gelesen:', error instanceof Error ? error.message : String(error))
+      continue
+    }
     if (gelesen.abgeschnitten) abgeschnitten += 1
     if (gelesen.eintraege.length > 0) mitMesswerten += 1
     for (const e of gelesen.eintraege) {
@@ -124,7 +138,7 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
       mitSeitenzahl: quellen.filter((q) => q.seiten !== null && quellArtAusName(q.sourceName) === 'pdf').length,
       mitDauer: quellen.filter((q) => q.sekunden !== null && quellArtAusName(q.sourceName) === 'aufnahme').length,
     },
-    stichprobe: { libraries: a.stichprobeLibraries.length, librariesMitMesswerten: mitMesswerten, eintraege: stichprobe.length, abgeschnitten },
+    stichprobe: { libraries: a.stichprobeLibraries.length, librariesMitMesswerten: mitMesswerten, eintraege: stichprobe.length, abgeschnitten, nichtGelesen },
     gemessenOhneQuelle,
     vorgaenger: { laeufe: vorgaengerLaeufe, eintraege: vorgaengerDocs.length },
     geschrieben,

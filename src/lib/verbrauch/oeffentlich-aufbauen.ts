@@ -27,6 +27,8 @@ export interface AufbauenSchritt {
   hochgerechnetDokumente: number
   /** Gemessener Anteil am Betrag, 0 bis 1; null, wenn kein Betrag bekannt ist. */
   gemessenAnteil: number | null
+  /** true = der gemessene Betrag ist eine Untergrenze, der Anteil also auch („mindestens“). */
+  gemessenAnteilMindestens: boolean
 }
 
 export interface AufbauenGesamt extends Omit<AufbauenSchritt, 'schritt'> {
@@ -67,6 +69,7 @@ function zahlen(s: VerbrauchSumme & HochrechnungAnteil & { jobs: number }, kurs:
     jobs: s.jobs, tokens: s.tokens, seiten: s.seiten, sekunden: s.sekunden, kostenEur: eur(s.kostenUsd, kurs), kostenStatus: s.kostenStatus,
     // Von der Hochrechnung nur Betrag, Zahl der Dokumente und Anteil — Preis je Einheit und Stichprobe bleiben in der Admin-Sicht.
     hochgerechnetEur: eur(s.hochgerechnetUsd, kurs), hochgerechnetDokumente: s.hochgerechnetDokumente, gemessenAnteil: s.gemessenAnteil,
+    gemessenAnteilMindestens: s.gemessenAnteilMindestens,
   }
 }
 

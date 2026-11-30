@@ -486,16 +486,27 @@ Ein Werkzeug der Brücke, `verbrauch_nachtragen` (nur Owner, Werkzeugsatz
   selbst. Der Platzhalter „1 Token“ der OCR wird nicht als Menge übernommen
   (Menge 0, die Seitenzahl dieser Läufe ist unbekannt, die Kosten stimmen).
 - Einträge ohne Job-Kennung lassen sich nicht ablegen und werden gezählt.
+- Ein Eintrag, der selbst nicht stimmt (keine Lauf-Kennung, Zeile nach Seiten
+  oder Sekunden ohne Menge, unerwarteter Aufbau), wird übersprungen, gezählt
+  und mit Grund genannt; der Lauf geht weiter. Vorschau und Lauf nennen
+  dieselben Zahlen.
+- Trägt die Library schon eine Hochrechnung und kommen neue Messwerte dazu,
+  sagt die Antwort, dass die Schätzung veraltet ist.
 
 **Modus `hochrechnen`** (gekennzeichnet schätzen):
 
 - **Preise** aus den gemessenen Einträgen aller Libraries der Plattform — eine
   einzelne hat kurz nach Beginn der Messung zu wenige Läufe. Je Schritt und
   Einheit: Summe der Kosten durch Summe der Menge über Zeilen mit Preis, nicht
-  gescheitert, nicht aus dem Speicher. Je Dokument: Kosten eines Schritts
-  durch die Zahl der Jobs mit vollständig bekannten Kosten; bei der Extraktion
-  getrennt nach Art der Quelle. Ohne Stichprobe gibt es keinen Preis; die
-  Listenpreise aus Abschnitt 3.4 werden nicht benutzt.
+  gescheitert, nicht aus dem Speicher. Je Stück ist der Nenner dasselbe wie
+  die Stückzahl im Bestand: bei Extraktion (je Art der Quelle) und Einbettung
+  ein gemessener Job mit vollständig bekannten Kosten und ohne gescheiterten
+  Aufruf — ein Job gehört zu einer Quelle bzw. einem Dokument; bei
+  Transformation und Bildanalyse ein gelungener Aufruf, weil der Bestand dort
+  Artefakte zählt (Vorlage mal Sprache) und ein Aufruf eines erzeugt. Ohne
+  Stichprobe gibt es keinen Preis; die Listenpreise aus Abschnitt 3.4 werden
+  nicht benutzt. Lässt sich eine fremde Library nicht lesen, fehlt sie in der
+  Stichprobe und wird gezählt; der Lauf bricht nicht ab.
 - **Bestand**, gezählt ohne Dateiinhalte: je Quelle Name, Transkript ja/nein,
   Zahl der Transformationen, höchste Seitennummer der abgelegten Seitenbilder,
   Dauer aus dem Frontmatter des Transkripts (`audio_duration`,
@@ -503,23 +514,34 @@ Ein Werkzeug der Brücke, `verbrauch_nachtragen` (nur Owner, Werkzeugsatz
 - **Auswahl**: Geschätzt wird ein Schritt für eine Quelle nur, wenn sein
   Artefakt da ist und es für Quelle und Schritt keinen gemessenen Eintrag gibt.
 - **Einheit**: Extraktion je Seite bzw. Sekunde, wenn die Menge an der Quelle
-  steht, sonst je Dokument der Art. Transformation, Bildanalyse und Einbettung
-  je Dokument. Office und Text arbeiten ohne Modell und stehen mit 0 USD da.
+  steht, sonst je Dokument der Art. Transformation und Bildanalyse je
+  Artefakt, Einbettung je Dokument. Office und Text arbeiten ohne Modell und
+  stehen mit 0 USD da.
 - **Gespeichert** wird je Schritt, Art und Einheit ein Dokument mit
   `herkunft: 'hochgerechnet'`, leerem `aufrufe` und dem Block `hochrechnung`
   (Lauf, Datum, Art, Einheit, Menge, Dokumente, Preis je Einheit, Betrag,
   Stichprobe mit Zeilen, Jobs, Menge und Zahl der Libraries). Ein neuer Lauf
-  schreibt erst seine Einträge und entfernt dann die der früheren; gemessene
-  fasst er nicht an. Stehen nach einem Abbruch zwei Läufe da, zählen die
-  Sichten nur den jüngsten.
+  schreibt erst seine Einträge und entfernt dann die Läufe, deren Kennung vor
+  seiner sortiert (die Kennung beginnt mit dem Zeitpunkt); gemessene fasst er
+  nicht an. Zwei Läufe zugleich löschen sich so nicht gegenseitig. Scheitert
+  das Schreiben mittendrin, wird der eigene Teil-Lauf wieder entfernt. Stehen
+  zwei Läufe da, zählen die Sichten nur den jüngsten.
+- **Die Vorschau schreibt nichts**, auch keine Indizes: Alle Lesewege gehen
+  ohne `createIndex` an die Sammlungen, in der eigenen wie in fremden
+  Libraries.
 
 **Sichten:** Die Auswertung führt den hochgerechneten Betrag neben der
-gemessenen Summe und nennt den gemessenen Anteil. Admin: Betrag mit „≈“,
+gemessenen Summe und nennt den gemessenen Anteil — keinen, wenn der gemessene
+Teil keinen Preis hat, und „mindestens N %“, wenn er eine Untergrenze ist. Ein
+gemessener Teil ohne Preis wird nirgends als 0 mitgezählt; die Seiten sagen,
+dass er im Betrag fehlt. Eine Hochrechnung von 0 (nur Wege ohne Modell) setzt
+kein „≈“ vor einen gemessenen Betrag. Admin: Betrag mit „≈“,
 Spalte „Davon gemessen“, je Schritt Herkunft, Preis je Einheit und Stichprobe.
 Öffentlich: „≈“ mit dem Satz zur Schätzung; die Route liefert zusätzlich nur
 den geschätzten Betrag, die Zahl der Dokumente, den Anteil und den Tag.
 `erschliessung_verbrauch_lesen` zeigt den Block `hochrechnung` und getrennte
-Summen.
+Summen; die Summen gelten immer für die ganze Library, auch mit Filter, und
+ein Hinweis sagt, wenn nach der Schätzung neue Messwerte dazukamen.
 
 Abweichend von der Skizze oben:
 
@@ -548,6 +570,16 @@ Offen:
   der OCR wird erkannt.
 - **Die Stichprobe liest jede Library der Plattform** bei jedem Lauf; bei
   vielen Libraries braucht das einen Zwischenstand.
+- **Die Stichprobe ist für jeden Owner lesbar**: Wer das Werkzeug in seiner
+  Library fährt, sieht Preise aus den Messwerten aller Libraries (nur Zahlen
+  und die Zahl der Libraries). Bewusst so gelassen; Owner-Entscheid offen.
+- **Live gespeicherte Aufrufe „ohne Angabe“** werden beim Nachtrag nicht mit
+  dem nachgetragenen Eintrag desselben Laufs abgeglichen; beide stehen dann
+  am Job.
+- **Gescheitert vor K3** heißt nur `status: error` am Eintrag; eine leere
+  Antwort, die der Secretary damals als Erfolg verbuchte, ist nicht erkennbar.
+- **Ein Job mit wiederholten Läufen** (erzwungen neu erschlossen) zählt im
+  Preis je Dokument mit der Summe aller Läufe.
 - Die Übersetzungen en/it/fr/es der neuen Texte sind nicht gegengelesen.
 
 ### K6 · Kostenbelege und Datenhaltung

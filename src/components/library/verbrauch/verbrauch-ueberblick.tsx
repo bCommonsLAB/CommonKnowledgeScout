@@ -14,7 +14,8 @@
 import { useTranslation } from '@ks/i18n/react'
 import { aktuellerMonat } from '@/lib/verbrauch/rechnen'
 import { monatsName, zahl } from '@/lib/verbrauch/format'
-import { anteilProzent, datumLang, fragenKostenStatus, kostenAnzeige, kostenAnzeigeMitSchaetzung } from '@/lib/verbrauch/oeffentlich-format'
+import { datumLang, fragenKostenStatus, kostenAnzeige } from '@/lib/verbrauch/oeffentlich-format'
+import { anteilProzent, kostenAnzeigeMitSchaetzung } from '@/lib/verbrauch/oeffentlich-schaetzung'
 import { useAufbauen, useVerbrauch } from './use-verbrauch'
 import { AufbauenHinweise, VerbrauchLaden } from './verbrauch-hinweise'
 import { VerbrauchKachel } from './verbrauch-kachel'
@@ -41,7 +42,7 @@ export function VerbrauchUeberblick({ slug }: { slug: string }) {
     : aufbauKosten.art === 'keinKurs'
       ? t('verbrauch.kostenFehlen')
       : geschaetzt
-        ? (anteil === null ? t('verbrauch.geschaetztKurz') : t('verbrauch.aufbauenHinweisGeschaetzt', { anteil }))
+        ? (anteil === null ? t('verbrauch.geschaetztKurz') : t(a.gesamt.gemessenAnteilMindestens ? 'verbrauch.aufbauenHinweisGeschaetztMindestens' : 'verbrauch.aufbauenHinweisGeschaetzt', { anteil }))
         : a.von === null ? t('verbrauch.nichtGemessen') : t('verbrauch.aufbauenHinweis', { datum: datumLang(a.von, locale) })
   const vergleichLabel = geschaetzt || a.von === null
     ? t('verbrauch.vergleichAufbauenGeschaetzt')
@@ -61,7 +62,7 @@ export function VerbrauchUeberblick({ slug }: { slug: string }) {
       </div>
 
       {/* Ohne Messung sagt es schon die Kachel; der Kasten darunter waere dieselbe Meldung ein zweites Mal. */}
-      {(a.von !== null || geschaetzt) && <AufbauenHinweise antwort={a} mindestens={aufbauKosten.mindestens || fragenKosten.mindestens} />}
+      {(a.von !== null || geschaetzt) && <AufbauenHinweise antwort={a} mindestens={aufbauKosten.mindestens || fragenKosten.mindestens} teilOhnePreis={aufbauKosten.teilOhnePreis === true} />}
 
       {(a.von !== null || geschaetzt) && aufbauKosten.art === 'betrag' && aufbauKosten.eur !== null && fragenKosten.art === 'betrag' && fragenKosten.eur !== null && (
         <VerbrauchVergleich

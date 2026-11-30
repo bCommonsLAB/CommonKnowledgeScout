@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
   requireOwner: vi.fn(), requireLibrary: vi.fn(), messwerte: vi.fn(), hochrechnen: vi.fn(), alle: vi.fn(), metrics: vi.fn(),
-  lesen: vi.fn(), darfLesen: vi.fn(), protokoll: vi.fn(),
+  lesen: vi.fn(), lesenGanz: vi.fn(), darfLesen: vi.fn(), protokoll: vi.fn(),
   registriert: new Map<string, { schema: { description: string }; handler: (args: never) => Promise<unknown> }>(),
 }))
 
@@ -22,7 +22,7 @@ vi.mock('@/lib/secretary/metrics', () => ({ leseSecretaryMesswerte: h.metrics })
 vi.mock('@/lib/verbrauch/nachtrag-messwerte-lauf', () => ({ trageMesswerteNach: h.messwerte }))
 vi.mock('@/lib/verbrauch/hochrechnung-lauf', () => ({ rechneAltbestandHoch: h.hochrechnen }))
 vi.mock('@/lib/repositories/library-members-repo', () => ({ isModeratorOrOwner: h.darfLesen }))
-vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', () => ({ leseErschliessungVerbrauch: h.lesen }))
+vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', () => ({ leseErschliessungVerbrauch: h.lesen, leseErschliessungVerbrauchFuerAuswertung: h.lesenGanz }))
 vi.mock('@/lib/mcp/tool-shared', async () => {
   const { z } = await import('zod')
   return {
@@ -52,14 +52,14 @@ function rufe(name: string, args: Record<string, unknown>): Promise<Antwort> {
   return eintrag.handler(args as never) as Promise<Antwort>
 }
 
-const MESSWERTE = { gelesen: 4, gespeichert: 2, schonVorhanden: 1, ohneJob: 1, uebersprungenMedia: 0, unbekannteProzessoren: [{ prozessor: 'booklet', eintraege: 1 }], seitenUnbekannt: 0, ohneZeit: 0, jeSchritt: { transformation: 1, nicht_zugeordnet: 1 }, abgeschnitten: false }
+const MESSWERTE = { gelesen: 4, gespeichert: 2, schonVorhanden: 1, ohneJob: 1, uebersprungenMedia: 0, unbekannteProzessoren: [{ prozessor: 'booklet', eintraege: 1 }], seitenUnbekannt: 0, ohneZeit: 0, jeSchritt: { transformation: 1, nicht_zugeordnet: 1 }, abgeschnitten: false, fehlerhaft: 0, fehlerhafteEintraege: [] as Array<{ prozessId: string | null; grund: string }>, hochrechnungVeraltet: false }
 const STICHPROBE = { zeilen: 5, jobs: 5, menge: 286, libraries: 3 }
 const HOCHRECHNUNG = {
   lauf: 'lauf-1', datum: '2026-11-30T12:00:00.000Z', summeUsd: 0.1, preise: [], gemessenOhneQuelle: { extraktion: 2 },
   posten: [{ schritt: 'extraktion', art: 'pdf', einheit: 'seiten', dokumente: 2, menge: 100, kostenUsd: 0.1, ohneModell: false, preis: { schritt: 'extraktion', art: null, einheit: 'seiten', preisUsd: 0.001, stichprobe: STICHPROBE } }],
   ausgelassen: [{ schritt: 'extraktion', art: 'aufnahme', dokumente: 3, grund: 'ohne_stichprobe' }],
   bestand: { quellen: 5, jeArt: { pdf: 2, aufnahme: 3 }, mitTranskript: 5, transformationen: 0, ingestiert: 0, mitSeitenzahl: 2, mitDauer: 0 },
-  stichprobe: { libraries: 3, librariesMitMesswerten: 2, eintraege: 12, abgeschnitten: 0 },
+  stichprobe: { libraries: 3, librariesMitMesswerten: 2, eintraege: 12, abgeschnitten: 0, nichtGelesen: 0 },
   vorgaenger: { laeufe: ['alt'], eintraege: 2 }, geschrieben: null as null | { geschrieben: number; ersetzt: number; ersetzteLaeufe: string[] },
 }
 
@@ -124,6 +124,23 @@ describe('verbrauch_nachtragen', () => {
     expect((a.wert?.hinweise as string[]).join(' ')).toMatch(/ohne Quell-Kennung \(extraktion: 2\)/)
   })
 
+  it('nennt fehlerhafte Eintraege mit Grund und sagt, wenn die Hochrechnung veraltet ist', async () => {
+    h.messwerte.mockResolvedValue({ ...MESSWERTE, fehlerhaft: 1, fehlerhafteEintraege: [{ prozessId: 'p-x', grund: 'ohne Menge' }], hochrechnungVeraltet: true })
+    const lauf = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'messwerte', vorschau: false, begruendung: 'Test' })
+    expect(lauf.wert).toMatchObject({ fehlerhaft: 1, fehlerhafteEintraege: [{ prozessId: 'p-x', grund: 'ohne Menge' }], hochrechnungVeraltet: true })
+    expect((lauf.wert?.hinweise as string[]).join(' ')).toMatch(/VERALTET.*hochrechnen/)
+    expect((lauf.wert?.hinweise as string[]).join(' ')).toMatch(/1 Eintraege stimmen selbst nicht/)
+    const vorschau = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'messwerte', begruendung: 'Test' })
+    expect((vorschau.wert?.hinweise as string[]).join(' ')).toMatch(/waere dann veraltet/)
+  })
+
+  it('sagt je Schritt, was ein Stueck ist, und meldet nicht lesbare Libraries der Stichprobe', async () => {
+    h.hochrechnen.mockResolvedValue({ ...HOCHRECHNUNG, stichprobe: { ...HOCHRECHNUNG.stichprobe, nichtGelesen: 2 } })
+    const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', begruendung: 'Test' })
+    expect(a.wert?.einheiten).toMatchObject({ transformation: expect.stringContaining('gelungener Aufruf'), extraktion: expect.stringContaining('ein gemessener Job') })
+    expect((a.wert?.hinweise as string[]).join(' ')).toMatch(/2 Libraries liessen sich nicht lesen/)
+  })
+
   it('nennt nach dem Schreiben, was ersetzt wurde', async () => {
     h.hochrechnen.mockResolvedValue({ ...HOCHRECHNUNG, geschrieben: { geschrieben: 1, ersetzt: 2, ersetzteLaeufe: ['alt'] } })
     const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', vorschau: false, begruendung: 'Test' })
@@ -132,18 +149,46 @@ describe('verbrauch_nachtragen', () => {
 })
 
 describe('erschliessung_verbrauch_lesen mit Hochrechnung', () => {
+  const hochrechnung = { lauf: 'lauf-1', datum: '2026-11-30T12:00:00.000Z', art: 'pdf', einheit: 'seiten', menge: 100, dokumente: 2, preisJeEinheitUsd: 0.001, kostenUsd: 0.1, ohneModell: false, stichprobe: STICHPROBE }
+  const mess = (kostenUsd: number | null, updatedAt: string) => ({
+    jobId: 'job-1', schritt: 'extraktion', sourceItemId: 'item-1', herkunft: 'gemessen', zeit: '2026-11-30T09:00:00.000Z', updatedAt,
+    aufrufe: [{ prozessId: 'p1', zeit: '2026-11-30T09:00:00.000Z', angabe: true, kostenStatus: kostenUsd === null ? 'unbekannt' : 'bekannt', kostenUsd, tokens: 0, ausSpeicher: false, zeilen: [] }],
+  })
+  const schaetzung = { jobId: 'nachtrag:lauf-1:pdf:seiten', schritt: 'extraktion', sourceItemId: null, herkunft: 'hochgerechnet', zeit: hochrechnung.datum, updatedAt: hochrechnung.datum, aufrufe: [], hochrechnung }
+
   it('zeigt den Block hochrechnung und trennt die Summen', async () => {
-    const hochrechnung = { lauf: 'lauf-1', datum: '2026-11-30T12:00:00.000Z', art: 'pdf', einheit: 'seiten', menge: 100, dokumente: 2, preisJeEinheitUsd: 0.001, kostenUsd: 0.1, ohneModell: false, stichprobe: STICHPROBE }
-    h.lesen.mockResolvedValue([
-      { jobId: 'job-1', schritt: 'extraktion', sourceItemId: 'item-1', herkunft: 'gemessen', zeit: '2026-11-30T09:00:00.000Z', aufrufe: [{ prozessId: 'p1', zeit: '2026-11-30T09:00:00.000Z', angabe: true, kostenStatus: 'bekannt', kostenUsd: 0.3, tokens: 0, ausSpeicher: false, zeilen: [] }] },
-      { jobId: 'nachtrag:lauf-1:pdf:seiten', schritt: 'extraktion', sourceItemId: null, herkunft: 'hochgerechnet', zeit: hochrechnung.datum, aufrufe: [], hochrechnung },
-    ])
+    h.lesen.mockResolvedValue([mess(0.3, '2026-11-30T09:00:00.000Z'), schaetzung])
+    h.lesenGanz.mockResolvedValue({ eintraege: [mess(0.3, '2026-11-30T09:00:00.000Z'), schaetzung], abgeschnitten: false })
     const a = await rufe('erschliessung_verbrauch_lesen', { libraryId: 'lib-1' })
     expect(a.wert?.summe).toMatchObject({ aufrufe: 1, kostenUsd: 0.3 })
-    expect(a.wert?.summen).toEqual({ gemessenUsd: 0.3, gemessenKostenStatus: 'bekannt', hochgerechnetUsd: 0.1, hochgerechnetDokumente: 2, zusammenUngefaehrUsd: 0.4, gemessenAnteil: 0.75 })
+    expect(a.wert?.summen).toEqual({
+      bereich: 'ganze_library', gemessenUsd: 0.3, gemessenKostenStatus: 'bekannt', hochgerechnetUsd: 0.1, hochgerechnetDokumente: 2, zusammenUngefaehrUsd: 0.4,
+      gemessenAnteil: 0.75, gemessenAnteilMindestens: false, hochrechnungVom: '2026-11-30T12:00:00.000Z', unvollstaendig: false,
+    })
+    expect(a.wert?.hinweise).toEqual([])
     const eintraege = a.wert?.eintraege as Array<Record<string, unknown>>
     expect(eintraege[0]).toMatchObject({ herkunft: 'gemessen', aufrufe: [{ secretaryProzessId: 'p1' }] })
     expect(eintraege[1]).toMatchObject({ herkunft: 'hochgerechnet', hochrechnung })
     expect(eintraege[1]).not.toHaveProperty('aufrufe')
+  })
+
+  it('nimmt die Summen aus der ganzen Library, nicht aus dem Fenster — die Schaetzung fehlt nie', async () => {
+    // Das Fenster (Filter auf einen Job) enthaelt die Schaetzung nicht.
+    h.lesen.mockResolvedValue([mess(0.3, '2026-11-30T09:00:00.000Z')])
+    h.lesenGanz.mockResolvedValue({ eintraege: [mess(0.3, '2026-11-30T09:00:00.000Z'), schaetzung], abgeschnitten: true })
+    const a = await rufe('erschliessung_verbrauch_lesen', { libraryId: 'lib-1', jobId: 'job-1' })
+    expect(h.lesenGanz).toHaveBeenCalledWith('lib-1')
+    expect(a.wert?.eintraege).toHaveLength(1)
+    expect(a.wert?.summen).toMatchObject({ bereich: 'ganze_library', hochgerechnetUsd: 0.1, zusammenUngefaehrUsd: 0.4, unvollstaendig: true })
+    expect((a.wert?.hinweise as string[])[0]).toMatch(/summen gilt fuer die ganze Library/)
+  })
+
+  it('addiert einen gemessenen Teil ohne Preis nicht als 0 und sagt, wenn die Schaetzung veraltet ist', async () => {
+    const neuer = mess(null, '2026-12-02T08:00:00.000Z')
+    h.lesen.mockResolvedValue([neuer, schaetzung])
+    h.lesenGanz.mockResolvedValue({ eintraege: [neuer, schaetzung], abgeschnitten: false })
+    const a = await rufe('erschliessung_verbrauch_lesen', { libraryId: 'lib-1' })
+    expect(a.wert?.summen).toMatchObject({ gemessenUsd: null, gemessenKostenStatus: 'unbekannt', hochgerechnetUsd: 0.1, zusammenUngefaehrUsd: null, gemessenAnteil: null })
+    expect((a.wert?.hinweise as string[]).join(' ')).toMatch(/Schaetzung ist veraltet.*hochrechnen/)
   })
 })

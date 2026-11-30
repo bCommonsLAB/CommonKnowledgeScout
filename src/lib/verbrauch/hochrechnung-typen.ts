@@ -18,16 +18,28 @@
 export const QUELL_ARTEN = ['pdf', 'aufnahme', 'office', 'bild', 'text', 'sonstige'] as const
 export type QuellArt = (typeof QUELL_ARTEN)[number]
 
-/** Einheit einer Hochrechnung; `dokumente`, wenn fuer die Quelle keine Menge gespeichert ist. */
-export type HochrechnungEinheit = 'seiten' | 'sekunden' | 'dokumente'
+/**
+ * Einheit einer Hochrechnung. `dokumente` und `artefakte` sind Stueckzahlen fuer
+ * Schritte bzw. Quellen ohne gespeicherte Menge; was ein Stueck ist, steht in
+ * {@link STUECK_BEDEUTUNG} — Zaehler (Bestand) und Nenner (Stichprobe) meinen dasselbe.
+ */
+export type HochrechnungEinheit = 'seiten' | 'sekunden' | 'dokumente' | 'artefakte'
+
+/** Was ein Stueck je Schritt bedeutet: im Bestand gezaehlt, in der Stichprobe als Nenner des Preises. */
+export const STUECK_BEDEUTUNG = {
+  extraktion: 'dokumente — Bestand: eine Quelldatei mit Transkript; Stichprobe: ein gemessener Job (ein Job extrahiert eine Quelle), je Art der Quelle',
+  transformation: 'artefakte — Bestand: eine Transformation am Twin (Vorlage mal Sprache); Stichprobe: ein gelungener Aufruf des Schritts (ein Aufruf erzeugt ein Artefakt)',
+  bildanalyse: 'artefakte — Bestand: eine Transformation an einer Bild-Quelle; Stichprobe: ein gelungener Aufruf der Bildanalyse',
+  einbettung: 'dokumente — Bestand: ein ingestiertes Dokument im Index; Stichprobe: ein gemessener Job (ein Ingest-Job bettet ein Dokument ein, in mehreren Aufrufen)',
+} as const
 
 /** Woraus ein Preis je Einheit gebildet wurde — nur Zahlen, keine Namen. */
 export interface PreisStichprobe {
-  /** Modell-Aufrufe (Zeilen) mit Preis; bei einem Preis je Dokument 0. */
+  /** Modell-Aufrufe (Zeilen), die in den Preis eingegangen sind. */
   zeilen: number
   /** Gemessene Jobs, aus denen der Preis stammt. */
   jobs: number
-  /** Summe der Menge in der Einheit des Preises. */
+  /** Summe der Menge in der Einheit des Preises — der Nenner (bei `dokumente` Jobs, bei `artefakte` gelungene Aufrufe). */
   menge: number
   /** Anzahl der Libraries, aus denen die Stichprobe stammt (plattformweit). */
   libraries: number
@@ -44,7 +56,7 @@ export interface VerbrauchHochrechnung {
   einheit: HochrechnungEinheit
   /** Menge in `einheit` (bei `dokumente` gleich `dokumente`). */
   menge: number
-  /** Dokumente, fuer die hochgerechnet wurde. */
+  /** Stueckzahl, fuer die hochgerechnet wurde: Dokumente bzw. Artefakte (siehe `STUECK_BEDEUTUNG`). */
   dokumente: number
   /** Preis je Einheit in US-Dollar; 0 bei `ohneModell`. */
   preisJeEinheitUsd: number

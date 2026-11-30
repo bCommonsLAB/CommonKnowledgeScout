@@ -17,7 +17,7 @@
 
 import {
   VERBRAUCH_SCHRITTE, summiereAufrufe,
-  type VerbrauchAufruf, type VerbrauchHerkunft, type VerbrauchSchritt, type VerbrauchSumme,
+  type VerbrauchAufruf, type VerbrauchHerkunft, type VerbrauchKostenStatus, type VerbrauchSchritt, type VerbrauchSumme,
 } from './erschliessung-typen'
 import { rundeUsd, type VerbrauchHochrechnung } from './hochrechnung-typen'
 
@@ -31,6 +31,8 @@ export interface ErschliessungEintrag {
   herkunft?: VerbrauchHerkunft
   /** Pflicht bei `hochgerechnet`. */
   hochrechnung?: VerbrauchHochrechnung
+  /** Wann der Eintrag zuletzt geschrieben wurde — nicht die Zeit des Laufs: ein Nachtrag schreibt alte Laeufe heute. */
+  updatedAt?: string
 }
 
 /** Der hochgerechnete Teil neben der gemessenen Summe — nie in ihr verrechnet. */
@@ -39,8 +41,14 @@ export interface HochrechnungAnteil {
   hochgerechnetUsd: number | null
   /** Dokumente, fuer die hochgerechnet wurde. */
   hochgerechnetDokumente: number
-  /** Gemessene Kosten durch (gemessen + hochgerechnet), 0 bis 1; `null`, wenn kein Betrag bekannt ist. */
+  /**
+   * Gemessene Kosten durch (gemessen + hochgerechnet), 0 bis 1. `null`, wenn der
+   * gemessene Betrag unbekannt ist (Status `unbekannt`) oder kein Betrag ueber 0
+   * steht — nie 0 aus „kein Preis". 0 nur, wenn nichts gemessen wurde.
+   */
   gemessenAnteil: number | null
+  /** true = der gemessene Betrag ist eine Untergrenze, der Anteil also auch („mindestens N %"). */
+  gemessenAnteilMindestens: boolean
 }
 
 export interface SchrittSumme extends VerbrauchSumme, HochrechnungAnteil {
@@ -61,27 +69,36 @@ export interface ErschliessungAuswertung {
   von: string | null
   bis: string | null
   /** Datum des ausgewerteten Nachtrag-Laufs (ISO); null = fuer diese Library ist keiner gelaufen. */
-  hochrechnungVom: string | null
+  hochrechnungVom: string | null  /** Juengste Aenderung an einem gemessenen Eintrag (ISO), soweit die Eintraege `updatedAt` tragen; sonst null. */
+  gemessenZuletzt: string | null
 }
 
 function gescheiterte(aufrufe: ReadonlyArray<VerbrauchAufruf>): number {
   return aufrufe.reduce((n, a) => n + a.zeilen.filter((z) => z.gescheitert).length, 0)
 }
 
-/** Gemessener Anteil am Betrag; `null`, wenn weder gemessen noch hochgerechnet ein Betrag ueber 0 steht. */
-export function gemessenerAnteil(gemessenUsd: number | null, hochgerechnetUsd: number | null): number | null {
-  const gesamt = (gemessenUsd ?? 0) + (hochgerechnetUsd ?? 0)
-  if (gesamt <= 0) return null
-  return Math.round(((gemessenUsd ?? 0) / gesamt) * 1e6) / 1e6
+/**
+ * Gemessener Anteil am Betrag. Ein gemessener Teil OHNE Preis ist nicht 0:
+ * dann gibt es keinen Anteil. Ist der gemessene Betrag eine Untergrenze, ist
+ * es der Anteil auch.
+ */
+export function gemessenerAnteil(
+  gemessen: { kostenUsd: number | null; kostenStatus: VerbrauchKostenStatus | null },
+  hochgerechnetUsd: number | null,
+): Pick<HochrechnungAnteil, 'gemessenAnteil' | 'gemessenAnteilMindestens'> {
+  const keiner = { gemessenAnteil: null, gemessenAnteilMindestens: false }
+  if (gemessen.kostenStatus === 'unbekannt') return keiner
+  // Status null = nichts gemessen: der gemessene Betrag ist dann wirklich 0.
+  const mess = gemessen.kostenStatus === null ? 0 : gemessen.kostenUsd
+  if (mess === null) return keiner
+  const gesamt = mess + (hochgerechnetUsd ?? 0)
+  if (gesamt <= 0) return keiner
+  return { gemessenAnteil: Math.round((mess / gesamt) * 1e6) / 1e6, gemessenAnteilMindestens: gemessen.kostenStatus === 'untergrenze' }
 }
 
 function anteil(summe: VerbrauchSumme, posten: ReadonlyArray<VerbrauchHochrechnung>): HochrechnungAnteil {
   const hochgerechnetUsd = posten.length === 0 ? null : rundeUsd(posten.reduce((s, p) => s + p.kostenUsd, 0))
-  return {
-    hochgerechnetUsd,
-    hochgerechnetDokumente: posten.reduce((s, p) => s + p.dokumente, 0),
-    gemessenAnteil: gemessenerAnteil(summe.kostenUsd, hochgerechnetUsd),
-  }
+  return { hochgerechnetUsd, hochgerechnetDokumente: posten.reduce((s, p) => s + p.dokumente, 0), ...gemessenerAnteil(summe, hochgerechnetUsd) }
 }
 
 /**
@@ -99,7 +116,8 @@ function trenne(eintraege: ReadonlyArray<ErschliessungEintrag>): { gemessen: Ers
       alle.push({ schritt: e.schritt, h: e.hochrechnung })
     } else throw new Error(`Herkunft "${e.herkunft}" gehoert nicht in die Auswertung der Erschliessung (${e.jobId}/${e.schritt})`)
   }
-  const juengster = alle.reduce<VerbrauchHochrechnung | null>((j, p) => (j === null || p.h.datum > j.datum ? p.h : j), null)
+  // Juengster Lauf: nach Datum, bei gleichem Datum nach der (sortierbaren) Lauf-Kennung.
+  const juengster = alle.reduce<VerbrauchHochrechnung | null>((j, p) => (j === null || p.h.datum > j.datum || (p.h.datum === j.datum && p.h.lauf > j.lauf) ? p.h : j), null)
   return { gemessen, posten: juengster === null ? [] : alle.filter((p) => p.h.lauf === juengster.lauf) }
 }
 
@@ -130,5 +148,6 @@ export function erschliessungAuswerten(eintraege: ReadonlyArray<ErschliessungEin
     von: zeiten[0] ?? null,
     bis: zeiten[zeiten.length - 1] ?? null,
     hochrechnungVom: posten[0]?.h.datum ?? null,
+    gemessenZuletzt: gemessen.flatMap((e) => (e.updatedAt ? [e.updatedAt] : [])).sort().pop() ?? null,
   }
 }

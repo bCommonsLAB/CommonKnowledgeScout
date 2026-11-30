@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import {
-  anteilProzent, balkenBreiten, datumLang, euroGerundet, fragenKostenStatus, kostenAnzeige, kostenAnzeigeMitSchaetzung, mengeTeile, reiterWaehlen,
+  balkenBreiten, datumLang, euroGerundet, fragenKostenStatus, kostenAnzeige, mengeTeile, reiterWaehlen,
 } from '@/lib/verbrauch/oeffentlich-format'
 
 describe('reiterWaehlen', () => {
@@ -112,28 +112,5 @@ describe('datumLang / euroGerundet', () => {
   it('zeigt gerundete Betraege ohne ueberfluessige Stellen', () => {
     expect(euroGerundet(12, 0, 'de').replace(/\s/g, ' ')).toBe('12 €')
     expect(euroGerundet(0.43, 2, 'de').replace(/\s/g, ' ')).toBe('0,43 €')
-  })
-})
-
-describe('kostenAnzeigeMitSchaetzung (K5)', () => {
-  it('bleibt ohne Hochrechnung bei der gemessenen Anzeige', () => {
-    expect(kostenAnzeigeMitSchaetzung({ kostenEur: 12.6, kostenStatus: 'untergrenze', hochgerechnetEur: null })).toEqual({ art: 'betrag', eur: 12, stellen: 0, mindestens: true })
-    expect(kostenAnzeigeMitSchaetzung({ kostenEur: null, kostenStatus: null, hochgerechnetEur: null })).toMatchObject({ art: 'leer' })
-  })
-
-  it('zaehlt gemessen und hochgerechnet zusammen und kennzeichnet den Betrag mit etwa', () => {
-    expect(kostenAnzeigeMitSchaetzung({ kostenEur: 2, kostenStatus: 'bekannt', hochgerechnetEur: 38 })).toEqual({ art: 'betrag', eur: 40, stellen: 0, mindestens: false, etwa: true })
-    // Ohne Messwerte, mit unbekanntem Preis oder kostenlos Gemessenem zaehlt nur die Schaetzung.
-    for (const status of [null, 'unbekannt', 'kostenlos'] as const) {
-      expect(kostenAnzeigeMitSchaetzung({ kostenEur: status === 'kostenlos' ? 0 : null, kostenStatus: status, hochgerechnetEur: 0.436 })).toEqual({ art: 'betrag', eur: 0.44, stellen: 2, mindestens: false, etwa: true })
-    }
-    expect(kostenAnzeigeMitSchaetzung({ kostenEur: 0, kostenStatus: 'bekannt', hochgerechnetEur: 0.001 })).toMatchObject({ art: 'unterCent', etwa: true })
-  })
-
-  it('erfindet aus einer Schaetzung von 0 keinen Betrag und ohne Kurs keinen Euro', () => {
-    expect(kostenAnzeigeMitSchaetzung({ kostenEur: null, kostenStatus: null, hochgerechnetEur: 0 })).toMatchObject({ art: 'leer' })
-    expect(kostenAnzeigeMitSchaetzung({ kostenEur: null, kostenStatus: 'bekannt', hochgerechnetEur: null })).toMatchObject({ art: 'keinKurs' })
-    expect(anteilProzent(0.834)).toBe(83)
-    expect(anteilProzent(null)).toBeNull()
   })
 })

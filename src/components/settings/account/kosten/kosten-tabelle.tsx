@@ -48,7 +48,7 @@ function Zeile({ zeile }: { zeile: KostenZeile }) {
               ]}
             />
           </TableCell>
-          <TableCell className="tabular-nums">{anteilText(zeile.erstellen.gemessenAnteil)}</TableCell>
+          <TableCell className="tabular-nums">{anteilText(zeile.erstellen.gemessenAnteil, zeile.erstellen.gemessenAnteilMindestens)}</TableCell>
           <TableCell>
             <Betrag
               betrag={befragenText(zeile.befragen)}

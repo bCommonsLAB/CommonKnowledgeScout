@@ -86,7 +86,7 @@ describe('GET /api/admin/kosten', () => {
       // Ohne Nachtrag-Lauf (K5): kein hochgerechneter Betrag (null, nicht 0), alles Gezeigte ist gemessen.
       erstellen: {
         kostenUsd: 0.08, kostenEur: 0.04, kostenStatus: 'bekannt', jobs: 1, ohneAngabe: 0, abgeschnitten: false, von: '2026-11-30T09:00:00.000Z',
-        hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: 1, hochrechnungVom: null,
+        hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: 1, gemessenAnteilMindestens: false, hochrechnungVom: null,
       },
       befragen: { fragen: 2, kostenEur: 0.01, ohnePreis: 1, abgeschnitten: false },
     })
