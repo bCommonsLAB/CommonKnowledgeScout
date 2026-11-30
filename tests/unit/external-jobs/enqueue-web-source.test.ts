@@ -11,7 +11,7 @@ import type { ExternalJob } from '@/types/external-job'
 
 const OPTIONEN = {
   url: 'https://www.youtube.com/watch?v=abc', folderId: 'ordner-7', wurzelId: 'wurzel', ordner: '07 Abend 7', dateiname: '07 Abend 7.md',
-  targetLanguage: 'de', audioContext: { speakerMode: true }, llmModel: 'modell-x', medienEinbetten: true, position: 7, titel: 'Abend 7',
+  targetLanguage: 'de', audioContext: { audioPrompt: 'Thema' }, llmModel: 'modell-x', medienEinbetten: true, position: 7, titel: 'Abend 7',
   transkript: 'tonspur' as const, rueckfall: false,
 }
 const BATCH = { batchId: 'batch-1', batchName: 'Playlist: Dialogreihe' }

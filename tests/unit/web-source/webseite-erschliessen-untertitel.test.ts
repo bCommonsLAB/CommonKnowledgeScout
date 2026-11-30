@@ -118,7 +118,7 @@ describe('webseiteErschliessen, transkript: untertitel', () => {
     m.holeUntertitelViaSecretary.mockRejectedValue(new Error('Secretary media/subtitles: [SUBTITLES_NOT_AVAILABLE] Das Video traegt keine Untertitel'))
     m.resolveMediaViaSecretary.mockResolvedValue({ extractor: 'youtube', title: 'Klimafinanzierung im Gespraech', metadata: METADATA, duration: 5120 })
     m.holeMedium.mockResolvedValue({ datei: { buffer: Buffer.from('ton'), mimeType: 'audio/mp4', ext: 'm4a' }, dauer: 5120, weg: 'secretary-download' })
-    const r = await webseiteErschliessen(eingabe(provider, { rueckfall: true, audioContext: { speakerMode: false } }))
+    const r = await webseiteErschliessen(eingabe(provider, { rueckfall: true, audioContext: { audioPrompt: 'Thema' } }))
     expect(dateien.map((d) => d.name)).toEqual(['Side Event - Audio.m4a', 'Side Event - Cover.jpg', 'Side Event.md'])
     expect(m.enqueueSourceTranscribeJob).toHaveBeenCalledTimes(1)
     expect(m.persistShadowTwinToMongo).not.toHaveBeenCalled()
@@ -136,7 +136,7 @@ describe('webseiteErschliessen, transkript: untertitel', () => {
 
   it('weist Widersprueche ab: Audio-Optionen ohne rueckfall, medienHolen: false', async () => {
     const { provider, dateien } = attrappe()
-    await expect(webseiteErschliessen(eingabe(provider, { audioContext: { speakerMode: true } }))).rejects.toThrow(/gelten nur fuer die Transkription der Tonspur/)
+    await expect(webseiteErschliessen(eingabe(provider, { audioContext: { audioPrompt: 'Thema' } }))).rejects.toThrow(/gelten nur fuer die Transkription der Tonspur/)
     await expect(webseiteErschliessen(eingabe(provider, { medienHolen: false }))).rejects.toThrow(/widersprechen sich/)
     expect(m.holeUntertitelViaSecretary).not.toHaveBeenCalled()
     expect(dateien).toEqual([])

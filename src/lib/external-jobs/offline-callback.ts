@@ -60,10 +60,8 @@ function mapSyncDaten(
         transcription: transcription ?? undefined,
         result: result ?? undefined,
         metadata: respData.metadata ?? undefined,
-        // P3a: Sprecher-Segmente und -Liste (process-diarized) muessen die
-        // Callback-Route erreichen, sonst gingen die Praefixe im Offline-Modus verloren.
+        // Satz-Segmente (Verlaesslichkeitswerte) muessen die Callback-Route auch im Offline-Modus erreichen.
         segments: respData.segments ?? undefined,
-        speakers: respData.speakers ?? undefined,
       },
     }
   }

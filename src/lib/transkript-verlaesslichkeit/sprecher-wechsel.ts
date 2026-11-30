@@ -3,8 +3,8 @@
  *
  * @description
  * Ein Sprecher beginnt im Markdown einen neuen Absatz mit Praefix
- * (`**Name:** Satz…`, dieselbe Form wie die Sprecher-Absaetze aus
- * `extract-audio-text.ts`). Im Transkript laeuft das als Ersetzung ueber den
+ * (`**Name:** Satz…`, dieselbe Form wie die Sprecher-Absaetze aelterer
+ * Transkripte mit Anbieter-Labels). Im Transkript laeuft das als Ersetzung ueber den
  * gemeinsamen Schreibweg (alles oder nichts); in den Segmenten steht der
  * Sprecher am ersten Satz des Beitrags. Drei Faelle an einem Satz:
  * - ohne Sprecher + Name  → setzen (Absatzumbruch + Praefix davor),

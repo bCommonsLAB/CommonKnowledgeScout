@@ -495,8 +495,6 @@ export class LibraryService {
         analyzeDivaTextureInfo: lib.config?.analyzeDivaTextureInfo === true,
         scanExcludeGlobs: Array.isArray(lib.config?.scanExcludeGlobs) ? lib.config.scanExcludeGlobs : [],
         extractionKnownNames: Array.isArray(lib.config?.extractionKnownNames) ? lib.config.extractionKnownNames : [],
-        // P3a: Sprecher-Erkennung als Voreinstellung (Dialog belegt damit vor), kein Secret.
-        transcriptionSpeakerMode: lib.config?.transcriptionSpeakerMode === true,
         transcriptionLanguages: Array.isArray(lib.config?.transcriptionLanguages) ? lib.config.transcriptionLanguages : [],
         // P6: Voreinstellung des Ingest-Anhangs; fehlt = AN (dokumentierter Standard), kein Secret.
         ingestSourceAppendix: lib.config?.ingestSourceAppendix !== false,

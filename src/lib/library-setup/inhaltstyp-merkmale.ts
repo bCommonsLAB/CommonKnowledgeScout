@@ -48,7 +48,7 @@ export function inhaltstypVon(library: EinrichtungsLibrary): DetailViewType | nu
 export function audioErwartet(library: EinrichtungsLibrary, kontext: EinrichtungsKontext): boolean {
   if (kontext.audioErwartet !== undefined) return kontext.audioErwartet
   const config = library.config
-  if (config?.transcriptionSpeakerMode !== undefined || config?.transcriptionLanguages !== undefined) return true
+  if (config?.transcriptionLanguages !== undefined) return true
   const typ = inhaltstypVon(library)
   return typ !== null && INHALTSTYP_MERKMALE[typ].audioErwartet
 }

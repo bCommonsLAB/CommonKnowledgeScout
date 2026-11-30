@@ -132,7 +132,7 @@ der Test-Library und die Job-Kennungen stehen im Archiv, nicht im Repo.
 |---|---|---|
 | PDF-Extraktion | `/api/pdf/process`, `/api/pdf/process-mistral-ocr` | Rückruf |
 | Office | `/api/office/process` | Rückruf |
-| Audio | `/api/audio/process`, mit Sprechererkennung `/api/audio/process-diarized` | Rückruf |
+| Audio | `/api/audio/process` (die Route `/api/audio/process-diarized` für Sprechererkennung ist seit 30.11.2026 entfernt) | Rückruf |
 | Video | `/api/video/process` | Rückruf |
 | Transformation mit Vorlage | `/api/transformer/template` | synchron |
 | Übersetzung | `/api/transformer/template` | synchron |
@@ -363,7 +363,8 @@ Aus K2 (Abschnitt 3.5) kommt dazu, in der Metrik und im Block:
   gehen.
 - Der Platzhalter „1 Token“ der OCR entfällt.
 - Ein Preis für die Sprechererkennung; dafür die Token-Aufteilung des
-  Anbieters lesen.
+  Anbieters lesen. (30.11.2026: gegenstandslos, die Route für die
+  Sprechererkennung ist entfernt.)
 - Die Video-Route nimmt `translate` an, wie die Audio-Route.
 
 ### K4 · KnowledgeScout: speichern — gebaut 29.11.2026
@@ -390,8 +391,8 @@ Aus K2 (Abschnitt 3.5) kommt dazu, vor oder mit K4:
 
 ### Stand nach K3 und K4 (29.11.2026)
 
-Gebaut, mit Unit-Tests in beiden Repos; **nicht** gegen einen ausgerollten
-Secretary gelaufen. Beschreibung des Blocks:
+Gebaut, gemergt (KS #527, Secretary #57) und am 30.11.2026 gegen die
+ausgerollten Dienste abgenommen, siehe „Abnahme" unten. Beschreibung des Blocks:
 [`usage.md`](../../_secretary-service-docu/usage.md).
 
 Entschieden (Owner 29.11.):
@@ -428,15 +429,41 @@ Offen:
 - **Preis der Transkription mit Token-Abrechnung**, also auch der
   Sprechererkennung: Die Aufteilung der Tokens wird gelesen, die Preistabelle
   im Secretary ist leer, weil die Preisseite des Anbieters beim Bau nicht
-  erreichbar war. Bis dahin „unbekannt“.
+  erreichbar war. Bis dahin „unbekannt“. Nachtrag 30.11.2026: Für die
+  Sprechererkennung ist der Punkt gegenstandslos — der Secretary hat die
+  Route `/api/audio/process-diarized` entfernt, KnowledgeScout ruft sie nicht
+  mehr auf; Sprecher werden im Reiter „Korrektur" zugeordnet.
 - **`pdfExtractionMethod`** wirksam machen oder aus den Einstellungen nehmen:
   Owner-Entscheid, nicht angefasst.
 - **Web-Quellen** (Auflösen, Laden, Untertitel) werden in KS nicht
   gespeichert: kein Modell, und das Laden liefert Binärdaten ohne Block. Im
   Secretary stehen sie als „kostenlos“.
 - **Ältere Session-Jobs** des Secretary senden keinen Rückruf mit `usage`.
-- **Abnahme:** nach dem Ausrollen beider Dienste je Weg einen Lauf fahren und
-  `erschliessung_verbrauch_lesen` gegen `verbrauch_messwerte_lesen` halten.
+- **Leere Antwort bei der Transformation:** Dasselbe lange PDF lief mit
+  demselben Modell einmal durch und scheiterte zweimal mit leerem Text. Die
+  Ursache ist von außen nicht bestimmbar. Im Secretary wiederholt die
+  Transformation eine leere Antwort jetzt einmal ohne JSON-Antwortmodus und
+  protokolliert `finish_reason`; ob das hilft, ist nicht belegt.
+
+Abnahme (30.11.2026, Test-Library, über die Brücke). Je Lauf stimmen
+`erschliessung_verbrauch_lesen` und `verbrauch_messwerte_lesen` in
+Lauf-Kennung, Menge und Kosten überein:
+
+| Weg | Gespeichert |
+|---|---|
+| Video mit Rückruf | Extraktion in Sekunden; nur Transkription, kein Sprachmodell mehr |
+| Office | kostenlos, 0 USD |
+| PDF mit OCR und Ingest | Extraktion in Seiten (80 Seiten, 0,08 USD), Einbettung in Tokens |
+| Transformation, gelungen | Tokens mit Eingabe und Ausgabe, Preis bekannt |
+| Transformation, gescheitert (leere Antwort) | Aufruf mit Modell und Kosten, als gescheitert markiert; im Secretary `error` |
+| Audio ohne Sprechererkennung | Sekunden, Preis bekannt; Quell-Kennung mit `=` kommt an |
+| Audio mit Sprechererkennung | Tokens mit Aufteilung, Preis unbekannt |
+| Web-Quelle mit Tonspur | Auflösen und Laden im Secretary kostenlos; Transkription als Extraktion |
+| Bildanalyse (Vorlage zur Bildbeschreibung) | Schritt bildanalyse, 2.460 Tokens, 0,000891 USD, Preis bekannt |
+
+Nicht gelaufen, nur durch Unit-Tests gedeckt: Übersetzung (publiziert den Eintrag),
+Cover-Bild-Generierung und Offline-Modus (über die Brücke nicht startbar).
+Das Szenario mit Dateien und Job-Kennungen steht im Handover im Archiv.
 
 ### K5 · Altbestand nachtragen und hochrechnen
 

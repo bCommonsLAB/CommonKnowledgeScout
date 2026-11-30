@@ -85,7 +85,7 @@ export function registerJobTools(server: McpServer): void {
           // die Datenbank. Ungefragt mitgeliefert, weil man sonst wissen
           // muesste, dass man fragen kann.
           ...(job.status === 'failed' ? fehlerBlock(job) : {}),
-          // Welle B: bei Audio-Jobs die Transkriptions-Optionen, wie sie im Job liegen (Weg sichtbar).
+          // Welle B: bei Audio-Jobs die Transkriptions-Optionen, wie sie im Job liegen (Kontext, Begriffe).
           ...(job.job_type === 'audio' ? { audioKontext: audioKontextVonJob(job) } : {}),
           // Welle F / K3: in-process-Phasen (Golden-Set, Webseite, Playlist-Lesen) legen ihr Ergebnis an den Job.
           ...(job.cumulativeMeta?.goldenSet ? { ergebnis: job.cumulativeMeta.goldenSet } : {}),

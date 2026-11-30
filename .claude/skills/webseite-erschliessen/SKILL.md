@@ -116,8 +116,10 @@ und `attachments_order: source_files` als feste Felder der Vorlage.
    `… - Audio` und `… - Cover`.
 2. **`webseite_erschliessen`** mit `url`, `ordner` (oder `ordnerId`),
    `dateiname`, optional `kontext` und `begriffe` (Namen, Fachwörter — helfen
-   der Transkription), `sprecherErkennung` (Interview mit zwei Stimmen: true).
-   Diese drei gehen auch bei Videoseiten, weil das Medium als Tonspur kommt.
+   der Transkription). Beide gehen auch bei Videoseiten, weil das Medium als
+   Tonspur kommt. Sprecher (Interview mit zwei Stimmen) werden danach im
+   Reiter „Korrektur" der KS-Oberfläche zugeordnet; einen Parameter
+   `sprecherErkennung` gibt es nicht mehr (seit 2.99.0 ein Schemafehler).
    Nur wenn keine Tonspur extrahierbar war, weist das Werkzeug sie ab — dann
    ohne sie wiederholen; der abgewiesene Aufruf hat nichts geschrieben.
    Die Antwort nennt `seite.bloecke` (Zahl der übernommenen Textblöcke),
@@ -141,8 +143,8 @@ und `attachments_order: source_files` als feste Felder der Vorlage.
    Die Antwort nennt `transkript.weg`, `spur` (z. B. `en, automatisch`) und
    `herkunft`; `hinweise` melden automatisch erzeugte Spuren und Lücken — dem
    Menschen nennen. Ohne brauchbare Spur scheitert der Aufruf mit Grund und
-   schreibt nichts; `rueckfall: true` nimmt dann die Tonspur. `kontext`,
-   `begriffe` und `sprecherErkennung` gelten nur für die Tonspur. Vorlagen, die
+   schreibt nichts; `rueckfall: true` nimmt dann die Tonspur. `kontext`
+   und `begriffe` gelten nur für die Tonspur. Vorlagen, die
    die Quelle am Namen erkennen (`=quellenarten`), brauchen das Muster
    `"* - Untertitel.*"`.
    Soll die Leserin die Untertitel am Eintrag nachsehen können (der Story-Modus
@@ -215,7 +217,7 @@ kein Ingest. Werkzeug `playlist_erschliessen`, zwei Stufen:
 3. **Anlegen** (`modus: anlegen`, schreibt, nur nach Bestätigung): `ordner`
    (Wurzel), `auswahl` (bis 30 je Aufruf; bei 32 Videos zwei Aufrufe — das
    Werkzeug sagt das, es kürzt nicht), optional `ordnernamen`
-   (Position als Text → Name), dazu `sprecherErkennung` (Dialoge: true),
+   (Position als Text → Name), dazu
    `kontext`, `begriffe`, `medienEinbetten` wie bei `webseite_erschliessen`,
    gültig für alle Videos. Antwort sofort: `batchId` und je Zeile Ordner,
    `ordnerId`, `jobId` oder `befund` (Ordner gibt es schon — nicht

@@ -167,7 +167,7 @@ export function PipelineSheet(props: PipelineSheetProps) {
     enabled: props.isOpen && shouldTransform,
   })
 
-  // Audio-Kontext (P3a): Sprecher erkennen, Thema/Anlass, Begriffe — nur fuer
+  // Audio-Kontext (P3a): Sprachen, Thema/Anlass, Begriffe — nur fuer
   // Audio-Quellen; Video geht ueber einen Secretary-Endpunkt ohne Kontext.
   const isAudioSource = props.kind === 'audio'
   const audioContext = useAudioContextOptions({ library: activeLibrary, isOpen: props.isOpen })

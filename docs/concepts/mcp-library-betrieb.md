@@ -81,7 +81,16 @@ und `begriffe` (P3a) und nennt je Audio-Quelle den Weg, seine Herkunft
 (aufruf, library, standard) und den nächsten Schritt; `wege` zählt den Stapel.
 Beide Wege enden im Reiter „Korrektur" der KS-Oberfläche: einmal Sprecher und
 Namen bestätigen, einmal Hörfehler von Hand prüfen. `job_status` zeigt den
-Audio-Kontext am Job. P6 (`folienAlsTabelle`, `anhangInSuche`) gilt in
+Audio-Kontext am Job.
+
+**Nachtrag 30.11.2026 (2.99.0):** Den Weg mit Sprechererkennung gibt es nicht
+mehr; der Secretary hat die Route dafür entfernt. Der Parameter
+`sprecherErkennung` ist aus `quelle_erschliessen`, `webseite_erschliessen` und
+`playlist_erschliessen` gestrichen (ein Aufruf damit ist ein Schemafehler),
+`wege` sowie `weg` und `herkunft` in `transkription` entfallen. Audio läuft
+immer als Standard-Transkription mit `kontext` und `begriffe`; Sprecher
+werden im Reiter „Korrektur" zugeordnet. Transkripte mit Sprechern bleiben
+unverändert. P6 (`folienAlsTabelle`, `anhangInSuche`) gilt in
 `quelle_erschliessen` und `transformation_starten`; nur explizite Booleans
 landen im Job (`transform-optionen.ts`), fehlende Werte entscheidet sichtbar
 die Library-Voreinstellung.
@@ -403,7 +412,8 @@ drei Lücken, alle behoben:
 
 - **Videos kommen als Tonspur.** Der Secretary zieht bei Videos und Streams
   per ffmpeg nur den Ton heraus (`/api/media/download`, `nur_audio`). Damit
-  gelten `sprecherErkennung`, `kontext` und `begriffe` auch für Videoseiten.
+  gelten `kontext` und `begriffe` auch für Videoseiten (`sprecherErkennung`
+  gibt es seit 2.99.0 nicht mehr).
   Ist keine Tonspur extrahierbar, weist das Werkzeug diese Optionen ab, bevor
   es etwas schreibt.
 - **Kein Rest nach einem Abbruch.** Scheitert ein Aufruf nach dem Hochladen,

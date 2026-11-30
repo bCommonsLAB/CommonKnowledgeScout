@@ -210,7 +210,7 @@ describe('prepareSecretaryRequest', () => {
     expect(getStringField(cfg.formData, 'template')).toBeNull()
   })
 
-  // P3a: Kontext im Datei-Weg + Sprecher-Endpunkt
+  // P3a: Kontext im Datei-Weg
   it('Audio normal: prompt und keywords (JSON-Liste) gehen an /audio/process', () => {
     const job = createJob({
       job_type: 'audio',
@@ -222,7 +222,7 @@ describe('prepareSecretaryRequest', () => {
     })
     const cfg = prepareSecretaryRequest(job, createFile('a.m4a', 'audio/mp4'), 'https://app/cb', 'secret', {
       audioContext: {
-        prompt: 'Vortrag zu Armut', keywords: ['Peter Aichner', 'Caritas'], speakerMode: false, speakerModeSource: 'library',
+        prompt: 'Vortrag zu Armut', keywords: ['Peter Aichner', 'Caritas'],
         languages: ['de', 'it'], languagesSource: 'library',
       },
     })
@@ -236,25 +236,22 @@ describe('prepareSecretaryRequest', () => {
     expect(getStringField(cfg.formData, 'template')).toBeNull()
   })
 
-  it('Audio Sprecher-Modus: /audio/process-diarized, Kontext wird NICHT gesendet', () => {
+  it('Audio mit alter Job-Option speakerMode: trotzdem /audio/process mit target_language und translate=false', () => {
     const job = createJob({
       job_type: 'audio',
       correlation: {
-        jobId: 'job-audio-diar', libraryId: 'lib-1',
+        jobId: 'job-audio-alt', libraryId: 'lib-1',
         source: { mediaType: 'audio', name: 'a.m4a', itemId: 'it2', parentId: 'p1' },
-        options: { targetLanguage: 'de', sourceLanguage: 'auto', useCache: false },
+        options: { targetLanguage: 'de', sourceLanguage: 'auto', useCache: false, speakerMode: true },
       },
     })
     const cfg = prepareSecretaryRequest(job, createFile('a.m4a', 'audio/mp4'), 'https://app/cb', 'secret', {
-      audioContext: { prompt: 'Vortrag', keywords: ['X'], speakerMode: true, speakerModeSource: 'job', languages: ['de', 'it'], languagesSource: 'job' },
+      audioContext: { prompt: 'Vortrag', keywords: ['X'], languages: ['de', 'it'], languagesSource: 'job' },
     })
-    expect(cfg.url).toBe('http://127.0.0.1:5001/api/audio/process-diarized')
-    expect(getStringField(cfg.formData, 'prompt')).toBeNull()
-    expect(getStringField(cfg.formData, 'keywords')).toBeNull()
-    expect(getStringField(cfg.formData, 'languages')).toBeNull()
-    // Der Sprecher-Endpunkt kennt kein target_language (Dienst-Doku); source_language bleibt.
-    expect(getStringField(cfg.formData, 'target_language')).toBeNull()
-    expect(getStringField(cfg.formData, 'source_language')).toBe('auto')
+    expect(cfg.url).toBe('http://127.0.0.1:5001/api/audio/process')
+    expect(getStringField(cfg.formData, 'prompt')).toBe('Vortrag')
+    expect(getStringField(cfg.formData, 'target_language')).toBe('de')
+    expect(getStringField(cfg.formData, 'translate')).toBe('false')
     expect(getStringField(cfg.formData, 'callback_url')).toBe('https://app/cb')
   })
 
@@ -269,7 +266,7 @@ describe('prepareSecretaryRequest', () => {
     })
     const cfg = prepareSecretaryRequest(job, createFile('a.mp3', 'audio/mpeg'), 'https://app/cb', 'secret')
     expect(cfg.url).toContain('/audio/process')
-    expect(cfg.url).not.toContain('diarized')
+    expect(cfg.url.endsWith('/audio/process')).toBe(true)
     expect(getStringField(cfg.formData, 'prompt')).toBeNull()
     expect(getStringField(cfg.formData, 'keywords')).toBeNull()
     expect(getStringField(cfg.formData, 'useCache')).toBe('false')

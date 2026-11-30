@@ -18,21 +18,14 @@ function library(config: Record<string, unknown>): Library {
 }
 
 describe('resolveAudioJobContext (P3a)', () => {
-  it('ohne Job-Option und ohne Library-Feld: Sprecher-Modus aus, Quelle "default", kein Kontext', () => {
+  it('ohne Job-Option und ohne Library-Feld: kein Kontext, keine Sprachen', () => {
     const ctx = resolveAudioJobContext(job({}), undefined)
-    expect(ctx).toEqual({ prompt: undefined, keywords: [], speakerMode: false, speakerModeSource: 'default', languages: [], languagesSource: 'none' })
+    expect(ctx).toEqual({ prompt: undefined, keywords: [], languages: [], languagesSource: 'none' })
   })
 
-  it('Library-Voreinstellung Sprecher-Modus ist abgeschaltet (Owner 10.10.2026): ohne Job-Option aus', () => {
-    const ctx = resolveAudioJobContext(job({}), library({ transcriptionSpeakerMode: true }))
-    expect(ctx.speakerMode).toBe(false)
-    expect(ctx.speakerModeSource).toBe('default')
-  })
-
-  it('Job-Option uebersteuert die Library-Voreinstellung (auch mit false)', () => {
-    const ctx = resolveAudioJobContext(job({ speakerMode: false }), library({ transcriptionSpeakerMode: true }))
-    expect(ctx.speakerMode).toBe(false)
-    expect(ctx.speakerModeSource).toBe('job')
+  it('alte Job-Option speakerMode und altes Library-Feld transcriptionSpeakerMode werden nicht gelesen und werfen nicht', () => {
+    const ctx = resolveAudioJobContext(job({ speakerMode: true }), library({ transcriptionSpeakerMode: true }))
+    expect(ctx).toEqual({ prompt: undefined, keywords: [], languages: [], languagesSource: 'none' })
   })
 
   it('keywords = bekannte Namen der Library + Datei-Begriffe, dedupliziert, Reihenfolge erhalten', () => {
@@ -56,13 +49,17 @@ describe('readAudioContextOptions (P3a, gemeinsamer Leser beider Routen)', () =>
     expect(readAudioContextOptions({})).toEqual({ options: {} })
   })
 
-  it('trimmt Prompt und Begriffe, laesst Leeres weg, nimmt speakerMode als Boolean', () => {
+  it('trimmt Prompt und Begriffe, laesst Leeres weg', () => {
     const result = readAudioContextOptions({
       audioPrompt: '  Vortrag  ',
       audioKeywords: [' A ', '', 'B'],
-      speakerMode: false,
     })
-    expect(result).toEqual({ options: { audioPrompt: 'Vortrag', audioKeywords: ['A', 'B'], speakerMode: false } })
+    expect(result).toEqual({ options: { audioPrompt: 'Vortrag', audioKeywords: ['A', 'B'] } })
+  })
+
+  it('ein speakerMode aus einem alten Client wird keine Job-Option', () => {
+    const alt = { audioPrompt: 'Vortrag', speakerMode: true } as Parameters<typeof readAudioContextOptions>[0]
+    expect(readAudioContextOptions(alt)).toEqual({ options: { audioPrompt: 'Vortrag' } })
   })
 
   it('leerer Prompt und leere Liste erzeugen keine Option', () => {
@@ -70,7 +67,6 @@ describe('readAudioContextOptions (P3a, gemeinsamer Leser beider Routen)', () =>
   })
 
   it('falsche Typen liefern einen Fehler statt stiller Korrektur', () => {
-    expect(readAudioContextOptions({ speakerMode: 'ja' as unknown as boolean })).toEqual({ error: 'speakerMode muss ein Boolean sein' })
     expect(readAudioContextOptions({ audioKeywords: 'A' as unknown as string[] })).toEqual({ error: 'audioKeywords muss eine Liste von Strings sein' })
     expect(readAudioContextOptions({ audioPrompt: 1 as unknown as string })).toEqual({ error: 'audioPrompt muss ein String sein' })
   })

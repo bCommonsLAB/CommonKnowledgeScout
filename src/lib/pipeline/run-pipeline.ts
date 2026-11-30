@@ -160,10 +160,8 @@ export async function runPipelineForFile(args: {
   audioKeywords?: string[]
   /** Sprachen der Aufnahme (nur Audio, nur wenn Extract aktiv); undefined = Library-Voreinstellung */
   audioLanguages?: string[]
-  /** P3a: Sprecher-Erkennung fuer diesen Lauf; undefined = Library-Voreinstellung */
-  speakerMode?: boolean
 }): Promise<{ jobId: string }> {
-  const { libraryId, sourceFile, parentId, kind, targetLanguage, sourceLanguage, templateName, policies, generateCoverImage, coverImagePrompt, customHint, llmModel, slidesAsTable, appendixInSearch, audioPrompt, audioKeywords, audioLanguages, speakerMode } = args
+  const { libraryId, sourceFile, parentId, kind, targetLanguage, sourceLanguage, templateName, policies, generateCoverImage, coverImagePrompt, customHint, llmModel, slidesAsTable, appendixInSearch, audioPrompt, audioKeywords, audioLanguages } = args
 
   if (sourceFile.type !== "file") {
     throw new Error("Quelle ist keine Datei")
@@ -203,7 +201,6 @@ export async function runPipelineForFile(args: {
     ...(typeof audioPrompt === 'string' ? { audioPrompt } : {}),
     ...(Array.isArray(audioKeywords) ? { audioKeywords } : {}),
     ...(Array.isArray(audioLanguages) ? { audioLanguages } : {}),
-    ...(typeof speakerMode === 'boolean' ? { speakerMode } : {}),
   }
 
   FileLogger.info('run-pipeline', 'Pipeline starten (Unified Endpoint)', {

@@ -13,15 +13,11 @@
  *               Library-Voreinstellung (`transcriptionLanguages`). Ohne Angabe
  *               entscheidet das Modell je Stueck selbst — und uebersetzt bei
  *               gemischter Rede (Prueffall 09.10.2026).
- * - `speakerMode` Sprecher-Erkennung: Uebersteuerung pro Datei (Job-Option)
- *               vor der Library-Voreinstellung (`transcriptionSpeakerMode`),
- *               sonst aus. Welche Ebene entschieden hat, steht in
- *               `speakerModeSource` — die Entscheidung ist damit im Job-Trace
- *               nachvollziehbar statt still.
  *
- * Kontext und Sprecher-Erkennung schliessen sich beim Anbieter aus (Plan,
- * Befund 1): Im Sprecher-Modus bleibt der Kontext hier erhalten, damit der
- * Request-Builder ihn SICHTBAR verwirft (Log), nicht stillschweigend.
+ * Eine Sprecher-Erkennung bei der Transkription gibt es nicht mehr (Route
+ * `audio/process-diarized` des Secretary entfernt, 30.11.2026). Sprecher
+ * ordnet der Assistent im Reiter „Korrektur" zu. Eine Job-Option
+ * `speakerMode` an alten Jobs wird nicht gelesen.
  *
  * @module external-jobs
  */
@@ -34,11 +30,9 @@ import { readLanguageList } from './audio-languages'
 export const AUDIO_CONTEXT_OPTION_KEYS = {
   prompt: 'audioPrompt',
   keywords: 'audioKeywords',
-  speakerMode: 'speakerMode',
   languages: 'audioLanguages',
 } as const
 
-export type SpeakerModeSource = 'job' | 'library' | 'default'
 export type LanguagesSource = 'job' | 'library' | 'none'
 
 /**
@@ -51,8 +45,6 @@ export interface AudioContextRequestFields {
   audioPrompt?: string
   /** Begriffe fuer diese Datei (zusaetzlich zu `extractionKnownNames` der Library). */
   audioKeywords?: string[]
-  /** Sprecher-Erkennung fuer diesen Lauf (uebersteuert die Library-Voreinstellung). */
-  speakerMode?: boolean
   /** Sprachen der Aufnahme (ISO 639-1) fuer diesen Lauf (uebersteuert `transcriptionLanguages`). */
   audioLanguages?: string[]
 }
@@ -61,8 +53,8 @@ export interface AudioContextRequestFields {
  * Liest die Kontext-Felder typgeprueft aus einem Request-Body und bildet sie
  * auf die Job-Optionen (`AUDIO_CONTEXT_OPTION_KEYS`) ab. Falsche Typen sind
  * ein Client-Fehler (Ergebnis `{ error }`), kein stilles Weglassen. Fehlt ein
- * Feld, bleibt die Option weg — der Server faellt dann sichtbar auf die
- * Library-Voreinstellung zurueck (`speakerModeSource: 'library'`).
+ * Feld, bleibt die Option weg — bei den Sprachen faellt der Server dann
+ * sichtbar auf die Library-Voreinstellung zurueck (`languagesSource: 'library'`).
  */
 export function readAudioContextOptions(
   body: Partial<AudioContextRequestFields>,
@@ -80,10 +72,6 @@ export function readAudioContextOptions(
     const keywords = body.audioKeywords.map((k) => k.trim()).filter(Boolean)
     if (keywords.length > 0) options[AUDIO_CONTEXT_OPTION_KEYS.keywords] = keywords
   }
-  if (body.speakerMode !== undefined) {
-    if (typeof body.speakerMode !== 'boolean') return { error: 'speakerMode muss ein Boolean sein' }
-    options[AUDIO_CONTEXT_OPTION_KEYS.speakerMode] = body.speakerMode
-  }
   if (body.audioLanguages !== undefined) {
     if (!Array.isArray(body.audioLanguages) || body.audioLanguages.some((l) => typeof l !== 'string')) {
       return { error: 'audioLanguages muss eine Liste von Strings sein' }
@@ -100,8 +88,6 @@ export interface AudioJobContext {
   prompt: string | undefined
   /** Dedupliziert, in Reihenfolge: Library-Namen, dann Datei-Begriffe. */
   keywords: string[]
-  speakerMode: boolean
-  speakerModeSource: SpeakerModeSource
   /** Moegliche Sprachen der Aufnahme; leer = das Modell entscheidet selbst. */
   languages: string[]
   languagesSource: LanguagesSource
@@ -142,7 +128,7 @@ export function resolveAudioJobContext(job: ExternalJob, library: Library | unde
   const jobKeywords = readStringList(opts[AUDIO_CONTEXT_OPTION_KEYS.keywords])
   const keywords = dedupeKeywords([...libraryNames, ...jobKeywords])
 
-  return { prompt, keywords, ...resolveSpeakerMode(opts, library), ...resolveLanguages(opts, library) }
+  return { prompt, keywords, ...resolveLanguages(opts, library) }
 }
 
 /** Sprachen: Job-Option vor Library-Voreinstellung; ohne beides leer (`none`), sichtbar im Trace. */
@@ -157,20 +143,3 @@ export function resolveLanguages(
   return { languages: [], languagesSource: 'none' }
 }
 
-/**
- * Sprecher-Erkennung: nur noch auf ausdruecklichen Wunsch im Aufruf (Job-Option),
- * sonst aus. Die Library-Voreinstellung `transcriptionSpeakerMode` wird seit
- * 10.10.2026 NICHT mehr gelesen (Owner-Entscheid: der Anbieter-Weg uebersetzt
- * und erfindet Text; das Transkript muss das Original abbilden). Reine
- * Funktion, auch VOR dem Job-Start nutzbar — die Bruecke sagt damit je Quelle,
- * welcher Weg gefahren wird (Welle B).
- */
-export function resolveSpeakerMode(
-  options: Record<string, unknown> | undefined,
-  library: Library | undefined,
-): { speakerMode: boolean; speakerModeSource: SpeakerModeSource } {
-  const speakerModeRaw = options?.[AUDIO_CONTEXT_OPTION_KEYS.speakerMode]
-  if (typeof speakerModeRaw === 'boolean') return { speakerMode: speakerModeRaw, speakerModeSource: 'job' }
-  void library // Parameter bleibt fuer die Aufrufer stabil; die Library-Voreinstellung ist abgeschaltet (siehe oben).
-  return { speakerMode: false, speakerModeSource: 'default' }
-}

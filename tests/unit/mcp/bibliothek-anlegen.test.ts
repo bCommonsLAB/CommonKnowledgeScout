@@ -22,7 +22,7 @@ const vorlage = {
     nextcloud: { webdavUrl: 'https://x', username: 'u', appPassword: 'GEHEIM' },
     secretaryService: { apiUrl: 'https://s', apiKey: 'GEHEIM', template: 'vortrag-session-de', targetLanguage: 'de' },
     publicPublishing: { slugName: 'alt', isPublic: true },
-    transcriptionSpeakerMode: true,
+    transcriptionLanguages: ['de', 'it'],
     chat: {
       targetLanguage: 'de',
       vectorStore: { collectionName: 'doc_meta__alt', indexName: 'x', indexOverride: 'y' },
@@ -65,7 +65,7 @@ describe('uebernimmKonfiguration', () => {
   })
   it('uebernimmt Verarbeitung ohne Verbindung und die Schalter', () => {
     expect(config.secretaryService).toEqual({ template: 'vortrag-session-de', targetLanguage: 'de' })
-    expect(config.transcriptionSpeakerMode).toBe(true)
+    expect(config.transcriptionLanguages).toEqual(['de', 'it'])
     expect(uebernommen.length).toBe(3)
   })
   it('veraendert die Vorlage-Library nicht', () => {

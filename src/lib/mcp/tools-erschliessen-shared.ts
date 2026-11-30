@@ -105,8 +105,8 @@ export interface BatchRow {
   erzwungen?: string
   /** Auskunft, die den Start nicht verhindert, aber der Aufrufer wissen sollte. */
   hinweis?: string
-  /** Welle B: Weg der Audio-Transkription (mit/ohne Sprecher-Erkennung) und was danach kommt. */
-  transkription?: { weg: string; herkunft: string; naechsterSchritt: string }
+  /** Nur Audio: was nach der Transkription kommt (Pruefung und Sprecher im Reiter „Korrektur"). */
+  transkription?: { naechsterSchritt: string }
 }
 
 /**

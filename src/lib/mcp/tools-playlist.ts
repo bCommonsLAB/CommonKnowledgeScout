@@ -18,7 +18,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { MAX_PLAYLIST_STAPEL } from '@/lib/web-source/playlist-auswahl'
 import { playlistAnlegen, playlistVorschau } from '@/lib/web-source/playlist-erschliessen'
 import { TRANSKRIPT_WEGE } from '@/lib/web-source/untertitel'
-import { audioOptionenAusEingabe, bestimmeAudioWeg } from './erschliessen-wege'
+import { AUDIO_TRANSKRIPTION_HINWEIS, audioOptionenAusEingabe } from './erschliessen-wege'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider, resolveScope } from './tool-shared'
 import { standardLlmModell } from './tools-erschliessen-shared'
@@ -44,7 +44,8 @@ export function registerPlaylistTool(server: McpServer): void {
         'Antwort sofort mit batchId; Fortschritt mit batch_bilanz, Wiederholung mit batch_neustart. Vorhandene Ordner ' +
         'werden nicht ueberschrieben (Befund je Zeile), mehr als ' + MAX_PLAYLIST_STAPEL + ' ist eine Absage. Ordnernamen hier entscheiden — ' +
         'Umbenennen nach dem Erschliessen setzt Twin-Familien auf twin_stale. anlegen nur nach Bestaetigung.',
-      inputSchema: {
+      // Strikt: ein nicht mehr gefuehrter Parameter (z. B. sprecherErkennung) ist ein Schemafehler, kein stilles Weglassen.
+      inputSchema: z.object({
         libraryId: LIBRARY_ID,
         url: z.string().url().describe('Adresse der Playlist (http/https)'),
         modus: z.enum(MODI).optional().describe('vorschau (Vorgabe, liest nur) oder anlegen (schreibt)'),
@@ -59,14 +60,13 @@ export function registerPlaylistTool(server: McpServer): void {
         rueckfall: z.boolean().optional().describe('nur mit transkript untertitel: true = ohne brauchbare Spur die Tonspur transkribieren; Vorgabe false = die Zeile scheitert mit Grund'),
         untertitelSprache: z.string().min(2).max(20).optional().describe('nur mit transkript untertitel: gewuenschte Sprache der von Hand gepflegten Spur (z. B. en); weglassen = Originalsprache des Videos'),
         medienEinbetten: z.boolean().optional().describe('false = Video nur transkribieren, OHNE Player und Embed im Eintrag; Default true (Einverstaendnis des Urhebers einholen)'),
-        sprecherErkennung: z.boolean().optional().describe('true = Sprecher-Modell fuer die Tonspur (Dialoge), false = ohne; weglassen = Library-Voreinstellung'),
         kontext: z.string().max(2000).optional().describe('Thema/Anlass als Freitext fuer die Transkription, gilt fuer alle Videos'),
         begriffe: z.array(z.string().min(1)).max(100).optional().describe('Namen und Fachwoerter fuer die Transkription, gelten fuer alle Videos'),
         begruendung: BEGRUENDUNG,
-      },
+      }).strict(),
       annotations: { readOnlyHint: false },
     },
-    async ({ libraryId, url, modus, ordner, ordnerId, auswahl, ordnernamen, mitDatum, zielsprache, transkript, rueckfall, untertitelSprache, medienEinbetten, sprecherErkennung, kontext, begriffe, begruendung }) => {
+    async ({ libraryId, url, modus, ordner, ordnerId, auswahl, ordnernamen, mitDatum, zielsprache, transkript, rueckfall, untertitelSprache, medienEinbetten, kontext, begriffe, begruendung }) => {
       const gewaehlt = modus ?? 'vorschau'
       try {
         return await mitProtokoll(
@@ -87,11 +87,11 @@ export function registerPlaylistTool(server: McpServer): void {
             if (!wurzelId) throw new Error('anlegen braucht ordner oder ordnerId (die Wurzel, unter der je Video ein Ordner entsteht)')
             if (!auswahl || auswahl.length === 0) throw new Error('anlegen braucht auswahl (Positionen oder Video-Ids aus der Vorschau)')
             const provider = await requireProvider(userEmail, libraryId)
-            const audioContext = audioOptionenAusEingabe({ sprecherErkennung, kontext, begriffe })
+            const audioContext = audioOptionenAusEingabe({ kontext, begriffe })
             const untertitel = transkript === 'untertitel'
             if (!untertitel && (rueckfall !== undefined || untertitelSprache !== undefined)) throw new Error('rueckfall und untertitelSprache gelten nur mit transkript "untertitel"')
             if (untertitel && rueckfall !== true && Object.keys(audioContext).length > 0) {
-              throw new Error('sprecherErkennung, kontext und begriffe gelten nur fuer die Transkription der Tonspur — mit transkript "untertitel" weglassen (oder rueckfall: true setzen)')
+              throw new Error('kontext und begriffe gelten nur fuer die Transkription der Tonspur — mit transkript "untertitel" weglassen (oder rueckfall: true setzen)')
             }
             const ergebnis = await playlistAnlegen({
               libraryId, userEmail, provider, url, wurzelId, auswahl, ordnernamen,
@@ -101,7 +101,7 @@ export function registerPlaylistTool(server: McpServer): void {
             return jsonResult({
               modus: 'anlegen', ...ergebnis,
               transkript: untertitel ? { weg: 'untertitel', rueckfall: rueckfall === true } : { weg: 'tonspur' },
-              ...(untertitel && rueckfall !== true ? {} : { transkription: bestimmeAudioWeg(audioContext, library) }),
+              ...(untertitel && rueckfall !== true ? {} : { transkription: AUDIO_TRANSKRIPTION_HINWEIS }),
               naechsterSchritt: `batch_bilanz mit batchId ${ergebnis.batchId} abwarten (je Video ein web-source-Job${untertitel ? '; Untertitel liegen danach als Transkript am Twin, job_status je Zeile nennt transkriptWeg und transkriptHerkunft' : ' und ein Transkriptions-Job'}); ` +
                 'danach Transkripte pruefen und mit transformation_starten je Sammeldatei weiter (Stationen 4–7 aus veranstaltung-aufbereiten).',
             })
