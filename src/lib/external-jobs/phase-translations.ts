@@ -37,6 +37,7 @@ import { mapToBookDetail, mapToSessionDetail, mapToRefurbedDeviceDetail } from '
 import { finalizeMachineTranslation, type FinalizedTranslation } from '@/lib/doc-translations/machine-result'
 import type { ExternalJob } from '@/types/external-job'
 import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
+import { mitVerbrauchsSchritt } from '@/lib/verbrauch/erschliessung-erfassen'
 import type { TargetLanguage } from '@/lib/chat/constants'
 
 /** Erwartete Optionen aus job.correlation.options (gesetzt vom Enqueue-Helper). */
@@ -127,13 +128,13 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
         chaptersCount: typeof meta.chaptersCount === 'number' ? meta.chaptersCount : undefined,
         upsertedAt: typeof meta.upsertedAt === 'string' ? meta.upsertedAt : undefined,
       } as unknown as Parameters<typeof mapToBookDetail>[0])
-      const translated = await translateBookData(
+      const translated = await mitVerbrauchsSchritt('uebersetzung', () => translateBookData(
         bookData,
         targetLocale as TargetLanguage,
         sourceLocale,
         library.config?.publicPublishing?.apiKey,
         korrelation,
-      )
+      ))
       ;({ gallery: llmGallery, detail: llmDetail } = splitByScope(
         translated as unknown as Record<string, unknown>,
         galleryFields,
@@ -148,13 +149,13 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
         chunkCount: typeof meta.chunkCount === 'number' ? meta.chunkCount : undefined,
         upsertedAt: typeof meta.upsertedAt === 'string' ? meta.upsertedAt : undefined,
       } as unknown as Parameters<typeof mapToSessionDetail>[0])
-      const translated = await translateSessionData(
+      const translated = await mitVerbrauchsSchritt('uebersetzung', () => translateSessionData(
         sessionData,
         targetLocale as TargetLanguage,
         sourceLocale,
         library.config?.publicPublishing?.apiKey,
         korrelation,
-      )
+      ))
       ;({ gallery: llmGallery, detail: llmDetail } = splitByScope(
         translated as unknown as Record<string, unknown>,
         galleryFields,
@@ -172,13 +173,13 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
         chunkCount: typeof meta.chunkCount === 'number' ? meta.chunkCount : undefined,
         upsertedAt: typeof meta.upsertedAt === 'string' ? meta.upsertedAt : undefined,
       } as unknown as Parameters<typeof mapToRefurbedDeviceDetail>[0])
-      const translated = await translateRefurbedDeviceData(
+      const translated = await mitVerbrauchsSchritt('uebersetzung', () => translateRefurbedDeviceData(
         refurbedData,
         targetLocale as TargetLanguage,
         sourceLocale,
         library.config?.publicPublishing?.apiKey,
         korrelation,
-      )
+      ))
       ;({ gallery: llmGallery, detail: llmDetail } = splitByScope(
         translated as unknown as Record<string, unknown>,
         galleryFields,
@@ -196,14 +197,14 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
       // Spezialisierte Translator (book, session, refurbedDevice) gehen hier nicht
       // hindurch - sie haben eigene Branches oben, weil sie Sub-Strukturen wie
       // chapters/slides oder spezielle Extraktoren brauchen.
-      const translated = await translateGenericData(
+      const translated = await mitVerbrauchsSchritt('uebersetzung', () => translateGenericData(
         docMetaJson as Record<string, unknown>,
         viewType,
         targetLocale as TargetLanguage,
         sourceLocale,
         library.config?.publicPublishing?.apiKey,
         korrelation,
-      )
+      ))
       ;({ gallery: llmGallery, detail: llmDetail } = splitByScope(
         translated as Record<string, unknown>,
         galleryFields,

@@ -118,6 +118,11 @@ export function prepareSecretaryRequest(
     formData.append('file', file)
     formData.append('target_language', targetLanguage)
     formData.append('source_language', sourceLanguage)
+    // Wie bei Audio: nichts nachtraeglich uebersetzen. Ohne den Schalter uebersetzt
+    // der Secretary das Transkript in target_language, sobald die erkannte Sprache
+    // abweicht — ein Aufruf eines Sprachmodells, den hier niemand bestellt hat
+    // (Befund K2). Die Video-Route nimmt `translate` seit Welle K3 an.
+    formData.append('translate', 'false')
     // Secretary uses `useCache` (see existing Next proxy routes)
     formData.append('useCache', String(useCache))
     if (!offline) {

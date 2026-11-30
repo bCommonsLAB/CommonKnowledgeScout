@@ -24,7 +24,9 @@ import {
   type SecretaryMesswertEintrag,
   type SecretaryMesswertSumme,
 } from '@/lib/secretary/metrics'
+import { dekodiereQuellKennung } from '@/lib/secretary/korrelation'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail } from './tool-shared'
+import { registerVerbrauchGespeichertTool } from './tools-verbrauch-gespeichert'
 
 const PRO_SEITE_MAX = 500
 const PRO_SEITE_VORGABE = 100
@@ -35,6 +37,7 @@ const KOSTENSTATUS: Record<SecretaryKostenStatus, string> = {
   partial: 'untergrenze',
   unknown: 'unbekannt',
   cache: 'aus_speicher',
+  free: 'kostenlos',
 }
 
 function summe(s: SecretaryMesswertSumme) {
@@ -48,6 +51,8 @@ function summe(s: SecretaryMesswertSumme) {
       untergrenze: s.cost_status_counts.partial,
       unbekannt: s.cost_status_counts.unknown,
       aus_speicher: s.cost_status_counts.cache,
+      /** null = der Secretary zaehlt das noch nicht (vor Welle K3). */
+      kostenlos: s.cost_status_counts.free ?? null,
     },
   }
 }
@@ -68,7 +73,11 @@ function eintrag(e: SecretaryMesswertEintrag) {
     secretaryProzessId: e.process_id,
     aufrufeMitPreis: e.priced_requests,
     aufrufeOhnePreis: e.unpriced_requests,
-    kennungen: e.correlation,
+    // Die Quell-Kennung geht kodiert an den Secretary (b64u:…); hier wieder im Klartext,
+    // wie erschliessung_verbrauch_lesen sie nennt. sha256:… laesst sich nicht zuruecklesen.
+    kennungen: e.correlation.source_item_id === undefined
+      ? e.correlation
+      : { ...e.correlation, source_item_id: dekodiereQuellKennung(e.correlation.source_item_id).id },
   }
 }
 
@@ -81,7 +90,8 @@ export function registerVerbrauchTools(server: McpServer): void {
         'Liest aus dem Secretary, was die Erschliessung einer Library verbraucht hat: summe und gruppen (je Prozessor und ' +
         'Modell) mit aufrufe, tokens, kostenUsd und kostenStatus (bekannt = Preis vom Anbieter gemeldet | untergrenze = ' +
         'ein Teil der Aufrufe ohne Preis, der Betrag ist eine Untergrenze | unbekannt = kein Preis, kostenUsd ist null | ' +
-        'aus_speicher = Treffer im Speicher, kein Modell lief). Nichts wird geschaetzt. Filter: von/bis (Zeitraum), jobId ' +
+        'aus_speicher = Treffer im Speicher, kein Modell lief | kostenlos = der Weg arbeitet ohne Modell: Office, PDF ohne OCR, ' +
+        'Aufloesen und Laden von Web-Quellen). Nichts wird geschaetzt. Filter: von/bis (Zeitraum), jobId ' +
         '(Job aus job_liste / quelle_erschliessen), prozessor (pdf, audio, video, office, transformer, rag, ' +
         'image-analyzer, media ...). mitEintraegen: true liefert die einzelnen Aufrufe mit ihren Kennungen (library_id, ' +
         'job_id, source_item_id), geblaettert ueber ab/proSeite. Ein Job-Lauf mit mehreren Modellen ist EIN Eintrag und ' +
@@ -138,4 +148,6 @@ export function registerVerbrauchTools(server: McpServer): void {
       }
     },
   )
+  // Welle K4: was KnowledgeScout selbst je Job und Schritt gespeichert hat.
+  registerVerbrauchGespeichertTool(server)
 }

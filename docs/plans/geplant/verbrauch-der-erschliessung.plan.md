@@ -14,11 +14,11 @@ todos:
     content: "K2 Messen: je Aufrufweg einen echten Lauf gefahren und über das Werkzeug aus K1 ausgelesen; Tabelle, Preis je Einheit und Ursachen der Befunde in Abschnitt 3. Abgeschlossen am 29.11.2026; offen ein Lauf der Bildanalyse (über die Brücke ab Werkzeugsatz 2.97.0)."
     status: completed
   - id: k3-secretary-usage
-    content: "K3 Secretary: einheitlicher Block usage im Abschluss-Rückruf aller Job-Handler und in den synchronen Antworten; Preis null statt 0, wenn keiner bekannt ist."
-    status: pending
+    content: "K3 Secretary: einheitlicher Block usage im Abschluss-Rückruf aller Job-Handler und in den synchronen Antworten; Preis null statt 0, wenn keiner bekannt ist. Gebaut am 29.11.2026; offen die Preistabelle der Transkription mit Token-Abrechnung und die Abnahme gegen den ausgerollten Dienst."
+    status: completed
   - id: k4-ks-speichern
-    content: "K4 KnowledgeScout speichern: Verbrauch je Job und Schritt in der Sammlung erschliessung_verbrauch, mit Menge, Einheit und Herkunft."
-    status: pending
+    content: "K4 KnowledgeScout speichern: Verbrauch je Job und Schritt in der Sammlung erschliessung_verbrauch, mit Menge, Einheit und Herkunft. Gebaut am 29.11.2026 (Werkzeugsatz 2.98.0); offen pdfExtractionMethod und die Abnahme."
+    status: completed
   - id: k5-nachtragen
     content: "K5 Altbestand: Metriken des Secretary nachtragen (gemessen) und den Rest aus Preisen je Einheit hochrechnen (hochgerechnet)."
     status: pending
@@ -327,7 +327,7 @@ Abschnitt 3. Dazugekommen sind drei Änderungen am Code: der Schalter
 Transkription (Secretary #56) und die Bildanalyse über die Brücke
 (Werkzeugsatz 2.97.0). Offen bleibt ein Lauf der Bildanalyse.
 
-### K3 · Secretary: einheitlicher Block `usage`
+### K3 · Secretary: einheitlicher Block `usage` — gebaut 29.11.2026
 
 Im Abschluss-Rückruf aller Handler und in den synchronen Antworten:
 
@@ -366,7 +366,7 @@ Aus K2 (Abschnitt 3.5) kommt dazu, in der Metrik und im Block:
   Anbieters lesen.
 - Die Video-Route nimmt `translate` an, wie die Audio-Route.
 
-### K4 · KnowledgeScout: speichern
+### K4 · KnowledgeScout: speichern — gebaut 29.11.2026
 
 - Sammlung `erschliessung_verbrauch`, ein Eintrag je Job und Schritt:
   `libraryId`, `jobId`, `schritt`, `zeit`, `menge`, `einheit`, `tokens`,
@@ -387,6 +387,56 @@ Aus K2 (Abschnitt 3.5) kommt dazu, vor oder mit K4:
 - Bei Video `translate=false` senden, sobald die Video-Route es annimmt.
 - Web-Aufrufen innerhalb eines Jobs dessen Kennung mitgeben.
 - `pdfExtractionMethod` wirksam machen oder aus den Einstellungen nehmen.
+
+### Stand nach K3 und K4 (29.11.2026)
+
+Gebaut, mit Unit-Tests in beiden Repos; **nicht** gegen einen ausgerollten
+Secretary gelaufen. Beschreibung des Blocks:
+[`usage.md`](../../_secretary-service-docu/usage.md).
+
+Entschieden (Owner 29.11.):
+
+- Hat nur ein Teil der Aufrufe einen Preis, ist `cost` eine **Untergrenze**
+  (`cost_incomplete: true`, Status `partial`); `null` nur, wenn kein Preis
+  bekannt ist.
+- Wege ohne Modell sind **kostenlos** (Status `free`, 0 USD), nicht
+  „unbekannt“. Der Weg muss das ausdrücklich melden (Office, PDF nativ und
+  Tesseract, `/api/media/*`); ein Eintrag ohne Aufruf allein könnte auch ein
+  nicht erfasstes Modell sein.
+
+So gebaut, abweichend vom Entwurf oben:
+
+- **Eine Quelle.** Der Block entsteht im Secretary aus dem Tracker der Anfrage
+  bzw. des Jobs — derselben Quelle wie der Metrik-Eintrag und die
+  Kostenanzeige im Dashboard. `usage.process_id` ist die Kennung des
+  Metrik-Eintrags.
+- **Sammlung je Library:** `erschliessung_verbrauch__<libraryId>`, ein
+  Dokument je Job und Schritt mit den einzelnen Aufrufen; Summen werden beim
+  Lesen gebildet. Menge, Einheit, Modell und Kosten stehen je Modell-Aufruf.
+- **Idempotent je Job, Schritt und `process_id`** statt je Versuch: Ein
+  doppelt zugestellter Rückruf zählt einmal, ein wiederholter Lauf desselben
+  Jobs zählt neu — er hat gekostet.
+- **Eine Schreibstelle** (`src/lib/verbrauch/erschliessung-erfassen.ts`), die
+  an den Aufrufen an den Secretary hängt (Transformation, Übersetzung,
+  Einbettung, Bildanalyse, Cover, Beziehungen, Überschneidung) und an der
+  Rückruf-Route (Extraktion). Gespeichert wird nur, was eine Job-Kennung trägt.
+- **Der Schätzpreis von 0,0001 USD je Token** im Secretary
+  (`eval_result`) ist entfallen; er stand in alten Metrik-Einträgen ohne Preis.
+
+Offen:
+
+- **Preis der Transkription mit Token-Abrechnung**, also auch der
+  Sprechererkennung: Die Aufteilung der Tokens wird gelesen, die Preistabelle
+  im Secretary ist leer, weil die Preisseite des Anbieters beim Bau nicht
+  erreichbar war. Bis dahin „unbekannt“.
+- **`pdfExtractionMethod`** wirksam machen oder aus den Einstellungen nehmen:
+  Owner-Entscheid, nicht angefasst.
+- **Web-Quellen** (Auflösen, Laden, Untertitel) werden in KS nicht
+  gespeichert: kein Modell, und das Laden liefert Binärdaten ohne Block. Im
+  Secretary stehen sie als „kostenlos“.
+- **Ältere Session-Jobs** des Secretary senden keinen Rückruf mit `usage`.
+- **Abnahme:** nach dem Ausrollen beider Dienste je Weg einen Lauf fahren und
+  `erschliessung_verbrauch_lesen` gegen `verbrauch_messwerte_lesen` halten.
 
 ### K5 · Altbestand nachtragen und hochrechnen
 

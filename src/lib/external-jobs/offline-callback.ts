@@ -24,7 +24,22 @@ import { FileLogger } from '@/lib/debug/logger'
  * Callback-Route erwartet:
  *   { phase: "completed", data: { extracted_text: "...", transcription: {...} } }
  */
+/**
+ * Reicht den Block `usage` des Secretary (Welle K3) an den Rueckruf-Body weiter.
+ * Ohne ihn ginge der Verbrauch der Extraktion im Offline-Modus verloren (Welle K4).
+ */
+function mitUsage(body: Record<string, unknown>, quelle: Record<string, unknown>): Record<string, unknown> {
+  return quelle.usage === undefined || quelle.usage === null ? body : { ...body, usage: quelle.usage }
+}
+
 export function mapSyncResponseToCallbackBody(
+  secretaryResponse: Record<string, unknown>,
+  jobType: string
+): Record<string, unknown> {
+  return mitUsage(mapSyncDaten(secretaryResponse, jobType), secretaryResponse)
+}
+
+function mapSyncDaten(
   secretaryResponse: Record<string, unknown>,
   jobType: string
 ): Record<string, unknown> {
@@ -116,10 +131,10 @@ export function mapSSEResultToCallbackBody(
     hasMistralOcrRawUrl: !!effectiveData.mistral_ocr_raw_url,
   })
 
-  return {
+  return mitUsage({
     phase: 'completed',
     data: effectiveData,
-  }
+  }, sseResults)
 }
 
 /**

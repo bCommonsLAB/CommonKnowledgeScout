@@ -53,6 +53,7 @@ import { dateFehlt, datumAusPfad } from './datum-aus-pfad'
 import { datumAusZeitstempel } from './datum-aus-datei'
 import { getMediaKind } from '@/lib/media-types'
 import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
+import { erfasseVerbrauchAusAntwort } from '@/lib/verbrauch/erschliessung-erfassen'
 import { applySlidesOption } from '@/lib/external-jobs/template-slides-option'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
@@ -2157,6 +2158,8 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
             }),
           })
           
+          // Welle K4: Verbrauch des Cover-Bilds je Job ablegen.
+          await erfasseVerbrauchAusAntwort(response, jobKorrelationsHeader(job), 'cover')
           if (!response.ok) {
             const errorText = await response.text()
             throw new Error(`Cover-Bild-Generierung fehlgeschlagen: HTTP ${response.status} - ${errorText}`)
