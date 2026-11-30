@@ -52,7 +52,8 @@ export function VerbrauchUeberblick({ slug }: { slug: string }) {
         <VerbrauchKachel label={t('verbrauch.aufbewahren')} wert="–" hinweis={t('verbrauch.aufbewahrenHinweis')} />
       </div>
 
-      <AufbauenHinweise antwort={a} mindestens={aufbauKosten.mindestens || fragenKosten.mindestens} />
+      {/* Ohne Messung sagt es schon die Kachel; der Kasten darunter waere dieselbe Meldung ein zweites Mal. */}
+      {a.von !== null && <AufbauenHinweise antwort={a} mindestens={aufbauKosten.mindestens || fragenKosten.mindestens} />}
 
       {a.von !== null && aufbauKosten.art === 'betrag' && aufbauKosten.eur !== null && fragenKosten.art === 'betrag' && fragenKosten.eur !== null && (
         <VerbrauchVergleich
