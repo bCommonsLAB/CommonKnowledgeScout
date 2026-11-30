@@ -5,15 +5,16 @@
  * Fragen (laufender Monat), Aufbewahren (noch nicht erfasst) —, darunter der
  * Vergleich der beiden bekannten Betraege und „So rechnen wir".
  *
- * „Aufbauen" deckt nur ab, was seit Beginn der Messung gebaut wurde; die
- * Kachel und der Hinweis darunter sagen das. „Aufbewahren" zeigt bewusst
+ * „Aufbauen" ist gemessen, was seit Beginn der Messung gebaut wurde; Aelteres
+ * steht nur als Schaetzung dabei (mit „≈", Welle K5). Kachel und Hinweis
+ * darunter sagen, was davon gilt. „Aufbewahren" zeigt bewusst
  * keine Zahl und keine 0.
  */
 
 import { useTranslation } from '@ks/i18n/react'
 import { aktuellerMonat } from '@/lib/verbrauch/rechnen'
 import { monatsName, zahl } from '@/lib/verbrauch/format'
-import { datumLang, fragenKostenStatus, kostenAnzeige } from '@/lib/verbrauch/oeffentlich-format'
+import { anteilProzent, datumLang, fragenKostenStatus, kostenAnzeige, kostenAnzeigeMitSchaetzung } from '@/lib/verbrauch/oeffentlich-format'
 import { useAufbauen, useVerbrauch } from './use-verbrauch'
 import { AufbauenHinweise, VerbrauchLaden } from './verbrauch-hinweise'
 import { VerbrauchKachel } from './verbrauch-kachel'
@@ -31,13 +32,20 @@ export function VerbrauchUeberblick({ slug }: { slug: string }) {
   if (fehler || !a || !f) return <VerbrauchLaden fehler={fehler} laedt />
 
   const monatText = monatsName(monat, locale)
-  const aufbauKosten = kostenAnzeige(a.gesamt.kostenEur, a.gesamt.kostenStatus, a.abgeschnitten)
+  const aufbauKosten = kostenAnzeigeMitSchaetzung(a.gesamt, a.abgeschnitten)
+  const geschaetzt = a.hochrechnungVom !== null
+  const anteil = anteilProzent(a.gesamt.gemessenAnteil)
   const fragenKosten = kostenAnzeige(f.summen.kostenEur, fragenKostenStatus(f.summen), f.abgeschnitten)
-  const aufbauHinweis = a.von === null
+  const aufbauHinweis = a.von === null && !geschaetzt
     ? t('verbrauch.nichtGemessen')
     : aufbauKosten.art === 'keinKurs'
       ? t('verbrauch.kostenFehlen')
-      : t('verbrauch.aufbauenHinweis', { datum: datumLang(a.von, locale) })
+      : geschaetzt
+        ? (anteil === null ? t('verbrauch.geschaetztKurz') : t('verbrauch.aufbauenHinweisGeschaetzt', { anteil }))
+        : a.von === null ? t('verbrauch.nichtGemessen') : t('verbrauch.aufbauenHinweis', { datum: datumLang(a.von, locale) })
+  const vergleichLabel = geschaetzt || a.von === null
+    ? t('verbrauch.vergleichAufbauenGeschaetzt')
+    : t('verbrauch.vergleichAufbauen', { datum: datumLang(a.von, locale) })
   const fragenHinweis = fragenKosten.art === 'leer'
     ? t('verbrauch.leer')
     : fragenKosten.art === 'keinKurs'
@@ -53,11 +61,11 @@ export function VerbrauchUeberblick({ slug }: { slug: string }) {
       </div>
 
       {/* Ohne Messung sagt es schon die Kachel; der Kasten darunter waere dieselbe Meldung ein zweites Mal. */}
-      {a.von !== null && <AufbauenHinweise antwort={a} mindestens={aufbauKosten.mindestens || fragenKosten.mindestens} />}
+      {(a.von !== null || geschaetzt) && <AufbauenHinweise antwort={a} mindestens={aufbauKosten.mindestens || fragenKosten.mindestens} />}
 
-      {a.von !== null && aufbauKosten.art === 'betrag' && aufbauKosten.eur !== null && fragenKosten.art === 'betrag' && fragenKosten.eur !== null && (
+      {(a.von !== null || geschaetzt) && aufbauKosten.art === 'betrag' && aufbauKosten.eur !== null && fragenKosten.art === 'betrag' && fragenKosten.eur !== null && (
         <VerbrauchVergleich
-          aufbauen={{ label: t('verbrauch.vergleichAufbauen', { datum: datumLang(a.von, locale) }), betrag: kostenText(aufbauKosten, t, locale), eur: aufbauKosten.eur }}
+          aufbauen={{ label: vergleichLabel, betrag: kostenText(aufbauKosten, t, locale), eur: aufbauKosten.eur }}
           fragen={{ label: t('verbrauch.vergleichFragen', { monat: monatText }), betrag: kostenText(fragenKosten, t, locale), eur: fragenKosten.eur }}
         />
       )}

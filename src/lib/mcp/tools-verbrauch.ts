@@ -27,6 +27,7 @@ import {
 import { dekodiereQuellKennung } from '@/lib/secretary/korrelation'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail } from './tool-shared'
 import { registerVerbrauchGespeichertTool } from './tools-verbrauch-gespeichert'
+import { registerVerbrauchNachtragenTool } from './tools-verbrauch-nachtragen'
 
 const PRO_SEITE_MAX = 500
 const PRO_SEITE_VORGABE = 100
@@ -150,4 +151,6 @@ export function registerVerbrauchTools(server: McpServer): void {
   )
   // Welle K4: was KnowledgeScout selbst je Job und Schritt gespeichert hat.
   registerVerbrauchGespeichertTool(server)
+  // Welle K5: Altbestand nachtragen (gemessen) und hochrechnen (gekennzeichnet).
+  registerVerbrauchNachtragenTool(server)
 }

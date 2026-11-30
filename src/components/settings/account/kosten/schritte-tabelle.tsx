@@ -1,9 +1,10 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ks/ui"
-import { SCHRITT_NAMEN, betragText, jeEinheitText, mengeText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
+import { SCHRITT_NAMEN, jeEinheitText, mengeText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
+import { gesamtBetragText, herkunftText, postenText } from "@/lib/verbrauch/admin-hochrechnung"
 import type { SchrittKosten } from "@/types/admin-kosten"
 
 function Zeile({ schritt }: { schritt: SchrittKosten }) {
-  const betrag = betragText(schritt)
+  const betrag = gesamtBetragText(schritt)
   const zusatz = [
     betrag.hinweis,
     ohneAngabeText(schritt.ohneAngabe),
@@ -25,9 +26,14 @@ function Zeile({ schritt }: { schritt: SchrittKosten }) {
           <span key={zeile} className="block text-xs text-muted-foreground">{zeile}</span>
         ))}
       </TableCell>
-      <TableCell className="tabular-nums">{jeEinheitText(schritt)}</TableCell>
-      {/* Gespeichert und gelesen werden bisher nur gemessene Einträge; „hochgerechnet" kommt mit Welle K5. */}
-      <TableCell className="text-muted-foreground">gemessen</TableCell>
+      <TableCell>
+        <span className="tabular-nums">{jeEinheitText(schritt)}</span>
+        {/* Preis je Einheit und Stichprobe der Hochrechnung — je Posten eine Zeile. */}
+        {schritt.posten.map((posten) => (
+          <span key={`${posten.art ?? "alle"}-${posten.einheit}`} className="block text-xs text-muted-foreground">≈ {postenText(posten)}</span>
+        ))}
+      </TableCell>
+      <TableCell className="text-muted-foreground">{herkunftText(schritt)}</TableCell>
     </TableRow>
   )
 }
@@ -50,8 +56,9 @@ export function SchritteTabelle({ schritte }: { schritte: SchrittKosten[] }) {
           {schritte.length === 0 && (
             <TableRow>
               <TableCell colSpan={5} className="text-muted-foreground">
-                Für diese Library ist noch kein Lauf erfasst. Das heißt nicht 0 €: Gemessen wird erst, seit die
-                Erschließung ihren Verbrauch speichert (Welle K4); älterer Bestand ist noch nicht hochgerechnet (Welle K5).
+                Für diese Library ist kein Lauf gemessen und keine Hochrechnung gelaufen. Das heißt nicht 0 €:
+                Gemessen wird erst, seit die Erschließung ihren Verbrauch speichert; der ältere Bestand kommt erst
+                mit einem Nachtrag-Lauf dazu (Brücke: verbrauch_nachtragen).
               </TableCell>
             </TableRow>
           )}

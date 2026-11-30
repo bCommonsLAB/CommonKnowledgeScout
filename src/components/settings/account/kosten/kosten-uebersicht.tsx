@@ -9,7 +9,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { parseAsString, useQueryState } from "nuqs"
 import { Button } from "@ks/ui"
-import { befragenText, betragText, datumText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
+import { befragenText, datumText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
+import { anteilText, gesamtBetragText } from "@/lib/verbrauch/admin-hochrechnung"
 import { monatVerschieben, monatsName } from "@/lib/verbrauch/format"
 import { aktuellerMonat } from "@/lib/verbrauch/rechnen"
 import { DATENHALTUNG_HINWEIS, DATENHALTUNG_OFFEN, KostenKachel } from "./kosten-kachel"
@@ -27,7 +28,7 @@ export function KostenUebersichtSection() {
   // Ein ungültiger Monat geht unverändert an die Route; sie antwortet mit 400 und der Meldung.
   const { daten, laedt, fehler } = useKostenUebersicht(monat)
   const summe = daten?.summe ?? null
-  const erstellen = summe ? betragText(summe.erstellen) : null
+  const erstellen = summe ? gesamtBetragText(summe.erstellen) : null
   const befragen = summe ? befragenText(summe.befragen) : null
 
   return (
@@ -66,7 +67,9 @@ export function KostenUebersichtSection() {
                 ohneAngabeText(summe.erstellen.ohneAngabe),
                 `${zahl(summe.erstellen.jobs)} Jobs, gemessen seit ${datumText(summe.erstellen.von)}`,
                 summe.erstellen.unvollstaendig ? "unvollständig: nicht jede Library ist ganz gelesen" : null,
-                "Älterer Bestand ist noch nicht hochgerechnet (Welle K5).",
+                summe.erstellen.hochgerechnetLibraries === 0
+                  ? "Für keine Library ist der ältere Bestand hochgerechnet; er fehlt in der Summe."
+                  : `Älterer Bestand hochgerechnet in ${zahl(summe.erstellen.hochgerechnetLibraries)} von ${zahl(daten.libraries.length)} Libraries; davon gemessen: ${anteilText(summe.erstellen.gemessenAnteil)}.`,
               ]}
             />
             <KostenKachel

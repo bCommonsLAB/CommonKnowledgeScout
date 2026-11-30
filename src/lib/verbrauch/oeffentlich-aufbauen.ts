@@ -3,12 +3,13 @@
  * Plan „Kosten einer Library", Sicht C).
  *
  * Rein, ohne Datenbank. Aus der Auswertung je Schritt wird NUR uebernommen,
- * was anonym lesbar sein darf: Mengen, Kosten in Euro, Kostenstatus. Die
+ * was anonym lesbar sein darf: Mengen, Kosten in Euro, Kostenstatus und — seit
+ * Welle K5 — der hochgerechnete Teil mit dem gemessenen Anteil. Die
  * Felder werden einzeln benannt — Modellnamen, Job-Kennungen und alles, was
  * die Auswertung kuenftig zusaetzlich traegt, kommen so nicht mit hinaus.
  */
 
-import type { ErschliessungAuswertung } from './erschliessung-auswerten'
+import type { ErschliessungAuswertung, HochrechnungAnteil } from './erschliessung-auswerten'
 import type { VerbrauchKostenStatus, VerbrauchSchritt, VerbrauchSumme } from './erschliessung-typen'
 
 export interface AufbauenSchritt {
@@ -20,6 +21,12 @@ export interface AufbauenSchritt {
   /** null, wenn kein Kurs gesetzt oder kein Preis bekannt ist. */
   kostenEur: number | null
   kostenStatus: VerbrauchKostenStatus | null
+  /** Hochgerechneter Teil (aeltere Dokumente) in Euro, NEBEN `kostenEur`; null = keine Hochrechnung oder kein Kurs. */
+  hochgerechnetEur: number | null
+  /** Dokumente, fuer die hochgerechnet wurde. */
+  hochgerechnetDokumente: number
+  /** Gemessener Anteil am Betrag, 0 bis 1; null, wenn kein Betrag bekannt ist. */
+  gemessenAnteil: number | null
 }
 
 export interface AufbauenGesamt extends Omit<AufbauenSchritt, 'schritt'> {
@@ -36,6 +43,8 @@ export interface AufbauenAntwort {
   /** Tag (JJJJ-MM-TT) des aeltesten bzw. juengsten Messwerts; null ohne Messwerte. */
   von: string | null
   bis: string | null
+  /** Tag der Hochrechnung aelterer Dokumente; null = es gibt keine. */
+  hochrechnungVom: string | null
   gesamt: AufbauenGesamt
   schritte: AufbauenSchritt[]
 }
@@ -53,8 +62,12 @@ function eur(usd: number | null, kurs: number | null): number | null {
   return Math.round(usd * kurs * 1e6) / 1e6
 }
 
-function zahlen(s: VerbrauchSumme & { jobs: number }, kurs: number | null): Omit<AufbauenSchritt, 'schritt'> {
-  return { jobs: s.jobs, tokens: s.tokens, seiten: s.seiten, sekunden: s.sekunden, kostenEur: eur(s.kostenUsd, kurs), kostenStatus: s.kostenStatus }
+function zahlen(s: VerbrauchSumme & HochrechnungAnteil & { jobs: number }, kurs: number | null): Omit<AufbauenSchritt, 'schritt'> {
+  return {
+    jobs: s.jobs, tokens: s.tokens, seiten: s.seiten, sekunden: s.sekunden, kostenEur: eur(s.kostenUsd, kurs), kostenStatus: s.kostenStatus,
+    // Von der Hochrechnung nur Betrag, Zahl der Dokumente und Anteil — Preis je Einheit und Stichprobe bleiben in der Admin-Sicht.
+    hochgerechnetEur: eur(s.hochgerechnetUsd, kurs), hochgerechnetDokumente: s.hochgerechnetDokumente, gemessenAnteil: s.gemessenAnteil,
+  }
 }
 
 /** Auswertung der Erschliessung → oeffentliche Antwort (nur Zahlen). */
@@ -64,6 +77,7 @@ export function aufbauenOeffentlich(a: ErschliessungAuswertung, o: { kurs: numbe
     abgeschnitten: o.abgeschnitten,
     von: tag(a.von),
     bis: tag(a.bis),
+    hochrechnungVom: tag(a.hochrechnungVom),
     gesamt: { ...zahlen(a.gesamt, o.kurs), aufrufe: a.gesamt.aufrufe, ohneAngabe: a.gesamt.ohneAngabe },
     schritte: a.schritte.map((s) => ({ schritt: s.schritt, ...zahlen(s, o.kurs) })),
   }

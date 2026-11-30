@@ -6,7 +6,10 @@ import type { KostenErstellen, KostenZeile } from '@/types/admin-kosten'
 function zeile(libraryId: string, erstellen: Partial<KostenErstellen>, befragen = { fragen: 0, kostenEur: 0 as number | null, ohnePreis: 0, abgeschnitten: false }): KostenZeile {
   return {
     libraryId, label: libraryId, datenhaltung: null, befragen,
-    erstellen: { kostenUsd: null, kostenEur: null, kostenStatus: null, jobs: 0, ohneAngabe: 0, abgeschnitten: false, von: null, ...erstellen },
+    erstellen: {
+      kostenUsd: null, kostenEur: null, kostenStatus: null, jobs: 0, ohneAngabe: 0, abgeschnitten: false, von: null,
+      hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: null, hochrechnungVom: null, ...erstellen,
+    },
   }
 }
 
@@ -68,5 +71,23 @@ describe('kostenSumme', () => {
   it('hat keinen Betrag, wenn nirgends etwas erfasst ist oder kein Preis bekannt ist', () => {
     expect(kostenSumme([zeile('lib-a', {})], 1).erstellen).toMatchObject({ kostenUsd: null, kostenEur: null, kostenStatus: null })
     expect(kostenSumme([zeile('lib-a', { kostenStatus: 'unbekannt' })], 1).erstellen).toMatchObject({ kostenUsd: null, kostenStatus: 'unbekannt' })
+  })
+})
+
+describe('kostenSumme mit Hochrechnung (K5)', () => {
+  it('fuehrt Hochgerechnetes neben dem gemessenen Betrag und nennt den gemessenen Anteil', () => {
+    const s = kostenSumme([
+      zeile('lib-a', { kostenUsd: 1, kostenEur: 0.9, kostenStatus: 'bekannt', jobs: 2, hochgerechnetUsd: 3, hochgerechnetEur: 2.7, gemessenAnteil: 0.25, hochrechnungVom: '2026-11-30T12:00:00.000Z' }),
+      zeile('lib-b', { kostenUsd: 1, kostenEur: 0.9, kostenStatus: 'bekannt', jobs: 1 }),
+    ], 0.9)
+    // Der gemessene Betrag bleibt gemessen: 2 USD, nicht 5.
+    expect(s.erstellen).toMatchObject({ kostenUsd: 2, kostenStatus: 'bekannt', hochgerechnetUsd: 3, hochgerechnetLibraries: 1 })
+    expect(s.erstellen.hochgerechnetEur).toBeCloseTo(2.7)
+    expect(s.erstellen.gemessenAnteil).toBeCloseTo(0.4)
+  })
+
+  it('ohne Hochrechnung bleibt der hochgerechnete Betrag null, nicht 0', () => {
+    const s = kostenSumme([zeile('lib-a', { kostenUsd: 1, kostenEur: 0.9, kostenStatus: 'bekannt', jobs: 1 })], 0.9)
+    expect(s.erstellen).toMatchObject({ hochgerechnetUsd: null, hochgerechnetEur: null, hochgerechnetLibraries: 0, gemessenAnteil: 1 })
   })
 })

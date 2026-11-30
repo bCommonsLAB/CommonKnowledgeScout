@@ -83,7 +83,11 @@ describe('GET /api/admin/kosten', () => {
     expect(body).toMatchObject({ monat: '2026-11', kostenVerfuegbar: true })
     expect(body.libraries[0]).toEqual({
       libraryId: 'lib-a', label: 'Beispiel A', datenhaltung: null,
-      erstellen: { kostenUsd: 0.08, kostenEur: 0.04, kostenStatus: 'bekannt', jobs: 1, ohneAngabe: 0, abgeschnitten: false, von: '2026-11-30T09:00:00.000Z' },
+      // Ohne Nachtrag-Lauf (K5): kein hochgerechneter Betrag (null, nicht 0), alles Gezeigte ist gemessen.
+      erstellen: {
+        kostenUsd: 0.08, kostenEur: 0.04, kostenStatus: 'bekannt', jobs: 1, ohneAngabe: 0, abgeschnitten: false, von: '2026-11-30T09:00:00.000Z',
+        hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: 1, hochrechnungVom: null,
+      },
       befragen: { fragen: 2, kostenEur: 0.01, ohnePreis: 1, abgeschnitten: false },
     })
     expect(body.libraries[1].erstellen).toMatchObject({ kostenUsd: null, kostenEur: null, kostenStatus: null, jobs: 0, von: null })
@@ -134,6 +138,22 @@ describe('GET /api/admin/kosten/[libraryId]', () => {
     })
     expect(body.schritte).toHaveLength(1)
     expect(body.schritte[0]).toMatchObject({ schritt: 'extraktion', seiten: 80, kostenUsd: 0.08, kostenEur: 0.04, jobs: 1, modelle: ['ocr-1'] })
+  })
+
+  it('fuehrt die Hochrechnung getrennt, mit Posten, Anteil und Datum (K5)', async () => {
+    const hochrechnung = {
+      lauf: 'lauf-1', datum: '2026-12-01T08:00:00.000Z', art: 'pdf', einheit: 'seiten', menge: 240, dokumente: 6, preisJeEinheitUsd: 0.001, kostenUsd: 0.24,
+      ohneModell: false, stichprobe: { zeilen: 5, jobs: 5, menge: 286, libraries: 3 },
+    }
+    h.findeLibraryKurz.mockResolvedValue({ libraryId: 'lib-a', label: 'Beispiel A' })
+    h.leseErschliessung.mockResolvedValue({
+      eintraege: [ocr, { jobId: 'nachtrag:lauf-1:pdf:seiten', schritt: 'extraktion', zeit: hochrechnung.datum, aufrufe: [], herkunft: 'hochgerechnet', hochrechnung }],
+      abgeschnitten: false,
+    })
+    const body = await (await detail('lib-a')).json()
+    // Gemessen bleibt 0,08 USD; die Schaetzung steht daneben.
+    expect(body).toMatchObject({ hochrechnungVom: '2026-12-01T08:00:00.000Z', von: '2026-11-30T09:00:00.000Z', gesamt: { kostenUsd: 0.08, jobs: 1, hochgerechnetUsd: 0.24, hochgerechnetEur: 0.12, gemessenAnteil: 0.25 } })
+    expect(body.schritte[0]).toMatchObject({ schritt: 'extraktion', kostenUsd: 0.08, hochgerechnetUsd: 0.24, hochgerechnetEur: 0.12, hochgerechnetDokumente: 6, posten: [hochrechnung] })
   })
 })
 

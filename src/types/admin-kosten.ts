@@ -21,6 +21,13 @@ export interface KostenErstellen {
   abgeschnitten: boolean
   /** Zeit des aeltesten Eintrags (ISO): seit wann gemessen wird. */
   von: string | null
+  /** Hochgerechneter Altbestand (K5), NEBEN `kostenUsd`; null = keine Hochrechnung gelaufen. */
+  hochgerechnetUsd: number | null
+  hochgerechnetEur: number | null
+  /** Gemessene Kosten durch (gemessen + hochgerechnet), 0 bis 1; null, wenn kein Betrag bekannt ist. */
+  gemessenAnteil: number | null
+  /** Datum des Nachtrag-Laufs (ISO); null = keiner gelaufen. */
+  hochrechnungVom: string | null
 }
 
 /** Befragen: die Fragen des gewaehlten Monats. */
@@ -47,7 +54,9 @@ export interface KostenZeile {
 }
 
 export interface KostenSumme {
-  erstellen: Pick<KostenErstellen, 'kostenUsd' | 'kostenEur' | 'kostenStatus' | 'jobs' | 'ohneAngabe'> & {
+  erstellen: Pick<KostenErstellen, 'kostenUsd' | 'kostenEur' | 'kostenStatus' | 'jobs' | 'ohneAngabe' | 'hochgerechnetUsd' | 'hochgerechnetEur' | 'gemessenAnteil'> & {
+    /** Libraries, fuer die eine Hochrechnung steht. */
+    hochgerechnetLibraries: number
     /** true, wenn eine Library abgeschnitten ist oder nicht gelesen wurde. */
     unvollstaendig: boolean
     /** Aeltester Eintrag ueber alle Libraries. */
@@ -69,6 +78,7 @@ export interface KostenUebersicht {
 
 export interface SchrittKosten extends SchrittSumme {
   kostenEur: number | null
+  hochgerechnetEur: number | null
 }
 
 export interface KostenLibrary {
@@ -78,6 +88,8 @@ export interface KostenLibrary {
   abgeschnitten: boolean
   von: string | null
   bis: string | null
-  gesamt: ErschliessungAuswertung['gesamt'] & { kostenEur: number | null }
+  /** Datum des Nachtrag-Laufs (ISO); null = fuer diese Library ist keiner gelaufen. */
+  hochrechnungVom: string | null
+  gesamt: ErschliessungAuswertung['gesamt'] & { kostenEur: number | null; hochgerechnetEur: number | null }
   schritte: SchrittKosten[]
 }

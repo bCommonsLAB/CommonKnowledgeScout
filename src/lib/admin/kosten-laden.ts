@@ -1,7 +1,8 @@
 /**
  * @fileoverview Admin-Sicht „Kosten" (Welle K7): liest je Library, was die
- * Erschliessung gekostet hat (seit Beginn der Messung) und was die Fragen
- * eines Monats gekostet haben. Nur hinter `pruefeKsAdmin()` aufrufen.
+ * Erschliessung gekostet hat (gemessen seit Beginn der Messung, dazu die
+ * Hochrechnung des Altbestands aus Welle K5) und was die Fragen eines Monats
+ * gekostet haben. Nur hinter `pruefeKsAdmin()` aufrufen.
  *
  * @module admin
  */
@@ -78,7 +79,8 @@ export async function ladeKostenLibrary(libraryId: string): Promise<KostenLibrar
     abgeschnitten,
     von: a.von,
     bis: a.bis,
-    gesamt: { ...a.gesamt, kostenEur: inEur(a.gesamt.kostenUsd, kurs) },
-    schritte: a.schritte.map((s) => ({ ...s, kostenEur: inEur(s.kostenUsd, kurs) })),
+    hochrechnungVom: a.hochrechnungVom,
+    gesamt: { ...a.gesamt, kostenEur: inEur(a.gesamt.kostenUsd, kurs), hochgerechnetEur: inEur(a.gesamt.hochgerechnetUsd, kurs) },
+    schritte: a.schritte.map((s) => ({ ...s, kostenEur: inEur(s.kostenUsd, kurs), hochgerechnetEur: inEur(s.hochgerechnetUsd, kurs) })),
   }
 }

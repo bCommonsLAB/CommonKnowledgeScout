@@ -15,6 +15,7 @@
 import { z } from 'zod'
 import { fetchWithTimeout } from '@/lib/utils/fetch-with-timeout'
 import { getSecretaryConfig } from '@/lib/env'
+import { SECRETARY_USAGE_ZEILE } from '@/lib/verbrauch/erschliessung-typen'
 
 /**
  * Kostenstatus des Secretary: known = Preis gemeldet, partial = Untergrenze, unknown = kein Preis,
@@ -55,6 +56,8 @@ const EINTRAG = z.object({
   cost_status: KOSTENSTATUS,
   priced_requests: z.number().int().nullable(),
   unpriced_requests: z.number().int().nullable(),
+  /** Je Modell-Aufruf eine Zeile (seit Welle K3); `null` oder fehlend bei aelteren Eintraegen. */
+  requests: z.array(SECRETARY_USAGE_ZEILE).nullable().optional(),
   correlation: z.record(z.string(), z.string()),
 })
 

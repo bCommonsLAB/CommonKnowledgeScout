@@ -7,8 +7,10 @@
  * Gegenstueck zu `verbrauch_messwerte_lesen`, das dieselben Laeufe aus dem
  * Secretary liest: `secretaryProzessId` ist in beiden dieselbe Kennung.
  *
- * Nichts wird geschaetzt: Ein Aufruf ohne Block des Secretary steht als
+ * Hier wird nichts geschaetzt: Ein Aufruf ohne Block des Secretary steht als
  * „ohne Angabe" da, ein Betrag mit fehlenden Preisen als Untergrenze.
+ * Hochgerechnete Eintraege des Altbestands (Welle K5) werden mit ihrem Block
+ * `hochrechnung` gezeigt und getrennt summiert.
  *
  * @module mcp
  */
@@ -17,7 +19,9 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { leseErschliessungVerbrauch } from '@/lib/repositories/erschliessung-verbrauch-repo'
+import { erschliessungAuswerten } from '@/lib/verbrauch/erschliessung-auswerten'
 import { summiereAufrufe } from '@/lib/verbrauch/erschliessung-typen'
+import { rundeUsd } from '@/lib/verbrauch/hochrechnung-typen'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail } from './tool-shared'
 
 const HOECHSTENS = 500
@@ -34,8 +38,12 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         'kostenStatus, modelle) und den einzelnen aufrufen. kostenStatus: bekannt | untergrenze = ein Teil ohne Preis ' +
         'oder ohne Angabe, kostenUsd ist eine Untergrenze | unbekannt = kein Preis, kostenUsd ist null | aus_speicher | ' +
         'kostenlos = der Weg arbeitet ohne Modell. ohneAngabe zaehlt Aufrufe, zu denen der Secretary keinen Verbrauch ' +
-        'gemeldet hat (aelterer Secretary) — dort steht keine Zahl, geschaetzt wird nichts. herkunft ist hier immer ' +
-        'gemessen. Gespeichert wird seit Welle K4; aeltere Laeufe stehen nur im Secretary (verbrauch_messwerte_lesen). ' +
+        'gemeldet hat (aelterer Secretary) — dort steht keine Zahl. herkunft je Eintrag: gemessen | hochgerechnet. ' +
+        'Hochgerechnete Eintraege (Altbestand, aus verbrauch_nachtragen) haben keine aufrufe, sondern den Block ' +
+        'hochrechnung (lauf, datum, art, einheit, menge, dokumente, preisJeEinheitUsd, kostenUsd, ohneModell, stichprobe). ' +
+        'summe zaehlt NUR Gemessenes; summen nennt gemessenUsd, hochgerechnetUsd, zusammenUngefaehrUsd (eine Schaetzung, ' +
+        'sobald Hochgerechnetes dabei ist) und gemessenAnteil — die beiden werden nie zu einer Zahl ohne Kennzeichnung ' +
+        'verrechnet. Gemessen wird seit Welle K4; aeltere Laeufe traegt verbrauch_nachtragen (modus messwerte) nach. ' +
         'secretaryProzessId je Aufruf ist dieselbe Kennung wie dort. Filter: jobId, von/bis. Hoechstens ' +
         `${HOECHSTENS} Eintraege, neueste zuerst; abgeschnitten: true nennt, wenn es mehr gibt. Nur Kennungen und ` +
         'Zahlen. Owner/Moderator. Liest nur.',
@@ -59,14 +67,26 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         const iso = (wert: string | undefined) => (wert === undefined ? undefined : new Date(wert).toISOString())
         const gelesen = await leseErschliessungVerbrauch(libraryId, { jobId, von: iso(von), bis: iso(bis) }, HOECHSTENS + 1)
         const eintraege = gelesen.slice(0, HOECHSTENS)
+        const gemessen = eintraege.filter((e) => e.herkunft === 'gemessen')
+        // Die Auswertung trennt gemessen und hochgerechnet und zaehlt bei mehreren Laeufen nur den juengsten.
+        const a = erschliessungAuswerten(eintraege).gesamt
         return jsonResult({
           libraryId,
           waehrung: 'USD',
-          summe: summiereAufrufe(eintraege.flatMap((e) => e.aufrufe)),
+          summe: summiereAufrufe(gemessen.flatMap((e) => e.aufrufe)),
+          summen: {
+            gemessenUsd: a.kostenUsd,
+            gemessenKostenStatus: a.kostenStatus,
+            hochgerechnetUsd: a.hochgerechnetUsd,
+            hochgerechnetDokumente: a.hochgerechnetDokumente,
+            zusammenUngefaehrUsd: a.hochgerechnetUsd === null ? null : rundeUsd((a.kostenUsd ?? 0) + a.hochgerechnetUsd),
+            gemessenAnteil: a.gemessenAnteil,
+          },
           eintraege: eintraege.map((e) => ({
             jobId: e.jobId, schritt: e.schritt, quelldatei: e.sourceItemId, herkunft: e.herkunft, zeit: e.zeit,
-            summe: summiereAufrufe(e.aufrufe),
-            aufrufe: e.aufrufe.map(({ prozessId, ...rest }) => ({ secretaryProzessId: prozessId, ...rest })),
+            ...(e.herkunft === 'hochgerechnet'
+              ? { hochrechnung: e.hochrechnung ?? null }
+              : { summe: summiereAufrufe(e.aufrufe), aufrufe: e.aufrufe.map(({ prozessId, ...rest }) => ({ secretaryProzessId: prozessId, ...rest })) }),
           })),
           abgeschnitten: gelesen.length > HOECHSTENS,
         })

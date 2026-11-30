@@ -20,8 +20,8 @@ todos:
     content: "K4 KnowledgeScout speichern: Verbrauch je Job und Schritt in der Sammlung erschliessung_verbrauch, mit Menge, Einheit und Herkunft. Gebaut am 29.11.2026 (Werkzeugsatz 2.98.0); offen pdfExtractionMethod und die Abnahme."
     status: completed
   - id: k5-nachtragen
-    content: "K5 Altbestand: Metriken des Secretary nachtragen (gemessen) und den Rest aus Preisen je Einheit hochrechnen (hochgerechnet)."
-    status: pending
+    content: "K5 Altbestand: Metriken des Secretary nachtragen (gemessen) und den Rest aus Preisen je Einheit hochrechnen (hochgerechnet). Gebaut am 30.11.2026 (Werkzeugsatz 2.100.0); offen die Abnahme an einer echten Library."
+    status: completed
   - id: k6-belege-datenhaltung
     content: "K6 Kostenbelege und Datenhaltung: Belege-Tabelle für den Plattform-Admin; monatlicher Schnappschuss der Sammlungsgrößen; Monatskosten nach belegtem Platz verteilen."
     status: pending
@@ -465,17 +465,90 @@ Nicht gelaufen, nur durch Unit-Tests gedeckt: Übersetzung (publiziert den Eintr
 Cover-Bild-Generierung und Offline-Modus (über die Brücke nicht startbar).
 Das Szenario mit Dateien und Job-Kennungen steht im Handover im Archiv.
 
-### K5 · Altbestand nachtragen und hochrechnen
+### K5 · Altbestand nachtragen und hochrechnen — gebaut 30.11.2026
 
-1. Metriken des Secretary je Library holen (K1) und als `gemessen` ablegen,
-   soweit sie eine Library- oder Job-Kennung tragen.
-2. Aus den gemessenen Läufen je Schritt einen Preis je Einheit bilden.
-3. Den Rest des Bestands über die Twins auszählen (Dauer, Seiten, Zeichen,
-   Bilder) und mit dem Preis malnehmen.
-4. Als `hochgerechnet` ablegen, mit Datum, Stichprobe und Preis je Einheit.
+Ein Werkzeug der Brücke, `verbrauch_nachtragen` (nur Owner, Werkzeugsatz
+2.100.0), mit zwei Modi. `vorschau` ist die Vorgabe und schreibt nichts.
 
-Ein wiederholter Nachtrag ersetzt die hochgerechneten Einträge seines
-Vorgängers, nie gemessene.
+**Modus `messwerte`** (gemessen nachtragen):
+
+- Blättert durch alle Einträge von `GET /api/metrics` zu einer Library und
+  legt jeden mit Job-Kennung über die Schreibstelle aus K4 ab. Die Kennung ist
+  der `process_id` des Secretary; ein Lauf, der irgendwo in der Library schon
+  steht, zählt als „schon vorhanden“ — auch unter einem anderen Schritt.
+- Schritt aus dem Prozessor: `pdf`, `audio`, `video`, `office` → Extraktion;
+  `rag` → Einbettung; `image-analyzer` → Bildanalyse; `text2image` → Cover;
+  `transformer` → Transformation. Der Secretary kann eine Übersetzung nicht
+  von einer Transformation unterscheiden. `media` wird übersprungen (kein
+  Modell). Ein unbekannter Prozessor steht unter `nicht_zugeordnet` und wird
+  in der Antwort genannt.
+- Zeilen aus `requests`; bei Einträgen vor K3 genau eine Zeile aus dem Eintrag
+  selbst. Der Platzhalter „1 Token“ der OCR wird nicht als Menge übernommen
+  (Menge 0, die Seitenzahl dieser Läufe ist unbekannt, die Kosten stimmen).
+- Einträge ohne Job-Kennung lassen sich nicht ablegen und werden gezählt.
+
+**Modus `hochrechnen`** (gekennzeichnet schätzen):
+
+- **Preise** aus den gemessenen Einträgen aller Libraries der Plattform — eine
+  einzelne hat kurz nach Beginn der Messung zu wenige Läufe. Je Schritt und
+  Einheit: Summe der Kosten durch Summe der Menge über Zeilen mit Preis, nicht
+  gescheitert, nicht aus dem Speicher. Je Dokument: Kosten eines Schritts
+  durch die Zahl der Jobs mit vollständig bekannten Kosten; bei der Extraktion
+  getrennt nach Art der Quelle. Ohne Stichprobe gibt es keinen Preis; die
+  Listenpreise aus Abschnitt 3.4 werden nicht benutzt.
+- **Bestand**, gezählt ohne Dateiinhalte: je Quelle Name, Transkript ja/nein,
+  Zahl der Transformationen, höchste Seitennummer der abgelegten Seitenbilder,
+  Dauer aus dem Frontmatter des Transkripts (`audio_duration`,
+  `video_duration`); dazu die ingestierten Dokumente aus dem Index.
+- **Auswahl**: Geschätzt wird ein Schritt für eine Quelle nur, wenn sein
+  Artefakt da ist und es für Quelle und Schritt keinen gemessenen Eintrag gibt.
+- **Einheit**: Extraktion je Seite bzw. Sekunde, wenn die Menge an der Quelle
+  steht, sonst je Dokument der Art. Transformation, Bildanalyse und Einbettung
+  je Dokument. Office und Text arbeiten ohne Modell und stehen mit 0 USD da.
+- **Gespeichert** wird je Schritt, Art und Einheit ein Dokument mit
+  `herkunft: 'hochgerechnet'`, leerem `aufrufe` und dem Block `hochrechnung`
+  (Lauf, Datum, Art, Einheit, Menge, Dokumente, Preis je Einheit, Betrag,
+  Stichprobe mit Zeilen, Jobs, Menge und Zahl der Libraries). Ein neuer Lauf
+  schreibt erst seine Einträge und entfernt dann die der früheren; gemessene
+  fasst er nicht an. Stehen nach einem Abbruch zwei Läufe da, zählen die
+  Sichten nur den jüngsten.
+
+**Sichten:** Die Auswertung führt den hochgerechneten Betrag neben der
+gemessenen Summe und nennt den gemessenen Anteil. Admin: Betrag mit „≈“,
+Spalte „Davon gemessen“, je Schritt Herkunft, Preis je Einheit und Stichprobe.
+Öffentlich: „≈“ mit dem Satz zur Schätzung; die Route liefert zusätzlich nur
+den geschätzten Betrag, die Zahl der Dokumente, den Anteil und den Tag.
+`erschliessung_verbrauch_lesen` zeigt den Block `hochrechnung` und getrennte
+Summen.
+
+Abweichend von der Skizze oben:
+
+- **Audio und Video sind eine Art** („Aufnahme“): dieselbe Transkription,
+  derselbe Preis je Sekunde, und die Messwerte nennen nicht, welches von
+  beiden ein Lauf war.
+- **Zeichen werden nicht benutzt.** Die Länge der Transkripte ist zählbar,
+  aber es gibt keinen gemessenen Preis je Zeichen; Transformation und
+  Einbettung laufen deshalb je Dokument.
+- **Übersetzung, Cover, Beziehungen und Überschneidung** sind am Bestand
+  nicht auszählbar und werden nicht geschätzt; die Antwort sagt es.
+
+Offen:
+
+- **Nicht gegen eine echte Datenbank gelaufen**, in keiner Library
+  ausgeführt; nur Unit-Tests. Die Abnahme an einer Test-Library steht aus
+  (erst `messwerte`, dann `hochrechnen`, jeweils als Vorschau).
+- **Gemessene Einträge ohne Quell-Kennung** (die meisten Läufe vor K4) lassen
+  sich keiner Quelle zuordnen; ihre Quellen können zusätzlich geschätzt sein.
+  Die Antwort nennt die Zahl je Schritt, abgezogen wird nichts.
+- **Seitenzahl und Dauer** stehen nur an einem Teil des Bestands: Seiten nur,
+  wo Seitenbilder abgelegt sind; ob `audio_duration` an Transkripten aus
+  Jobs steht und in Sekunden zählt, ist nicht an echten Daten geprüft.
+- **Tokens vor K3 bei der Transkription** waren ein Zähler der Aufrufe
+  (Abschnitt 3.3); nachgetragen stehen sie als Tokens da. Nur der Platzhalter
+  der OCR wird erkannt.
+- **Die Stichprobe liest jede Library der Plattform** bei jedem Lauf; bei
+  vielen Libraries braucht das einen Zwischenstand.
+- Die Übersetzungen en/it/fr/es der neuen Texte sind nicht gegengelesen.
 
 ### K6 · Kostenbelege und Datenhaltung
 
@@ -510,9 +583,10 @@ Gebaut vor K5 und K6, deshalb mit Lücken, die die Seiten selbst nennen:
   die Fragen, nur Zahlen je Schritt. Alte Links mit `sicht`/`monat` landen im
   Reiter Fragen.
 - **Datenhaltung / Aufbewahren** zeigt „noch nicht erfasst", keine Zahl (K6).
-- **Erstellen / Aufbauen** umfasst nur, was seit dem 30.11.2026 gemessen ist;
-  der Altbestand fehlt bis K5. Die Teilzahl steht nie als Kosten des ganzen
-  Archivs da.
+- **Erstellen / Aufbauen** umfasst, was seit dem 30.11.2026 gemessen ist, und
+  seit K5 den hochgerechneten Altbestand, sobald für die Library ein
+  Nachtrag-Lauf gelaufen ist (mit „≈“ und gemessenem Anteil). Ohne Lauf sagen
+  die Seiten, dass der Altbestand fehlt.
 - Für den Bau angenommen, vom Owner noch nicht bestätigt: **O6** (öffentlich
   auch die Schritte) und **O4** (Testläufe und gescheiterte Aufrufe zählen mit).
 - Nicht gebaut: Belege (Figma E) und Speicher-Details (Figma B, unterer Teil) —

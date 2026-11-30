@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ks/ui"
-import { befragenText, betragText, datumText, ohneAngabeText, type BetragText } from "@/lib/verbrauch/admin-darstellung"
+import { befragenText, datumText, ohneAngabeText, type BetragText } from "@/lib/verbrauch/admin-darstellung"
+import { anteilText, gesamtBetragText } from "@/lib/verbrauch/admin-hochrechnung"
 import type { KostenZeile } from "@/types/admin-kosten"
 import { DATENHALTUNG_OFFEN } from "./kosten-kachel"
 
@@ -33,20 +34,21 @@ function Zeile({ zeile }: { zeile: KostenZeile }) {
         <span className="block text-xs text-muted-foreground">{zeile.libraryId}</span>
       </TableCell>
       {zeile.fehler !== undefined || !zeile.erstellen || !zeile.befragen ? (
-        <TableCell colSpan={4} className="text-destructive">
+        <TableCell colSpan={5} className="text-destructive">
           Nicht gelesen: {zeile.fehler ?? "ohne Meldung"}
         </TableCell>
       ) : (
         <>
           <TableCell>
             <Betrag
-              betrag={betragText(zeile.erstellen)}
+              betrag={gesamtBetragText(zeile.erstellen)}
               zusatz={[
                 ohneAngabeText(zeile.erstellen.ohneAngabe),
                 zeile.erstellen.abgeschnitten ? "unvollständig: mehr Einträge als die Obergrenze" : null,
               ]}
             />
           </TableCell>
+          <TableCell className="tabular-nums">{anteilText(zeile.erstellen.gemessenAnteil)}</TableCell>
           <TableCell>
             <Betrag
               betrag={befragenText(zeile.befragen)}
@@ -70,6 +72,7 @@ export function KostenTabelle({ zeilen }: { zeilen: KostenZeile[] }) {
           <TableRow>
             <TableHead>Library</TableHead>
             <TableHead>Erstellen (einmalig)</TableHead>
+            <TableHead>Davon gemessen</TableHead>
             <TableHead>Befragen (Monat)</TableHead>
             <TableHead>Datenhaltung</TableHead>
             <TableHead>Gemessen seit</TableHead>
@@ -78,7 +81,7 @@ export function KostenTabelle({ zeilen }: { zeilen: KostenZeile[] }) {
         <TableBody>
           {zeilen.length === 0 && (
             <TableRow>
-              <TableCell colSpan={5} className="text-muted-foreground">Auf dieser Plattform gibt es keine Library.</TableCell>
+              <TableCell colSpan={6} className="text-muted-foreground">Auf dieser Plattform gibt es keine Library.</TableCell>
             </TableRow>
           )}
           {zeilen.map((zeile) => <Zeile key={zeile.libraryId} zeile={zeile} />)}
