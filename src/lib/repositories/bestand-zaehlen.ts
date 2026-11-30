@@ -4,8 +4,9 @@
  *
  * Zwei Quellen, beide in MongoDB:
  * - Twins (`shadow_twins__<libraryId>`): je Quelle Name, Transkript ja/nein,
- *   Zahl der Transformationen, hoechste Seitennummer der abgelegten
- *   Seitenbilder, Dauer aus dem Frontmatter des Transkripts.
+ *   Zahl der Transformationen, Seitenzahl (hoechste Seitennummer der
+ *   abgelegten Seitenbilder, sonst das Feld `pages` im Frontmatter einer
+ *   Transformation), Dauer aus dem Frontmatter des Transkripts.
  * - Index (Meta-Dokumente der Vektor-Sammlung): welche Dokumente ingestiert sind.
  *
  * Markdown wird nicht uebertragen: Die Pipeline rechnet in der Datenbank und
@@ -21,8 +22,15 @@ export interface TwinBestandZeile {
   sourceName: string
   hatTranskript: boolean
   transformationen: number
-  /** Hoechste `pageNumber` der Seitenbilder; `null`, wenn keine abgelegt sind. */
+  /** Seitenzahl der Quelle; `null`, wenn sie nirgends steht. */
   seiten: number | null
+  /**
+   * Woher die Seitenzahl stammt: `seitenbilder` = hoechste `pageNumber` der
+   * abgelegten Seitenbilder; `transformation` = Feld `pages` im Frontmatter
+   * einer Transformation — vom Sprachmodell aus dem Text gelesen, also keine
+   * Abrechnungsgroesse des Anbieters.
+   */
+  seitenAus: 'seitenbilder' | 'transformation' | null
   /** `audio_duration` bzw. `video_duration` am Transkript (Sekunden); `null`, wenn keines da steht. */
   sekunden: number | null
 }
@@ -30,6 +38,17 @@ export interface TwinBestandZeile {
 /** Pipeline: je Twin eine Zeile mit Zahlen, ohne Markdown. */
 export function twinBestandPipeline(libraryId: string): Document[] {
   const sprachen = { $cond: [{ $eq: [{ $type: '$$vorlage.v' }, 'object'] }, { $size: { $objectToArray: '$$vorlage.v' } }, 0] }
+  const vorlagen = { $objectToArray: { $cond: [{ $eq: [{ $type: '$artifacts.transformation' }, 'object'] }, '$artifacts.transformation', {}] } }
+  // Groesste Zahl unter `pages` ueber alle Vorlagen und Sprachen; alles andere (Text, null) zaehlt nicht.
+  const seitenJeVorlage = {
+    $max: {
+      $map: {
+        input: { $objectToArray: { $cond: [{ $eq: [{ $type: '$$vorlage.v' }, 'object'] }, '$$vorlage.v', {}] } },
+        as: 'sprache',
+        in: { $cond: [{ $isNumber: '$$sprache.v.frontmatter.pages' }, '$$sprache.v.frontmatter.pages', null] },
+      },
+    },
+  }
   return [
     { $match: { libraryId } },
     {
@@ -48,6 +67,7 @@ export function twinBestandPipeline(libraryId: string): Document[] {
           },
         },
         seiten: { $max: '$binaryFragments.pageNumber' },
+        seitenTransformation: { $max: { $map: { input: vorlagen, as: 'vorlage', in: seitenJeVorlage } } },
         audioDauer: '$artifacts.transcript.frontmatter.audio_duration',
         videoDauer: '$artifacts.transcript.frontmatter.video_duration',
       },
@@ -62,12 +82,17 @@ function positiveZahl(wert: unknown): number | null {
 function zeile(roh: Document): TwinBestandZeile {
   const sourceId = roh['sourceId']
   if (typeof sourceId !== 'string' || sourceId === '') throw new Error('Twin ohne sourceId')
+  const ausBildern = positiveZahl(roh['seiten'])
+  // Nur ganze Seiten: eine gebrochene Zahl waere kein Seitenzaehler.
+  const gelesen = positiveZahl(roh['seitenTransformation'])
+  const ausTransformation = gelesen !== null && Number.isInteger(gelesen) ? gelesen : null
   return {
     sourceId,
     sourceName: typeof roh['sourceName'] === 'string' ? roh['sourceName'] : '',
     hatTranskript: roh['hatTranskript'] === true,
     transformationen: positiveZahl(roh['transformationen']) ?? 0,
-    seiten: positiveZahl(roh['seiten']),
+    seiten: ausBildern ?? ausTransformation,
+    seitenAus: ausBildern !== null ? 'seitenbilder' : ausTransformation !== null ? 'transformation' : null,
     sekunden: positiveZahl(roh['audioDauer']) ?? positiveZahl(roh['videoDauer']),
   }
 }

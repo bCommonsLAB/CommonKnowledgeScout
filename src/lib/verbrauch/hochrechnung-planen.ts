@@ -22,7 +22,7 @@ export interface QuellBestand {
   hatTranskript: boolean
   /** Transformationen am Twin (Vorlage mal Sprache). */
   transformationen: number
-  /** Seitenzahl aus den abgelegten Seitenbildern; `null`, wenn keine gespeichert sind. */
+  /** Seitenzahl aus den Seitenbildern, sonst aus dem Feld `pages` einer Transformation; `null`, wenn sie nirgends steht. */
   seiten: number | null
   /** Dauer der Aufnahme aus dem Frontmatter des Transkripts; `null`, wenn sie dort nicht steht. */
   sekunden: number | null

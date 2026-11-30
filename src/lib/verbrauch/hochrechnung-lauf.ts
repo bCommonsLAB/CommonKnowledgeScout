@@ -50,6 +50,8 @@ export interface HochrechnungErgebnis {
     ingestiert: number
     /** PDFs mit gespeicherter Seitenzahl bzw. Aufnahmen mit gespeicherter Dauer. */
     mitSeitenzahl: number
+    /** Davon PDFs, deren Seitenzahl aus dem Feld `pages` einer Transformation stammt (vom Sprachmodell gelesen). */
+    seitenAusTransformation: number
     mitDauer: number
   }
   /** `nichtGelesen` = fremde Libraries, deren Messwerte sich nicht lesen liessen; sie fehlen in der Stichprobe. */
@@ -136,6 +138,7 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
       transformationen: quellen.reduce((s, q) => s + q.transformationen, 0),
       ingestiert: new Set(ingestiert).size,
       mitSeitenzahl: quellen.filter((q) => q.seiten !== null && quellArtAusName(q.sourceName) === 'pdf').length,
+      seitenAusTransformation: quellen.filter((q) => q.seitenAus === 'transformation' && quellArtAusName(q.sourceName) === 'pdf').length,
       mitDauer: quellen.filter((q) => q.sekunden !== null && quellArtAusName(q.sourceName) === 'aufnahme').length,
     },
     stichprobe: { libraries: a.stichprobeLibraries.length, librariesMitMesswerten: mitMesswerten, eintraege: stichprobe.length, abgeschnitten, nichtGelesen },

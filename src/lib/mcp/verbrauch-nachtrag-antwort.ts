@@ -73,6 +73,11 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
       `Gemessene Eintraege ohne Quell-Kennung (${ohneQuelle.map(([schritt, n]) => `${schritt}: ${n}`).join(', ')}): Ihre Quellen sind nicht erkennbar und koennen zusaetzlich geschaetzt sein — die Schaetzung ist dann um diese Laeufe zu hoch.`,
     )
   }
+  if (e.bestand.seitenAusTransformation > 0) {
+    hinweise.push(
+      `Bei ${e.bestand.seitenAusTransformation} PDF stammt die Seitenzahl aus dem Feld pages der Transformation: vom Sprachmodell aus dem Text gelesen, nicht vom Anbieter der Texterkennung abgerechnet.`,
+    )
+  }
   if (e.bestand.mitTranskript > 0 && e.bestand.mitSeitenzahl === 0 && e.bestand.mitDauer === 0) {
     hinweise.push('An keiner Quelle ist eine Seitenzahl oder Dauer gespeichert: Die Extraktion wird je Dokument geschaetzt.')
   }
