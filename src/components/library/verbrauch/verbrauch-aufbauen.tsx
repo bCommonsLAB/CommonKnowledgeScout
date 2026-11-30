@@ -6,11 +6,13 @@
  * und welche Modelle dahinterstehen, zeigt diese Seite nicht.
  *
  * Gemessen ist, was seit Beginn der Messung aufgebaut wurde. Aelteres steht
- * nur da, wenn es hochgerechnet wurde — dann mit „≈" (Welle K5).
+ * nur da, wenn es hochgerechnet wurde — dann mit „≈" (Welle K5). Die Spalte
+ * „Menge" nennt gemessene und hochgerechnete Mengen zusammen
+ * (`oeffentlich-menge.ts`).
  */
 
 import { useTranslation } from '@ks/i18n/react'
-import { mengeTeile } from '@/lib/verbrauch/oeffentlich-format'
+import { gesamtMenge, schrittMenge } from '@/lib/verbrauch/oeffentlich-menge'
 import { kostenAnzeigeMitSchaetzung } from '@/lib/verbrauch/oeffentlich-schaetzung'
 import { useAufbauen } from './use-verbrauch'
 import { AufbauenHinweise, VerbrauchLaden } from './verbrauch-hinweise'
@@ -50,7 +52,7 @@ export function VerbrauchAufbauen({ slug }: { slug: string }) {
                 {zeilen.map((z) => (
                   <tr key={z.schritt} className="border-b border-neutral-100" data-verbrauch-schritt={z.schritt}>
                     <td className="px-5 py-3 font-medium">{t(`verbrauch.schritt.${z.schritt}`)}</td>
-                    <td className="px-5 py-3 text-neutral-600">{mengeText(mengeTeile(z), t, locale)}</td>
+                    <td className="px-5 py-3 text-neutral-600">{mengeText(schrittMenge(z.schritt, z), t, locale)}</td>
                     <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{kostenText(z.kosten, t, locale)}</td>
                   </tr>
                 ))}
@@ -58,7 +60,8 @@ export function VerbrauchAufbauen({ slug }: { slug: string }) {
               <tfoot>
                 <tr className="bg-neutral-50 font-semibold" data-verbrauch-summe>
                   <td className="px-5 py-3">{t('verbrauch.summe')}</td>
-                  <td className="px-5 py-3 font-normal text-neutral-600">{mengeText(mengeTeile(a.gesamt), t, locale)}</td>
+                  <td className="px-5 py-3 font-normal text-neutral-600">{/* Nur, was ueber die Schritte dasselbe meint; sonst leer — ein Strich saehe nach „unbekannt" aus. */}
+                    {gesamtMenge(a).length > 0 ? mengeText(gesamtMenge(a), t, locale) : ''}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{kostenText(gesamt, t, locale)}</td>
                 </tr>
               </tfoot>

@@ -215,13 +215,19 @@ export async function persistShadowTwinToMongo(args: {
    * Stempel — Uebernahme-/Editier-Pfade sind keine Generierung.
    */
   generatedBy?: string
+  /**
+   * Nur Transformation, nur zusammen mit `generatedBy`: Modell laut Antwort des
+   * Secretary fuer `llm_model` im Frontmatter. `null` = Lauf ohne genanntes
+   * Modell, `undefined` = es lief keine Transformation (siehe `twin-core-stamp.ts`).
+   */
+  llmModel?: string | null
 }): Promise<{
   markdown: string
   imageCount: number
   imageErrorsCount: number
   diagnostics: PersistShadowTwinDiagnostics
 }> {
-  const { libraryId, userEmail, sourceItem, provider, artifactKey, markdown, shadowTwinFolderId, zipArchives, jobId, generatedBy } = args
+  const { libraryId, userEmail, sourceItem, provider, artifactKey, markdown, shadowTwinFolderId, zipArchives, jobId, generatedBy, llmModel } = args
 
   // Bild-Persistenz ist seit Phase 2 vollstaendig in `persistOcrImages` zentralisiert.
   // Die Funktion entscheidet auf Basis der `MediaStorageStrategy` (azure-only, azure-with-fs-backup,
@@ -425,6 +431,7 @@ export async function persistShadowTwinToMongo(args: {
       templateName: artifactKey.templateName,
       sourceFileName: sourceItem.metadata.name,
       generatedBy,
+      llmModel,
     })
   }
 

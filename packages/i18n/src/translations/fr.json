@@ -1182,7 +1182,14 @@
       "stunden": "Enregistrements : {anzahl} heures",
       "textWenig": "Volume de texte : moins de 1 000 tokens",
       "textTausend": "Volume de texte : environ {anzahl} milliers de tokens",
-      "textMillionen": "Volume de texte : environ {anzahl} millions de tokens"
+      "textMillionen": "Volume de texte : environ {anzahl} millions de tokens",
+      "dokumente": "Documents : {anzahl}",
+      "quellenGemessen": "Documents, mesurés : {anzahl}",
+      "aufbereitungen": "Versions préparées, estimées : {anzahl}",
+      "bilder": "Descriptions d'images, estimées : {anzahl}",
+      "zeichenWenig": "Volume de texte : moins de 1 000 caractères",
+      "zeichenTausend": "Volume de texte : environ {anzahl} milliers de caractères",
+      "zeichenMillionen": "Volume de texte : environ {anzahl} millions de caractères"
     }
   },
   "climateDetail": {

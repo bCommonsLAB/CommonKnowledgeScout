@@ -4,17 +4,25 @@
  *
  * Rein, ohne Datenbank. Aus der Auswertung je Schritt wird NUR uebernommen,
  * was anonym lesbar sein darf: Mengen, Kosten in Euro, Kostenstatus und — seit
- * Welle K5 — der hochgerechnete Teil mit dem gemessenen Anteil. Die
+ * Welle K5 — der hochgerechnete Teil mit dem gemessenen Anteil und seinen
+ * Mengen (Dokumente, Seiten, Sekunden, Zeichen — nur Zahlen). Die
  * Felder werden einzeln benannt — Modellnamen, Job-Kennungen und alles, was
  * die Auswertung kuenftig zusaetzlich traegt, kommen so nicht mit hinaus.
  */
 
 import type { ErschliessungAuswertung, HochrechnungAnteil } from './erschliessung-auswerten'
+import type { VerbrauchHochrechnung } from './hochrechnung-typen'
 import type { VerbrauchKostenStatus, VerbrauchSchritt, VerbrauchSumme } from './erschliessung-typen'
 
 export interface AufbauenSchritt {
   schritt: VerbrauchSchritt
   jobs: number
+  /**
+   * Verschiedene Quelldateien der gemessenen Laeufe (Dokumente, nicht Laeufe).
+   * Laeufe ohne Quell-Kennung zaehlen nicht mit — ihre Dokumente koennen in der
+   * Hochrechnung stehen und wuerden sonst doppelt gezaehlt.
+   */
+  quellen: number
   tokens: number
   seiten: number
   sekunden: number
@@ -23,12 +31,21 @@ export interface AufbauenSchritt {
   kostenStatus: VerbrauchKostenStatus | null
   /** Hochgerechneter Teil (aeltere Dokumente) in Euro, NEBEN `kostenEur`; null = keine Hochrechnung oder kein Kurs. */
   hochgerechnetEur: number | null
-  /** Dokumente, fuer die hochgerechnet wurde. */
+  /** Stueck, fuer die hochgerechnet wurde: Dokumente, bei Transformation und Bildanalyse Artefakte. */
   hochgerechnetDokumente: number
+  /** Mengen der hochgerechneten Posten, soweit sie in dieser Einheit gerechnet sind; sonst 0. Nur Zahlen. */
+  hochgerechnetMenge: HochgerechneteMenge
   /** Gemessener Anteil am Betrag, 0 bis 1; null, wenn kein Betrag bekannt ist. */
   gemessenAnteil: number | null
   /** true = der gemessene Betrag ist eine Untergrenze, der Anteil also auch („mindestens“). */
   gemessenAnteilMindestens: boolean
+}
+
+export interface HochgerechneteMenge {
+  seiten: number
+  sekunden: number
+  /** Textumfang in Zeichen (Transformation: Transkript je Artefakt; Einbettung: Chunks im Index). */
+  zeichen: number
 }
 
 export interface AufbauenGesamt extends Omit<AufbauenSchritt, 'schritt'> {
@@ -64,10 +81,17 @@ function eur(usd: number | null, kurs: number | null): number | null {
   return Math.round(usd * kurs * 1e6) / 1e6
 }
 
-function zahlen(s: VerbrauchSumme & HochrechnungAnteil & { jobs: number }, kurs: number | null): Omit<AufbauenSchritt, 'schritt'> {
+/** Summe der Mengen je Einheit ueber die Posten — Stueckzahlen stehen in `hochgerechnetDokumente`. */
+function mengen(posten: ReadonlyArray<VerbrauchHochrechnung>): HochgerechneteMenge {
+  const summe = (einheit: VerbrauchHochrechnung['einheit']) => Math.round(posten.filter((p) => p.einheit === einheit).reduce((n, p) => n + p.menge, 0))
+  return { seiten: summe('seiten'), sekunden: summe('sekunden'), zeichen: summe('zeichen') }
+}
+
+function zahlen(s: VerbrauchSumme & HochrechnungAnteil & { jobs: number; quellen: number }, posten: ReadonlyArray<VerbrauchHochrechnung>, kurs: number | null): Omit<AufbauenSchritt, 'schritt'> {
   return {
-    jobs: s.jobs, tokens: s.tokens, seiten: s.seiten, sekunden: s.sekunden, kostenEur: eur(s.kostenUsd, kurs), kostenStatus: s.kostenStatus,
-    // Von der Hochrechnung nur Betrag, Zahl der Dokumente und Anteil — Preis je Einheit und Stichprobe bleiben in der Admin-Sicht.
+    hochgerechnetMenge: mengen(posten),
+    jobs: s.jobs, quellen: s.quellen, tokens: s.tokens, seiten: s.seiten, sekunden: s.sekunden, kostenEur: eur(s.kostenUsd, kurs), kostenStatus: s.kostenStatus,
+    // Von der Hochrechnung nur Betrag, Mengen und Anteil — Preis je Einheit, Stichprobe und Modell bleiben in der Admin-Sicht.
     hochgerechnetEur: eur(s.hochgerechnetUsd, kurs), hochgerechnetDokumente: s.hochgerechnetDokumente, gemessenAnteil: s.gemessenAnteil,
     gemessenAnteilMindestens: s.gemessenAnteilMindestens,
   }
@@ -81,7 +105,7 @@ export function aufbauenOeffentlich(a: ErschliessungAuswertung, o: { kurs: numbe
     von: tag(a.von),
     bis: tag(a.bis),
     hochrechnungVom: tag(a.hochrechnungVom),
-    gesamt: { ...zahlen(a.gesamt, o.kurs), aufrufe: a.gesamt.aufrufe, ohneAngabe: a.gesamt.ohneAngabe },
-    schritte: a.schritte.map((s) => ({ schritt: s.schritt, ...zahlen(s, o.kurs) })),
+    gesamt: { ...zahlen(a.gesamt, a.schritte.flatMap((s) => s.posten), o.kurs), aufrufe: a.gesamt.aufrufe, ohneAngabe: a.gesamt.ohneAngabe },
+    schritte: a.schritte.map((s) => ({ schritt: s.schritt, ...zahlen(s, s.posten, o.kurs) })),
   }
 }

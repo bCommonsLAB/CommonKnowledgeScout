@@ -172,6 +172,16 @@ LLM. A0 bleibt unverändert; `language` ist das gemeinsame Feld beider Kontrakte
 Kern sind kein Fehler, sondern ein Befund der Agentensicht
 (`twin_core_missing`); nachgezogen wird bei Reparatur/Export.
 
+**`llm_model` (seit Werkzeugsatz 2.102.0, nur Transformation, kein Pflichtfeld):**
+Der Writer stempelt zusätzlich das Sprachmodell, das die Antwort des Secretary
+für diesen Lauf nennt (`twin-core-stamp.ts`, gelesen in
+`template-response-model.ts`). Nennt die Antwort keines oder mehrere, wird
+nichts geschrieben und ein mitgebrachter Wert eines früheren Laufs entfernt —
+nie das eingestellte Modell der Library. Das Feld gehört nicht zu
+`TWIN_CORE_FIELDS`: Bestand ohne es ist kein Befund. Gelesen wird es von der
+Hochrechnung der Kosten (Plan „Kosten einer Library", K5). Die Bildanalyse
+schreibt ihre Transformation nicht über den Stempel und trägt das Feld nicht.
+
 ### 3.2 Kurations-Felder
 
 ```yaml

@@ -684,7 +684,12 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   `verbrauch_nachtragen` trägt die Metriken des Secretary als gemessen nach und
   rechnet den Altbestand aus gemessenen Läufen hoch (`herkunft: hochgerechnet`,
   in beiden Sichten mit „≈“ und gemessenem Anteil); nur Unit-Tests, gegen keine
-  echte Datenbank gelaufen, in keiner Library ausgeführt. K6 und der Rest von
+  echte Datenbank gelaufen, in keiner Library ausgeführt. Nachtrag 30.11.
+  (2.102.0): Transformation und Einbettung werden je Zeichen statt je Stück
+  geschätzt, die Transformation stempelt `llm_model` und die Hochrechnung
+  nimmt den Preis des Modells, wo er steht; Schalter `ohneQuelleAbziehen`
+  (Vorgabe aus, Owner-Entscheid offen); die öffentliche Seite nennt die Mengen
+  der geschätzten Teile. Nur Unit-Tests. K6 und der Rest von
   K7 gebaut am 30.11.: Kostenbelege (Seite „Belege“, nur Plattform-Admin),
   monatlicher Schnappschuss der Sammlungsgrößen (automatisch im Takt des
   Jobs-Workers, dazu von Hand), Monatskosten nach belegtem Platz verteilt —

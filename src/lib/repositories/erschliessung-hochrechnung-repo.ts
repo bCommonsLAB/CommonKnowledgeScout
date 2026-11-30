@@ -58,9 +58,16 @@ export interface HochrechnungSchreiben {
   hochrechnung: VerbrauchHochrechnung
 }
 
-/** `nachtrag:<lauf>:<art>:<einheit>` — eindeutig je Lauf, Schritt, Art und Einheit (Index `{ jobId, schritt, herkunft }`). */
-export function hochrechnungJobId(h: Pick<VerbrauchHochrechnung, 'lauf' | 'art' | 'einheit'>): string {
-  return `nachtrag:${h.lauf}:${h.art ?? 'alle'}:${h.einheit}`
+/**
+ * `nachtrag:<lauf>:<art>:<einheit>`, bei Posten mit Modell bzw. Rueckfall um diese
+ * verlaengert — eindeutig je Lauf, Schritt und Posten (Index `{ jobId, schritt, herkunft }`).
+ */
+export function hochrechnungJobId(h: Pick<VerbrauchHochrechnung, 'lauf' | 'art' | 'einheit' | 'modell' | 'preisJeModell' | 'rueckfall'>): string {
+  const teile = [`nachtrag:${h.lauf}:${h.art ?? 'alle'}:${h.einheit}`]
+  // Der Modellname ist kodiert: „:" und „/" in ihm koennten sonst zwei Posten dieselbe Kennung geben.
+  if (h.modell !== undefined) teile.push(h.modell === null ? 'modell-unbekannt' : `modell=${encodeURIComponent(h.modell)}${h.preisJeModell === true ? '' : '/preis-alle'}`)
+  if (h.rueckfall !== undefined && h.rueckfall !== null) teile.push(h.rueckfall)
+  return teile.join(':')
 }
 
 export interface HochrechnungErsetzt {

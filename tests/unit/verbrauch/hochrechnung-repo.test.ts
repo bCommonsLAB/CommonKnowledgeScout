@@ -88,6 +88,31 @@ describe('ersetzeHochrechnung', () => {
   it('weist Posten eines anderen Laufs ab und bildet eindeutige Kennungen', async () => {
     await expect(ersetzeHochrechnung('lib-1', 'neu', [{ schritt: 'extraktion', hochrechnung: posten('anderer') }])).rejects.toThrow(/gehoert zu Lauf/)
     expect(hochrechnungJobId({ lauf: 'l1', art: null, einheit: 'dokumente' })).toBe('nachtrag:l1:alle:dokumente')
+    // 2.102.0: Posten desselben Schritts und derselben Einheit unterscheiden sich durch Modell und Rueckfall.
+    const kennungen = [
+      hochrechnungJobId({ lauf: 'l1', art: null, einheit: 'zeichen', modell: 'modell-a', preisJeModell: true, rueckfall: null }),
+      hochrechnungJobId({ lauf: 'l1', art: null, einheit: 'zeichen', modell: 'modell-a', preisJeModell: false, rueckfall: null }),
+      hochrechnungJobId({ lauf: 'l1', art: null, einheit: 'zeichen', modell: null, preisJeModell: false, rueckfall: null }),
+      hochrechnungJobId({ lauf: 'l1', art: null, einheit: 'artefakte', modell: null, preisJeModell: false, rueckfall: 'umfang_unbekannt' }),
+      hochrechnungJobId({ lauf: 'l1', art: null, einheit: 'artefakte', modell: null, preisJeModell: false, rueckfall: 'stichprobe_zu_klein' }),
+      hochrechnungJobId({ lauf: 'l1', art: null, einheit: 'dokumente', rueckfall: 'umfang_unbekannt' }),
+    ]
+    expect(kennungen).toEqual([
+      'nachtrag:l1:alle:zeichen:modell=modell-a', 'nachtrag:l1:alle:zeichen:modell=modell-a/preis-alle', 'nachtrag:l1:alle:zeichen:modell-unbekannt',
+      'nachtrag:l1:alle:artefakte:modell-unbekannt:umfang_unbekannt', 'nachtrag:l1:alle:artefakte:modell-unbekannt:stichprobe_zu_klein', 'nachtrag:l1:alle:dokumente:umfang_unbekannt',
+    ])
+    // Modellnamen mit „:" und „/" (Anbieter/Modell:Variante) sind kodiert — zwei verschiedene Posten geben nie dieselbe Kennung.
+    const heikel: Array<Parameters<typeof hochrechnungJobId>[0]> = [
+      { lauf: 'l1', art: null, einheit: 'zeichen', modell: 'a', preisJeModell: false, rueckfall: null },
+      { lauf: 'l1', art: null, einheit: 'zeichen', modell: 'a/preis-alle', preisJeModell: true, rueckfall: null },
+      { lauf: 'l1', art: null, einheit: 'artefakte', modell: 'a', preisJeModell: true, rueckfall: 'umfang_unbekannt' },
+      { lauf: 'l1', art: null, einheit: 'artefakte', modell: 'a:umfang_unbekannt', preisJeModell: true, rueckfall: null },
+      { lauf: 'l1', art: null, einheit: 'artefakte', modell: 'modell-unbekannt', preisJeModell: true, rueckfall: null },
+      { lauf: 'l1', art: null, einheit: 'artefakte', modell: null, preisJeModell: false, rueckfall: null },
+      { lauf: 'l1', art: null, einheit: 'zeichen', modell: 'anbieter/modell:frei', preisJeModell: true, rueckfall: null },
+    ]
+    expect(new Set(heikel.map(hochrechnungJobId)).size).toBe(heikel.length)
+    expect(hochrechnungJobId(heikel[6])).toBe('nachtrag:l1:alle:zeichen:modell=anbieter%2Fmodell%3Afrei')
   })
 
   it('entfernt nach einem Schreiben, das mittendrin scheitert, den eigenen Teil-Lauf wieder', async () => {

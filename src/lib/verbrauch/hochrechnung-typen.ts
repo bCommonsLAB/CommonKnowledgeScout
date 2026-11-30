@@ -22,15 +22,39 @@ export type QuellArt = (typeof QUELL_ARTEN)[number]
  * Einheit einer Hochrechnung. `dokumente` und `artefakte` sind Stueckzahlen fuer
  * Schritte bzw. Quellen ohne gespeicherte Menge; was ein Stueck ist, steht in
  * {@link STUECK_BEDEUTUNG} — Zaehler (Bestand) und Nenner (Stichprobe) meinen dasselbe.
+ * `zeichen` ist der Textumfang (Transformation: Zeichen des Transkripts je
+ * Artefakt; Einbettung: Zeichen der Chunks im Index), siehe `umfangspreise.ts`.
  */
-export type HochrechnungEinheit = 'seiten' | 'sekunden' | 'dokumente' | 'artefakte'
+export type HochrechnungEinheit = 'seiten' | 'sekunden' | 'zeichen' | 'dokumente' | 'artefakte'
+
+/**
+ * Mindestzahl gemessener Jobs, ab der ein Preis je Zeichen oder ein Preis fuer
+ * ein einzelnes Modell benutzt wird. Darunter gilt der naechstgroebere Preis,
+ * und die Antwort nennt den Grund.
+ */
+export const STICHPROBE_MIN_JOBS = 3
+
+/** Warum ein Posten je Stueck statt je Zeichen gerechnet ist. Jeder Grund ist benannt. */
+export const RUECKFALL_GRUENDE = [
+  'umfang_unbekannt', 'eingang_nicht_transkript', 'transkript_alter_aufbau', 'umfang_zeitlimit', 'ohne_umfangspreis', 'stichprobe_zu_klein',
+] as const
+export type RueckfallGrund = (typeof RUECKFALL_GRUENDE)[number]
+
+export const RUECKFALL_TEXT: Record<RueckfallGrund, string> = {
+  umfang_unbekannt: 'je Stueck: der Textumfang ist an der Quelle nicht zaehlbar (kein Transkript am Twin bzw. keine Chunks im Index)',
+  eingang_nicht_transkript: 'je Stueck: Text- und Markdown-Quellen gehen selbst an das Modell, Sammeldateien als Text ihrer Quellen — beides ist nicht als Transkript gespeichert, sein Umfang also nicht zaehlbar',
+  transkript_alter_aufbau: 'je Stueck: das Transkript steht im alten, nach Sprache geschluesselten Aufbau am Twin — es ist da, seine Laenge wird in diesem Aufbau aber nicht gezaehlt',
+  umfang_zeitlimit: 'je Stueck: die Zaehlung der Chunks im Index hat das Zeitlimit ueberschritten, der Umfang ist deshalb in diesem Lauf nicht bekannt',
+  ohne_umfangspreis: 'je Stueck: kein gemessener Lauf mit bekannter Quelle und zaehlbarem Textumfang, also kein Preis je Zeichen',
+  stichprobe_zu_klein: `je Stueck: der Preis je Zeichen beruht auf weniger als ${STICHPROBE_MIN_JOBS} Jobs und wird nicht benutzt`,
+}
 
 /** Was ein Stueck je Schritt bedeutet: im Bestand gezaehlt, in der Stichprobe als Nenner des Preises. */
 export const STUECK_BEDEUTUNG = {
   extraktion: 'dokumente — Bestand: eine Quelldatei mit Transkript; Stichprobe: ein gemessener Job (ein Job extrahiert eine Quelle), je Art der Quelle',
-  transformation: 'artefakte — Bestand: eine Transformation am Twin (Vorlage mal Sprache); Stichprobe: ein gelungener Aufruf des Schritts (ein Aufruf erzeugt ein Artefakt)',
+  transformation: 'zeichen, wenn der Umfang zaehlbar ist — Bestand: Zeichen des Transkripts der Quelle je Transformation (Vorlage mal Sprache); Stichprobe: Zeichen des Transkripts je gelungenem Aufruf. Sonst artefakte — Bestand: eine Transformation am Twin; Stichprobe: ein gelungener Aufruf des Schritts (ein Aufruf erzeugt ein Artefakt)',
   bildanalyse: 'artefakte — Bestand: eine Transformation an einer Bild-Quelle; Stichprobe: ein gelungener Aufruf der Bildanalyse',
-  einbettung: 'dokumente — Bestand: ein ingestiertes Dokument im Index; Stichprobe: ein gemessener Job (ein Ingest-Job bettet ein Dokument ein, in mehreren Aufrufen)',
+  einbettung: 'zeichen, wenn der Umfang zaehlbar ist — Bestand und Stichprobe: Zeichen der Chunks des Dokuments im Index (der eingebettete Text samt Ueberlappung). Sonst dokumente — Bestand: ein ingestiertes Dokument im Index; Stichprobe: ein gemessener Job (ein Ingest-Job bettet ein Dokument ein, in mehreren Aufrufen)',
 } as const
 
 /** Woraus ein Preis je Einheit gebildet wurde — nur Zahlen, keine Namen. */
@@ -39,7 +63,7 @@ export interface PreisStichprobe {
   zeilen: number
   /** Gemessene Jobs, aus denen der Preis stammt. */
   jobs: number
-  /** Summe der Menge in der Einheit des Preises — der Nenner (bei `dokumente` Jobs, bei `artefakte` gelungene Aufrufe). */
+  /** Summe der Menge in der Einheit des Preises — der Nenner (bei `dokumente` Jobs, bei `artefakte` gelungene Aufrufe, bei `zeichen` Zeichen). */
   menge: number
   /** Anzahl der Libraries, aus denen die Stichprobe stammt (plattformweit). */
   libraries: number
@@ -65,6 +89,19 @@ export interface VerbrauchHochrechnung {
   /** true = der Weg arbeitet ohne Modell (Office, Text): 0 USD, keine Stichprobe noetig. */
   ohneModell: boolean
   stichprobe: PreisStichprobe
+  /**
+   * Nur bei Transformation und Bildanalyse (seit 2.102.0): Modell der
+   * geschaetzten Artefakte aus `llm_model` im Frontmatter; `null` = das Modell
+   * steht dort nicht (aller Bestand vor 2.102.0). Fehlt das Feld, ist der
+   * Eintrag aelter oder der Schritt kennt kein Modell am Bestand.
+   */
+  modell?: string | null
+  /** true = der Preis stammt nur aus Laeufen dieses Modells; false = ueber alle Modelle. */
+  preisJeModell?: boolean
+  /** Nur bei Transformation und Einbettung: `null` = je Zeichen gerechnet, sonst der Grund fuer den Preis je Stueck. */
+  rueckfall?: RueckfallGrund | null
+  /** Nur mit `ohneQuelleAbziehen`: Stueck, die wegen gemessener Laeufe ohne Quell-Kennung abgezogen wurden. */
+  abgezogenDokumente?: number
 }
 
 /** Warum ein Teil des Bestands NICHT hochgerechnet wurde. Jeder Grund ist benannt. */

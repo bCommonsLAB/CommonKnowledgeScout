@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import { VERBRAUCH_SCHRITTE } from '@/lib/verbrauch/erschliessung-typen'
 import { mengeTeile } from '@/lib/verbrauch/oeffentlich-format'
+import { schrittMenge } from '@/lib/verbrauch/oeffentlich-menge'
 import de from '../../../packages/i18n/src/translations/de.json'
 import en from '../../../packages/i18n/src/translations/en.json'
 import it_ from '../../../packages/i18n/src/translations/it.json'
@@ -43,6 +44,9 @@ describe('verbrauch in allen Sprachen', () => {
       ...mengeTeile({ seiten: 1, sekunden: 30, tokens: 500 }),
       ...mengeTeile({ seiten: 0, sekunden: 600, tokens: 5000 }),
       ...mengeTeile({ seiten: 0, sekunden: 90000, tokens: 5_000_000 }),
+      // 2.102.0: Stueckzahlen je Schritt und die Textmenge der Hochrechnung in Zeichen.
+      ...(['extraktion', 'transformation', 'bildanalyse'] as const).flatMap((schritt) => schrittMenge(schritt, { quellen: 1, seiten: 0, sekunden: 0, tokens: 0, hochgerechnetDokumente: 1, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 0 } })),
+      ...[500, 5000, 5_000_000].flatMap((zeichen) => schrittMenge('einbettung', { quellen: 0, seiten: 0, sekunden: 0, tokens: 0, hochgerechnetDokumente: 0, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen } })),
     ].map((t) => t.art)
     expect(Object.keys(DE.menge as Baum).sort()).toEqual([...new Set(arten)].sort())
   })

@@ -88,7 +88,11 @@ export function fragenKostenStatus(s: Pick<VerbrauchSummen, 'fragen' | 'neuBerec
   return s.ohnePreis > 0 ? 'untergrenze' : 'bekannt'
 }
 
-export type MengeArt = 'seiten' | 'unterMinute' | 'minuten' | 'stunden' | 'textWenig' | 'textTausend' | 'textMillionen'
+export type MengeArt =
+  | 'dokumente' | 'quellenGemessen' | 'aufbereitungen' | 'bilder'
+  | 'seiten' | 'unterMinute' | 'minuten' | 'stunden'
+  | 'textWenig' | 'textTausend' | 'textMillionen'
+  | 'zeichenWenig' | 'zeichenTausend' | 'zeichenMillionen'
 
 export interface MengeTeil {
   art: MengeArt

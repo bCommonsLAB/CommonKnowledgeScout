@@ -8,7 +8,7 @@
  */
 
 import { betragText, datumText, geld, zahl, type BetragAngabe, type BetragText } from './admin-darstellung'
-import type { HochrechnungEinheit, QuellArt, VerbrauchHochrechnung } from './hochrechnung-typen'
+import type { HochrechnungEinheit, QuellArt, RueckfallGrund, VerbrauchHochrechnung } from './hochrechnung-typen'
 
 export interface GesamtAngabe extends BetragAngabe {
   hochgerechnetUsd: number | null
@@ -74,31 +74,82 @@ const ART_NAMEN: Record<QuellArt, string> = {
   pdf: 'PDF', aufnahme: 'Aufnahmen', office: 'Office', bild: 'Bilder', text: 'Text', sonstige: 'Sonstige',
 }
 
-/** Einheit des Preises in der Anzeige: je Minute statt je Sekunde. */
+/** Einheit des Preises in der Anzeige: je Minute statt je Sekunde, je 1.000 Zeichen statt je Zeichen. */
 const EINHEIT: Record<HochrechnungEinheit, { name: string; faktor: number; menge: (n: number) => string }> = {
   seiten: { name: 'je Seite', faktor: 1, menge: (n) => `${zahl(n)} Seiten` },
   sekunden: { name: 'je Minute', faktor: 60, menge: (n) => `${zahl(n / 60)} Minuten` },
+  zeichen: { name: 'je 1.000 Zeichen', faktor: 1000, menge: (n) => `${zahl(n)} Zeichen` },
   dokumente: { name: 'je Dokument', faktor: 1, menge: (n) => `${zahl(n)} Dokumente` },
   artefakte: { name: 'je Artefakt (ein Aufruf)', faktor: 1, menge: (n) => `${zahl(n)} Artefakte` },
 }
 
+const RUECKFALL_KURZ: Record<RueckfallGrund, string> = {
+  umfang_unbekannt: 'je Stück, weil der Textumfang nicht zählbar ist',
+  eingang_nicht_transkript: 'je Stück, weil Text-Quellen und Sammeldateien kein gespeichertes Transkript als Eingang haben',
+  transkript_alter_aufbau: 'je Stück, weil das Transkript im alten Aufbau steht und seine Länge dort nicht gezählt wird',
+  umfang_zeitlimit: 'je Stück, weil die Zählung im Index das Zeitlimit überschritten hat',
+  ohne_umfangspreis: 'je Stück, weil es keinen Preis je Zeichen gibt',
+  stichprobe_zu_klein: 'je Stück, weil die Stichprobe für einen Preis je Zeichen zu klein ist',
+}
+
+/** Modell des Postens in Worten; leer, wo der Eintrag keines kennt (aeltere Laeufe, Schritte ohne Modell am Bestand). */
+function modellText(p: VerbrauchHochrechnung): string | null {
+  if (p.modell === undefined) return null
+  if (p.modell === null) return 'Modell nicht vermerkt, Preis über alle Modelle'
+  return p.preisJeModell === true ? `Modell ${p.modell}` : `Modell ${p.modell}, Preis über alle Modelle`
+}
+
 /**
  * Ein Posten der Hochrechnung in einer Zeile: Art, Menge, Preis je Einheit
- * (US-Dollar, wie gemessen) und Stichprobe.
+ * (US-Dollar, wie gemessen), Modell, Stichprobe und — wo je Stueck statt je
+ * Zeichen gerechnet ist — der Grund. Aeltere Eintraege ohne die Felder
+ * `modell` und `rueckfall` stehen wie bisher da.
  */
 export function postenText(p: VerbrauchHochrechnung): string {
   const e = EINHEIT[p.einheit]
-  const kopf = `${p.art === null ? '' : `${ART_NAMEN[p.art]}: `}${e.menge(p.menge)}`
+  if (e === undefined) throw new Error(`Hochrechnung mit unbekannter Einheit: "${String(p.einheit)}"`)
+  const menge = p.einheit === 'zeichen' ? `${e.menge(p.menge)} in ${zahl(p.dokumente)} ${p.dokumente === 1 ? 'Stück' : 'Stücken'}` : e.menge(p.menge)
+  const kopf = `${p.art === null ? '' : `${ART_NAMEN[p.art]}: `}${menge}`
   if (p.ohneModell) return `${kopf} · kein Modell, 0 $`
   const s = p.stichprobe
-  return `${kopf} · ${geld(p.preisJeEinheitUsd * e.faktor, 'USD')} ${e.name} · Stichprobe: ${stichprobeText(p)} aus ${zahl(s.libraries)} ${s.libraries === 1 ? 'Library' : 'Libraries'}`
+  const teile = [
+    kopf,
+    `${geld(p.preisJeEinheitUsd * e.faktor, 'USD')} ${e.name}`,
+    modellText(p),
+    `Stichprobe: ${stichprobeText(p)} aus ${zahl(s.libraries)} ${s.libraries === 1 ? 'Library' : 'Libraries'}`,
+    p.rueckfall === undefined || p.rueckfall === null ? null : RUECKFALL_KURZ[p.rueckfall],
+    p.abgezogenDokumente === undefined ? null : `${zahl(p.abgezogenDokumente)} abgezogen (gemessene Läufe ohne Quelle)`,
+  ]
+  return teile.filter((t): t is string => t !== null).join(' · ')
 }
 
-/** Nenner des Preises in Worten: Zeilen bei Seiten/Sekunden, Jobs bei Dokumenten, Aufrufe bei Artefakten. */
+/** Nenner des Preises in Worten: Zeilen bei Seiten/Sekunden, Jobs bei Dokumenten, Aufrufe bei Artefakten, Zeichen beim Umfang. */
 function stichprobeText(p: VerbrauchHochrechnung): string {
   const s = p.stichprobe
   if (p.einheit === 'artefakte') return `${zahl(s.menge)} Aufrufe in ${zahl(s.jobs)} Jobs`
+  if (p.einheit === 'zeichen') return `${zahl(s.menge)} Zeichen in ${zahl(s.jobs)} Jobs`
   return `${zahl(s.jobs)} Jobs`
+}
+
+/**
+ * Spalte „Menge" eines Schritts: die gemessene Menge und darunter die der
+ * Hochrechnung (Stueck, Seiten, Minuten, Zeichen). Ein Schritt, den es nur als
+ * Schaetzung gibt, zeigt keinen Strich fuer „nichts gemessen".
+ */
+export function mengeZeilen(gemessen: string, posten: ReadonlyArray<VerbrauchHochrechnung>): string[] {
+  if (posten.length === 0) return [gemessen]
+  const summe = (einheit: HochrechnungEinheit) => posten.filter((p) => p.einheit === einheit).reduce((n, p) => n + p.menge, 0)
+  const teile = [`${zahl(posten.reduce((n, p) => n + p.dokumente, 0))} Stück`]
+  for (const einheit of ['seiten', 'sekunden', 'zeichen'] as const) if (summe(einheit) > 0) teile.push(EINHEIT[einheit].menge(summe(einheit)))
+  const geschaetzt = `hochgerechnet: ≈ ${teile.join(' · ')}`
+  return gemessen === '–' ? [geschaetzt] : [gemessen, geschaetzt]
+}
+
+/** Schluessel eines Postens fuer Listen in der Anzeige: eindeutig je Schritt. */
+export function postenSchluessel(p: VerbrauchHochrechnung): string {
+  // Kodiert, mit eigenem Zeichen fuer „nicht vermerkt": Ein Modell namens „unbekannt" oder mit „-" im Namen faellt mit nichts zusammen.
+  const modell = p.modell === undefined ? '' : p.modell === null ? '?' : `=${encodeURIComponent(p.modell)}`
+  return [p.art ?? 'alle', p.einheit, modell, p.preisJeModell === true ? 'm' : '', p.rueckfall ?? ''].join('|')
 }
 
 /** Ob und seit wann der aeltere Bestand hochgerechnet ist. */

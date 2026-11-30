@@ -7,7 +7,8 @@
  */
 
 import type { HochrechnungErgebnis } from '@/lib/verbrauch/hochrechnung-lauf'
-import { AUSLASS_TEXT, STUECK_BEDEUTUNG } from '@/lib/verbrauch/hochrechnung-typen'
+import { hochrechnungHinweise } from './verbrauch-hochrechnung-hinweise'
+import { AUSLASS_TEXT, RUECKFALL_TEXT, STUECK_BEDEUTUNG } from '@/lib/verbrauch/hochrechnung-typen'
 import type { MesswerteNachtragErgebnis } from '@/lib/verbrauch/nachtrag-messwerte-lauf'
 
 export function messwerteAntwort(a: { libraryId: string; vorschau: boolean; von?: string; bis?: string }, e: MesswerteNachtragErgebnis) {
@@ -58,31 +59,6 @@ export function messwerteAntwort(a: { libraryId: string; vorschau: boolean; von?
 }
 
 export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean }, e: HochrechnungErgebnis) {
-  const hinweise: string[] = ['Alle Betraege sind Schaetzungen (herkunft hochgerechnet): in den Ansichten mit ≈, nie als Messwert.']
-  if (a.vorschau) hinweise.push('Vorschau: nichts geschrieben.')
-  if (e.stichprobe.eintraege === 0) {
-    hinweise.push('Die Stichprobe ist leer: Auf der Plattform gibt es keinen gemessenen Lauf, also keinen Preis und keine Schaetzung. Erst modus "messwerte" fahren oder Laeufe messen.')
-  } else {
-    hinweise.push(`Stichprobe plattformweit: ${e.stichprobe.eintraege} gemessene Eintraege aus ${e.stichprobe.librariesMitMesswerten} von ${e.stichprobe.libraries} Libraries. Kurz nach Beginn der Messung ist sie klein — je Posten steht, worauf sein Preis beruht.`)
-  }
-  if (e.stichprobe.nichtGelesen > 0) hinweise.push(`${e.stichprobe.nichtGelesen} Libraries liessen sich nicht lesen und fehlen in der Stichprobe; der Lauf ist trotzdem gerechnet.`)
-  if (e.stichprobe.abgeschnitten > 0) hinweise.push(`${e.stichprobe.abgeschnitten} Libraries haben mehr gemessene Eintraege als die Obergrenze; ihre Stichprobe ist unvollstaendig.`)
-  const ohneQuelle = Object.entries(e.gemessenOhneQuelle)
-  if (ohneQuelle.length > 0) {
-    hinweise.push(
-      `Gemessene Eintraege ohne Quell-Kennung (${ohneQuelle.map(([schritt, n]) => `${schritt}: ${n}`).join(', ')}): Ihre Quellen sind nicht erkennbar und koennen zusaetzlich geschaetzt sein — die Schaetzung ist dann um diese Laeufe zu hoch.`,
-    )
-  }
-  if (e.bestand.seitenAusTransformation > 0) {
-    hinweise.push(
-      `Bei ${e.bestand.seitenAusTransformation} PDF stammt die Seitenzahl aus dem Feld pages der Transformation: vom Sprachmodell aus dem Text gelesen, nicht vom Anbieter der Texterkennung abgerechnet.`,
-    )
-  }
-  if (e.bestand.mitTranskript > 0 && e.bestand.mitSeitenzahl === 0 && e.bestand.mitDauer === 0) {
-    hinweise.push('An keiner Quelle ist eine Seitenzahl oder Dauer gespeichert: Die Extraktion wird je Dokument geschaetzt.')
-  }
-  if (e.vorgaenger.laeufe.length > 1) hinweise.push(`Es stehen Eintraege mehrerer frueherer Laeufe da (${e.vorgaenger.laeufe.join(', ')}); die Ansichten zaehlen nur den juengsten.`)
-
   return {
     libraryId: a.libraryId,
     modus: 'hochrechnen' as const,
@@ -100,6 +76,10 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
       menge: p.menge,
       einheit: p.einheit,
       ohneModell: p.ohneModell,
+      // modell: null = am Bestand nicht vermerkt; das Feld fehlt, wo der Schritt am Bestand kein Modell kennt.
+      ...(p.modell !== undefined ? { modell: p.modell, preisJeModell: p.preisJeModell === true } : {}),
+      ...(p.rueckfall !== undefined ? { rueckfall: p.rueckfall, rueckfallErklaerung: p.rueckfall === null ? null : RUECKFALL_TEXT[p.rueckfall] } : {}),
+      ...(p.abgezogenDokumente !== undefined ? { abgezogenDokumente: p.abgezogenDokumente } : {}),
       preisJeEinheitUsd: p.preis === null ? 0 : p.preis.preisUsd,
       stichprobe: p.preis === null ? null : p.preis.stichprobe,
       schaetzungUsd: p.kostenUsd,
@@ -108,11 +88,15 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
     einheiten: STUECK_BEDEUTUNG,
     bestand: e.bestand,
     preise: e.preise,
+    preiseNichtBenutzt: e.preiseNichtBenutzt.map((p) => ({ ...p, grund: `Stichprobe unter ${e.umfang.mindestJobs} Jobs` })),
     stichprobe: e.stichprobe,
+    umfang: e.umfang,
     gemessenOhneQuelle: e.gemessenOhneQuelle,
+    ohneQuelleAbziehen: e.abgezogen !== null,
+    abgezogen: e.abgezogen,
     ersetzt: e.geschrieben === null
       ? { wuerdeErsetzen: e.vorgaenger }
       : { neueEintraege: e.geschrieben.geschrieben, entfernteEintraege: e.geschrieben.ersetzt, abgeloesteLaeufe: e.geschrieben.ersetzteLaeufe },
-    hinweise,
+    hinweise: hochrechnungHinweise(a.vorschau, e),
   }
 }

@@ -13,6 +13,19 @@ function aufruf(id: string, ueber: Partial<VerbrauchAufruf> = {}): VerbrauchAufr
 }
 const eintrag = (jobId: string, schritt: ErschliessungEintrag['schritt'], zeit: string, aufrufe: VerbrauchAufruf[]): ErschliessungEintrag => ({ jobId, schritt, zeit, aufrufe })
 
+describe('Quelldateien statt Laeufe', () => {
+  it('zaehlt je Schritt verschiedene Quelldateien und getrennt die Jobs ohne Quell-Kennung', () => {
+    const lauf = (jobId: string, schritt: 'extraktion' | 'transformation', sourceItemId?: string | null) => ({ jobId, schritt, sourceItemId, zeit: '2026-11-30T09:00:00.000Z', aufrufe: [] })
+    const a = erschliessungAuswerten([
+      lauf('j1', 'extraktion', 'datei-a'), lauf('j2', 'extraktion', 'datei-a'), lauf('j3', 'extraktion', 'datei-b'),
+      lauf('j4', 'extraktion', null), lauf('j5', 'extraktion'), lauf('j1', 'transformation', 'datei-a'),
+    ])
+    expect(a.schritte.map((s) => [s.schritt, s.jobs, s.quellen, s.jobsOhneQuelle])).toEqual([['extraktion', 5, 2, 2], ['transformation', 1, 1, 0]])
+    // Ueber alle Schritte: zwei Dateien, zwei Jobs ohne Quelle — nie zu einer Zahl addiert.
+    expect(a.gesamt).toMatchObject({ jobs: 5, quellen: 2, jobsOhneQuelle: 2 })
+  })
+})
+
 describe('erschliessungAuswerten', () => {
   it('liefert ohne Eintraege leere Summen und keine Zeit', () => {
     expect(erschliessungAuswerten([])).toMatchObject({ schritte: [], von: null, bis: null, gesamt: { jobs: 0, aufrufe: 0, kostenUsd: null, kostenStatus: null } })

@@ -27,12 +27,12 @@ function aufruf(id: string, ueber: Partial<VerbrauchAufruf> = {}): VerbrauchAufr
 }
 const ocr = aufruf('p-ocr', { kostenUsd: 0.08, tokens: 0, zeilen: [{ zweck: 'ocr', modell: 'geheimes-ocr', einheit: 'seiten', menge: 80, promptTokens: null, completionTokens: null, kostenUsd: 0.08, gescheitert: false }] })
 const EINTRAEGE: ErschliessungEintrag[] = [
-  { jobId: 'job-geheim-1', schritt: 'extraktion', zeit: '2026-11-30T09:01:00.000Z', aufrufe: [ocr] },
-  { jobId: 'job-geheim-1', schritt: 'transformation', zeit: '2026-12-02T10:00:00.000Z', aufrufe: [aufruf('p1'), aufruf('p2', { kostenStatus: 'unbekannt', kostenUsd: null })] },
+  { jobId: 'job-geheim-1', schritt: 'extraktion', sourceItemId: 'datei-geheim-1', zeit: '2026-11-30T09:01:00.000Z', aufrufe: [ocr] },
+  { jobId: 'job-geheim-1', schritt: 'transformation', sourceItemId: 'datei-geheim-1', zeit: '2026-12-02T10:00:00.000Z', aufrufe: [aufruf('p1'), aufruf('p2', { kostenStatus: 'unbekannt', kostenUsd: null })] },
 ]
 
 /** Ohne Hochrechnung: kein Betrag (null, nicht 0); der Anteil ist dann 1 — alles Gezeigte ist gemessen. */
-const OHNE_SCHAETZUNG = { hochgerechnetEur: null, hochgerechnetDokumente: 0, gemessenAnteil: 1, gemessenAnteilMindestens: false }
+const OHNE_SCHAETZUNG = { hochgerechnetEur: null, hochgerechnetDokumente: 0, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 0 }, gemessenAnteil: 1, gemessenAnteilMindestens: false }
 const HOCHRECHNUNG: VerbrauchHochrechnung = {
   lauf: 'lauf-geheim', datum: '2026-12-03T08:00:00.000Z', art: 'pdf', einheit: 'seiten', menge: 1000, dokumente: 40,
   preisJeEinheitUsd: 0.001, kostenUsd: 1, ohneModell: false, stichprobe: { zeilen: 5, jobs: 5, menge: 286, libraries: 3 },
@@ -54,13 +54,50 @@ describe('aufbauenOeffentlich', () => {
     for (const verboten of ['stichprobe', 'preisJeEinheit', 'lauf-geheim', 'posten']) expect(roh).not.toContain(verboten)
   })
 
+  it('nennt die Mengen der hochgerechneten Posten je Einheit — nur Zahlen, ohne Modell, Preis und Rueckfall (2.102.0)', () => {
+    const posten = (schritt: ErschliessungEintrag['schritt'], ueber: Partial<VerbrauchHochrechnung>): ErschliessungEintrag => ({
+      jobId: `nachtrag:lauf-geheim:${schritt}:${ueber.einheit}:${ueber.modell ?? ''}`, schritt, zeit: HOCHRECHNUNG.datum, aufrufe: [], herkunft: 'hochgerechnet',
+      hochrechnung: { ...HOCHRECHNUNG, art: null, ...ueber },
+    })
+    const a = aufbauenOeffentlich(erschliessungAuswerten([
+      ...EINTRAEGE, GESCHAETZT,
+      posten('extraktion', { art: 'aufnahme', einheit: 'sekunden', menge: 7200, dokumente: 3 }),
+      posten('extraktion', { art: 'pdf', einheit: 'dokumente', menge: 5, dokumente: 5 }),
+      posten('transformation', { einheit: 'zeichen', menge: 403000.4, dokumente: 3, modell: 'geheimes-modell', preisJeModell: true, rueckfall: null }),
+      posten('transformation', { einheit: 'artefakte', menge: 2, dokumente: 2, modell: null, preisJeModell: false, rueckfall: 'umfang_unbekannt', abgezogenDokumente: 1 }),
+      posten('einbettung', { einheit: 'zeichen', menge: 370000, dokumente: 2, rueckfall: null }),
+    ]), { kurs: 0.9, abgeschnitten: false })
+    const schritt = (name: string) => a.schritte.find((s) => s.schritt === name)
+    // Extraktion: 40 + 3 + 5 Dokumente, davon 1.000 Seiten und 7.200 Sekunden in ihrer Einheit; Stueck-Posten tragen keine weitere Menge.
+    expect(schritt('extraktion')).toMatchObject({ hochgerechnetDokumente: 48, hochgerechnetMenge: { seiten: 1000, sekunden: 7200, zeichen: 0 } })
+    expect(schritt('transformation')).toMatchObject({ hochgerechnetDokumente: 5, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 403000 } })
+    expect(schritt('einbettung')).toMatchObject({ jobs: 0, hochgerechnetDokumente: 2, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 370000 } })
+    expect(a.gesamt).toMatchObject({ hochgerechnetDokumente: 55, hochgerechnetMenge: { seiten: 1000, sekunden: 7200, zeichen: 773000 } })
+    const roh = JSON.stringify(a)
+    for (const verboten of ['modell', 'geheim', 'preisJeModell', 'rueckfall', 'umfang_unbekannt', 'abgezogen', 'stichprobe', 'preisJeEinheit', 'posten']) expect(roh).not.toContain(verboten)
+  })
+
+  it('zaehlt gemessen verschiedene Quelldateien statt Laeufe und laesst Laeufe ohne Quelle aus der Zahl', () => {
+    const lauf = (jobId: string, sourceItemId: string | null): ErschliessungEintrag => ({ jobId, schritt: 'extraktion', sourceItemId, zeit: '2026-11-30T09:01:00.000Z', aufrufe: [ocr] })
+    const a = aufbauenOeffentlich(erschliessungAuswerten([
+      // Dieselbe Datei zweimal erschlossen, eine zweite einmal, dazu 40 nachgetragene Laeufe ohne Quelle.
+      lauf('j1', 'datei-a'), lauf('j2', 'datei-a'), lauf('j3', 'datei-b'),
+      ...Array.from({ length: 40 }, (_, i) => lauf(`alt-${i}`, null)),
+      { ...GESCHAETZT, hochrechnung: { ...HOCHRECHNUNG, dokumente: 100 } },
+    ]), { kurs: 0.9, abgeschnitten: false })
+    expect(a.schritte[0]).toMatchObject({ schritt: 'extraktion', jobs: 43, quellen: 2, hochgerechnetDokumente: 100 })
+    expect(a.gesamt).toMatchObject({ jobs: 43, quellen: 2 })
+    const roh = JSON.stringify(a)
+    for (const verboten of ['datei-a', 'datei-b', 'sourceItemId', 'jobsOhneQuelle']) expect(roh).not.toContain(verboten)
+  })
+
   it('rechnet in Euro um und kuerzt die Zeit auf den Tag', () => {
     const a = aufbauenOeffentlich(erschliessungAuswerten(EINTRAEGE), { kurs: 0.9, abgeschnitten: false })
     expect(a).toMatchObject({ kostenVerfuegbar: true, abgeschnitten: false, von: '2026-11-30', bis: '2026-12-02', hochrechnungVom: null })
-    expect(a.gesamt).toEqual({ jobs: 1, aufrufe: 3, ohneAngabe: 0, tokens: 4000, seiten: 80, sekunden: 0, kostenEur: 0.522, kostenStatus: 'untergrenze', ...OHNE_SCHAETZUNG, gemessenAnteilMindestens: true })
+    expect(a.gesamt).toEqual({ jobs: 1, quellen: 1, aufrufe: 3, ohneAngabe: 0, tokens: 4000, seiten: 80, sekunden: 0, kostenEur: 0.522, kostenStatus: 'untergrenze', ...OHNE_SCHAETZUNG, gemessenAnteilMindestens: true })
     expect(a.schritte).toEqual([
-      { schritt: 'extraktion', jobs: 1, tokens: 0, seiten: 80, sekunden: 0, kostenEur: 0.072, kostenStatus: 'bekannt', ...OHNE_SCHAETZUNG },
-      { schritt: 'transformation', jobs: 1, tokens: 4000, seiten: 0, sekunden: 0, kostenEur: 0.45, kostenStatus: 'untergrenze', ...OHNE_SCHAETZUNG, gemessenAnteilMindestens: true },
+      { schritt: 'extraktion', jobs: 1, quellen: 1, tokens: 0, seiten: 80, sekunden: 0, kostenEur: 0.072, kostenStatus: 'bekannt', ...OHNE_SCHAETZUNG },
+      { schritt: 'transformation', jobs: 1, quellen: 1, tokens: 4000, seiten: 0, sekunden: 0, kostenEur: 0.45, kostenStatus: 'untergrenze', ...OHNE_SCHAETZUNG, gemessenAnteilMindestens: true },
     ])
   })
 
@@ -116,10 +153,17 @@ describe('GET /api/chat/[libraryId]/verbrauch/aufbauen', () => {
     expect(res.status).toBe(200)
     const body = (await res.json()) as Record<string, unknown>
     // Welle K5: bewusst erweitert um den hochgerechneten Teil — Betrag, Zahl der Dokumente, Anteil, Tag.
+    // Nachbesserung: bewusst erweitert um quellen — die ZAHL verschiedener Quelldateien, nie eine Kennung.
+    // 2.102.0: bewusst erweitert um hochgerechnetMenge — Seiten, Sekunden und Zeichen der Schaetzung, nur Zahlen.
     expect(Object.keys(body).sort()).toEqual(['abgeschnitten', 'bis', 'gesamt', 'hochrechnungVom', 'kostenVerfuegbar', 'schritte', 'von'])
-    expect(Object.keys(body.gesamt as object).sort()).toEqual(['aufrufe', 'gemessenAnteil', 'gemessenAnteilMindestens', 'hochgerechnetDokumente', 'hochgerechnetEur', 'jobs', 'kostenEur', 'kostenStatus', 'ohneAngabe', 'seiten', 'sekunden', 'tokens'])
+    expect(Object.keys(body.gesamt as object).sort()).toEqual(['aufrufe', 'gemessenAnteil', 'gemessenAnteilMindestens', 'hochgerechnetDokumente', 'hochgerechnetEur', 'hochgerechnetMenge', 'jobs', 'kostenEur', 'kostenStatus', 'ohneAngabe', 'quellen', 'seiten', 'sekunden', 'tokens'])
     for (const s of body.schritte as object[]) {
-      expect(Object.keys(s).sort()).toEqual(['gemessenAnteil', 'gemessenAnteilMindestens', 'hochgerechnetDokumente', 'hochgerechnetEur', 'jobs', 'kostenEur', 'kostenStatus', 'schritt', 'seiten', 'sekunden', 'tokens'])
+      expect(Object.keys(s).sort()).toEqual(['gemessenAnteil', 'gemessenAnteilMindestens', 'hochgerechnetDokumente', 'hochgerechnetEur', 'hochgerechnetMenge', 'jobs',
+        'kostenEur', 'kostenStatus', 'quellen', 'schritt', 'seiten', 'sekunden', 'tokens'])
+    }
+    for (const zahlen of [body.gesamt, ...(body.schritte as object[])] as Array<{ hochgerechnetMenge: object }>) {
+      expect(Object.keys(zahlen.hochgerechnetMenge).sort()).toEqual(['seiten', 'sekunden', 'zeichen'])
+      expect(Object.values(zahlen.hochgerechnetMenge).every((n) => typeof n === 'number')).toBe(true)
     }
     const roh = JSON.stringify(body)
     for (const verboten of ['modelle', 'modell', 'jobId', 'sourceItemId', 'prozessId', 'geheim', 'zweck', 'kostenUsd', 'stichprobe', 'preisJeEinheit', 'posten', 'lauf']) {

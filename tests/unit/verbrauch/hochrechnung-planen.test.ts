@@ -6,16 +6,19 @@ import { quellArtAusName } from '@/lib/verbrauch/hochrechnung-typen'
 import { kodiereQuellKennung } from '@/lib/secretary/korrelation'
 
 const STICHPROBE = { zeilen: 5, jobs: 5, menge: 286, libraries: 3 }
-const preis = (schritt: EinheitsPreis['schritt'], art: EinheitsPreis['art'], einheit: EinheitsPreis['einheit'], preisUsd: number): EinheitsPreis => ({ schritt, art, einheit, preisUsd, stichprobe: STICHPROBE })
-const quelle = (sourceId: string, sourceName: string, ueber: Partial<QuellBestand> = {}): QuellBestand => ({ sourceId, sourceName, hatTranskript: true, transformationen: 0, seiten: null, sekunden: null, ...ueber })
+const preis = (schritt: EinheitsPreis['schritt'], art: EinheitsPreis['art'], einheit: EinheitsPreis['einheit'], preisUsd: number): EinheitsPreis => ({ schritt, art, einheit, modell: null, preisUsd, stichprobe: STICHPROBE })
+const quelle = (sourceId: string, sourceName: string, ueber: Partial<QuellBestand> = {}): QuellBestand => ({ sourceId, sourceName, hatTranskript: true, transformationen: 0, seiten: null, sekunden: null, transkriptZeichen: null, transformationsModelle: [], ...ueber })
 const PREISE = [
   preis('extraktion', null, 'seiten', 0.001),
   preis('extraktion', 'pdf', 'dokumente', 0.04),
   preis('transformation', null, 'artefakte', 0.02),
   preis('einbettung', null, 'dokumente', 0.005),
 ]
-const plan = (quellen: QuellBestand[], o: { ingestiert?: string[]; gemessen?: string[]; preise?: EinheitsPreis[] } = {}) =>
-  hochrechnungPlanen({ quellen, ingestiert: o.ingestiert ?? [], gemessen: new Set(o.gemessen ?? []), preise: o.preise ?? PREISE })
+const plan = (quellen: QuellBestand[], o: { ingestiert?: string[]; gemessen?: string[]; preise?: EinheitsPreis[]; indexZeichen?: Record<string, number>; preiseZuKlein?: EinheitsPreis[] } = {}) =>
+  hochrechnungPlanen({
+    quellen, ingestiert: o.ingestiert ?? [], gemessen: new Set(o.gemessen ?? []), preise: o.preise ?? PREISE,
+    indexZeichen: new Map(Object.entries(o.indexZeichen ?? {})), preiseZuKlein: o.preiseZuKlein ?? [],
+  })
 
 describe('quellArtAusName', () => {
   it('ordnet nach Endung und raet bei unbekannten nicht', () => {
