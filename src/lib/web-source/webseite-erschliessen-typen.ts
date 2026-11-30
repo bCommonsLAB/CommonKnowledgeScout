@@ -19,7 +19,7 @@ export interface WebseiteErschliessenInput {
   /** Dateiname der Sammeldatei, endet auf .md. */
   dateiname: string
   targetLanguage: string
-  /** Typgepruefte Audio-Optionen (Sprechererkennung, Kontext, Begriffe) wie bei quelle_erschliessen. */
+  /** Typgepruefte Audio-Optionen (Kontext, Begriffe) wie bei quelle_erschliessen. */
   audioContext: Record<string, unknown>
   llmModel?: string
   /** false = Seite nur lesen und Sammeldatei anlegen, kein Medium holen. */

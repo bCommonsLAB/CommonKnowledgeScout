@@ -1973,8 +1973,7 @@ export async function POST(
     }
 
     // Bereite Secretary-Service-Request vor (Library-Config hat Vorrang vor ENV)
-    // Audio-Kontext (P3a): Uebersteuerung pro Datei vor Library-Voreinstellung;
-    // Entscheidung landet sichtbar im Trace.
+    // Audio-Kontext (P3a): Thema, Begriffe und Sprachen; landet sichtbar im Trace.
     const audioContext = job.job_type === 'audio' ? resolveAudioJobContext(job, library) : undefined
     if (audioContext) {
       try {
@@ -1982,8 +1981,6 @@ export async function POST(
           spanId: 'preprocess',
           name: 'audio_context_resolved',
           attributes: {
-            speakerMode: audioContext.speakerMode,
-            speakerModeSource: audioContext.speakerModeSource,
             hasPrompt: Boolean(audioContext.prompt),
             keywordCount: audioContext.keywords.length,
           },

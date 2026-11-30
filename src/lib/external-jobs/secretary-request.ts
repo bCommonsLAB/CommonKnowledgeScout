@@ -30,7 +30,7 @@ export interface SecretaryRequestOptions {
   /** Library-spezifischer API-Key (überschreibt ENV-Variable SECRETARY_SERVICE_API_KEY) */
   overrideApiKey?: string
   /**
-   * Aufgeloester Kontext fuer Audio-Jobs (P3a): prompt, keywords, Sprecher-Modus.
+   * Aufgeloester Kontext fuer Audio-Jobs (P3a): prompt, keywords, Sprachen.
    * Quelle: `resolveAudioJobContext(job, library)` im Start-Pfad.
    */
   audioContext?: AudioJobContext
@@ -94,7 +94,7 @@ export function prepareSecretaryRequest(
 
   const normalizedBaseUrl = baseUrl.replace(/\/$/, '')
 
-  // --- Audio (eigenes Modul: Kontext + Sprecher-Endpunkt, P3a) ---
+  // --- Audio (eigenes Modul: Kontext, P3a) ---
   if (job.job_type === 'audio') {
     const audio = buildAudioSecretaryRequest({
       job, file, callbackUrl, secret, offline, normalizedBaseUrl,

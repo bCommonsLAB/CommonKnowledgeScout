@@ -104,11 +104,6 @@ export interface PipelineConfig {
    * die Library-Voreinstellung (`transcriptionLanguages`).
    */
   audioLanguages?: string[]
-  /**
-   * Sprecher-Erkennung fuer diesen Lauf. Fehlt der Wert, entscheidet der
-   * Server sichtbar ueber die Library-Voreinstellung (`transcriptionSpeakerMode`).
-   */
-  speakerMode?: boolean
 }
 
 // =============================================================================

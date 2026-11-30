@@ -1,6 +1,6 @@
 ---
 name: veranstaltung-aufbereiten
-description: Einen Ordner mit Audio, PDF, Video und Bildern einer Veranstaltung über die KnowledgeScout-MCP-Brücke bis zu publizierten Seiten begleiten — Bestand erfassen, erschließen (mit oder ohne Sprechererkennung), Einheiten als Sammeldateien bilden, Haltepunkt für die manuelle Transkriptprüfung, transformieren, Rahmen setzen, publizieren, nach Korrekturen nachziehen. Diesen Skill verwenden, sobald von einer Veranstaltung, Tagung, Schulung, einem Vortrag, Workshop oder Interview die Rede ist, dessen Aufnahmen und Unterlagen zu Seiten werden sollen, oder von Sammeldateien, Vortragsseiten, Sprechererkennung oder Nachziehen nach einer Korrektur.
+description: Einen Ordner mit Audio, PDF, Video und Bildern einer Veranstaltung über die KnowledgeScout-MCP-Brücke bis zu publizierten Seiten begleiten — Bestand erfassen, erschließen, Einheiten als Sammeldateien bilden, Haltepunkt für die manuelle Transkriptprüfung, transformieren, Rahmen setzen, publizieren, nach Korrekturen nachziehen. Diesen Skill verwenden, sobald von einer Veranstaltung, Tagung, Schulung, einem Vortrag, Workshop oder Interview die Rede ist, dessen Aufnahmen und Unterlagen zu Seiten werden sollen, oder von Sammeldateien, Vortragsseiten, Sprecherzuordnung oder Nachziehen nach einer Korrektur.
 ---
 
 # Veranstaltung aufbereiten
@@ -45,8 +45,7 @@ den Menschen und einem Haltepunkt, an dem er das Transkript prüft.
 ## Kosten, bevor etwas startet
 
 Erschließen, Transformieren und Publizieren kosten Geld. Vor dem Start die
-Zahlen nennen: Sprecher-Modell rund 0,006 USD je Audiominute, Standard rund
-0,0045 USD je Minute; der Textschritt liegt im Cent-Bereich. Audio-Stücke
+Zahlen nennen: Transkription rund 0,0045 USD je Audiominute; der Textschritt liegt im Cent-Bereich. Audio-Stücke
 über 10 Minuten können am Watchdog scheitern, solange der Heartbeat je Stück
 im Secretary nicht belegt ist; das meldet `job_status` als Fehlschlag, nicht
 der Skill vorab.
@@ -75,20 +74,19 @@ der Skill vorab.
 - Ergebnis dem Menschen als Tabelle: Datei, Typ, Dauer/Seiten soweit bekannt,
   Stand.
 
-### 2 Erschließen (Maschine, zwei Wege bei Audio)
+### 2 Erschließen (Maschine)
 
 `quelle_erschliessen` mit `template: "nur_transkript"` je Quelle oder als
-Stapel (`sourceIds`, bis 30). Bei **Audio** gibt es zwei Wege, und die Antwort
-nennt je Quelle, welcher gilt (`jobs[].transkription`, `wege`):
+Stapel (`sourceIds`, bis 30). Bei **Audio** `kontext` (Thema, Anlass) und
+`begriffe` (Namen, Fachwörter) mitgeben; die Antwort nennt je Audio-Quelle
+den nächsten Schritt (`jobs[].transkription.naechsterSchritt`).
 
-| Weg | Aufruf | Danach |
-|---|---|---|
-| mit Sprechererkennung | `sprecherErkennung: true` | Sprecher-Labels im Transkript; Kontext und Begriffe verwirft der Anbieter. Station 4: Sprecher-Zuordnung und Namen bestätigen |
-| ohne Sprechererkennung | `sprecherErkennung: false`, `kontext`, `begriffe` | Standard-Transkription mit Thema und Fachwörtern. Station 4: Hörfehler von Hand prüfen |
-
-Weglassen heißt Library-Voreinstellung; die Antwort sagt `herkunft: library`
-oder `standard`. Welcher Weg gilt, entscheidet der Mensch einmal pro
-Veranstaltung, nicht der Agent. PDFs und Bilder laufen ohne diese Wahl.
+Eine Sprechererkennung bei der Transkription gibt es nicht mehr (seit
+Werkzeugsatz 2.99.0): Der Parameter `sprecherErkennung` ist entfernt, ein
+Aufruf damit scheitert am Schema. Sprecher werden in Station 4 im Reiter
+„Korrektur" der KS-Oberfläche zugeordnet (der Assistent dort schlägt sie
+vor, der Mensch bestätigt). Ältere Transkripte mit Sprecher-Labels bleiben,
+wie sie sind.
 Fortschritt mit `job_status`, Stapel mit `batch_bilanz`; Fehlergruppen
 gezielt mit `batch_neustart` (nur nach behobener Ursache).
 

@@ -132,7 +132,7 @@ der Test-Library und die Job-Kennungen stehen im Archiv, nicht im Repo.
 |---|---|---|
 | PDF-Extraktion | `/api/pdf/process`, `/api/pdf/process-mistral-ocr` | Rückruf |
 | Office | `/api/office/process` | Rückruf |
-| Audio | `/api/audio/process`, mit Sprechererkennung `/api/audio/process-diarized` | Rückruf |
+| Audio | `/api/audio/process` (die Route `/api/audio/process-diarized` für Sprechererkennung ist seit 30.11.2026 entfernt) | Rückruf |
 | Video | `/api/video/process` | Rückruf |
 | Transformation mit Vorlage | `/api/transformer/template` | synchron |
 | Übersetzung | `/api/transformer/template` | synchron |
@@ -363,7 +363,8 @@ Aus K2 (Abschnitt 3.5) kommt dazu, in der Metrik und im Block:
   gehen.
 - Der Platzhalter „1 Token“ der OCR entfällt.
 - Ein Preis für die Sprechererkennung; dafür die Token-Aufteilung des
-  Anbieters lesen.
+  Anbieters lesen. (30.11.2026: gegenstandslos, die Route für die
+  Sprechererkennung ist entfernt.)
 - Die Video-Route nimmt `translate` an, wie die Audio-Route.
 
 ### K4 · KnowledgeScout: speichern — gebaut 29.11.2026
@@ -428,7 +429,10 @@ Offen:
 - **Preis der Transkription mit Token-Abrechnung**, also auch der
   Sprechererkennung: Die Aufteilung der Tokens wird gelesen, die Preistabelle
   im Secretary ist leer, weil die Preisseite des Anbieters beim Bau nicht
-  erreichbar war. Bis dahin „unbekannt“.
+  erreichbar war. Bis dahin „unbekannt“. Nachtrag 30.11.2026: Für die
+  Sprechererkennung ist der Punkt gegenstandslos — der Secretary hat die
+  Route `/api/audio/process-diarized` entfernt, KnowledgeScout ruft sie nicht
+  mehr auf; Sprecher werden im Reiter „Korrektur" zugeordnet.
 - **`pdfExtractionMethod`** wirksam machen oder aus den Einstellungen nehmen:
   Owner-Entscheid, nicht angefasst.
 - **Web-Quellen** (Auflösen, Laden, Untertitel) werden in KS nicht

@@ -9,11 +9,11 @@
  * - Audio/Video (Transkript, mit Template auch Transformation+Ingest) UND —
  *   seit A1 — PDF/Office ueber die Job-Form der Pipeline-Route (upload-frei,
  *   der Worker laedt das Binary selbst).
- * - Welle B (Owner 08.10.2026): Bei Audio sind ZWEI Wege unterscheidbar —
- *   mit Sprecher-Erkennung (Sprecher-Modell) oder ganz ohne, dann prueft der
- *   Mensch das Transkript im Reiter „Korrektur". Je Quelle sagt die Antwort,
- *   welcher Weg gilt und woher die Entscheidung kommt (`erschliessen-wege.ts`).
- *   Kontext und Begriffe (P3a) gehen wie im Pipeline-Sheet mit.
+ * - Audio: Standard-Transkription mit Kontext und Begriffen (P3a, wie im
+ *   Pipeline-Sheet). Danach prueft der Mensch das Transkript im Reiter
+ *   „Korrektur" und ordnet dort die Sprecher zu; die Antwort nennt das je
+ *   Audio-Quelle als naechsten Schritt (`erschliessen-wege.ts`). Das Schema
+ *   ist strikt: ein unbekannter Parameter ist ein Schemafehler.
  * - `sourceIds` als Stapel (C3): eine Job-Zeile je Quelle, Fehler einzeln.
  * - `transformation_starten`: eigene Datei `tools-transformation.ts`;
  *   Job-Beobachtung: `tools-jobs.ts`.
@@ -30,7 +30,7 @@ import { SEITENBILDER, documentMediaKindFromName, enqueueSourceDocumentJob } fro
 import { enqueueSourceImageJob } from '@/lib/external-jobs/enqueue-image-job'
 import { enqueueSourceTranscribeJob } from '@/lib/external-jobs/enqueue-secretary-job'
 import { getFileKind } from '@/lib/shadow-twin/file-kind'
-import { audioOptionenAusEingabe, bestimmeAudioWeg, fasseWegeZusammen, type AudioWeg } from './erschliessen-wege'
+import { AUDIO_TRANSKRIPTION_HINWEIS, audioOptionenAusEingabe } from './erschliessen-wege'
 import { INGEST_INPUT, entscheideIngest, pruefeIngestMitVorlage } from './ingest-entscheidung'
 import { JOB_HINWEIS, modellHinweis, runForSources, standardLlmModell, standardTemplate } from './tools-erschliessen-shared'
 import { SOURCE_INPUTS, TRANSFORM_INPUTS } from './tools-transformation'
@@ -48,17 +48,15 @@ export function registerErschliessenTools(server: McpServer): void {
         'Bildanalyse (kein Transkript, Vorlage Pflicht, immer ohne Speicher); mit template (Default: ' +
         'Standard-Template der Library) entsteht auch die Transformation — der Galerie-Eintrag nur mit ' +
         'ingest: true (Welle I: der Mensch prueft zuerst, dann index_aktualisieren). ' +
-        'AUDIO kennt zwei Wege: sprecherErkennung: true = Sprecher-Modell (Labels, Kontext und Begriffe ' +
-        'verwirft der Anbieter), false = Standard-Transkription mit Kontext und Begriffen, danach prueft ' +
-        'der Mensch das Transkript im Reiter „Korrektur"; weglassen = Library-Voreinstellung. Die Antwort ' +
-        'nennt je Quelle den Weg, seine Herkunft und den naechsten Schritt (jobs[].transkription, wege). ' +
+        'AUDIO: Standard-Transkription mit kontext und begriffen; danach prueft der Mensch das Transkript ' +
+        'im Reiter „Korrektur" und ordnet dort die Sprecher zu (jobs[].transkription.naechsterSchritt). ' +
         'Antwortet SOFORT mit jobId(s) — Status mit job_status/job_liste. Stapel via sourceIds. ' +
         'VORHER twins_synchronisieren (import→repair→export) laufen lassen: Es adoptiert Quellen, ' +
         'deren Auswertung schon existiert, aber noch nicht verbucht ist — in einem gemessenen Lauf ' +
         'rund 90 Stueck, die der Scan sonst als unerschlossen meldet und die hier ein zweites Mal ' +
         'transkribiert wuerden. Ebenso VORHER umbenennen (familie_umziehen), nicht nachher. ' +
         'SCHREIBT; nur nach Bestaetigung.',
-      inputSchema: {
+      inputSchema: z.object({
         libraryId: LIBRARY_ID,
         ...SOURCE_INPUTS,
         template: z.string().min(1).optional().describe('Transformations-Template; weglassen = Standard-Template der Library; "nur_transkript" = bewusst ohne Transformation'),
@@ -70,9 +68,6 @@ export function registerErschliessenTools(server: McpServer): void {
           'true = immer uebergehen, false = nie (auch nicht bei erkanntem Alt-Format). ' +
           'Hintergrund: Ohne Uebergehen liest das Gate die vorhandene Transformation als Beweis ' +
           'fuers Transkript, der Job wird completed und schreibt nichts.'),
-        sprecherErkennung: z.boolean().optional().describe(
-          'NUR AUDIO. true = Sprecher-Modell (Weg mit_sprechererkennung), false = ohne (Weg ohne_sprechererkennung, ' +
-          'danach manuell pruefen). Weglassen = Library-Voreinstellung transcriptionSpeakerMode, sichtbar als herkunft.'),
         kontext: z.string().max(2000).optional().describe('NUR AUDIO (P3a): Thema/Anlass als Freitext fuer die Transkription'),
         begriffe: z.array(z.string().min(1)).max(100).optional().describe('NUR AUDIO (P3a): Namen und Fachwoerter fuer diese Dateien; die Library-Namen ergaenzt der Server'),
         seitenbilder: z.enum(SEITENBILDER).optional().describe(
@@ -87,10 +82,10 @@ export function registerErschliessenTools(server: McpServer): void {
         ...TRANSFORM_INPUTS,
         ...INGEST_INPUT,
         begruendung: BEGRUENDUNG,
-      },
+      }).strict(),
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
-    async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, sprecherErkennung, kontext, begriffe, seitenbilder, ohneSpeicher, folienAlsTabelle, anhangInSuche, ingest, begruendung }) => {
+    async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, kontext, begriffe, seitenbilder, ohneSpeicher, folienAlsTabelle, anhangInSuche, ingest, begruendung }) => {
       try {
         return await mitProtokoll({ werkzeug: 'quelle_erschliessen', libraryId, akteur: mcpUserEmail(), begruendung, sourceId }, async () => {
           const userEmail = mcpUserEmail()
@@ -105,9 +100,9 @@ export function registerErschliessenTools(server: McpServer): void {
           // Modell gehoert dem Betreiber der Library, nicht dem Agenten.
           const effectiveModell = standardLlmModell(library)
           // Welle B: Audio-Kontext typgeprueft wie in der Pipeline-Route; P6 nur explizite Booleans.
-          const audioContext = audioOptionenAusEingabe({ sprecherErkennung, kontext, begriffe })
+          const audioContext = audioOptionenAusEingabe({ kontext, begriffe })
           const optionen = { slidesAsTable: folienAlsTabelle, appendixInSearch: anhangInSuche }
-          const wege: Array<AudioWeg | undefined> = []
+          let audioDabei = false
           const batch = await runForSources({
             provider, sourceId, quellPfad, sourceIds,
             start: async (source) => {
@@ -121,15 +116,14 @@ export function registerErschliessenTools(server: McpServer): void {
                 throw new Error(`seitenbilder gilt nur fuer PDF — "${source.name}" ist keines; ohne seitenbilder erneut aufrufen`)
               }
               if (kind === 'audio' || kind === 'video') {
-                const weg = kind === 'audio' ? bestimmeAudioWeg(audioContext, library) : undefined
                 const { jobId } = await enqueueSourceTranscribeJob({
                   libraryId, userEmail, source, mediaType: kind,
                   template: effectiveTemplate, llmModel: effectiveModell, targetLanguage: zielsprache,
                   erzwingen: entscheidung.erzwingen, audioContext: kind === 'audio' ? audioContext : undefined, optionen,
                   ingest: ingestEntscheidung.ingest, ohneSpeicher,
                 })
-                wege.push(weg)
-                return { jobId, erzwungen: entscheidung.grund, ...(weg ? { transkription: weg } : {}) }
+                if (kind === 'audio') audioDabei = true
+                return { jobId, erzwungen: entscheidung.grund, ...(kind === 'audio' ? { transkription: AUDIO_TRANSKRIPTION_HINWEIS } : {}) }
               }
               const documentKind = documentMediaKindFromName(source.name)
               if (documentKind) {
@@ -156,7 +150,6 @@ export function registerErschliessenTools(server: McpServer): void {
               )
             },
           })
-          const wegeSumme = fasseWegeZusammen(wege)
           return jsonResult({
             ok: batch.gescheitert === 0,
             gestartet: batch.gestartet,
@@ -173,9 +166,7 @@ export function registerErschliessenTools(server: McpServer): void {
             // Welle K2: sichtbar, ob der Speicher des Secretary umgangen wurde.
             speicher: ohneSpeicher === true ? 'umgangen' : 'benutzt',
             erzwungenAutomatisch: batch.zeilen.filter((z) => z.erzwungen === 'alt_format_erkannt').length,
-            // Welle B: die zwei Wege der Audio-Erschliessung, gezaehlt ueber den Stapel.
-            ...(wegeSumme ? { wege: wegeSumme } : {}),
-            audioKontext: { kontext: kontext ?? null, begriffe: begriffe ?? [], hinweis: Object.keys(audioContext).length > 0 && wege.every((w) => w === undefined) ? 'Kontext/Begriffe/Sprecher-Erkennung gelten nur fuer Audio-Quellen — hier war keine dabei' : null },
+            audioKontext: { kontext: kontext ?? null, begriffe: begriffe ?? [], hinweis: Object.keys(audioContext).length > 0 && !audioDabei ? 'Kontext und Begriffe gelten nur fuer Audio-Quellen — hier war keine dabei' : null },
             llmModell: effectiveModell ?? null,
             modellHerkunft: modellHinweis(effectiveModell),
             hinweis: JOB_HINWEIS,

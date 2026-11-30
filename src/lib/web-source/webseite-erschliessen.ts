@@ -47,7 +47,7 @@ function meldung(error: unknown): string {
  */
 async function versucheUntertitel(input: WebseiteErschliessenInput, cookies: string | null): Promise<{ untertitel: Untertitel } | { grund: string }> {
   if (Object.keys(input.audioContext).length > 0 && input.rueckfall !== true) {
-    throw new Error('sprecherErkennung, kontext und begriffe gelten nur fuer die Transkription der Tonspur — mit transkript "untertitel" weglassen (oder rueckfall: true setzen). Nichts geschrieben.')
+    throw new Error('kontext und begriffe gelten nur fuer die Transkription der Tonspur — mit transkript "untertitel" weglassen (oder rueckfall: true setzen). Nichts geschrieben.')
   }
   try {
     return { untertitel: await holeUntertitelViaSecretary(input.url, cookies, input.untertitelSprache, { libraryId: input.libraryId, jobId: input.jobId }) }
@@ -94,7 +94,7 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
   const istVideo = 'datei' in medium && medium.datei.mimeType.startsWith('video/')
   if (istVideo && Object.keys(audioContext).length > 0) {
     throw new Error(
-      'Das Medium dieser Seite kam nur als Video (ohne extrahierbare Tonspur) — sprecherErkennung, kontext und begriffe ' +
+      'Das Medium dieser Seite kam nur als Video (ohne extrahierbare Tonspur) — kontext und begriffe ' +
         'gelten nur fuer Audio. Ohne diese Angaben erneut aufrufen. Nichts geschrieben.',
     )
   }

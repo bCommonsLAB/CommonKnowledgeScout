@@ -98,7 +98,7 @@ export function buildSourceTranscribeJob(args: {
   const extractPolicy = args.erzwingen === true ? 'force' : 'do'
   const audioContext = args.audioContext ?? {}
   if (Object.keys(audioContext).length > 0 && args.mediaType !== 'audio') {
-    throw new Error(`Sprecher-Erkennung, Kontext und Begriffe gibt es nur fuer Audio — "${args.source.name}" ist ${args.mediaType}`)
+    throw new Error(`Kontext und Begriffe gibt es nur fuer Audio — "${args.source.name}" ist ${args.mediaType}`)
   }
   if (args.ingest && !template) {
     throw new Error(`ingest: true ohne Vorlage — "${args.source.name}" wuerde nur transkribiert, es gaebe nichts zu ingestieren`)

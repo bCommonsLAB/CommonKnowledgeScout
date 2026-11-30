@@ -677,7 +677,9 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Verbrauch je Job und Schritt in `erschliessung_verbrauch__<libraryId>`, Werkzeug
   `erschliessung_verbrauch_lesen`, 2.98.0) gebaut am 29.11., gemergt und am 30.11. in der Test-Library abgenommen
   (acht Läufe, KS und Secretary stimmen überein; offen Bildanalyse, Übersetzung, Cover,
-  Offline-Modus und der Preis der Sprechererkennung). Geplant: K5–K7; Plan über KS
+  Offline-Modus und der Preis der Sprechererkennung — der seit 30.11. gegenstandslos ist:
+  Route `audio/process-diarized` entfernt, Schalter `sprecherErkennung` aus der Brücke
+  genommen, Werkzeugsatz 2.99.0; Sprecher im Reiter „Korrektur"). Geplant: K5–K7; Plan über KS
   und Secretary:
   [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
