@@ -8,7 +8,7 @@ const nbsp = (text: string): string => text.replace(/ /g, ' ')
 const anteil = (zustand: DatenhaltungZustand, ueber: Partial<DatenhaltungAnteil> = {}): DatenhaltungAnteil => ({ zustand, betragEur: null, anteil: null, belegtBytes: null, herkunft: null, ...ueber })
 const MONAT: DatenhaltungMonat = {
   monat: '2026-11', betragEur: 128.4, belege: 3, verteiltEur: 128.4,
-  schnappschuss: { genommenAm: '2026-11-03T04:00:00.000Z', ausloeser: 'automatisch', summe: { libraries: 3 * 1024 ** 3, gemeinsam: 0, verwaist: 0, gesamt: 3 * 1024 ** 3 }, nichtGelesen: 0, mehrfachBeansprucht: 0 },
+  schnappschuss: { genommenAm: '2026-11-03T04:00:00.000Z', ausloeser: 'automatisch', summe: { libraries: 3 * 1024 ** 3, gemeinsam: 0, verwaist: 0, gesamt: 3 * 1024 ** 3 }, unvollstaendig: false, fehler: [], versuche: 1, mehrfachBeansprucht: 0 },
 }
 
 describe('datenhaltungText', () => {
@@ -25,6 +25,8 @@ describe('datenhaltungText', () => {
     }
     expect(datenhaltungText(anteil('kein_beleg')).text).toBe('kein Beleg')
     expect(datenhaltungText(anteil('kein_schnappschuss')).text).toBe('kein Schnappschuss')
+    expect(datenhaltungText(anteil('schnappschuss_unvollstaendig')).text).toBe('Schnappschuss unvollständig')
+    expect(datenhaltungText(anteil('nichts_belegt', { belegtBytes: 0 })).text).toBe('nichts belegt')
   })
   it('wirft bei „verteilt" ohne Betrag', () => {
     expect(() => datenhaltungText(anteil('verteilt'))).toThrow(/ohne Betrag/)
@@ -46,17 +48,20 @@ describe('Monat', () => {
     expect(monatsKachel({ ...MONAT, betragEur: null, verteiltEur: null }).text).toBe('kein Beleg')
     expect(monatsKachel({ ...MONAT, schnappschuss: null, verteiltEur: null }).hinweis).toMatch(/keinen Schnappschuss/)
     expect(monatsKachel({ ...MONAT, verteiltEur: null }).hinweis).toMatch(/keine Library belegt Platz/)
+    const kaputt = MONAT.schnappschuss ? { ...MONAT.schnappschuss, unvollstaendig: true, fehler: [{ name: 'doc_meta__x', grund: 'nicht lesbar' }] } : null
+    expect(monatsKachel({ ...MONAT, schnappschuss: kaputt, verteiltEur: null }).hinweis).toMatch(/unvollständig/)
   })
 })
 
 describe('gegenprobeText', () => {
-  const G: Gegenprobe = { monat: '2026-11', belegeEur: 40, belege: 2, gemessenEur: 30, befragenEur: 12, erstellenEur: 18, gemessenUntergrenze: false, differenzEur: 10 }
-  it('nennt beide Seiten und die Differenz mit Vorzeichen', () => {
+  const G: Gegenprobe = { monat: '2026-11', belegeEur: 40, belege: 2, gemessenEur: 30, befragenEur: 12, erstellenEur: 18, gemessenUntergrenze: false, differenzEur: 10, differenzHoechstens: false }
+  const HOCHRECHNUNG = 'Hochgerechnete Einträge (≈) zählen auf der gemessenen Seite nicht mit.'
+  it('nennt beide Seiten und die Differenz mit Vorzeichen; sagt, dass Hochgerechnetes nicht mitzaehlt', () => {
     const t = gegenprobeText(G, true)
     expect(nbsp(t.belege)).toBe('40,00 € (2 Belege)')
     expect(nbsp(t.gemessen)).toBe('30,00 €')
     expect(nbsp(t.differenz ?? '')).toBe('+10,00 €')
-    expect(t.hinweise).toEqual([])
+    expect(t.hinweise).toEqual([HOCHRECHNUNG])
     expect(nbsp(gegenprobeText({ ...G, differenzEur: -5 }, true).differenz ?? '')).toBe('-5,00 €')
   })
   it('ohne Beleg, ohne Kurs und mit Luecke: Hinweise statt Zahlen', () => {
@@ -64,7 +69,12 @@ describe('gegenprobeText', () => {
     expect(t.belege).toBe('kein Beleg')
     expect(t.gemessen).toBe('ohne Betrag')
     expect(t.differenz).toBeNull()
-    expect(t.hinweise).toHaveLength(3)
+    expect(t.hinweise).toHaveLength(4)
     expect(nbsp(gegenprobeText({ ...G, gemessenUntergrenze: true }, true).gemessen)).toBe('≥ 30,00 €')
+  })
+  it('gemessen als Untergrenze: die Differenz steht als „höchstens" da, nicht als genaue Zahl', () => {
+    const t = gegenprobeText({ ...G, gemessenUntergrenze: true, differenzHoechstens: true }, true)
+    expect(nbsp(t.differenz ?? '')).toBe('höchstens +10,00 €')
+    expect(nbsp(gegenprobeText({ ...G, differenzEur: -5, gemessenUntergrenze: true, differenzHoechstens: true }, true).differenz ?? '')).toBe('höchstens -5,00 €')
   })
 })

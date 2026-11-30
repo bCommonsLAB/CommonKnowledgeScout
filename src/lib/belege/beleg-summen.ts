@@ -21,9 +21,9 @@ function dazu(topf: Topf, betrag: number): void {
 
 const leer = (): Topf => ({ eur: null, belege: 0 })
 
-/** Rundet auf Millionstel Euro — genug fuer Summen, ohne Gleitkomma-Reste. */
+/** Rundet auf ganze Cent: Die Anteile der Belege sind schon Cent-Betraege, die Summe bleibt es. */
 export function rundeEur(wert: number): number {
-  return Math.round(wert * 1e6) / 1e6
+  return Math.round(wert * 100) / 100
 }
 
 const gerundet = (topf: Topf): number | null => (topf.eur === null ? null : rundeEur(topf.eur))

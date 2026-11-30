@@ -27,13 +27,23 @@ const felder = z.object({
 export type BelegFormularWerte = z.infer<typeof felder>
 type Feld = keyof BelegFormularWerte
 
-/** „1.234,50" oder „1234.5" → Zahl; leer → null; alles andere NaN (das Schema meldet es). */
+/**
+ * Liest eine Zahl in deutscher Schreibweise: Komma trennt die Nachkommastellen,
+ * ein Punkt nur Tausender (immer drei Ziffern dahinter).
+ *
+ * - „1.234" → 1234, „1.234,50" → 1234.5, „1234,5" → 1234.5, „1234" → 1234
+ * - „1234.5", „12.5", „1.23" → NaN: Ein Punkt als Dezimalzeichen wird
+ *   abgelehnt, nicht geraten — sonst waere „1.234" mal 1234 und mal 1,234.
+ * - leer → null
+ */
 export function zahlAusText(text: string): number | null {
   const roh = text.trim()
   if (roh === "") return null
-  const normal = roh.includes(",") ? roh.replace(/\./g, "").replace(",", ".") : roh
-  return /^\d+(\.\d+)?$/.test(normal) ? Number(normal) : Number.NaN
+  if (!/^(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(roh)) return Number.NaN
+  return Number(roh.replace(/\./g, "").replace(",", "."))
 }
+
+export const ZAHL_UNLESBAR = "Zahl nicht lesbar. Bitte mit Komma schreiben, z. B. 1.234,50 — ein Punkt trennt nur Tausender."
 
 /** Formularwerte → Eingabe der Route. Bei „Stunden" geht kein Betrag mit: Der Server rechnet ihn. */
 export function formularZuEingabe(w: BelegFormularWerte): BelegEingabe {
@@ -52,11 +62,20 @@ const FELD_AUS_EINGABE: Record<string, Feld> = {
 }
 
 export const belegFormularSchema = felder.superRefine((w, ctx) => {
+  // Erst das Lesen der Zahlen: Eine unlesbare Eingabe bekommt ihre eigene Meldung statt „muss eine Zahl sein".
+  const unlesbar = new Set<Feld>()
+  const gelesen: ReadonlyArray<Feld> = w.art === "arbeit" && w.erfassung === "stunden" ? ["stunden", "stundensatz"] : ["betrag"]
+  for (const feld of gelesen) {
+    if (!Number.isNaN(zahlAusText(w[feld]) ?? 0)) continue
+    unlesbar.add(feld)
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: [feld], message: ZAHL_UNLESBAR })
+  }
   const ergebnis = belegEingabeSchema.safeParse(formularZuEingabe(w))
   if (ergebnis.success) return
   for (const issue of ergebnis.error.issues) {
     const feld = FELD_AUS_EINGABE[String(issue.path[0])]
     if (feld === undefined) throw new Error(`Formular „Beleg": Fehler an unbekanntem Feld "${String(issue.path[0])}"`)
+    if (unlesbar.has(feld)) continue
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: [feld], message: issue.message })
   }
 })
@@ -75,6 +94,7 @@ export function verteilungFuerArt(art: BelegArt, bisher: BelegVerteilung): Beleg
   return erlaubt.includes(bisher) ? bisher : erlaubt[0]
 }
 
+/** Zahl → Text, den `zahlAusText` wieder liest (Komma, keine Tausenderpunkte). */
 const text = (zahl: number | null): string => (zahl === null ? "" : String(zahl).replace(".", ","))
 
 /** Formularwerte eines bestehenden Belegs; `null` = neuer Beleg (nichts vorbelegt außer der Art). */

@@ -6,24 +6,32 @@
  * wird beim Lesen, gespeichert wird nichts: Ein gespeicherter Anteil waere
  * falsch, sobald ein Beleg dazukommt oder korrigiert wird.
  *
+ * Verteilt wird in ganzen Cent nach dem Verfahren der groessten Reste, in der
+ * Reihenfolge der Library-Kennungen: Die Anteile ergeben GENAU den
+ * Monatsbetrag, bei jedem Lesen dieselben.
+ *
  * Annahme zu O7 (vom Owner zu bestaetigen): Gemeinsame und verwaiste
  * Sammlungen gehoeren keiner Library. Ihr Platz zaehlt im Nenner NICHT mit —
  * der Monatsbetrag geht ganz auf die Libraries, die damit den gemeinsamen
  * Teil anteilig mittragen („umgelegt").
  *
  * Fehlt etwas, gibt es keinen Betrag und auch keine 0: kein Beleg, kein
- * Schnappschuss, Library nicht im Schnappschuss, oder niemand belegt Platz
- * (dann wird auch nicht gleichmaessig geteilt).
+ * Schnappschuss, ein unvollstaendiger Schnappschuss (Sammlungen nicht lesbar —
+ * eine fehlende Sammlung waere sonst still „0 Bytes"), Library nicht im
+ * Schnappschuss, oder die Library belegt nichts.
  */
 
+import { ausCent, inCent, verteileCent } from '@/lib/belege/cent-verteilen'
 import type { DatenhaltungAnteil } from '@/types/admin-datenhaltung'
 
 export interface VerteilGroessen {
   libraries: ReadonlyArray<{ libraryId: string; belegtBytes: number }>
+  /** true = bei der Messung waren Sammlungen nicht lesbar; dann wird nicht verteilt. */
+  unvollstaendig: boolean
 }
 
 export interface Verteilung {
-  /** Summe des belegten Platzes aller Libraries; null ohne Schnappschuss. */
+  /** Summe des belegten Platzes aller Libraries; null ohne (vollstaendigen) Schnappschuss. */
   librariesBytes: number | null
   /** Was auf Libraries verteilt wurde (= Monatsbetrag); null, wenn nicht verteilt wurde. */
   verteiltEur: number | null
@@ -37,30 +45,37 @@ const ohne = (zustand: DatenhaltungAnteil['zustand'], belegtBytes: number | null
   zustand, betragEur: null, anteil, belegtBytes, herkunft: null,
 })
 
-const rund = (wert: number): number => Math.round(wert * 1e6) / 1e6
-
 /** `betragEur` = Monatsbetrag (null = kein Beleg); `groessen` = Schnappschuss des Monats (null = keiner). */
 export function datenhaltungVerteilen(betragEur: number | null, groessen: VerteilGroessen | null): Verteilung {
   if (betragEur !== null && (!Number.isFinite(betragEur) || betragEur < 0)) throw new Error(`datenhaltungVerteilen: Monatsbetrag muss eine Zahl ≥ 0 sein (hier: "${betragEur}")`)
   if (groessen === null) return { librariesBytes: null, verteiltEur: null, anteile: new Map(), ohneZeile: ohne('kein_schnappschuss') }
 
   const anteile = new Map<string, DatenhaltungAnteil>()
-  let summe = 0
-  for (const l of groessen.libraries) {
+  // Feste Reihenfolge: Sie entscheidet, wer bei gleichem Rest den Rundungs-Cent bekommt.
+  const sortiert = [...groessen.libraries].sort((a, b) => (a.libraryId < b.libraryId ? -1 : a.libraryId > b.libraryId ? 1 : 0))
+  for (const l of sortiert) {
     if (!Number.isFinite(l.belegtBytes) || l.belegtBytes < 0) throw new Error(`datenhaltungVerteilen: ungültige Größe für "${l.libraryId}": "${l.belegtBytes}"`)
     if (anteile.has(l.libraryId)) throw new Error(`datenhaltungVerteilen: Library "${l.libraryId}" steht doppelt im Schnappschuss`)
     anteile.set(l.libraryId, ohne('kein_beleg', l.belegtBytes))
-    summe += l.belegtBytes
   }
-  for (const [id, a] of anteile) {
-    const bytes = a.belegtBytes ?? 0
-    if (summe <= 0) anteile.set(id, ohne('nichts_belegt', bytes))
-    else if (betragEur === null) anteile.set(id, ohne('kein_beleg', bytes, bytes / summe))
-    else anteile.set(id, { zustand: 'verteilt', betragEur: rund((betragEur * bytes) / summe), anteil: bytes / summe, belegtBytes: bytes, herkunft: 'verteilt' })
+  if (groessen.unvollstaendig) {
+    // Die gemessene Groesse bleibt sichtbar, aber ohne Anteil: Sie kann zu klein sein.
+    for (const l of sortiert) anteile.set(l.libraryId, ohne('schnappschuss_unvollstaendig', l.belegtBytes))
+    return { librariesBytes: null, verteiltEur: null, anteile, ohneZeile: ohne('schnappschuss_unvollstaendig') }
+  }
+
+  const summe = sortiert.reduce((s, l) => s + l.belegtBytes, 0)
+  const mitPlatz = sortiert.filter((l) => l.belegtBytes > 0)
+  const cent = betragEur !== null && mitPlatz.length > 0 ? verteileCent(inCent(betragEur), mitPlatz.map((l) => l.belegtBytes)) : null
+  for (const l of sortiert) {
+    // Eine Library ohne Daten hat ihren eigenen Zustand — nie „verteilt" mit 0 €.
+    if (l.belegtBytes === 0) anteile.set(l.libraryId, ohne('nichts_belegt', 0))
+    else if (cent === null) anteile.set(l.libraryId, ohne('kein_beleg', l.belegtBytes, l.belegtBytes / summe))
+    else anteile.set(l.libraryId, { zustand: 'verteilt', betragEur: ausCent(cent[mitPlatz.indexOf(l)]), anteil: l.belegtBytes / summe, belegtBytes: l.belegtBytes, herkunft: 'verteilt' })
   }
   return {
     librariesBytes: summe,
-    verteiltEur: betragEur !== null && summe > 0 ? betragEur : null,
+    verteiltEur: cent === null ? null : ausCent(cent.reduce((s, x) => s + x, 0)),
     anteile,
     // Wer im Schnappschuss fehlt, kam nach der Messung dazu — das ist kein „0 Bytes".
     ohneZeile: ohne('nicht_im_schnappschuss'),

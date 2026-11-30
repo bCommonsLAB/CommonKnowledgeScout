@@ -5,10 +5,18 @@
  * schon je Frage und je Dokument gezaehlt. Die Rechnung steht dem Gemessenen
  * gegenueber; die Differenz zeigt, was die Messung nicht erfasst (Aufrufe ohne
  * Library-Kennung, Laeufe ohne Preis, Testlaeufe ausserhalb einer Library).
+ *
+ * Gemessen heisst gemessen: Hochgerechnete Eintraege (Welle K5) zaehlen auf
+ * dieser Seite nicht mit. Ist das Gemessene nur eine Untergrenze, ist auch die
+ * Differenz keine genaue Zahl, sondern eine Obergrenze („hoechstens").
  */
 
 import type { Gegenprobe } from '@/types/admin-datenhaltung'
-import { rundeEur } from './beleg-summen'
+
+/** Gemessene Betraege liegen oft unter einem Cent: auf Millionstel Euro runden, nicht auf Cent. */
+function rundeEur(wert: number): number {
+  return Math.round(wert * 1e6) / 1e6
+}
 
 export interface GegenprobeEingabe {
   monat: string
@@ -38,5 +46,7 @@ export function gegenprobe(e: GegenprobeEingabe): Gegenprobe {
     erstellenEur,
     gemessenUntergrenze: e.luecke,
     differenzEur: e.belegeEur === null || gemessenEur === null ? null : rundeEur(e.belegeEur - gemessenEur),
+    // Wirklich gemessen ist mindestens `gemessenEur` — die wirkliche Differenz also hoechstens die gerechnete.
+    differenzHoechstens: e.luecke && e.belegeEur !== null && gemessenEur !== null,
   }
 }

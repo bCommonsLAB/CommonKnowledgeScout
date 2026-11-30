@@ -23,6 +23,7 @@ import { FileLogger } from '@/lib/debug/logger'
 import { ladeAufbewahrenJahr } from '@/lib/verbrauch/aufbewahren-laden'
 import { aufbewahrenOeffentlich, JAHR_MONATE } from '@/lib/verbrauch/oeffentlich-aufbewahren'
 import { fragenKostenStatus } from '@/lib/verbrauch/oeffentlich-format'
+import { aufgeloesteKennung, OEFFENTLICHER_FEHLER } from '@/lib/verbrauch/oeffentlich-route'
 import { aktuellerMonat, monatsGrenzen, usdEurKurs, verbrauchAuswerten } from '@/lib/verbrauch/rechnen'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ libraryId: string }> }) {
@@ -39,12 +40,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
 
+    // Gelesen wird mit der aufgeloesten Kennung der Library — der Pfad kann auch ein Slug sein.
+    const kennung = aufgeloesteKennung(ctx.library)
     const monat = aktuellerMonat()
     const monate = monateBis(monat, JAHR_MONATE)
     const kurs = usdEurKurs()
     const [anteile, fragen] = await Promise.all([
-      ladeAufbewahrenJahr(libraryId, monat),
-      listVerbrauchZeilen({ libraryId, von: monatsGrenzen(monate[0]).von, bis: monatsGrenzen(monat).bis }),
+      ladeAufbewahrenJahr(kennung, monat),
+      listVerbrauchZeilen({ libraryId: kennung, von: monatsGrenzen(monate[0]).von, bis: monatsGrenzen(monat).bis }),
     ])
     const summen = verbrauchAuswerten(fragen.zeilen, { kurs, betrachter: {}, nurEigen: false, limit: 0 }).summen
     return NextResponse.json(aufbewahrenOeffentlich({
@@ -53,6 +56,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     }))
   } catch (error) {
     FileLogger.error('api/chat/verbrauch/aufbewahren', 'Kosten des Aufbewahrens konnten nicht gelesen werden', { error: error instanceof Error ? error.message : String(error) })
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Interner Fehler' }, { status: 500 })
+    // Die Meldung des Fehlers steht im Protokoll; nach aussen geht bei dieser anonym lesbaren Route nur ein neutraler Satz.
+    return NextResponse.json({ error: OEFFENTLICHER_FEHLER.aufbewahren }, { status: 500 })
   }
 }

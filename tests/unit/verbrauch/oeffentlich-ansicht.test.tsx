@@ -94,7 +94,14 @@ describe('VerbrauchAnsicht', () => {
     expect(mit).toContain('≈ 3,46 €')
     expect(mit).toContain('verteilt nach belegtem Platz')
     cleanup()
-    for (const zustand of ['kein_schnappschuss', 'nicht_im_schnappschuss'] as const) {
+    // Eine Library ohne Daten: eigener Text, kein „≈ 0,00 €".
+    h.aufbewahren = { ...KEIN_BELEG, zustand: 'nichts_belegt' } satisfies AufbewahrenAntwort
+    const leer = kachel(zeige('').container)
+    expect(leer).toContain('in diesem Monat ist noch nichts gespeichert')
+    expect(leer).not.toMatch(/\d|€/)
+    cleanup()
+    // Ein unvollstaendiger Schnappschuss heisst fuer Besucher dasselbe wie „nicht gemessen".
+    for (const zustand of ['kein_schnappschuss', 'schnappschuss_unvollstaendig', 'nicht_im_schnappschuss'] as const) {
       h.aufbewahren = { ...KEIN_BELEG, zustand } satisfies AufbewahrenAntwort
       const ohne = kachel(zeige('').container)
       expect(ohne).toContain('noch nicht gemessen')

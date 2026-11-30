@@ -59,3 +59,36 @@ describe('speicherZuordnen', () => {
     expect(doppelt.summe.libraries).toBe(0)
   })
 })
+
+describe('speicherZuordnen: Namensenden (K6-Nachbesserung)', () => {
+  it('ohne zweiten Trenner wird nicht das erste Zeichen abgeschnitten: verwaist bleibt verwaist', () => {
+    // `shadow_twins__xlib-a` gehoert zu keiner Library — auch nicht zu `lib-a` (= Name ohne sein erstes Zeichen).
+    const u = speicherZuordnen([s('shadow_twins__xlib-a', 70), s('shadow_twins__lib-a', 30)], [{ id: 'lib-a', label: 'A', vektorSammlung: null }])
+    expect(u.verwaist.map((x) => x.name)).toEqual(['shadow_twins__xlib-a'])
+    expect(u.libraries[0].sammlungen.map((x) => x.name)).toEqual(['shadow_twins__lib-a'])
+    expect(u.libraries[0].belegtBytes).toBe(30)
+  })
+
+  it('mit zweitem Trenner gilt weiter das Ende hinter dem letzten', () => {
+    const u = speicherZuordnen([s('doc_meta__abc123__lib-a', 40)], [{ id: 'lib-a', label: 'A', vektorSammlung: null }])
+    expect(u.libraries[0].belegtBytes).toBe(40)
+  })
+
+  it('zwei Kennungen mit demselben bereinigten Ende: gemeldet und keiner zugeschlagen', () => {
+    const libs = [{ id: 'lib a', label: 'Eins', vektorSammlung: null }, { id: 'lib_a', label: 'Zwei', vektorSammlung: null }]
+    const u = speicherZuordnen([s('doc_meta__lib_a', 50), s('shadow_twins__lib a', 20)], libs)
+    expect(u.mehrfachBeansprucht).toEqual([{ name: 'doc_meta__lib_a', libraryIds: ['lib a', 'lib_a'] }])
+    expect(u.verwaist.map((x) => x.name)).toEqual(['doc_meta__lib_a'])
+    // Das unbereinigte Ende trifft nur eine Kennung und bleibt eindeutig.
+    expect(u.libraries.find((l) => l.library.id === 'lib a')?.belegtBytes).toBe(20)
+    expect(u.libraries.find((l) => l.library.id === 'lib_a')?.belegtBytes).toBe(0)
+  })
+
+  it('zwei lange Kennungen, die gekuerzt gleich enden, ueberschreiben sich nicht still', () => {
+    const lang = 'x'.repeat(60)
+    const libs = [{ id: `${lang}-eins`, label: null, vektorSammlung: null }, { id: `${lang}-zwei`, label: null, vektorSammlung: null }]
+    const u = speicherZuordnen([s(`doc_meta__${lang}`, 10)], libs)
+    expect(u.mehrfachBeansprucht).toHaveLength(1)
+    expect(u.summe.libraries).toBe(0)
+  })
+})

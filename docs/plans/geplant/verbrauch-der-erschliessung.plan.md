@@ -642,7 +642,7 @@ Vorgabe (Owner):
   (`src/lib/external-jobs-worker.ts`) ruft in seinem Takt
   `schnappschussBeiBedarf()`; geprüft wird höchstens stündlich je Prozess, und
   der erste Takt eines Monats ohne Schnappschuss nimmt einen. Laufen mehrere
-  Prozesse, gewinnt einer (eindeutiger Kopf). Abschalten mit
+  Prozesse, gilt am Ende der jüngste Lauf. Abschalten mit
   `SPEICHER_SCHNAPPSCHUSS_AUTO=false`. **Von Hand**: „Schnappschuss jetzt
   nehmen“ auf der Seite Kosten (`POST /api/admin/speicher/schnappschuss`),
   nur für den laufenden Monat, ersetzt den vorhandenen. Einen vergangenen
@@ -673,6 +673,50 @@ Vorgabe (Owner):
   (Gast-Ausnahme in `src/middleware.ts`), die nur Beträge dieser Library
   liefert.
 
+**Nachbesserung nach der Durchsicht (30.11.2026):**
+
+- **Zwei Läufe zugleich** (zwei Klicks, oder ein Klick während des
+  automatischen Laufs) konnten einen Kopf ohne Zeilen hinterlassen. Jetzt
+  wechselt der Kopf nur zu einem jüngeren Lauf, nach dem Schreiben wird er neu
+  gelesen, und entfernt wird nur, was älter ist als der geltende Lauf. Ein Kopf
+  ohne Zeilen zählt für jeden Leser als „kein Schnappschuss“, und der
+  automatische Lauf repariert ihn. Die Wahl `ersetzen` ist entfallen.
+- **Unvollständiger Schnappschuss**: Waren Sammlungen nicht lesbar, ist der
+  Schnappschuss `unvollstaendig` und wird NICHT zum Verteilen benutzt (Zustand
+  `schnappschuss_unvollstaendig`; öffentlich dieselbe Formulierung wie „noch
+  nicht gemessen“). Der automatische Lauf versucht es bei den nächsten
+  stündlichen Prüfungen erneut, höchstens dreimal je Monat; danach bleibt der
+  letzte stehen, das Protokoll meldet es als Fehler, und die Seite Kosten
+  zeigt die nicht gelesenen Sammlungen mit dem Knopf zum Neu-Nehmen.
+  `$collStats` wartet je Sammlung höchstens 30 Sekunden.
+- **Eine Library ohne Daten** hat den Zustand `nichts_belegt`, nie „verteilt“
+  mit 0 €.
+- **Beträge in ganzen Cent**: Die Monate eines Belegs ergeben genau den Beleg,
+  die Anteile der Libraries genau den Monatsbetrag (größte Reste; bei
+  Gleichstand der frühere Monat bzw. die kleinere Kennung). Die öffentliche
+  Sicht rechnet dieselbe Verteilung über alle Libraries und stimmt deshalb auf
+  den Cent mit der Admin-Sicht überein. Ein direkt eingegebener Betrag wird
+  auf Cent gerundet gespeichert.
+- **Nicht mehr vorhandene Libraries**: Steht eine Library im Schnappschuss,
+  aber nicht mehr auf der Plattform, behält sie ihren Anteil; er steht in
+  einer eigenen Zeile, damit die Zeilen die Summe ergeben.
+- **Zuordnung der Sammlungen**: Ein Name ohne zweiten Trenner wird nicht mehr
+  um sein erstes Zeichen gekürzt gesucht. Ergeben zwei Kennungen dasselbe
+  (bereinigte oder gekürzte) Namensende, ist die Sammlung mehrdeutig: gemeldet
+  und keiner zugeschlagen.
+- **Öffentliche Routen** `verbrauch/aufbauen` und `verbrauch/aufbewahren`
+  lesen mit der aufgelösten Kennung der Library (der Pfad kann ein Slug sein)
+  und nennen bei einem internen Fehler nur einen neutralen Satz.
+- **Belege**: Obergrenzen (Betrag 1.000.000 €, 10.000 Stunden, Stundensatz
+  1.000 €). Das Formular liest deutsche Zahlen: Komma für Nachkommastellen,
+  Punkt nur für Tausender — „1.234“ ist 1234, „1.234,50“ ist 1234,5,
+  „1234.5“ wird abgelehnt.
+- **Gegenprobe**: Ist das Gemessene eine Untergrenze, steht die Differenz als
+  „höchstens“ da; hochgerechnete Einträge zählen auf der gemessenen Seite
+  nicht mit, und die Seite sagt es.
+- **Liste der Libraries**: Steht dieselbe Kennung in mehreren Dokumenten, gilt
+  je Feld die erste Kopie in fester Reihenfolge, die es trägt.
+
 **Abweichend von der Vorgabe:**
 
 - **Die Verteilung wird beim Lesen gerechnet, nicht abgelegt.** Ein
@@ -698,6 +742,9 @@ Vorgabe (Owner):
 - **Angebrochene Monate** nach abgedecktem Bruchteil (siehe oben).
 - **Arbeit** lässt nur „nur intern“ zu, **Sprachmodelle** nur „nur Abgleich“;
   die übrigen Arten alle drei Verteilungen.
+- **Ein unvollständiger Schnappschuss wird gar nicht verteilt** (strengere
+  Variante) — auch nicht für die Libraries, deren Sammlungen lesbar waren.
+- **Dezimalpunkt im Formular wird abgelehnt**, nicht gedeutet.
 - **Ein Beleg kann nicht negativ sein** (keine Gutschriften).
 - **Der automatische Schnappschuss hängt am Jobs-Worker** und misst beim
   ersten Takt eines Monats — also den Stand vom Monatsanfang. Wer den Stand
@@ -731,6 +778,20 @@ Offen:
   Obergrenze der Auswertung); ein Zwischenspeicher fehlt.
 - **Läuft der Worker nicht** (`JOBS_WORKER_AUTOSTART=false`), gibt es keinen
   automatischen Schnappschuss.
+- **Die öffentliche Antwort verrät je Monat**, ob ein Beleg zur Verteilung
+  und ob ein Schnappschuss vorliegt (über den Zustand und die Zahl der
+  bekannten Monate).
+- **Belegt nur eine Library Platz**, ist ihr öffentlicher Betrag der
+  Monatsbetrag der Plattform.
+- **Kein Zwischenspeicher**: Jeder anonyme Aufruf von `verbrauch/aufbewahren`
+  liest die Fragen von zwölf Monaten, die Belege des Jahres und die Größen
+  aller Libraries aus bis zu zwölf Schnappschüssen.
+- **`$collStats`** nimmt nur das erste Dokument der Antwort — auf einem
+  Replica Set das einzige, auf einem Sharded Cluster nur das eines Shards.
+- **Uhren der Prozesse**: Welcher Lauf „jünger“ ist, entscheidet sein
+  Zeitstempel. Geht die Uhr eines Prozesses deutlich nach, verliert sein Lauf
+  gegen einen vorhandenen Kopf, auch gegen einen ohne Zeilen.
+- **Die Obergrenzen der Belege** sind gesetzt, nicht abgestimmt.
 - Die Übersetzungen en/it/fr/es der neuen Texte sind nicht gegengelesen.
 
 ### K7 · Sichten — gebaut 30.11.2026

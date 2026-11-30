@@ -80,7 +80,7 @@ describe('aufbauenOeffentlich', () => {
 describe('GET /api/chat/[libraryId]/verbrauch/aufbauen', () => {
   const params = Promise.resolve({ libraryId: 'lib-1' })
   const anfrage = () => new NextRequest('http://localhost/api/chat/lib-1/verbrauch/aufbauen')
-  const library = (isPublic: boolean) => ({ library: { config: { publicPublishing: { isPublic } } } })
+  const library = (isPublic: boolean) => ({ library: { id: 'lib-1', config: { publicPublishing: { isPublic } } } })
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -127,11 +127,19 @@ describe('GET /api/chat/[libraryId]/verbrauch/aufbauen', () => {
     }
   })
 
-  it('500 mit Meldung, wenn das Lesen scheitert — kein leeres Ergebnis', async () => {
+  it('500 mit neutralem Satz, wenn das Lesen scheitert — kein leeres Ergebnis', async () => {
     h.ctx.mockResolvedValue(library(true))
     h.lesen.mockRejectedValue(new Error('Datenbank nicht erreichbar'))
     const res = await GET(anfrage(), { params })
     expect(res.status).toBe(500)
-    expect(await res.json()).toEqual({ error: 'Datenbank nicht erreichbar' })
+    // K6-Nachbesserung: Die Meldung des Fehlers geht ins Protokoll, nicht an anonyme Besucher.
+    expect(await res.json()).toEqual({ error: 'Die Kosten des Aufbauens konnten gerade nicht gelesen werden.' })
+  })
+
+  it('liest mit der aufgeloesten Kennung der Library, nicht mit dem rohen Pfad (der kann ein Slug sein)', async () => {
+    h.ctx.mockResolvedValue(library(true))
+    const res = await GET(new NextRequest('http://localhost/api/chat/mein-slug/verbrauch/aufbauen'), { params: Promise.resolve({ libraryId: 'mein-slug' }) })
+    expect(res.status).toBe(200)
+    expect(h.lesen).toHaveBeenCalledWith('lib-1')
   })
 })

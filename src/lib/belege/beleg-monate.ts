@@ -4,7 +4,9 @@
  * Owner-Regel: Ein Beleg ueber mehrere Monate wird GLEICHMAESSIG auf seine
  * Monate verteilt. Fuer angebrochene Monate gilt: Jeder Monat zaehlt mit dem
  * Bruchteil, der von ihm abgedeckt ist (abgedeckte Tage durch Tage des
- * Monats); der Betrag teilt sich im Verhaeltnis dieser Gewichte.
+ * Monats); der Betrag teilt sich im Verhaeltnis dieser Gewichte — in ganzen
+ * Cent, sodass die Monate zusammen GENAU den Beleg ergeben (groesste Reste,
+ * bei Gleichstand der fruehere Monat).
  *
  * - Ganze Monate wiegen je 1 → Januar und Februar bekommen dasselbe, obwohl
  *   der Februar kuerzer ist.
@@ -12,6 +14,8 @@
  *
  * Alle Daten sind Kalendertage ohne Uhrzeit (`JJJJ-MM-TT`), gerechnet in UTC.
  */
+
+import { ausCent, inCent, verteileCent } from './cent-verteilen'
 
 const TAG = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 const MONAT = /^(\d{4})-(0[1-9]|1[0-2])$/
@@ -82,13 +86,17 @@ export function jeVollemMonat(b: Zeitraum & { betragEur: number }): number {
   return b.betragEur / monateGewicht(b)
 }
 
+/** Der Beleg je Monat, in ganzen Cent aufgeteilt; die Betraege ergeben zusammen genau den (auf Cent gerundeten) Beleg. */
+export function belegMonatsBetraege(b: Zeitraum & { betragEur: number }): Array<{ monat: string; betragEur: number }> {
+  const monate = belegMonate(b)
+  const cent = verteileCent(inCent(b.betragEur), monate.map((m) => m.gewicht))
+  return monate.map((m, i) => ({ monat: m.monat, betragEur: ausCent(cent[i]) }))
+}
+
 /** Anteil des Belegs im Monat `JJJJ-MM`; null = der Beleg beruehrt den Monat nicht (nicht 0). */
 export function betragImMonat(b: Zeitraum & { betragEur: number }, monat: string): number | null {
   if (!MONAT.test(monat)) throw new Error(`Monat muss die Form JJJJ-MM haben (hier: "${monat}")`)
-  const monate = belegMonate(b)
-  const treffer = monate.find((m) => m.monat === monat)
-  if (!treffer) return null
-  return (b.betragEur * treffer.gewicht) / monate.reduce((s, m) => s + m.gewicht, 0)
+  return belegMonatsBetraege(b).find((m) => m.monat === monat)?.betragEur ?? null
 }
 
 /** Die `anzahl` Monate bis einschliesslich `bis`, aelteste zuerst. */

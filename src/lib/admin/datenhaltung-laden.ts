@@ -15,7 +15,7 @@ import { monatsSummen } from '@/lib/belege/beleg-summen'
 import { listeBelegeImZeitraum } from '@/lib/repositories/kostenbelege-repo'
 import { leseSchnappschuss } from '@/lib/repositories/speicher-schnappschuss-repo'
 import { anteilFuer, datenhaltungVerteilen, type Verteilung } from '@/lib/speicher/datenhaltung-verteilen'
-import type { Schnappschuss } from '@/lib/speicher/schnappschuss-typen'
+import { istUnvollstaendig, type Schnappschuss } from '@/lib/speicher/schnappschuss-typen'
 import type { DatenhaltungLibrary, DatenhaltungMonat } from '@/types/admin-datenhaltung'
 import type { BelegMonatsSummen } from '@/types/kostenbeleg'
 
@@ -28,7 +28,7 @@ export interface DatenhaltungGeladen {
 
 /** Rein: Summen der Belege + Schnappschuss → Monat und Verteilung. */
 export function datenhaltungAus(summen: BelegMonatsSummen, schnappschuss: Schnappschuss | null): DatenhaltungGeladen {
-  const verteilung = datenhaltungVerteilen(summen.verteiltEur, schnappschuss ? { libraries: schnappschuss.libraries } : null)
+  const verteilung = datenhaltungVerteilen(summen.verteiltEur, schnappschuss ? { libraries: schnappschuss.libraries, unvollstaendig: istUnvollstaendig(schnappschuss.kopf) } : null)
   return {
     summen,
     schnappschuss,
@@ -40,7 +40,8 @@ export function datenhaltungAus(summen: BelegMonatsSummen, schnappschuss: Schnap
       schnappschuss: schnappschuss
         ? {
             genommenAm: schnappschuss.kopf.genommenAm, ausloeser: schnappschuss.kopf.ausloeser, summe: schnappschuss.kopf.summe,
-            nichtGelesen: schnappschuss.kopf.fehler.length, mehrfachBeansprucht: schnappschuss.kopf.mehrfachBeansprucht.length,
+            unvollstaendig: istUnvollstaendig(schnappschuss.kopf), fehler: schnappschuss.kopf.fehler, versuche: schnappschuss.kopf.versuche ?? 1,
+            mehrfachBeansprucht: schnappschuss.kopf.mehrfachBeansprucht.length,
           }
         : null,
       verteiltEur: verteilung.verteiltEur,

@@ -5,7 +5,8 @@
  * Je Monat stehen drei Arten von Dokumenten: EIN Kopf (wann, wodurch, Summen,
  * nicht gelesene Sammlungen), je Library EINE Zeile und EINE Zeile „gemeinsam
  * und verwaist". Die Zeilen tragen die Kennung des Laufs; gueltig sind nur die
- * Zeilen, deren Lauf im Kopf steht. Personen und Adressen stehen hier nicht.
+ * Zeilen, deren Lauf im Kopf steht. Ein Kopf ohne seine Zeilen zaehlt nicht
+ * als Schnappschuss. Personen und Adressen stehen hier nicht.
  */
 
 import type { SammlungZeile } from './zuordnen'
@@ -38,6 +39,14 @@ export interface SchnappschussKopf {
   sammlungen: number
   /** Sammlungen, deren Kennzahlen nicht lesbar waren — sie fehlen in den Summen. */
   fehler: Array<{ name: string; grund: string }>
+  /**
+   * true = mindestens eine Sammlung war nicht lesbar. Ein solcher Schnappschuss
+   * wird NICHT zum Verteilen benutzt: Die fehlende Sammlung waere sonst still
+   * „0 Bytes" und ihre Library bekaeme zu wenig oder gar nichts.
+   */
+  unvollstaendig: boolean
+  /** Der wievielte Versuch dieses Monats das ist (der automatische Lauf zaehlt mit und hoert nach einer Obergrenze auf). */
+  versuche: number
   /** Vektor-Sammlungen, die mehrere Libraries nennen (unter „verwaist" gefuehrt). */
   mehrfachBeansprucht: Array<{ name: string; libraryIds: string[] }>
 }
@@ -83,8 +92,12 @@ export type SchnappschussZeile = SchnappschussLibrary | SchnappschussGemeinsam
 export interface Schnappschuss {
   kopf: SchnappschussKopf
   libraries: SchnappschussLibrary[]
-  /** null nur, wenn die Zeile fehlt (unvollstaendig geschriebener Lauf) — der Leser meldet das. */
-  gemeinsam: SchnappschussGemeinsam | null
+  gemeinsam: SchnappschussGemeinsam
+}
+
+/** Unvollstaendig ist ein Schnappschuss, der so markiert ist ODER nicht gelesene Sammlungen nennt. */
+export function istUnvollstaendig(kopf: Pick<SchnappschussKopf, 'fehler'> & { unvollstaendig?: boolean }): boolean {
+  return kopf.unvollstaendig === true || kopf.fehler.length > 0
 }
 
 export const kopfId = (monat: string): string => `kopf:${monat}`

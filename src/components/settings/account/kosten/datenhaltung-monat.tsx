@@ -44,11 +44,20 @@ export function DatenhaltungMonat({ daten, monatName, laufend }: { daten: Monat;
         )}
       </div>
       {nehmen.isError && <p className="text-destructive" role="alert">Schnappschuss gescheitert: {nehmen.error.message}</p>}
-      {s && s.nichtGelesen > 0 && (
-        <p className="text-destructive">{zahl(s.nichtGelesen)} Sammlungen waren nicht lesbar und fehlen in den Größen.</p>
+      {s && s.unvollstaendig && (
+        <div className="space-y-1 text-destructive" role="alert">
+          <p>
+            Der Schnappschuss ist unvollständig ({zahl(s.versuche)}. Versuch): {zahl(s.fehler.length)} Sammlungen waren nicht lesbar.
+            Aus ihm wird nicht verteilt — eine fehlende Sammlung zählte sonst still als 0 Bytes.
+            {laufend ? " Bitte neu nehmen." : " Der Monat bleibt unverteilt; er lässt sich nicht nachmessen."}
+          </p>
+          <ul className="list-disc pl-5 text-xs">
+            {s.fehler.map((f) => <li key={f.name}>{f.name}: {f.grund}</li>)}
+          </ul>
+        </div>
       )}
       {s && s.mehrfachBeansprucht > 0 && (
-        <p className="text-destructive">{zahl(s.mehrfachBeansprucht)} Vektor-Sammlungen werden von mehreren Libraries genannt; sie stehen unter „verwaist“.</p>
+        <p className="text-destructive">{zahl(s.mehrfachBeansprucht)} Sammlungen lassen sich nicht eindeutig einer Library zuordnen (von mehreren genannt oder gleiches Namensende); sie stehen unter „verwaist“.</p>
       )}
     </div>
   )

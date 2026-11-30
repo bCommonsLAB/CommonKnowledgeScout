@@ -32,6 +32,8 @@ const AUFBEWAHREN_HINWEIS: Record<AufbewahrenAntwort['zustand'], string> = {
   verteilt: 'verbrauch.aufbewahrenVerteilt',
   kein_beleg: 'verbrauch.aufbewahrenKeinBeleg',
   kein_schnappschuss: 'verbrauch.aufbewahrenNichtGemessen',
+  // Fuer Besucher dasselbe wie „nicht gemessen": Eine Messung, der Sammlungen fehlen, ist keine.
+  schnappschuss_unvollstaendig: 'verbrauch.aufbewahrenNichtGemessen',
   nicht_im_schnappschuss: 'verbrauch.aufbewahrenNichtGemessen',
   nichts_belegt: 'verbrauch.aufbewahrenNichtsBelegt',
 }

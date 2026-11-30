@@ -69,7 +69,7 @@ export interface SpeicherUebersicht {
   gemeinsam: SammlungZeile[]
   /** `<praefix>__<id>` ohne bekannte Library, oder von mehreren Libraries beansprucht. */
   verwaist: SammlungZeile[]
-  /** Vektor-Sammlungen, die mehr als eine Library nennt — nicht eindeutig zuzuordnen. */
+  /** Sammlungen, die mehr als eine Library beansprucht (Vektor-Sammlung doppelt genannt, oder zwei Kennungen mit demselben Namensende) — keiner zugeordnet. */
   mehrfachBeansprucht: Array<{ name: string; libraryIds: string[] }>
   summe: { libraries: number; gemeinsam: number; verwaist: number; gesamt: number }
 }
@@ -89,11 +89,14 @@ export function speicherZuordnen(sammlungen: ReadonlyArray<SammlungStat>, librar
   for (const library of libraries) {
     proLibrary.set(library.id, { library, sammlungen: [], dokumente: 0, datenBytes: 0, speicherBytes: 0, indexBytes: 0, belegtBytes: 0 })
   }
-  const nachSuffix = new Map<string, string>()
+  // Je Namensende alle Libraries, die es beanspruchen: Zwei Kennungen koennen bereinigt
+  // oder gekuerzt dasselbe Ende ergeben — dann ist es mehrdeutig und gehoert keiner.
+  const nachSuffix = new Map<string, Set<string>>()
+  const merken = (suffix: string, id: string) => nachSuffix.set(suffix, (nachSuffix.get(suffix) ?? new Set<string>()).add(id))
   const vektorAnspruch = new Map<string, string[]>()
   for (const l of libraries) {
-    nachSuffix.set(l.id, l.id)
-    nachSuffix.set(sicher(l.id), l.id)
+    merken(l.id, l.id)
+    merken(sicher(l.id), l.id)
     if (l.vektorSammlung) vektorAnspruch.set(l.vektorSammlung, [...(vektorAnspruch.get(l.vektorSammlung) ?? []), l.id])
   }
 
@@ -129,11 +132,20 @@ export function speicherZuordnen(sammlungen: ReadonlyArray<SammlungStat>, librar
       gemeinsam.push(zeile(s, null))
       continue
     }
-    // `doc_meta__<hash>__<id>` (per_tenant): die Id steht hinter dem LETZTEN Trenner.
+    // `doc_meta__<hash>__<id>` (per_tenant): die Id steht hinter dem LETZTEN Trenner —
+    // aber nur, wenn es im Rest ueberhaupt einen zweiten Trenner gibt.
     const rest = s.name.slice(trenner + 2)
-    const libraryId = nachSuffix.get(rest) ?? nachSuffix.get(rest.slice(rest.lastIndexOf('__') + 2))
-    if (libraryId) buchen(libraryId, zeile(s, praefix))
-    else verwaist.push(zeile(s, praefix))
+    const letzter = rest.lastIndexOf('__')
+    const anspruchNachName = nachSuffix.get(rest) ?? (letzter >= 0 ? nachSuffix.get(rest.slice(letzter + 2)) : undefined)
+    if (!anspruchNachName) {
+      verwaist.push(zeile(s, praefix))
+    } else if (anspruchNachName.size > 1) {
+      // Mehrdeutig: gemeldet und keiner Library zugeschlagen.
+      mehrfachBeansprucht.push({ name: s.name, libraryIds: [...anspruchNachName].sort() })
+      verwaist.push(zeile(s, praefix))
+    } else {
+      buchen([...anspruchNachName][0], zeile(s, praefix))
+    }
   }
 
   const liste = [...proLibrary.values()].sort((a, b) => b.belegtBytes - a.belegtBytes)

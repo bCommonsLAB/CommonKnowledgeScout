@@ -66,7 +66,7 @@ function Zeile({ zeile, monat }: { zeile: KostenZeile; monat: string }) {
 
 /** Eine Zeile je Library, darunter „Summe" und „Gemeinsam und verwaist"; ein Klick öffnet die Library. */
 export function KostenTabelle({ daten }: { daten: KostenUebersicht }) {
-  const { summe, datenhaltung, gemeinsam } = daten
+  const { summe, datenhaltung, gemeinsam, nichtMehrVorhanden: fort } = daten
   return (
     <div className="rounded-md border overflow-x-auto">
       <Table>
@@ -89,12 +89,31 @@ export function KostenTabelle({ daten }: { daten: KostenUebersicht }) {
           {daten.libraries.map((zeile) => <Zeile key={zeile.libraryId} zeile={zeile} monat={daten.monat} />)}
         </TableBody>
         <TableFooter>
+          {fort && (
+            <TableRow>
+              <TableCell className="font-medium">
+                Nicht mehr vorhandene Libraries
+                <span className="block text-xs font-normal text-muted-foreground">{fort.libraries === 1 ? "1 Library" : `${fort.libraries} Libraries`} im Schnappschuss, die es nicht mehr gibt — ihr Anteil gehört zur Summe</span>
+              </TableCell>
+              <TableCell>–</TableCell>
+              <TableCell>–</TableCell>
+              <TableCell className="tabular-nums">
+                {fort.betragEur === null ? "–" : geld(fort.betragEur, "EUR")}
+                {fort.betragEur !== null && <span className="block text-xs font-normal text-muted-foreground">verteilt</span>}
+              </TableCell>
+              <TableCell className="tabular-nums">{formatBytes(fort.belegtBytes)}</TableCell>
+              <TableCell>–</TableCell>
+            </TableRow>
+          )}
           <TableRow>
             <TableCell className="font-medium">Summe</TableCell>
             <TableCell><Betrag betrag={gesamtBetragText(summe.erstellen)} /></TableCell>
             <TableCell><Betrag betrag={befragenText(summe.befragen)} /></TableCell>
             <TableCell><Betrag betrag={monatsKachel(datenhaltung)} /></TableCell>
-            <TableCell className="tabular-nums">{datenhaltung.schnappschuss ? formatBytes(datenhaltung.schnappschuss.summe.libraries) : "–"}</TableCell>
+            <TableCell className="tabular-nums">
+              {datenhaltung.schnappschuss ? formatBytes(datenhaltung.schnappschuss.summe.libraries) : "–"}
+              {datenhaltung.schnappschuss?.unvollstaendig && <span className="block text-xs font-normal text-destructive">unvollständig gemessen</span>}
+            </TableCell>
             <TableCell className="tabular-nums">{anteilText(summe.erstellen.gemessenAnteil, summe.erstellen.gemessenAnteilMindestens)}</TableCell>
           </TableRow>
           <TableRow>

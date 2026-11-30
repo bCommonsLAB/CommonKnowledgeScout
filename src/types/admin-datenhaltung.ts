@@ -12,10 +12,12 @@ import type { SchnappschussAusloeser, SchnappschussSummen } from '@/lib/speicher
  * Zahl; alle anderen sind ausdrueckliche Zustaende, nie 0:
  * - `kein_beleg` — fuer den Monat ist kein Beleg „nach belegtem Platz" erfasst,
  * - `kein_schnappschuss` — fuer den Monat wurden die Groessen nicht gemessen,
+ * - `schnappschuss_unvollstaendig` — gemessen, aber Sammlungen waren nicht
+ *   lesbar; daraus wird nicht verteilt,
  * - `nicht_im_schnappschuss` — die Library kam nach der Messung dazu,
- * - `nichts_belegt` — keine Library belegt Platz; es gibt nichts zu teilen.
+ * - `nichts_belegt` — die Library hat laut Messung keine Daten in der Datenbank.
  */
-export const DATENHALTUNG_ZUSTAENDE = ['verteilt', 'kein_beleg', 'kein_schnappschuss', 'nicht_im_schnappschuss', 'nichts_belegt'] as const
+export const DATENHALTUNG_ZUSTAENDE = ['verteilt', 'kein_beleg', 'kein_schnappschuss', 'schnappschuss_unvollstaendig', 'nicht_im_schnappschuss', 'nichts_belegt'] as const
 export type DatenhaltungZustand = (typeof DATENHALTUNG_ZUSTAENDE)[number]
 
 export interface DatenhaltungAnteil {
@@ -40,12 +42,24 @@ export interface DatenhaltungMonat {
     genommenAm: string
     ausloeser: SchnappschussAusloeser
     summe: SchnappschussSummen
-    /** Sammlungen, die nicht lesbar waren und in den Summen fehlen. */
-    nichtGelesen: number
+    /** true = Sammlungen waren nicht lesbar; aus diesem Schnappschuss wird nicht verteilt. */
+    unvollstaendig: boolean
+    /** Die nicht gelesenen Sammlungen mit Grund — sie fehlen in den Summen. */
+    fehler: Array<{ name: string; grund: string }>
+    /** Der wievielte Versuch des Monats das war. */
+    versuche: number
     mehrfachBeansprucht: number
   } | null
   /** Was von `betragEur` tatsaechlich auf Libraries verteilt ist; null, wenn nicht verteilt wurde. */
   verteiltEur: number | null
+}
+
+/** Anteile von Libraries, die im Schnappschuss stehen, aber nicht mehr auf der Plattform — damit die Zeilen die Summe ergeben. */
+export interface NichtMehrVorhanden {
+  libraries: number
+  /** Summe ihrer Anteile; null, wenn fuer den Monat nicht verteilt wurde. */
+  betragEur: number | null
+  belegtBytes: number
 }
 
 /** Rechnungen der Sprachmodelle gegen das, was je Frage und je Dokument gemessen ist. */
@@ -54,7 +68,7 @@ export interface Gegenprobe {
   /** Belege der Art Sprachmodelle im Monat; null = kein Beleg. */
   belegeEur: number | null
   belege: number
-  /** Gemessen im Monat, in Euro; null ohne Kurs oder wenn nichts mit Preis gemessen ist. */
+  /** Gemessen im Monat, in Euro, OHNE hochgerechnete Eintraege; null ohne Kurs oder wenn nichts mit Preis gemessen ist. */
   gemessenEur: number | null
   befragenEur: number | null
   erstellenEur: number | null
@@ -62,6 +76,8 @@ export interface Gegenprobe {
   gemessenUntergrenze: boolean
   /** `belegeEur − gemessenEur`; null, wenn eine der beiden Seiten fehlt. */
   differenzEur: number | null
+  /** true = `differenzEur` ist eine Obergrenze („hoechstens"), weil das Gemessene eine Untergrenze ist. */
+  differenzHoechstens: boolean
 }
 
 /** Datenhaltung EINER Library fuer die Detailseite. */

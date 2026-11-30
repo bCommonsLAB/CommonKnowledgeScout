@@ -5,7 +5,8 @@
  * `$collStats` liest nur Verwaltungsdaten der Sammlung, keine Dokumente: der
  * Lauf ist billig, auch bei grossen Vektor-Sammlungen. Gelesen wird in
  * begrenzter Zahl zugleich. Scheitert eine einzelne Sammlung, steht sie mit
- * Grund in `fehler` — sie fehlt nicht still.
+ * Grund in `fehler` — sie fehlt nicht still, und der Schnappschuss gilt dann
+ * als unvollstaendig (er wird nicht zum Verteilen benutzt).
  */
 
 import { begrenztParallel } from '@/lib/admin/begrenzt-parallel'
@@ -14,6 +15,8 @@ import type { SammlungStat } from './zuordnen'
 
 /** So viele Sammlungen werden gleichzeitig gelesen. */
 export const SAMMLUNGEN_PARALLEL = 6
+/** Laenger wartet die Messung auf eine einzelne Sammlung nicht; danach steht sie in `fehler`. */
+export const COLLSTATS_MAX_MS = 30_000
 
 interface CollStatsZeile {
   storageStats?: { count?: unknown; size?: unknown; storageSize?: unknown; totalIndexSize?: unknown }
@@ -53,7 +56,7 @@ export async function leseSammlungen(): Promise<{ sammlungen: SammlungStat[]; fe
   const fehler: SammlungFehler[] = []
   const gelesen = await begrenztParallel(namen, SAMMLUNGEN_PARALLEL, async (name): Promise<SammlungStat | null> => {
     try {
-      const zeile = await db.collection(name).aggregate<CollStatsZeile>([{ $collStats: { storageStats: {} } }]).next()
+      const zeile = await db.collection(name).aggregate<CollStatsZeile>([{ $collStats: { storageStats: {} } }], { maxTimeMS: COLLSTATS_MAX_MS }).next()
       return sammlungAusCollStats(name, zeile)
     } catch (error) {
       // Die Sammlung bleibt sichtbar: mit Grund in `fehler`, und sie fehlt dann erklaert in den Summen.

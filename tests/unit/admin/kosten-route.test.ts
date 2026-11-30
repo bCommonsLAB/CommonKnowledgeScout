@@ -59,7 +59,7 @@ const zeileLib = (libraryId: string, belegtBytes: number) => ({
 const SCHNAPPSCHUSS = {
   kopf: {
     _id: 'kopf:2026-11', art: 'kopf', monat: '2026-11', lauf: 'lauf-1', genommenAm: '2026-11-03T04:00:00.000Z', ausloeser: 'automatisch',
-    summe: { libraries: 1000, gemeinsam: 300, verwaist: 200, gesamt: 1500 }, libraries: 2, sammlungen: 9, fehler: [], mehrfachBeansprucht: [],
+    summe: { libraries: 1000, gemeinsam: 300, verwaist: 200, gesamt: 1500 }, libraries: 2, sammlungen: 9, fehler: [], unvollstaendig: false, versuche: 1, mehrfachBeansprucht: [],
   },
   libraries: [zeileLib('lib-a', 750), zeileLib('lib-b', 250)],
   gemeinsam: { _id: 'lauf-1:gemeinsam', art: 'gemeinsam', monat: '2026-11', lauf: 'lauf-1', gemeinsamBytes: 300, verwaistBytes: 200, belegtBytes: 500, gemeinsam: [], verwaist: [] },
@@ -123,7 +123,8 @@ describe('GET /api/admin/kosten', () => {
     expect(body.datenhaltung).toEqual({ monat: '2026-11', betragEur: null, belege: 0, schnappschuss: null, verteiltEur: null })
     expect(body.gemeinsam).toBeNull()
     // Gegenprobe: kein Beleg → keine Differenz; gemessen = Fragen 0,01 € + Erstellen im Monat 0,04 €, als Untergrenze (eine Frage ohne Preis).
-    expect(body.gegenprobe).toEqual({ monat: '2026-11', belegeEur: null, belege: 0, gemessenEur: 0.05, befragenEur: 0.01, erstellenEur: 0.04, gemessenUntergrenze: true, differenzEur: null })
+    expect(body.gegenprobe).toEqual({ monat: '2026-11', belegeEur: null, belege: 0, gemessenEur: 0.05, befragenEur: 0.01, erstellenEur: 0.04, gemessenUntergrenze: true, differenzEur: null, differenzHoechstens: false })
+    expect(body.nichtMehrVorhanden).toBeNull()
     expect(h.listeBelegeImZeitraum).toHaveBeenCalledWith('2026-11-01', '2026-11-30')
     expect(h.leseSchnappschuss).toHaveBeenCalledWith('2026-11')
     expect(h.listVerbrauchZeilen).toHaveBeenCalledWith({ libraryId: 'lib-a', von: new Date('2026-11-01T00:00:00.000Z'), bis: new Date('2026-12-01T00:00:00.000Z') })
@@ -163,7 +164,7 @@ describe('GET /api/admin/kosten', () => {
       beleg({ id: 'b3', bezeichnung: 'Betreuung', art: 'arbeit', verteilung: 'nur_intern', betragEur: 600, stunden: 10, stundensatzEur: 60 }),
     ])
     const body = await (await liste('?month=2026-11')).json()
-    expect(body.datenhaltung).toMatchObject({ betragEur: 120, belege: 1, verteiltEur: 120, schnappschuss: { genommenAm: '2026-11-03T04:00:00.000Z', nichtGelesen: 0 } })
+    expect(body.datenhaltung).toMatchObject({ betragEur: 120, belege: 1, verteiltEur: 120, schnappschuss: { genommenAm: '2026-11-03T04:00:00.000Z', unvollstaendig: false, fehler: [], versuche: 1 } })
     expect(body.libraries.map((l: { datenhaltung: unknown }) => l.datenhaltung)).toEqual([
       { zustand: 'verteilt', betragEur: 90, anteil: 0.75, belegtBytes: 750, herkunft: 'verteilt' },
       { zustand: 'verteilt', betragEur: 30, anteil: 0.25, belegtBytes: 250, herkunft: 'verteilt' },
@@ -172,9 +173,38 @@ describe('GET /api/admin/kosten', () => {
     ])
     expect(body.gemeinsam).toEqual({ belegtBytes: 500, gemeinsamBytes: 300, verwaistBytes: 200 })
     // Rechnung 9 € gegen gemessen 0,04 € (Erstellen im Monat, Kurs 0,5; keine Fragen).
-    expect(body.gegenprobe).toEqual({ monat: '2026-11', belegeEur: 9, belege: 1, gemessenEur: 0.04, befragenEur: 0, erstellenEur: 0.04, gemessenUntergrenze: false, differenzEur: 8.96 })
+    expect(body.gegenprobe).toEqual({ monat: '2026-11', belegeEur: 9, belege: 1, gemessenEur: 0.04, befragenEur: 0, erstellenEur: 0.04, gemessenUntergrenze: false, differenzEur: 8.96, differenzHoechstens: false })
     // Die Antwort nennt keinen einzelnen Beleg — die stehen nur unter /api/admin/belege.
     expect(JSON.stringify(body)).not.toMatch(/Betreuung|Datenbank-Anbieter|Anbieter Sprachmodelle/)
+  })
+
+  it('eine geloeschte Library behaelt ihren Anteil in einer eigenen Zeile — die Zeilen ergeben die Summe (K6-Nachbesserung)', async () => {
+    // lib-b steht im Schnappschuss, aber nicht mehr in der Liste der Plattform.
+    h.listeAlleLibraries.mockResolvedValue([{ libraryId: 'lib-a', label: 'Beispiel A' }])
+    h.leseErschliessung.mockResolvedValue({ eintraege: [], abgeschnitten: false })
+    h.leseSchnappschuss.mockResolvedValue(SCHNAPPSCHUSS)
+    h.listeBelegeImZeitraum.mockResolvedValue([beleg({ betragEur: 100.01 })])
+    const body = await (await liste('?month=2026-11')).json()
+    expect(body.nichtMehrVorhanden).toEqual({ libraries: 1, betragEur: 25, belegtBytes: 250 })
+    const zeilen = body.libraries.map((l: { datenhaltung: { betragEur: number } }) => l.datenhaltung.betragEur)
+    expect(zeilen).toEqual([75.01])
+    expect(Math.round((zeilen[0] + body.nichtMehrVorhanden.betragEur) * 100)).toBe(Math.round(body.datenhaltung.verteiltEur * 100))
+    expect(body.datenhaltung.verteiltEur).toBe(100.01)
+  })
+
+  it('unvollstaendiger Schnappschuss: nichts wird verteilt, die nicht gelesenen Sammlungen stehen in der Antwort (K6-Nachbesserung)', async () => {
+    h.listeAlleLibraries.mockResolvedValue([{ libraryId: 'lib-a', label: 'Beispiel A' }, { libraryId: 'lib-b', label: 'Beispiel B' }])
+    h.leseErschliessung.mockResolvedValue({ eintraege: [], abgeschnitten: false })
+    const fehler = [{ name: 'doc_meta__lib-b', grund: 'Zeitüberschreitung' }]
+    h.leseSchnappschuss.mockResolvedValue({ ...SCHNAPPSCHUSS, kopf: { ...SCHNAPPSCHUSS.kopf, fehler, unvollstaendig: true, versuche: 3 }, libraries: [zeileLib('lib-a', 750), { ...zeileLib('lib-b', 0), speicherBytes: 0, indexBytes: 0 }] })
+    h.listeBelegeImZeitraum.mockResolvedValue([beleg({})])
+    const body = await (await liste('?month=2026-11')).json()
+    expect(body.datenhaltung).toMatchObject({ betragEur: 120, verteiltEur: null, schnappschuss: { unvollstaendig: true, fehler, versuche: 3 } })
+    expect(body.libraries.map((l: { datenhaltung: { zustand: string; betragEur: number | null } }) => [l.datenhaltung.zustand, l.datenhaltung.betragEur])).toEqual([
+      ['schnappschuss_unvollstaendig', null],
+      // lib-b steht mit 0 Bytes da, weil ihre Sammlung nicht lesbar war — das wird nicht zu 0 € und nicht zu „nichts belegt".
+      ['schnappschuss_unvollstaendig', null],
+    ])
   })
 
   it('Beleg ohne Schnappschuss: der Betrag steht da, verteilt wird nichts', async () => {

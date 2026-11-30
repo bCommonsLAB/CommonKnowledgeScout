@@ -5,7 +5,7 @@
 
 import type { ErschliessungAuswertung, SchrittSumme } from '@/lib/verbrauch/erschliessung-auswerten'
 import type { VerbrauchKostenStatus } from '@/lib/verbrauch/erschliessung-typen'
-import type { DatenhaltungAnteil, DatenhaltungLibrary, DatenhaltungMonat, Gegenprobe } from './admin-datenhaltung'
+import type { DatenhaltungAnteil, DatenhaltungLibrary, DatenhaltungMonat, Gegenprobe, NichtMehrVorhanden } from './admin-datenhaltung'
 
 /** Erstellen: alles, was seit Beginn der Messung gespeichert ist (einmalige Kosten). */
 export interface KostenErstellen {
@@ -80,6 +80,8 @@ export interface KostenUebersicht {
   datenhaltung: DatenhaltungMonat
   /** „Gemeinsam und verwaist": belegter Platz ohne Library; null ohne Schnappschuss. */
   gemeinsam: { belegtBytes: number; gemeinsamBytes: number; verwaistBytes: number } | null
+  /** Libraries im Schnappschuss, die es nicht mehr gibt: ihr Anteil und ihre Groesse als eigene Zeile; null = keine. */
+  nichtMehrVorhanden: NichtMehrVorhanden | null
   gegenprobe: Gegenprobe
 }
 

@@ -3,8 +3,8 @@
  * Formular pruefen mit demselben), dazu das Lesen der Zahlen im Formular.
  */
 import { describe, expect, it } from 'vitest'
-import { belegAusEingabe, BelegFehler, ERLAUBTE_VERTEILUNG } from '@/lib/belege/beleg-schema'
-import { belegFormularSchema, belegZuFormular, berechneterBetrag, formularZuEingabe, verteilungFuerArt, zahlAusText, type BelegFormularWerte } from '@/components/settings/account/belege/beleg-form-schema'
+import { BELEG_MAX_BETRAG_EUR, belegAusEingabe, BelegFehler, ERLAUBTE_VERTEILUNG } from '@/lib/belege/beleg-schema'
+import { belegFormularSchema, belegZuFormular, berechneterBetrag, formularZuEingabe, verteilungFuerArt, ZAHL_UNLESBAR, zahlAusText, type BelegFormularWerte } from '@/components/settings/account/belege/beleg-form-schema'
 import { BELEG_ARTEN } from '@/types/kostenbeleg'
 
 const EINGABE = { bezeichnung: ' Datenbank-Anbieter ', art: 'datenbank', von: '2026-11-01', bis: '2026-11-30', waehrung: 'EUR', verteilung: 'nach_platz', betragEur: 120, stunden: null, stundensatzEur: null }
@@ -41,6 +41,21 @@ describe('belegAusEingabe', () => {
     expect(() => belegAusEingabe({ ...EINGABE, stunden: 2, stundensatzEur: 50 })).toThrow(/nur bei der Art Arbeit/)
   })
 
+  it('Obergrenzen fuer Betrag, Stunden und Satz; ein Betrag wird auf Cent gerundet gespeichert', () => {
+    expect(() => belegAusEingabe({ ...EINGABE, betragEur: BELEG_MAX_BETRAG_EUR + 1 })).toThrow(/Betrag ist zu groß \(höchstens 1\.000\.000 €\)/)
+    expect(() => belegAusEingabe({ ...EINGABE, betragEur: Number.POSITIVE_INFINITY })).toThrow(/Zahl/)
+    expect(belegAusEingabe({ ...EINGABE, betragEur: BELEG_MAX_BETRAG_EUR }).betragEur).toBe(BELEG_MAX_BETRAG_EUR)
+    const arbeit = { ...EINGABE, art: 'arbeit', verteilung: 'nur_intern', betragEur: null, stunden: 10, stundensatzEur: 60 }
+    expect(() => belegAusEingabe({ ...arbeit, stunden: 10_001 })).toThrow(/Stunden ist zu groß/)
+    expect(() => belegAusEingabe({ ...arbeit, stundensatzEur: 1_001 })).toThrow(/Stundensatz ist zu groß/)
+    expect(() => belegAusEingabe({ ...arbeit, stunden: 10_000, stundensatzEur: 1_000 })).toThrow(/Stunden mal Stundensatz ist zu groß/)
+    expect(() => belegAusEingabe({ ...arbeit, stunden: 0.001, stundensatzEur: 1 })).toThrow(/mindestens 1 Cent/)
+    // Direkt eingegeben: auf Cent gerundet — die Monatsanteile rechnen in ganzen Cent.
+    expect(belegAusEingabe({ ...EINGABE, betragEur: 128.4049 }).betragEur).toBe(128.4)
+    expect(belegAusEingabe({ ...EINGABE, betragEur: 0.005 }).betragEur).toBe(0.01)
+    expect(() => belegAusEingabe({ ...EINGABE, betragEur: 0.004 })).toThrow(/mindestens 1 Cent/)
+  })
+
   it('lehnt fehlende und unbrauchbare Werte ab', () => {
     expect(() => belegAusEingabe({ ...EINGABE, betragEur: null })).toThrow(/Betrag fehlt/)
     expect(() => belegAusEingabe({ ...EINGABE, betragEur: 0 })).toThrow(/größer als 0/)
@@ -65,13 +80,18 @@ describe('Formular', () => {
     return ergebnis.success ? {} : Object.fromEntries(ergebnis.error.issues.map((i): [string, string] => [String(i.path[0]), i.message]).reverse())
   }
 
-  it('liest Zahlen mit Komma, Punkt und Tausenderpunkt; Unlesbares ist keine 0', () => {
+  it('liest deutsche Zahlen: Komma fuer Nachkommastellen, Punkt nur fuer Tausender', () => {
     expect(zahlAusText('128,40')).toBe(128.4)
+    expect(zahlAusText('1.234')).toBe(1234)
     expect(zahlAusText('1.234,50')).toBe(1234.5)
-    expect(zahlAusText('12.5')).toBe(12.5)
+    expect(zahlAusText('1.234.567,8')).toBe(1234567.8)
+    expect(zahlAusText('1234,5')).toBe(1234.5)
+    expect(zahlAusText('1234')).toBe(1234)
     expect(zahlAusText('  ')).toBeNull()
-    expect(zahlAusText('zwölf')).toBeNaN()
-    expect(zahlAusText('-3')).toBeNaN()
+  })
+
+  it('ein Punkt als Dezimalzeichen wird abgelehnt, nicht geraten — Unlesbares ist keine 0', () => {
+    for (const unlesbar of ['1234.5', '12.5', '1.23', '1.2345', '1,234.50', '12,5,0', 'zwölf', '-3', '1e3', '.5', '5,']) expect(zahlAusText(unlesbar)).toBeNaN()
   })
 
   it('gueltige Werte ergeben die Eingabe der Route, immer in Euro', () => {
@@ -81,7 +101,11 @@ describe('Formular', () => {
 
   it('meldet Fehler am richtigen Feld', () => {
     expect(fehler({ ...WERTE, betrag: '' })).toEqual({ betrag: 'Betrag fehlt.' })
-    expect(fehler({ ...WERTE, betrag: 'viel' })).toEqual({ betrag: 'Betrag muss eine Zahl sein.' })
+    expect(fehler({ ...WERTE, betrag: 'viel' })).toEqual({ betrag: ZAHL_UNLESBAR })
+    expect(fehler({ ...WERTE, betrag: '1234.5' })).toEqual({ betrag: ZAHL_UNLESBAR })
+    // Ein unlesbarer Rest in einem Feld, das gerade nicht zaehlt, stoert nicht.
+    expect(fehler({ ...WERTE, stunden: '1.5' })).toEqual({})
+    expect(fehler({ ...WERTE, betrag: '2.000.000' })).toEqual({ betrag: 'Betrag ist zu groß (höchstens 1.000.000 €).' })
     expect(fehler({ ...WERTE, von: '', bis: '' })).toEqual({ von: 'Beginn des Zeitraums fehlt.', bis: 'Ende des Zeitraums fehlt.' })
     expect(fehler({ ...WERTE, bis: '2026-10-31' })).toHaveProperty('bis')
     expect(fehler({ ...WERTE, art: 'sprachmodelle' })).toHaveProperty('verteilung')

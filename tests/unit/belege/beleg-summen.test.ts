@@ -38,6 +38,14 @@ describe('monatsSummen', () => {
     expect(s.verteiltBelege).toBe(0)
   })
 
+  it('die Monatssummen eines Belegs ergeben ueber seinen Zeitraum genau den Beleg', () => {
+    const b = beleg({ von: '2026-01-01', bis: '2026-12-31', betragEur: 100 })
+    const monate = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`)
+    const cent = monate.map((m) => Math.round((monatsSummen([b], m).verteiltEur ?? 0) * 100))
+    expect(cent.reduce((s, x) => s + x, 0)).toBe(10000)
+    expect(new Set(cent)).toEqual(new Set([834, 833]))
+  })
+
   it('ein Monat ohne Beleg ist null — nicht 0 und nicht der Vormonat', () => {
     const s = monatsSummen([beleg({})], '2026-12')
     expect(s).toMatchObject({ verteiltEur: null, verteiltBelege: 0, internEur: null, arbeitEur: null, arbeitStunden: null, sprachmodelleEur: null, abgleichSonstEur: null })
@@ -65,7 +73,7 @@ describe('gegenprobe', () => {
   const basis = { monat: '2026-11', belegeEur: 40, belege: 2, befragenEur: 12, erstellenUsd: 20, kurs: 0.9, luecke: false }
 
   it('stellt Rechnungen dem Gemessenen gegenueber und nennt die Differenz', () => {
-    expect(gegenprobe(basis)).toEqual({ monat: '2026-11', belegeEur: 40, belege: 2, gemessenEur: 30, befragenEur: 12, erstellenEur: 18, gemessenUntergrenze: false, differenzEur: 10 })
+    expect(gegenprobe(basis)).toEqual({ monat: '2026-11', belegeEur: 40, belege: 2, gemessenEur: 30, befragenEur: 12, erstellenEur: 18, gemessenUntergrenze: false, differenzEur: 10, differenzHoechstens: false })
   })
   it('die Differenz kann negativ sein (mehr gemessen als berechnet)', () => {
     expect(gegenprobe({ ...basis, belegeEur: 25 }).differenzEur).toBe(-5)
@@ -79,7 +87,12 @@ describe('gegenprobe', () => {
     // Null Fragen im Monat sind dagegen gemessene 0 €.
     expect(gegenprobe({ ...basis, befragenEur: 0, erstellenUsd: null })).toMatchObject({ gemessenEur: 0, differenzEur: 40 })
   })
-  it('reicht die Luecke durch', () => {
-    expect(gegenprobe({ ...basis, luecke: true }).gemessenUntergrenze).toBe(true)
+  it('ist das Gemessene eine Untergrenze, ist die Differenz eine Obergrenze — keine genaue Zahl', () => {
+    expect(gegenprobe({ ...basis, luecke: true })).toMatchObject({ gemessenUntergrenze: true, differenzEur: 10, differenzHoechstens: true })
+    // Ohne Differenz gibt es auch keine Grenze.
+    expect(gegenprobe({ ...basis, luecke: true, belegeEur: null })).toMatchObject({ differenzEur: null, differenzHoechstens: false })
+  })
+  it('Bruchteile eines Cents am Gemessenen gehen nicht verloren', () => {
+    expect(gegenprobe({ ...basis, befragenEur: 0.0004, erstellenUsd: null })).toMatchObject({ gemessenEur: 0.0004, differenzEur: 39.9996 })
   })
 })

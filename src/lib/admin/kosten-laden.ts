@@ -12,12 +12,12 @@ import { gegenprobe } from '@/lib/belege/gegenprobe'
 import { listVerbrauchZeilen } from '@/lib/db/queries-verbrauch'
 import { FileLogger } from '@/lib/debug/logger'
 import { leseErschliessungVerbrauchFuerAuswertung } from '@/lib/repositories/erschliessung-verbrauch-repo'
-import { anteilFuer } from '@/lib/speicher/datenhaltung-verteilen'
+import { anteilFuer, type Verteilung } from '@/lib/speicher/datenhaltung-verteilen'
 import { befragenAus, erstellenAus, inEur, kostenSumme } from '@/lib/verbrauch/admin-kosten'
 import { erschliessungAuswerten, type ErschliessungEintrag } from '@/lib/verbrauch/erschliessung-auswerten'
 import type { VerbrauchKostenStatus } from '@/lib/verbrauch/erschliessung-typen'
 import { monatsGrenzen, usdEurKurs, verbrauchAuswerten } from '@/lib/verbrauch/rechnen'
-import type { DatenhaltungAnteil } from '@/types/admin-datenhaltung'
+import type { DatenhaltungAnteil, NichtMehrVorhanden } from '@/types/admin-datenhaltung'
 import type { KostenLibrary, KostenUebersicht, KostenZeile } from '@/types/admin-kosten'
 import { findeLibraryKurz, listeAlleLibraries, type LibraryKurz } from './alle-libraries'
 import { begrenztParallel } from './begrenzt-parallel'
@@ -74,6 +74,22 @@ async function zeileFuer(library: LibraryKurz, grenzen: Grenzen, kurs: number | 
   }
 }
 
+/**
+ * Anteile von Libraries, die im Schnappschuss stehen, aber nicht mehr auf der
+ * Plattform sind. Ohne diese Zeile ergaeben die Zeilen der Tabelle nicht die
+ * Summe: Ihr Anteil ist verteilt, gehoert aber zu keiner sichtbaren Library.
+ */
+export function nichtMehrVorhanden(verteilung: Verteilung, vorhanden: ReadonlySet<string>): NichtMehrVorhanden | null {
+  const fehlende = [...verteilung.anteile].filter(([id]) => !vorhanden.has(id)).map(([, a]) => a)
+  if (fehlende.length === 0) return null
+  const betraege = fehlende.flatMap((a) => (a.zustand === 'verteilt' && a.betragEur !== null ? [a.betragEur] : []))
+  return {
+    libraries: fehlende.length,
+    betragEur: betraege.length === 0 ? null : Math.round(betraege.reduce((s, x) => s + x, 0) * 100) / 100,
+    belegtBytes: fehlende.reduce((s, a) => s + (a.belegtBytes ?? 0), 0),
+  }
+}
+
 const MIT_LUECKE: ReadonlySet<VerbrauchKostenStatus> = new Set(['untergrenze', 'unbekannt'])
 
 /** Alle Libraries der Plattform: Erstellen (gesamt), Befragen und Datenhaltung (Monat `JJJJ-MM`). */
@@ -96,6 +112,7 @@ export async function ladeKostenUebersicht(monat: string): Promise<KostenUebersi
     summe,
     datenhaltung: haltung.monat,
     gemeinsam: g ? { belegtBytes: g.belegtBytes, gemeinsamBytes: g.gemeinsamBytes, verwaistBytes: g.verwaistBytes } : null,
+    nichtMehrVorhanden: nichtMehrVorhanden(haltung.verteilung, new Set(libraries.map((l) => l.libraryId))),
     gegenprobe: gegenprobe({
       monat, belegeEur: haltung.summen.sprachmodelleEur, belege: haltung.summen.sprachmodelleBelege,
       befragenEur: summe.befragen.kostenEur, erstellenUsd: mitPreis.length === 0 ? null : mitPreis.reduce((s, x) => s + x, 0), kurs, luecke,

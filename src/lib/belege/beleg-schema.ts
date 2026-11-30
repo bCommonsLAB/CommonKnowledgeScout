@@ -8,6 +8,7 @@
  * - Nur Euro. Eine andere Waehrung wird abgelehnt, nicht umgerechnet.
  * - Arbeit: entweder ein Betrag oder Stunden mal Stundensatz; der Betrag wird
  *   dann gerechnet und zusammen mit Stunden und Satz gespeichert.
+ * - Betraege haben Obergrenzen und werden auf Cent gerundet gespeichert.
  */
 
 import { z } from 'zod'
@@ -32,7 +33,17 @@ export const ERLAUBTE_VERTEILUNG: Record<BelegArt, ReadonlyArray<BelegVerteilung
   arbeit: ['nur_intern'],
 }
 
-const betrag = (name: string) => z.number({ invalid_type_error: `${name} muss eine Zahl sein.` }).finite(`${name} muss eine Zahl sein.`).positive(`${name} muss größer als 0 sein.`)
+/** Obergrenzen — weit ueber allem Erwartbaren, aber so, dass ein Tippfehler (Stellen, Punkt statt Komma) auffaellt. */
+export const BELEG_MAX_BETRAG_EUR = 1_000_000
+export const BELEG_MAX_STUNDEN = 10_000
+export const BELEG_MAX_STUNDENSATZ_EUR = 1_000
+
+const DE = new Intl.NumberFormat('de-DE')
+const betrag = (name: string, max: number, einheit: string) =>
+  z.number({ invalid_type_error: `${name} muss eine Zahl sein.` })
+    .finite(`${name} muss eine Zahl sein.`)
+    .positive(`${name} muss größer als 0 sein.`)
+    .max(max, `${name} ist zu groß (höchstens ${DE.format(max)} ${einheit}).`)
 
 /** Auf Cent runden. */
 export function cent(wert: number): number {
@@ -47,9 +58,9 @@ export const belegEingabeSchema = z
     bis: z.string().min(1, 'Ende des Zeitraums fehlt.'),
     waehrung: z.string(),
     verteilung: z.enum(BELEG_VERTEILUNGEN, { errorMap: () => ({ message: `Verteilung muss eine von ${BELEG_VERTEILUNGEN.join(', ')} sein.` }) }),
-    betragEur: betrag('Betrag').nullable(),
-    stunden: betrag('Stunden').nullable(),
-    stundensatzEur: betrag('Stundensatz').nullable(),
+    betragEur: betrag('Betrag', BELEG_MAX_BETRAG_EUR, '€').nullable(),
+    stunden: betrag('Stunden', BELEG_MAX_STUNDEN, 'Stunden').nullable(),
+    stundensatzEur: betrag('Stundensatz', BELEG_MAX_STUNDENSATZ_EUR, '€').nullable(),
   })
   .strict()
   .superRefine((e, ctx) => {
@@ -75,6 +86,13 @@ export const belegEingabeSchema = z
     if (e.stunden !== null && e.stundensatzEur !== null && e.betragEur !== null && Math.abs(e.betragEur - cent(e.stunden * e.stundensatzEur)) > 0.005) {
       fehler('betragEur', 'Betrag und Stunden mal Stundensatz widersprechen sich — eines von beiden angeben.')
     }
+    // Gespeichert wird auf Cent gerundet: ein Betrag, der dabei 0 wird, ist keiner.
+    if (e.betragEur !== null && cent(e.betragEur) < 0.01) fehler('betragEur', 'Betrag muss mindestens 1 Cent sein.')
+    if (e.stunden !== null && e.stundensatzEur !== null) {
+      const gerechnet = cent(e.stunden * e.stundensatzEur)
+      if (gerechnet < 0.01) fehler('stunden', 'Stunden mal Stundensatz muss mindestens 1 Cent ergeben.')
+      if (gerechnet > BELEG_MAX_BETRAG_EUR) fehler('stunden', `Stunden mal Stundensatz ist zu groß (höchstens ${DE.format(BELEG_MAX_BETRAG_EUR)} €).`)
+    }
   })
 
 export type BelegEingabe = z.infer<typeof belegEingabeSchema>
@@ -85,7 +103,8 @@ export function belegAusEingabe(roh: unknown): BelegDaten {
   if (!ergebnis.success) throw new BelegFehler(ergebnis.error.issues.map((i) => i.message).join(' '))
   const e = ergebnis.data
   const nachStunden = e.stunden !== null && e.stundensatzEur !== null
-  const betragEur = nachStunden ? cent((e.stunden ?? 0) * (e.stundensatzEur ?? 0)) : e.betragEur
+  // Auch ein direkt eingegebener Betrag wird auf Cent gerundet — die Monatsanteile rechnen in ganzen Cent.
+  const betragEur = nachStunden ? cent((e.stunden ?? 0) * (e.stundensatzEur ?? 0)) : e.betragEur === null ? null : cent(e.betragEur)
   if (betragEur === null || betragEur <= 0) throw new BelegFehler('Betrag fehlt.')
   return {
     bezeichnung: e.bezeichnung, art: e.art, von: e.von, bis: e.bis, betragEur, waehrung: BELEG_WAEHRUNG, verteilung: e.verteilung,

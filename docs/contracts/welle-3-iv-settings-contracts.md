@@ -82,8 +82,9 @@ Settings-Formulare dürfen diese API-Endpunkte aufrufen:
   `src/lib/verbrauch/admin-darstellung.ts` und `admin-datenhaltung.ts`:
   Untergrenze mit „≥", fehlender Preis „ohne Preis" (nie 0). Datenhaltung ist
   ein verteilter Betrag ODER ein Zustand („kein Beleg", „kein Schnappschuss",
-  „nicht gemessen", „nicht verteilbar") — nie 0 und nie der Wert eines
-  anderen Monats.
+  „Schnappschuss unvollständig", „nicht gemessen", „nichts belegt") — nie 0
+  und nie der Wert eines anderen Monats. Ein unvollständiger Schnappschuss
+  zeigt die nicht gelesenen Sammlungen und den Knopf zum Neu-Nehmen.
 - `POST /api/admin/speicher/schnappschuss` („Schnappschuss jetzt nehmen", nur
   im laufenden Monat) über `useSchnappschussNehmen` und
   `GET /api/admin/speicher/[libraryId]` (Aufschlüsselung, jetzt gemessen, erst
@@ -98,7 +99,9 @@ Settings-Formulare dürfen diese API-Endpunkte aufrufen:
   demselben Schema wie die Route (`src/lib/belege/beleg-schema.ts`, über
   `beleg-form-schema.ts`) und kennt keine eigenen Regeln. Monatskosten kommen
   nur aus Belegen; ein freies Eingabefeld für Monatskosten ist verboten.
-  Löschen nur mit Rückfrage. Nach jeder Änderung werden auch die
+  Zahlen liest das Formular nur in deutscher Schreibweise (`zahlAusText`:
+  Komma für Nachkommastellen, Punkt nur für Tausender; „1234.5" wird
+  abgelehnt, nicht gedeutet). Löschen nur mit Rückfrage. Nach jeder Änderung werden auch die
   Kosten-Sichten neu geladen (die Verteilung wird beim Lesen gerechnet).
 
 ### Chat-Form (`/api/library/[id]/chat-config`)

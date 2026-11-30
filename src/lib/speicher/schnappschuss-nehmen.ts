@@ -24,6 +24,8 @@ export interface SchnappschussLauf {
   lauf: string
   genommenAm: string
   ausloeser: SchnappschussAusloeser
+  /** Der wievielte Versuch dieses Monats (ab 1). */
+  versuche: number
 }
 
 /** Zuordnung + Fehler der Messung → Kopf und Zeilen eines Laufs. Rein, ohne Datenbank. */
@@ -47,27 +49,29 @@ export function schnappschussDokumente(
   const kopf: SchnappschussKopf = {
     _id: kopfId(l.monat), art: 'kopf', monat: l.monat, lauf: l.lauf, genommenAm: l.genommenAm, ausloeser: l.ausloeser,
     summe: u.summe, libraries: libraries.length, sammlungen,
-    fehler: [...fehler], mehrfachBeansprucht: u.mehrfachBeansprucht,
+    fehler: [...fehler], unvollstaendig: fehler.length > 0, versuche: l.versuche, mehrfachBeansprucht: u.mehrfachBeansprucht,
   }
   return { kopf, zeilen: [...libraries, gemeinsam] }
 }
 
 export interface SchnappschussErgebnis {
-  /** `vorhanden` = fuer den Monat stand schon einer; es wurde nichts geaendert. */
+  /** `vorhanden` = ein juengerer Lauf haelt den Schnappschuss des Monats; dieser Lauf hat nichts hinterlassen. */
   status: 'geschrieben' | 'vorhanden'
   kopf: SchnappschussKopf
 }
 
 /**
- * Misst und speichert. `ersetzen: false` (der automatische Lauf) laesst einen
- * vorhandenen Schnappschuss des Monats stehen; `ersetzen: true` (Admin-Knopf)
- * misst neu.
+ * Misst und speichert den laufenden Monat; ein vorhandener Schnappschuss wird
+ * ersetzt. Ob ueberhaupt gemessen werden soll, entscheidet der Aufrufer (der
+ * automatische Lauf prueft vorher, der Admin-Knopf misst immer). Konnten
+ * Sammlungen nicht gelesen werden, ist der Schnappschuss `unvollstaendig` und
+ * wird nicht zum Verteilen benutzt.
  */
-export async function nimmSchnappschuss(o: { ausloeser: SchnappschussAusloeser; ersetzen: boolean; jetzt?: Date }): Promise<SchnappschussErgebnis> {
+export async function nimmSchnappschuss(o: { ausloeser: SchnappschussAusloeser; jetzt?: Date; versuche?: number }): Promise<SchnappschussErgebnis> {
   const jetzt = o.jetzt ?? new Date()
   const lauf = `${jetzt.toISOString()}-${randomUUID().slice(0, 8)}`
   const [{ sammlungen, fehler }, libraries] = await Promise.all([leseSammlungen(), listeLibraryKennungen()])
   const uebersicht = speicherZuordnen(sammlungen, libraries.map((x) => ({ id: x.libraryId, label: x.label, vektorSammlung: x.vektorSammlung })))
-  const { kopf, zeilen } = schnappschussDokumente(uebersicht, fehler, { monat: aktuellerMonat(jetzt), lauf, genommenAm: jetzt.toISOString(), ausloeser: o.ausloeser })
-  return { status: await schreibeSchnappschuss(kopf, zeilen, { ersetzen: o.ersetzen }), kopf }
+  const { kopf, zeilen } = schnappschussDokumente(uebersicht, fehler, { monat: aktuellerMonat(jetzt), lauf, genommenAm: jetzt.toISOString(), ausloeser: o.ausloeser, versuche: o.versuche ?? 1 })
+  return { status: await schreibeSchnappschuss(kopf, zeilen), kopf }
 }

@@ -22,6 +22,7 @@ import { FileLogger } from '@/lib/debug/logger'
 import { leseErschliessungVerbrauchFuerAuswertung } from '@/lib/repositories/erschliessung-verbrauch-repo'
 import { erschliessungAuswerten } from '@/lib/verbrauch/erschliessung-auswerten'
 import { aufbauenOeffentlich } from '@/lib/verbrauch/oeffentlich-aufbauen'
+import { aufgeloesteKennung, OEFFENTLICHER_FEHLER } from '@/lib/verbrauch/oeffentlich-route'
 import { usdEurKurs } from '@/lib/verbrauch/rechnen'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ libraryId: string }> }) {
@@ -42,10 +43,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     const kurs = usdEurKurs()
     if (kurs === null) console.warn('[api/chat/verbrauch/aufbauen] VERBRAUCH_USD_EUR_KURS ist nicht gesetzt — Kosten werden nicht ausgewiesen')
 
-    const { eintraege, abgeschnitten } = await leseErschliessungVerbrauchFuerAuswertung(libraryId)
+    // Gelesen wird mit der aufgeloesten Kennung der Library — der Pfad kann auch ein Slug sein.
+    const { eintraege, abgeschnitten } = await leseErschliessungVerbrauchFuerAuswertung(aufgeloesteKennung(ctx.library))
     return NextResponse.json(aufbauenOeffentlich(erschliessungAuswerten(eintraege), { kurs, abgeschnitten }))
   } catch (error) {
     FileLogger.error('api/chat/verbrauch/aufbauen', 'Aufbau-Verbrauch konnte nicht gelesen werden', { error: error instanceof Error ? error.message : String(error) })
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Interner Fehler' }, { status: 500 })
+    // Die Meldung des Fehlers steht im Protokoll; nach aussen geht bei dieser anonym lesbaren Route nur ein neutraler Satz.
+    return NextResponse.json({ error: OEFFENTLICHER_FEHLER.aufbauen }, { status: 500 })
   }
 }
