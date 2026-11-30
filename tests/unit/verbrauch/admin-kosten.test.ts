@@ -1,11 +1,15 @@
 /** Welle K7: Summe der Admin-Sicht „Kosten" über alle Libraries. */
 import { describe, expect, it } from 'vitest'
 import { inEur, kostenSumme, summenStatus } from '@/lib/verbrauch/admin-kosten'
+import type { DatenhaltungAnteil } from '@/types/admin-datenhaltung'
 import type { KostenErstellen, KostenZeile } from '@/types/admin-kosten'
+
+/** Die Summe der Zeilen kennt die Datenhaltung nicht — sie steht in der Antwort als eigener Block (K6). */
+const OHNE: DatenhaltungAnteil = { zustand: 'kein_beleg', betragEur: null, anteil: null, belegtBytes: null, herkunft: null }
 
 function zeile(libraryId: string, erstellen: Partial<KostenErstellen>, befragen = { fragen: 0, kostenEur: 0 as number | null, ohnePreis: 0, abgeschnitten: false }): KostenZeile {
   return {
-    libraryId, label: libraryId, datenhaltung: null, befragen,
+    libraryId, label: libraryId, datenhaltung: OHNE, befragen,
     erstellen: {
       kostenUsd: null, kostenEur: null, kostenStatus: null, jobs: 0, ohneAngabe: 0, abgeschnitten: false, von: null,
       hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: null, gemessenAnteilMindestens: false, hochrechnungVom: null, ...erstellen,
@@ -53,7 +57,7 @@ describe('kostenSumme', () => {
     expect(s.befragen.fragen).toBe(4)
     expect(s.befragen.ohnePreis).toBe(1)
     expect(s.befragen.kostenEur).toBeCloseTo(0.3)
-    expect(s.datenhaltung).toBeNull()
+    expect(s).not.toHaveProperty('datenhaltung')
     expect(s.fehler).toBe(0)
   })
   it('liefert ohne Kurs keine Euro-Beträge', () => {
@@ -62,7 +66,7 @@ describe('kostenSumme', () => {
     expect(s.befragen).toMatchObject({ fragen: 2, kostenEur: null })
   })
   it('macht die Summe zur Untergrenze, wenn eine Library nicht gelesen wurde', () => {
-    const kaputt: KostenZeile = { libraryId: 'lib-b', label: null, erstellen: null, befragen: null, datenhaltung: null, fehler: 'Zeitüberschreitung' }
+    const kaputt: KostenZeile = { libraryId: 'lib-b', label: null, erstellen: null, befragen: null, datenhaltung: OHNE, fehler: 'Zeitüberschreitung' }
     const s = kostenSumme([zeile('lib-a', { kostenUsd: 0.1, kostenStatus: 'bekannt' }), kaputt], 1)
     expect(s.fehler).toBe(1)
     expect(s.erstellen).toMatchObject({ kostenUsd: 0.1, kostenStatus: 'untergrenze', unvollstaendig: true })

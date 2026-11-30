@@ -1,0 +1,93 @@
+/**
+ * Die Räume der Einstellungen und ihre Einträge (Konzept: docs/settings-ux/README.md §2 und §5).
+ * Jede Gruppe trägt einen Erklärtext für Anwender ohne Technik-Wissen. Aus
+ * `src/app/settings/layout.tsx` herausgezogen (Welle K6), damit das Layout klein bleibt.
+ */
+
+import type { SidebarNavGroup, SidebarNavItem } from "./sidebar-nav"
+
+// Übersichts-Link oberhalb der Raum-Gruppe
+export const overviewItems: SidebarNavItem[] = [{ title: "← Übersicht", href: "/settings" }]
+
+const sidebarGroups: SidebarNavGroup[] = [
+  {
+    id: "mespace",
+    title: "meSpace · Meine Bibliothek",
+    description: "Aufbauen & gestalten — gegliedert wie die App: Archiv, Explore, Story.",
+    items: [
+      { title: "Library", href: "/settings/general" },
+      { title: "Archive", href: "/settings/archive" },
+      { title: "Explore", href: "/settings/explore" },
+      { title: "Story", href: "/settings/story" },
+      // Verwaltungssicht auf die gespeicherten Antworten (verwerfen statt loeschen).
+      { title: "Fragen & Antworten", href: "/settings/story/fragen" },
+      {
+        // Zweite Ebene (Plan speicher-verbindungen-und-library-anlage, Teil B):
+        // sieben Unterseiten statt einer endlosen Seite; /settings/advanced
+        // leitet auf die erste weiter.
+        title: "Erweitert",
+        href: "/settings/advanced",
+        children: [
+          { title: "Suche & KI", href: "/settings/advanced/suche-ki" },
+          { title: "Speicher & Twins", href: "/settings/advanced/speicher-twins" },
+          { title: "Verarbeitung", href: "/settings/advanced/verarbeitung" },
+          { title: "Extraktion", href: "/settings/advanced/extraktion" },
+          { title: "DIVA", href: "/settings/advanced/diva" },
+          { title: "Agentensicht", href: "/settings/advanced/agentensicht" },
+          { title: "Wartung", href: "/settings/advanced/wartung" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "wespace",
+    title: "weSpace · Gemeinsam arbeiten",
+    description: "Die Bibliothek mit vertrauten Personen teilen und Rollen vergeben.",
+    items: [{ title: "Personen", href: "/settings/public/members" }],
+  },
+  {
+    id: "account",
+    title: "Mein Konto",
+    description: "Gilt für dich als Person — unabhängig von der ausgewählten Bibliothek.",
+    items: [
+      { title: "Mein Zugang", href: "/settings/account" },
+      { title: "Speicher-Verbindungen", href: "/settings/account/storage-connections" },
+    ],
+  },
+  {
+    id: "usspace",
+    title: "usSpace · Veröffentlichen",
+    description: "Die Bibliothek öffentlich machen und den Zugang steuern.",
+    items: [
+      { title: "Öffentlicher Auftritt", href: "/settings/public" },
+      { title: "Zugriffsanfragen", href: "/settings/public/access-requests" },
+    ],
+  },
+]
+
+// Nur fuer den Admin der Plattform (KS_ADMIN_EMAIL): globale Modell-Liste, Kosten aller Libraries (K7), Kostenbelege (K6).
+const adminItems: SidebarNavItem[] = [
+  { title: "Sprachmodelle", href: "/settings/account/sprachmodelle" },
+  { title: "Kosten", href: "/settings/account/kosten" },
+  { title: "Belege", href: "/settings/account/kosten/belege" },
+]
+
+/** Haengt die Admin-Eintraege an „Mein Konto", wenn die Person Admin ist. */
+export function gruppenFuer(istAdmin: boolean): SidebarNavGroup[] {
+  if (!istAdmin) return sidebarGroups
+  return sidebarGroups.map(g => (g.id === "account" ? { ...g, items: [...g.items, ...adminItems] } : g))
+}
+
+// E7 (Welle 3-IV-UX-4): Moderatoren einer fremden Bibliothek sehen statt
+// ALLER Owner-Tabs nur ihren Verwaltungsbereich (Anfragen + Leser einladen).
+// Die Personen-Seite bleibt Owner-only (members-API liefert Moderatoren 403).
+export const moderatorGroup: SidebarNavGroup = {
+  id: "moderation",
+  title: "Moderation",
+  description: "Zugriffsanfragen dieser Bibliothek verwalten und Leser einladen.",
+  items: [
+    { title: "Zugriffsanfragen", href: "/settings/public/access-requests" },
+    // Moderatoren duerfen gespeicherte Antworten sehen und verwerfen (Route prueft isModeratorOrOwner).
+    { title: "Fragen & Antworten", href: "/settings/story/fragen" },
+  ],
+}

@@ -3,9 +3,11 @@
  *
  * @description
  * GET `?month=JJJJ-MM` (ohne Angabe: der laufende Monat). Je Library:
- * Erstellen (alles seit Beginn der Messung), Befragen (der Monat),
- * Datenhaltung (`null`, kommt mit Welle K6); dazu die Summe und
- * `kostenVerfuegbar` (Kurs gesetzt?). Scheitert eine Library, bleibt ihre
+ * Erstellen (alles seit Beginn der Messung), Befragen (der Monat) und
+ * Datenhaltung (Welle K6: Anteil an den Belegen des Monats nach belegtem Platz
+ * — oder der Zustand „kein Beleg" / „kein Schnappschuss", nie 0); dazu die
+ * Summe, der Monat als Ganzes (`datenhaltung`), „gemeinsam und verwaist", die
+ * Gegenprobe fuer Sprachmodelle und `kostenVerfuegbar` (Kurs gesetzt?). Scheitert eine Library, bleibt ihre
  * Zeile mit `fehler` stehen. Nur fuer E-Mails aus `KS_ADMIN_EMAIL`.
  *
  * @route GET /api/admin/kosten
@@ -14,21 +16,16 @@
 import { NextResponse } from 'next/server'
 import { fehlerAntwort } from '@/lib/admin/fehler-antwort'
 import { ladeKostenUebersicht } from '@/lib/admin/kosten-laden'
+import { monatAusAnfrage } from '@/lib/admin/monat-parameter'
 import { pruefeKsAdmin } from '@/lib/admin/require-ks-admin'
-import { aktuellerMonat } from '@/lib/verbrauch/rechnen'
-
-const MONAT = /^\d{4}-(0[1-9]|1[0-2])$/
 
 export async function GET(request: Request): Promise<NextResponse> {
   try {
     const admin = await pruefeKsAdmin()
     if (!admin.ok) return admin.antwort
-    const angabe = new URL(request.url).searchParams.get('month')
-    const monat = angabe === null || angabe === '' ? aktuellerMonat() : angabe
-    if (!MONAT.test(monat)) {
-      return NextResponse.json({ error: `month muss die Form JJJJ-MM haben (hier: "${monat}")` }, { status: 400 })
-    }
-    return NextResponse.json(await ladeKostenUebersicht(monat))
+    const angabe = monatAusAnfrage(request)
+    if (!angabe.ok) return NextResponse.json({ error: angabe.error }, { status: 400 })
+    return NextResponse.json(await ladeKostenUebersicht(angabe.monat))
   } catch (error) {
     return fehlerAntwort('admin-kosten', 'Kosten laden', error)
   }

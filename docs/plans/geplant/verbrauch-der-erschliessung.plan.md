@@ -23,11 +23,11 @@ todos:
     content: "K5 Altbestand: Metriken des Secretary nachtragen (gemessen) und den Rest aus Preisen je Einheit hochrechnen (hochgerechnet). Gebaut am 30.11.2026 (Werkzeugsatz 2.100.0); offen die Abnahme an einer echten Library."
     status: completed
   - id: k6-belege-datenhaltung
-    content: "K6 Kostenbelege und Datenhaltung: Belege-Tabelle für den Plattform-Admin; monatlicher Schnappschuss der Sammlungsgrößen; Monatskosten nach belegtem Platz verteilen."
-    status: pending
+    content: "K6 Kostenbelege und Datenhaltung: Belege-Tabelle für den Plattform-Admin; monatlicher Schnappschuss der Sammlungsgrößen; Monatskosten nach belegtem Platz verteilen. Gebaut am 30.11.2026; offen die Bestätigung der Annahmen, die Rechnung als Datei und die Abnahme gegen eine echte Datenbank."
+    status: completed
   - id: k7-sichten
-    content: "K7 Sichten: Admin-Sicht (alle Libraries, eine Library technisch, Belege) und öffentliche Sicht auf der Verbrauchsseite; fünf Sprachen für die öffentliche."
-    status: pending
+    content: "K7 Sichten: Admin-Sicht (alle Libraries, eine Library technisch, Belege) und öffentliche Sicht auf der Verbrauchsseite; fünf Sprachen für die öffentliche. Erster Teil und der Rest mit K6 gebaut am 30.11.2026; offen die Ansicht im Browser gegen echte Daten."
+    status: completed
 ---
 
 # Kosten einer Library: Erstellen, Befragen, Datenhaltung
@@ -582,7 +582,9 @@ Offen:
   Preis je Dokument mit der Summe aller Läufe.
 - Die Übersetzungen en/it/fr/es der neuen Texte sind nicht gegengelesen.
 
-### K6 · Kostenbelege und Datenhaltung
+### K6 · Kostenbelege und Datenhaltung — gebaut 30.11.2026
+
+Vorgabe (Owner):
 
 - **Beleg**: Bezeichnung, Art (Datenbank, Server, Speicher, Sprachmodelle,
   Arbeit, Sonstiges), Zeitraum von–bis, Betrag mit Währung, Verteilung,
@@ -600,9 +602,202 @@ Offen:
   Speicher des Owners.
 - Rechnungsdateien sind nie öffentlich.
 
-### K7 · Sichten — erster Teil gebaut 30.11.2026
+**So gebaut:**
 
-Gebaut vor K5 und K6, deshalb mit Lücken, die die Seiten selbst nennen:
+- **Belege** liegen plattformweit in einer Sammlung (`kostenbelege`,
+  `src/lib/repositories/kostenbelege-repo.ts`). Dokument: `_id`,
+  `bezeichnung`, `art`, `von`, `bis` (Tage `JJJJ-MM-TT`, beide
+  eingeschlossen), `betragEur`, `waehrung: 'EUR'`, `verteilung`
+  (`nach_platz` | `nur_intern` | `nur_abgleich`), `stunden`,
+  `stundensatzEur`, `createdAt`, `updatedAt`. Routen
+  `GET`/`POST /api/admin/belege`, `PATCH`/`DELETE …/[belegId]`, nur
+  `KS_ADMIN_EMAIL`. Ein Schema (`src/lib/belege/beleg-schema.ts`) prüft in
+  Route und Formular; es erzwingt: Sprachmodelle nur `nur_abgleich`, Arbeit
+  nur `nur_intern`, nur Euro, Stunden mal Satz nur bei Arbeit (der gerechnete
+  Betrag wird mit Stunden und Satz gespeichert).
+- **Monate eines Belegs** (`src/lib/belege/beleg-monate.ts`): Ganze Monate
+  wiegen je 1 — Januar und Februar bekommen dasselbe. Ein angebrochener Monat
+  zählt mit dem Bruchteil, der abgedeckt ist (abgedeckte Tage durch Tage des
+  Monats); der Betrag teilt sich im Verhältnis dieser Gewichte. 15.11. bis
+  14.12.: November 16/30, Dezember 14/31, also 54,1 % und 45,9 %.
+- **Summen eines Monats** (`beleg-summen.ts`): verteilt, nur intern (davon
+  Arbeit mit Stunden), Sprachmodelle, sonstiger Abgleich — je `null`, wenn
+  kein Beleg den Monat berührt.
+- **Messung** (`src/lib/speicher/**`, aus dem Entwurf übernommen):
+  `$collStats` aller Sammlungen, höchstens sechs zugleich, keine Dokumente;
+  Zuordnung über den Namen der Vektor-Sammlung in der Config und über
+  `<präfix>__<libraryId>`. Was zu keiner Library gehört, ist „gemeinsam“
+  (kein `__`) oder „verwaist“ (unbekannte Library, oder eine Vektor-Sammlung,
+  die mehrere Libraries nennen). Eine nicht lesbare Sammlung steht mit Grund
+  im Schnappschuss und fehlt erklärt in den Summen. „Belegt“ = Daten auf der
+  Platte (komprimiert) plus Indizes. Die freie Eingabe der Monatskosten aus
+  dem Entwurf ist entfallen, ebenso die Seite „Speicher“; E-Mail-Adressen
+  stehen nicht mehr in den Daten.
+- **Schnappschuss**: plattformweit eine Sammlung (`speicher_schnappschuesse`),
+  je Monat ein Kopf (`_id: kopf:<JJJJ-MM>`, Lauf, Zeitpunkt, Auslöser, Summen,
+  nicht gelesene Sammlungen), je Library eine Zeile (Einträge, Rohgröße,
+  belegt, Indizes, ihre Sammlungen) und eine Zeile „gemeinsam und verwaist“.
+  Geschrieben werden erst die Zeilen, dann der Kopf; gültig sind nur die
+  Zeilen des Laufs im Kopf. **Automatisch**: Der Jobs-Worker
+  (`src/lib/external-jobs-worker.ts`) ruft in seinem Takt
+  `schnappschussBeiBedarf()`; geprüft wird höchstens stündlich je Prozess, und
+  der erste Takt eines Monats ohne Schnappschuss nimmt einen. Laufen mehrere
+  Prozesse, gilt am Ende der jüngste Lauf. Abschalten mit
+  `SPEICHER_SCHNAPPSCHUSS_AUTO=false`. **Von Hand**: „Schnappschuss jetzt
+  nehmen“ auf der Seite Kosten (`POST /api/admin/speicher/schnappschuss`),
+  nur für den laufenden Monat, ersetzt den vorhandenen. Einen vergangenen
+  Monat kann man nicht nachmessen: Er bleibt „kein Schnappschuss“ und bekommt
+  keinen Wert aus einem anderen Monat.
+- **Verteilung** (`src/lib/speicher/datenhaltung-verteilen.ts`): Betrag des
+  Monats aus Belegen „nach belegtem Platz“ mal Anteil der Library am belegten
+  Platz aller Libraries im Schnappschuss desselben Monats, gekennzeichnet mit
+  `herkunft: 'verteilt'`. Ohne Betrag gibt es ausdrückliche Zustände, nie 0:
+  `kein_beleg`, `kein_schnappschuss`, `nicht_im_schnappschuss` (Library kam
+  nach der Messung dazu), `nichts_belegt` (keine Library belegt Platz — dann
+  wird auch nicht gleichmäßig geteilt).
+- **Gegenprobe Sprachmodelle** (`src/lib/belege/gegenprobe.ts`): Belege der
+  Art Sprachmodelle im Monat gegen das im Monat Gemessene (Fragen plus
+  gemessene Erschließung, ohne Hochrechnung), mit Differenz. Ohne Kurs oder
+  ohne Beleg gibt es keine Differenz; fehlt dem Gemessenen etwas, steht „≥“.
+- **Sichten** (Rest von K7): Seite „Belege“
+  (`/settings/account/kosten/belege`, Figma E) mit drei Kacheln, Tabelle,
+  Formular und Löschen mit Rückfrage; Übersicht (Figma A) mit der Zeile zum
+  Monatsbetrag, den Spalten Datenhaltung und Belegt, den Zeilen „Summe“ und
+  „Gemeinsam und verwaist“ und dem Kasten zur Gegenprobe; Detailseite (Figma B)
+  mit „Datenhaltung im Detail“: drei Kacheln aus dem Schnappschuss, die
+  Sammlungen der Library und — auf Knopfdruck, jetzt gemessen
+  (`GET /api/admin/speicher/[libraryId]`) — Zusammensetzung und „Vom Original
+  zum Suchindex“. Öffentlich (Figma C): Kachel „Aufbewahren“ mit dem Anteil
+  der Library im laufenden Monat („≈“) oder dem Zustand, und „Ein Jahr im
+  Vergleich“; neue Route `/api/chat/[libraryId]/verbrauch/aufbewahren`
+  (Gast-Ausnahme in `src/middleware.ts`), die nur Beträge dieser Library
+  liefert.
+
+**Nachbesserung nach der Durchsicht (30.11.2026):**
+
+- **Zwei Läufe zugleich** (zwei Klicks, oder ein Klick während des
+  automatischen Laufs) konnten einen Kopf ohne Zeilen hinterlassen. Jetzt
+  wechselt der Kopf nur zu einem jüngeren Lauf, nach dem Schreiben wird er neu
+  gelesen, und entfernt wird nur, was älter ist als der geltende Lauf. Ein Kopf
+  ohne Zeilen zählt für jeden Leser als „kein Schnappschuss“, und der
+  automatische Lauf repariert ihn. Die Wahl `ersetzen` ist entfallen.
+- **Unvollständiger Schnappschuss**: Waren Sammlungen nicht lesbar, ist der
+  Schnappschuss `unvollstaendig` und wird NICHT zum Verteilen benutzt (Zustand
+  `schnappschuss_unvollstaendig`; öffentlich dieselbe Formulierung wie „noch
+  nicht gemessen“). Der automatische Lauf versucht es bei den nächsten
+  stündlichen Prüfungen erneut, höchstens dreimal je Monat; danach bleibt der
+  letzte stehen, das Protokoll meldet es als Fehler, und die Seite Kosten
+  zeigt die nicht gelesenen Sammlungen mit dem Knopf zum Neu-Nehmen.
+  `$collStats` wartet je Sammlung höchstens 30 Sekunden.
+- **Eine Library ohne Daten** hat den Zustand `nichts_belegt`, nie „verteilt“
+  mit 0 €.
+- **Beträge in ganzen Cent**: Die Monate eines Belegs ergeben genau den Beleg,
+  die Anteile der Libraries genau den Monatsbetrag (größte Reste; bei
+  Gleichstand der frühere Monat bzw. die kleinere Kennung). Die öffentliche
+  Sicht rechnet dieselbe Verteilung über alle Libraries und stimmt deshalb auf
+  den Cent mit der Admin-Sicht überein. Ein direkt eingegebener Betrag wird
+  auf Cent gerundet gespeichert.
+- **Nicht mehr vorhandene Libraries**: Steht eine Library im Schnappschuss,
+  aber nicht mehr auf der Plattform, behält sie ihren Anteil; er steht in
+  einer eigenen Zeile, damit die Zeilen die Summe ergeben.
+- **Zuordnung der Sammlungen**: Ein Name ohne zweiten Trenner wird nicht mehr
+  um sein erstes Zeichen gekürzt gesucht. Ergeben zwei Kennungen dasselbe
+  (bereinigte oder gekürzte) Namensende, ist die Sammlung mehrdeutig: gemeldet
+  und keiner zugeschlagen.
+- **Öffentliche Routen** `verbrauch/aufbauen` und `verbrauch/aufbewahren`
+  lesen mit der aufgelösten Kennung der Library (der Pfad kann ein Slug sein)
+  und nennen bei einem internen Fehler nur einen neutralen Satz.
+- **Belege**: Obergrenzen (Betrag 1.000.000 €, 10.000 Stunden, Stundensatz
+  1.000 €). Das Formular liest deutsche Zahlen: Komma für Nachkommastellen,
+  Punkt nur für Tausender — „1.234“ ist 1234, „1.234,50“ ist 1234,5,
+  „1234.5“ wird abgelehnt.
+- **Gegenprobe**: Ist das Gemessene eine Untergrenze, steht die Differenz als
+  „höchstens“ da; hochgerechnete Einträge zählen auf der gemessenen Seite
+  nicht mit, und die Seite sagt es.
+- **Liste der Libraries**: Steht dieselbe Kennung in mehreren Dokumenten, gilt
+  je Feld die erste Kopie in fester Reihenfolge, die es trägt.
+
+**Abweichend von der Vorgabe:**
+
+- **Die Verteilung wird beim Lesen gerechnet, nicht abgelegt.** Ein
+  gespeicherter Anteil wäre falsch, sobald ein Beleg dazukommt oder
+  korrigiert wird. Folge: Ein geänderter Beleg wirkt sofort auf alle Monate
+  seines Zeitraums, auch öffentlich.
+- **Die Rechnung als Datei ist nicht gebaut.** Das Formular zeigt das Feld
+  ausgegraut („folgt“); einen Dateispeicher dafür gibt es noch nicht.
+- **Zusammensetzung und Stufen sind nicht Teil des Schnappschusses.** Sie
+  lesen alle Dokumente einer Library durch und werden deshalb nur auf Abruf
+  und für den Stand von jetzt gemessen. Die Zusammensetzung nennt Rohgrößen
+  (unkomprimiert), die Indizes wie auf der Platte; die Seite sagt das.
+
+**Annahmen, vom Owner zu bestätigen:**
+
+- **Belege plattformweit in einer Sammlung**, nicht je Library.
+- **Schnappschuss plattformweit in einer Sammlung**, ein Dokument je Monat
+  und Library plus eines für „gemeinsam und verwaist“.
+- **O7**: Der Monatsbetrag geht ganz auf die Libraries; gemeinsame und
+  verwaiste Sammlungen zählen im Nenner nicht mit und werden so anteilig
+  umgelegt. Sie stehen als eigene Zeile mit ihrer Größe und „umgelegt“ da.
+- **Nur Euro.** Eine andere Währung wird abgelehnt, nicht umgerechnet.
+- **Angebrochene Monate** nach abgedecktem Bruchteil (siehe oben).
+- **Arbeit** lässt nur „nur intern“ zu, **Sprachmodelle** nur „nur Abgleich“;
+  die übrigen Arten alle drei Verteilungen.
+- **Ein unvollständiger Schnappschuss wird gar nicht verteilt** (strengere
+  Variante) — auch nicht für die Libraries, deren Sammlungen lesbar waren.
+- **Dezimalpunkt im Formular wird abgelehnt**, nicht gedeutet.
+- **Ein Beleg kann nicht negativ sein** (keine Gutschriften).
+- **Der automatische Schnappschuss hängt am Jobs-Worker** und misst beim
+  ersten Takt eines Monats — also den Stand vom Monatsanfang. Wer den Stand
+  vom Monatsende will, nimmt ihn von Hand neu.
+- **„Ein Jahr im Vergleich“** meint die zwölf Kalendermonate bis
+  einschließlich des laufenden. Balken gibt es nur, wenn Aufbauen, die Fragen
+  der zwölf Monate und das Aufbewahren für alle zwölf Monate bekannt sind.
+  Sonst steht da, was bekannt ist (etwa „1 von 12 Monaten“) und was fehlt;
+  hochgerechnet wird nicht.
+- **Öffentlich geht nur der Betrag hinaus**, weder Anteil noch Größe: Aus
+  Betrag und Anteil ließe sich der Monatsbetrag der Plattform rückrechnen.
+- **Die Gegenprobe rechnet mit `VERBRAUCH_USD_EUR_KURS`**, die Belege stehen
+  in Euro; ein Teil der Differenz ist deshalb Kurs.
+
+Offen:
+
+- **Nicht gegen eine echte Datenbank gelaufen**, nichts im Browser angesehen;
+  nur Unit-Tests. Ungeprüft insbesondere: was `$collStats` auf der
+  eingesetzten Datenbank liefert (auch für Sichten und Zeitreihen-Sammlungen),
+  ob die Zuordnung der Sammlungen den Bestand trifft, und wie lange die
+  Aufschlüsselung einer großen Library braucht.
+- **Rechnung als Datei** samt Ablage, die nie öffentlich ist.
+- **Vergangene Monate haben keinen Schnappschuss** und bleiben unverteilt;
+  Belege für sie zählen nur in der Belege-Sicht und der Gegenprobe.
+- **Der Blob-Speicher ist nicht im Schnappschuss** und geht nicht in die
+  Verteilung ein; verteilt wird nur nach Platz in der Datenbank. Er steht nur
+  in der Aufschlüsselung auf Abruf.
+- **Wer einen Beleg erfasst oder geändert hat**, wird nicht festgehalten.
+- **Die öffentliche Route liest je Aufruf** die Belege des Jahres, die Köpfe
+  von zwölf Schnappschüssen und die Fragen von zwölf Monaten (bis zur
+  Obergrenze der Auswertung); ein Zwischenspeicher fehlt.
+- **Läuft der Worker nicht** (`JOBS_WORKER_AUTOSTART=false`), gibt es keinen
+  automatischen Schnappschuss.
+- **Die öffentliche Antwort verrät je Monat**, ob ein Beleg zur Verteilung
+  und ob ein Schnappschuss vorliegt (über den Zustand und die Zahl der
+  bekannten Monate).
+- **Belegt nur eine Library Platz**, ist ihr öffentlicher Betrag der
+  Monatsbetrag der Plattform.
+- **Kein Zwischenspeicher**: Jeder anonyme Aufruf von `verbrauch/aufbewahren`
+  liest die Fragen von zwölf Monaten, die Belege des Jahres und die Größen
+  aller Libraries aus bis zu zwölf Schnappschüssen.
+- **`$collStats`** nimmt nur das erste Dokument der Antwort — auf einem
+  Replica Set das einzige, auf einem Sharded Cluster nur das eines Shards.
+- **Uhren der Prozesse**: Welcher Lauf „jünger“ ist, entscheidet sein
+  Zeitstempel. Geht die Uhr eines Prozesses deutlich nach, verliert sein Lauf
+  gegen einen vorhandenen Kopf, auch gegen einen ohne Zeilen.
+- **Die Obergrenzen der Belege** sind gesetzt, nicht abgestimmt.
+- Die Übersetzungen en/it/fr/es der neuen Texte sind nicht gegengelesen.
+
+### K7 · Sichten — gebaut 30.11.2026
+
+Der erste Teil entstand vor K5 und K6; Datenhaltung, Belege und die
+Speicher-Details kamen mit K6 dazu (siehe dort). Stand des ersten Teils:
 
 - **Admin** unter „Mein Konto → Kosten" (`/settings/account/kosten`, nur
   `KS_ADMIN_EMAIL`): alle Libraries mit Erstellen (gemessen, seit Beginn der
@@ -614,15 +809,17 @@ Gebaut vor K5 und K6, deshalb mit Lücken, die die Seiten selbst nennen:
   Sprachen. Route `/api/chat/[libraryId]/verbrauch/aufbauen`, anonym lesbar wie
   die Fragen, nur Zahlen je Schritt. Alte Links mit `sicht`/`monat` landen im
   Reiter Fragen.
-- **Datenhaltung / Aufbewahren** zeigt „noch nicht erfasst", keine Zahl (K6).
+- **Datenhaltung / Aufbewahren** zeigte zunächst „noch nicht erfasst"; seit K6
+  steht dort der verteilte Anteil des Monats oder der Zustand („kein Beleg",
+  „kein Schnappschuss" bzw. öffentlich „noch nicht gemessen"), nie 0.
 - **Erstellen / Aufbauen** umfasst, was seit dem 30.11.2026 gemessen ist, und
   seit K5 den hochgerechneten Altbestand, sobald für die Library ein
   Nachtrag-Lauf gelaufen ist (mit „≈“ und gemessenem Anteil). Ohne Lauf sagen
   die Seiten, dass der Altbestand fehlt.
 - Für den Bau angenommen, vom Owner noch nicht bestätigt: **O6** (öffentlich
   auch die Schritte) und **O4** (Testläufe und gescheiterte Aufrufe zählen mit).
-- Nicht gebaut: Belege (Figma E) und Speicher-Details (Figma B, unterer Teil) —
-  beides K6. Nicht im Browser gegen echte Daten angesehen; die Übersetzungen
+- Belege (Figma E) und Speicher-Details (Figma B, unterer Teil) sind mit K6
+  gebaut. Nicht im Browser gegen echte Daten angesehen; die Übersetzungen
   en/it/fr/es sind nicht gegengelesen.
 
 Ursprünglicher Zuschnitt:
@@ -645,7 +842,11 @@ Ursprünglicher Zuschnitt:
 - **O6**: Zeigt die öffentliche Sicht nur die drei Summen oder auch die
   Schritte der Erschließung?
 - **O7**: Gemeinsame Sammlungen (Aufträge, Fragen-Log) anteilig umlegen oder
-  als eigenen Posten zeigen?
+  als eigenen Posten zeigen? Für K6 angenommen: anteilig umlegen und als
+  eigene Zeile mit Größe zeigen; Bestätigung offen.
+- **O9**: Die Annahmen aus K6 (Abschnitt 4) bestätigen, darunter
+  angebrochene Monate, nur Euro, Zeitpunkt des Schnappschusses und der
+  Zeitraum von „Ein Jahr im Vergleich“.
 - **O8**: Betreuung später als vierte Kostenart, und nach welchem Schlüssel?
 
 ## 6. Reihenfolge und Abnahme

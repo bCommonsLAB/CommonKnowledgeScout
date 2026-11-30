@@ -3,13 +3,14 @@
 /**
  * Daten der Verbrauchsseite: die Library zum Slug (oeffentliche Angaben) und
  * der Verbrauch eines Monats, gesamt oder fuer die eigene Sitzung, sowie die
- * Kosten des Aufbauens (Welle K7).
+ * Kosten des Aufbauens (Welle K7) und des Aufbewahrens (Welle K6).
  */
 
 import { useQuery } from '@tanstack/react-query'
 import { useUser } from '@clerk/nextjs'
 import { SAME_ORIGIN_API, useSessionHeaders } from '@ks/api-client'
 import type { AufbauenAntwort } from '@/lib/verbrauch/oeffentlich-aufbauen'
+import type { AufbewahrenAntwort } from '@/lib/verbrauch/oeffentlich-aufbewahren'
 import type { VerbrauchAuswertung } from '@/lib/verbrauch/rechnen'
 
 export type VerbrauchSicht = 'all' | 'session'
@@ -72,4 +73,20 @@ export function useAufbauen(slug: string) {
   })
 
   return { library, aufbauen }
+}
+
+/** Was das Aufbewahren kostet: der Anteil dieser Library im laufenden Monat und die bekannten Monate des Jahres. */
+export function useAufbewahren(slug: string) {
+  const { isLoaded, isSignedIn } = useUser()
+  const library = useVerbrauchLibrary(slug)
+  const libraryId = library.data?.id
+
+  const aufbewahren = useQuery({
+    queryKey: ['verbrauch', libraryId, 'aufbewahren', isSignedIn === true],
+    queryFn: async () =>
+      json<AufbewahrenAntwort>(await SAME_ORIGIN_API.fetch(`/api/chat/${encodeURIComponent(libraryId ?? '')}/verbrauch/aufbewahren`, { cache: 'no-store' })),
+    enabled: isLoaded && libraryId !== undefined,
+  })
+
+  return { library, aufbewahren }
 }

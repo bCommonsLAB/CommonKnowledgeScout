@@ -74,14 +74,35 @@ Settings-Formulare dürfen diese API-Endpunkte aufrufen:
   Probe über den Secretary; gelöscht wird nie. Sichtbar ist der Eintrag nur,
   wenn `GET /api/admin/status` `istAdmin: true` meldet (`useKsAdmin`).
 
-### Konto-Seite Kosten (`/api/admin/kosten`, nur `KS_ADMIN_EMAIL`, Welle K7)
-- `GET /api/admin/kosten?month=JJJJ-MM` und `GET …/[libraryId]` über
-  `useKostenUebersicht` / `useKostenLibrary`
-  (`src/components/settings/account/kosten/`). Nur lesend. Sichtbar wie
-  „Sprachmodelle" nur mit `istAdmin: true`. Darstellung der Beträge
-  ausschließlich über `src/lib/verbrauch/admin-darstellung.ts`: Untergrenze
-  mit „≥", fehlender Preis „ohne Preis" (nie 0), Datenhaltung „noch nicht
-  erfasst" bis Welle K6.
+### Konto-Seite Kosten (`/api/admin/kosten`, nur `KS_ADMIN_EMAIL`, Wellen K7 und K6)
+- `GET /api/admin/kosten?month=JJJJ-MM` und `GET …/[libraryId]?month=JJJJ-MM`
+  über `useKostenUebersicht` / `useKostenLibrary`
+  (`src/components/settings/account/kosten/`). Sichtbar wie „Sprachmodelle"
+  nur mit `istAdmin: true`. Darstellung der Beträge ausschließlich über
+  `src/lib/verbrauch/admin-darstellung.ts` und `admin-datenhaltung.ts`:
+  Untergrenze mit „≥", fehlender Preis „ohne Preis" (nie 0). Datenhaltung ist
+  ein verteilter Betrag ODER ein Zustand („kein Beleg", „kein Schnappschuss",
+  „Schnappschuss unvollständig", „nicht gemessen", „nichts belegt") — nie 0
+  und nie der Wert eines anderen Monats. Ein unvollständiger Schnappschuss
+  zeigt die nicht gelesenen Sammlungen und den Knopf zum Neu-Nehmen.
+- `POST /api/admin/speicher/schnappschuss` („Schnappschuss jetzt nehmen", nur
+  im laufenden Monat) über `useSchnappschussNehmen` und
+  `GET /api/admin/speicher/[libraryId]` (Aufschlüsselung, jetzt gemessen, erst
+  auf Knopfdruck — die Route liest alle Dokumente der Library) über
+  `useAufschluesselung`. Der Monat steht in der Adresse (`?month=`, nuqs,
+  `monats-wechsler.tsx`).
+
+### Konto-Seite Belege (`/api/admin/belege`, nur `KS_ADMIN_EMAIL`, Welle K6)
+- `GET /api/admin/belege?month=JJJJ-MM`, `POST /api/admin/belege`,
+  `PATCH`/`DELETE …/[belegId]` über `useBelege` / `useBelegAktionen`
+  (`src/components/settings/account/belege/`). Das Formular prüft mit
+  demselben Schema wie die Route (`src/lib/belege/beleg-schema.ts`, über
+  `beleg-form-schema.ts`) und kennt keine eigenen Regeln. Monatskosten kommen
+  nur aus Belegen; ein freies Eingabefeld für Monatskosten ist verboten.
+  Zahlen liest das Formular nur in deutscher Schreibweise (`zahlAusText`:
+  Komma für Nachkommastellen, Punkt nur für Tausender; „1234.5" wird
+  abgelehnt, nicht gedeutet). Löschen nur mit Rückfrage. Nach jeder Änderung werden auch die
+  Kosten-Sichten neu geladen (die Verteilung wird beim Lesen gerechnet).
 
 ### Chat-Form (`/api/library/[id]/chat-config`)
 - `GET/PUT /api/library/[id]/chat-config` — Chat-Konfiguration

@@ -69,6 +69,13 @@ describe('Middleware: anonym lesbare Chat-Routen', () => {
     expect(chatAusnahme().test(`${lib}/verbrauch/aufbauen/x`)).toBe(false)
   })
 
+  it('laesst die Kosten des Aufbewahrens (verbrauch/aufbewahren) ohne Konto durch, nichts darunter (Welle K6)', () => {
+    expect(chatAusnahme().test(`${lib}/verbrauch/aufbewahren`)).toBe(true)
+    expect(chatAusnahme().test(`${lib}/verbrauch/aufbewahren/x`)).toBe(false)
+    // Belege und Schnappschuesse bleiben Admin-Routen; unter /api/chat gibt es sie nicht.
+    expect(chatAusnahme().test(`${lib}/verbrauch/belege`)).toBe(false)
+  })
+
   it('die bisherigen Lese-Routen bleiben offen', () => {
     for (const route of ['docs', 'facets', 'config', 'doc-meta', 'doc-by-slug', 'popular-questions']) {
       expect(chatAusnahme().test(`${lib}/${route}`)).toBe(true)

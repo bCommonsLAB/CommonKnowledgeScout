@@ -24,7 +24,3 @@ export function KostenKachel({ titel, wert, hinweise = [] }: KostenKachelProps) 
     </Card>
   )
 }
-
-/** Datenhaltung hat noch keine Daten: keine Zahl, auch keine 0. */
-export const DATENHALTUNG_OFFEN = "noch nicht erfasst"
-export const DATENHALTUNG_HINWEIS = "Kommt mit Kostenbelegen und Speicher-Schnappschüssen (Welle K6)."

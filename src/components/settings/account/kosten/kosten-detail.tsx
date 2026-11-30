@@ -1,27 +1,35 @@
 "use client"
 
 /**
- * Konto-Seite „Kosten einer Library" (Welle K7, Figma B, Teil Erstellen):
- * was die Erschließung je Schritt gekostet hat — gemessen und, seit Welle K5,
- * hochgerechnet (mit „≈"). Die Zusammensetzung des Speichers folgt mit Welle K6.
+ * Konto-Seite „Kosten einer Library" (Wellen K7 und K6, Figma B): was die
+ * Erschließung je Schritt gekostet hat — gemessen und, seit Welle K5,
+ * hochgerechnet (mit „≈") —, darunter die Datenhaltung im Monat aus der
+ * Adresse (`?month=JJJJ-MM`, ohne Angabe der laufende).
  */
 
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { parseAsString, useQueryState } from "nuqs"
 import { datumText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
 import { gesamtBetragText, hochrechnungHinweis } from "@/lib/verbrauch/admin-hochrechnung"
-import { DATENHALTUNG_HINWEIS, DATENHALTUNG_OFFEN, KostenKachel } from "./kosten-kachel"
+import { monatsName } from "@/lib/verbrauch/format"
+import { aktuellerMonat } from "@/lib/verbrauch/rechnen"
+import { DatenhaltungDetail } from "./datenhaltung-detail"
+import { KostenKachel } from "./kosten-kachel"
 import { SchritteTabelle } from "./schritte-tabelle"
 import { SoRechnenWir } from "./so-rechnen-wir"
 import { useKostenLibrary } from "./use-kosten"
 
 export function KostenDetailSection({ libraryId }: { libraryId: string }) {
-  const { daten, laedt, fehler } = useKostenLibrary(libraryId)
+  const [angabe] = useQueryState("month", parseAsString)
+  const monat = angabe ?? aktuellerMonat()
+  // Ein ungültiger Monat geht unverändert an die Route; sie antwortet mit 400 und der Meldung.
+  const { daten, laedt, fehler } = useKostenLibrary(libraryId, monat)
   const betrag = daten ? gesamtBetragText(daten.gesamt) : null
 
   return (
     <div className="space-y-6">
-      <Link href="/settings/account/kosten" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link href={angabe ? `/settings/account/kosten?month=${encodeURIComponent(angabe)}` : "/settings/account/kosten"} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Kosten aller Libraries
       </Link>
@@ -69,10 +77,7 @@ export function KostenDetailSection({ libraryId }: { libraryId: string }) {
             <SchritteTabelle schritte={daten.schritte} />
           </div>
 
-          <div className="space-y-1">
-            <h4 className="text-base font-medium">Datenhaltung</h4>
-            <p className="text-sm text-muted-foreground">{DATENHALTUNG_OFFEN}. {DATENHALTUNG_HINWEIS}</p>
-          </div>
+          <DatenhaltungDetail libraryId={daten.libraryId} daten={daten.datenhaltung} monatName={monatsName(daten.datenhaltung.monat, "de-DE")} />
 
           <SoRechnenWir von={daten.von} kostenVerfuegbar={daten.kostenVerfuegbar} />
         </>

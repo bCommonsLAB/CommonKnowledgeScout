@@ -1,10 +1,15 @@
 /**
- * @fileoverview Alle Libraries der Plattform fuer den Admin (Welle K7).
+ * @fileoverview Alle Libraries der Plattform fuer den Admin (Wellen K7 und K6).
  *
  * Libraries liegen je Person in der Sammlung, die auch der `LibraryService`
  * liest (`libraries[]` am Dokument der Person). Hier wird jede Library-ID
- * genau einmal geliefert, oeffentlich oder nicht — nur Kennung und Name.
- * Nur hinter `pruefeKsAdmin()` aufrufen.
+ * genau einmal geliefert, oeffentlich oder nicht — nur Kennung, Name und der
+ * Name der Vektor-Sammlung. Nur hinter `pruefeKsAdmin()` aufrufen.
+ *
+ * Steht dieselbe Kennung in mehreren Dokumenten (Kopien), ist das Ergebnis
+ * trotzdem bestimmt: Die Kopien werden nach der Kennung ihres Dokuments
+ * geordnet, und je Feld gilt die erste Kopie, die es traegt — eine Kopie ohne
+ * Namen verdeckt so nie eine mit Namen.
  *
  * @module admin
  */
@@ -17,9 +22,15 @@ export interface LibraryKurz {
   label: string | null
 }
 
+export interface LibraryKennungZeile extends LibraryKurz {
+  /** Name der Vektor-Sammlung aus der Config; null = (noch) keine eingetragen. */
+  vektorSammlung: string | null
+}
+
 interface Gruppe {
   _id: string
-  label?: unknown
+  labels?: unknown
+  vektorSammlungen?: unknown
 }
 
 /** Dieselbe Sammlung wie `LibraryService` (dort `collectionName`). */
@@ -28,26 +39,49 @@ function sammlung(): string {
   return name !== undefined && name.trim() !== '' ? name : 'libraries'
 }
 
-/** Pipeline: Libraries entpacken, je Kennung eine Zeile. `libraryId` schraenkt auf eine ein. */
+/** Pipeline: Libraries entpacken, je Kennung eine Zeile mit allen Kopien in fester Reihenfolge. `libraryId` schraenkt auf eine ein. */
 export function alleLibrariesPipeline(libraryId?: string): Array<Record<string, unknown>> {
   return [
     { $unwind: '$libraries' },
     { $match: { 'libraries.id': libraryId === undefined ? { $type: 'string', $ne: '' } : libraryId } },
-    { $group: { _id: '$libraries.id', label: { $first: '$libraries.label' } } },
-    { $sort: { label: 1, _id: 1 } },
+    // Feste Reihenfolge der Kopien — ohne sie waere „die erste" zufaellig.
+    { $sort: { _id: 1 } },
+    { $group: { _id: '$libraries.id', labels: { $push: '$libraries.label' }, vektorSammlungen: { $push: '$libraries.config.chat.vectorStore.collectionName' } } },
+    { $sort: { _id: 1 } },
   ]
 }
 
-function kurz(g: Gruppe): LibraryKurz {
-  const label = typeof g.label === 'string' && g.label.trim() !== '' ? g.label.trim() : null
-  return { libraryId: g._id, label }
+/** Der erste nicht leere Text der Liste; null, wenn keine Kopie einen traegt. */
+function ersterText(werte: unknown): string | null {
+  if (!Array.isArray(werte)) return null
+  for (const wert of werte) {
+    if (typeof wert === 'string' && wert.trim() !== '') return wert.trim()
+  }
+  return null
+}
+
+function kennung(g: Gruppe): LibraryKennungZeile {
+  return { libraryId: g._id, label: ersterText(g.labels), vektorSammlung: ersterText(g.vektorSammlungen) }
+}
+
+/** Nach Name, dann Kennung; Libraries ohne Namen zuerst. */
+function nachName(a: LibraryKurz, b: LibraryKurz): number {
+  const x = a.label ?? ''
+  const y = b.label ?? ''
+  if (x !== y) return x < y ? -1 : 1
+  return a.libraryId < b.libraryId ? -1 : a.libraryId > b.libraryId ? 1 : 0
+}
+
+/** Jede Library der Plattform genau einmal, mit dem Namen ihrer Vektor-Sammlung — fuer die Speicher-Zuordnung (Welle K6). */
+export async function listeLibraryKennungen(): Promise<LibraryKennungZeile[]> {
+  const col = await getCollection(sammlung())
+  const gruppen = await col.aggregate<Gruppe>(alleLibrariesPipeline()).toArray()
+  return gruppen.map(kennung).sort(nachName)
 }
 
 /** Jede Library der Plattform genau einmal, nach Name sortiert. */
 export async function listeAlleLibraries(): Promise<LibraryKurz[]> {
-  const col = await getCollection(sammlung())
-  const gruppen = await col.aggregate<Gruppe>(alleLibrariesPipeline()).toArray()
-  return gruppen.map(kurz)
+  return (await listeLibraryKennungen()).map(({ libraryId, label }) => ({ libraryId, label }))
 }
 
 /** Eine Library nach Kennung; null, wenn es sie auf der Plattform nicht gibt. */
@@ -55,5 +89,7 @@ export async function findeLibraryKurz(libraryId: string): Promise<LibraryKurz |
   if (libraryId.trim() === '') return null
   const col = await getCollection(sammlung())
   const gruppen = await col.aggregate<Gruppe>(alleLibrariesPipeline(libraryId)).toArray()
-  return gruppen.length > 0 ? kurz(gruppen[0]) : null
+  if (gruppen.length === 0) return null
+  const { libraryId: id, label } = kennung(gruppen[0])
+  return { libraryId: id, label }
 }

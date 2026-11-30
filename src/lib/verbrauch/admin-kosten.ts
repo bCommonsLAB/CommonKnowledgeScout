@@ -93,7 +93,6 @@ export function kostenSumme(zeilen: ReadonlyArray<KostenZeile>, kurs: number | n
       ohnePreis: befragen.reduce((s, b) => s + b.ohnePreis, 0),
       unvollstaendig: fehler > 0 || befragen.some((b) => b.abgeschnitten),
     },
-    datenhaltung: null,
     fehler,
   }
 }
