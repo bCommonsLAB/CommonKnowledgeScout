@@ -459,9 +459,9 @@ Lauf-Kennung, Menge und Kosten überein:
 | Audio ohne Sprechererkennung | Sekunden, Preis bekannt; Quell-Kennung mit `=` kommt an |
 | Audio mit Sprechererkennung | Tokens mit Aufteilung, Preis unbekannt |
 | Web-Quelle mit Tonspur | Auflösen und Laden im Secretary kostenlos; Transkription als Extraktion |
+| Bildanalyse (Vorlage zur Bildbeschreibung) | Schritt bildanalyse, 2.460 Tokens, 0,000891 USD, Preis bekannt |
 
-Nicht gelaufen, nur durch Unit-Tests gedeckt: Bildanalyse (keine Vorlage für
-Bilder in der Test-Library), Übersetzung (publiziert den Eintrag),
+Nicht gelaufen, nur durch Unit-Tests gedeckt: Übersetzung (publiziert den Eintrag),
 Cover-Bild-Generierung und Offline-Modus (über die Brücke nicht startbar).
 Das Szenario mit Dateien und Job-Kennungen steht im Handover im Archiv.
 
