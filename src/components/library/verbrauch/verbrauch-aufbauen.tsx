@@ -5,11 +5,13 @@
  * Schritt, Menge, Kosten — in Alltagssprache. Nur Zahlen; welche Dokumente
  * und welche Modelle dahinterstehen, zeigt diese Seite nicht.
  *
- * Abgedeckt ist nur, was seit Beginn der Messung aufgebaut wurde.
+ * Gemessen ist, was seit Beginn der Messung aufgebaut wurde. Aelteres steht
+ * nur da, wenn es hochgerechnet wurde — dann mit „≈" (Welle K5).
  */
 
 import { useTranslation } from '@ks/i18n/react'
-import { kostenAnzeige, mengeTeile } from '@/lib/verbrauch/oeffentlich-format'
+import { mengeTeile } from '@/lib/verbrauch/oeffentlich-format'
+import { kostenAnzeigeMitSchaetzung } from '@/lib/verbrauch/oeffentlich-schaetzung'
 import { useAufbauen } from './use-verbrauch'
 import { AufbauenHinweise, VerbrauchLaden } from './verbrauch-hinweise'
 import { kostenText, mengeText } from './verbrauch-texte'
@@ -21,18 +23,19 @@ export function VerbrauchAufbauen({ slug }: { slug: string }) {
   const a = aufbauen.data
   if (fehler || !a) return <VerbrauchLaden fehler={fehler} laedt />
 
-  const gesamt = kostenAnzeige(a.gesamt.kostenEur, a.gesamt.kostenStatus, a.abgeschnitten)
-  const zeilen = a.schritte.map((s) => ({ ...s, kosten: kostenAnzeige(s.kostenEur, s.kostenStatus, a.abgeschnitten) }))
+  const gesamt = kostenAnzeigeMitSchaetzung(a.gesamt, a.abgeschnitten)
+  const zeilen = a.schritte.map((s) => ({ ...s, kosten: kostenAnzeigeMitSchaetzung(s, a.abgeschnitten) }))
   const mindestens = gesamt.mindestens || zeilen.some((z) => z.kosten.mindestens)
+  const teilOhnePreis = gesamt.teilOhnePreis === true || zeilen.some((z) => z.kosten.teilOhnePreis === true)
 
   return (
     <>
       <h2 className="mt-8 text-xl font-semibold tracking-tight">{t('verbrauch.aufbauenTitel')}</h2>
       <p className="mt-2 max-w-2xl text-sm text-neutral-500">{t('verbrauch.aufbauenIntro')}</p>
 
-      <AufbauenHinweise antwort={a} mindestens={mindestens} />
+      <AufbauenHinweise antwort={a} mindestens={mindestens} teilOhnePreis={teilOhnePreis} />
 
-      {a.von !== null && (
+      {(a.von !== null || a.hochrechnungVom !== null) && (
         <section className="mt-6 overflow-hidden rounded-xl border border-neutral-200 bg-white">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

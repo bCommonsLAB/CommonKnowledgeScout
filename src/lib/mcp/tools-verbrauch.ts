@@ -27,6 +27,7 @@ import {
 import { dekodiereQuellKennung } from '@/lib/secretary/korrelation'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail } from './tool-shared'
 import { registerVerbrauchGespeichertTool } from './tools-verbrauch-gespeichert'
+import { registerVerbrauchNachtragenTool } from './tools-verbrauch-nachtragen'
 
 const PRO_SEITE_MAX = 500
 const PRO_SEITE_VORGABE = 100
@@ -140,6 +141,8 @@ export function registerVerbrauchTools(server: McpServer): void {
           summe: summe(daten.totals),
           gruppen: daten.groups.map((g) => ({ prozessor: g.processor, modelle: g.models, ...summe(g) })),
           ...(daten.entries ? { eintraege: daten.entries.map(eintrag) } : {}),
+          // Eintraege mit unerwartetem Aufbau fehlen in eintraege — mit Kennung und Grund genannt, nicht verschluckt.
+          ...(daten.fehlerhafteEintraege && daten.fehlerhafteEintraege.length > 0 ? { fehlerhafteEintraege: daten.fehlerhafteEintraege } : {}),
           ...(daten.paging ? { blaettern: { ab: daten.paging.offset, proSeite: daten.paging.limit, naechstesAb: daten.paging.next_offset } } : {}),
           hinweise,
         })
@@ -150,4 +153,6 @@ export function registerVerbrauchTools(server: McpServer): void {
   )
   // Welle K4: was KnowledgeScout selbst je Job und Schritt gespeichert hat.
   registerVerbrauchGespeichertTool(server)
+  // Welle K5: Altbestand nachtragen (gemessen) und hochrechnen (gekennzeichnet).
+  registerVerbrauchNachtragenTool(server)
 }

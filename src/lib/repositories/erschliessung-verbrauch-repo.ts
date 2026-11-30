@@ -16,6 +16,7 @@
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { VerbrauchAufruf, VerbrauchHerkunft, VerbrauchSchritt } from '@/lib/verbrauch/erschliessung-typen'
+import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'
 
 export interface ErschliessungVerbrauchDocument {
   _id?: string
@@ -27,6 +28,8 @@ export interface ErschliessungVerbrauchDocument {
   herkunft: VerbrauchHerkunft
   /** Nur bei `hochgerechnet`: der Nachtrag-Lauf, aus dem der Eintrag stammt (K5). */
   nachtragLauf?: string
+  /** Nur bei `hochgerechnet`: Menge, Preis je Einheit und Stichprobe der Schaetzung; `aufrufe` ist dann leer. */
+  hochrechnung?: VerbrauchHochrechnung
   /** Zeit des letzten Aufrufs. */
   zeit: string
   aufrufe: VerbrauchAufruf[]
@@ -64,6 +67,21 @@ async function ensureIndexes(libraryId: string): Promise<void> {
   await col.createIndex({ jobId: 1, schritt: 1, herkunft: 1 }, { unique: true })
   await col.createIndex({ zeit: -1 })
   indexCache.add(name)
+}
+
+/** Sammlung der Library mit ihren Indizes — NUR fuer Schreibwege des Nachtrags (K5): legt Indizes und damit die Sammlung an. */
+export async function getErschliessungVerbrauchCollection(libraryId: string): Promise<Collection<ErschliessungVerbrauchDocument>> {
+  await ensureIndexes(libraryId)
+  return getCol(libraryId)
+}
+
+/**
+ * Sammlung fuer reine Lesewege: ohne `createIndex`. Ein Lesen darf in einer
+ * Library, die noch nichts gespeichert hat, keine leere Sammlung anlegen —
+ * auch nicht in der Vorschau des Nachtrags, die jede Library der Plattform liest.
+ */
+export function getErschliessungVerbrauchCollectionNurLesen(libraryId: string): Promise<Collection<ErschliessungVerbrauchDocument>> {
+  return getCol(libraryId)
 }
 
 function istDoppelterSchluessel(error: unknown): boolean {
@@ -135,16 +153,16 @@ export async function leseErschliessungVerbrauch(
 export const VERBRAUCH_AUSWERTUNG_MAX = 20000
 
 /**
- * Alle Eintraege einer Library fuer die Auswertung je Schritt (K7), ohne die
- * Kennung der Quelldatei. `abgeschnitten` heisst: es gibt mehr als die
- * Obergrenze, die Summen sind dann unvollstaendig.
+ * Alle Eintraege einer Library fuer die Auswertung je Schritt (K7), gemessen
+ * und hochgerechnet (K5), ohne die Kennung der Quelldatei. `abgeschnitten`
+ * heisst: es gibt mehr als die Obergrenze, die Summen sind dann unvollstaendig.
  */
 export async function leseErschliessungVerbrauchFuerAuswertung(
   libraryId: string,
-): Promise<{ eintraege: Array<Pick<ErschliessungVerbrauchDocument, 'jobId' | 'schritt' | 'zeit' | 'aufrufe'>>; abgeschnitten: boolean }> {
+): Promise<{ eintraege: Array<Pick<ErschliessungVerbrauchDocument, 'jobId' | 'schritt' | 'zeit' | 'aufrufe' | 'herkunft' | 'hochrechnung' | 'updatedAt'>>; abgeschnitten: boolean }> {
   const col = await getCol(libraryId)
   const eintraege = await col
-    .find({ herkunft: 'gemessen' }, { projection: { _id: 0, jobId: 1, schritt: 1, zeit: 1, aufrufe: 1 } })
+    .find({ herkunft: { $in: ['gemessen', 'hochgerechnet'] } }, { projection: { _id: 0, jobId: 1, schritt: 1, zeit: 1, aufrufe: 1, herkunft: 1, hochrechnung: 1, updatedAt: 1 } })
     .sort({ zeit: -1 })
     .limit(VERBRAUCH_AUSWERTUNG_MAX + 1)
     .toArray()

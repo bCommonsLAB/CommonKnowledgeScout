@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { erschliessungAuswerten, type ErschliessungEintrag } from '@/lib/verbrauch/erschliessung-auswerten'
 import type { VerbrauchAufruf } from '@/lib/verbrauch/erschliessung-typen'
+import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'
 
 function aufruf(id: string, ueber: Partial<VerbrauchAufruf> = {}): VerbrauchAufruf {
   return {
@@ -46,5 +47,76 @@ describe('erschliessungAuswerten', () => {
     ])
     expect(a.schritte.find((s) => s.schritt === 'extraktion')).toMatchObject({ kostenStatus: 'unbekannt', kostenUsd: null, ohneAngabe: 1 })
     expect(a.gesamt).toMatchObject({ kostenStatus: 'untergrenze', kostenUsd: 0.01, ohneAngabe: 1 })
+  })
+})
+
+describe('erschliessungAuswerten mit Hochrechnung (K5)', () => {
+  const posten = (lauf: string, datum: string, kostenUsd: number, dokumente: number): VerbrauchHochrechnung => ({
+    lauf, datum, art: null, einheit: 'dokumente', menge: dokumente, dokumente, preisJeEinheitUsd: kostenUsd / dokumente, kostenUsd, ohneModell: false,
+    stichprobe: { zeilen: 0, jobs: 4, menge: 4, libraries: 2 },
+  })
+  const geschaetzt = (schritt: ErschliessungEintrag['schritt'], h: VerbrauchHochrechnung): ErschliessungEintrag => ({ jobId: `nachtrag:${h.lauf}:alle:dokumente`, schritt, zeit: h.datum, aufrufe: [], herkunft: 'hochgerechnet', hochrechnung: h })
+  const GEMESSEN = eintrag('j1', 'transformation', '2026-11-30T09:00:00.000Z', [aufruf('p1')])
+
+  it('ohne Hochrechnung: kein Betrag (null), alles Gezeigte ist gemessen', () => {
+    const a = erschliessungAuswerten([GEMESSEN])
+    expect(a.hochrechnungVom).toBeNull()
+    expect(a.gesamt).toMatchObject({ kostenUsd: 0.01, hochgerechnetUsd: null, hochgerechnetDokumente: 0, gemessenAnteil: 1 })
+    expect(a.schritte[0]).toMatchObject({ hochgerechnetUsd: null, posten: [] })
+  })
+
+  it('fuehrt Hochgerechnetes neben dem Gemessenen — die gemessene Summe bleibt gemessen', () => {
+    const a = erschliessungAuswerten([
+      GEMESSEN,
+      geschaetzt('transformation', posten('l1', '2026-12-01T08:00:00.000Z', 0.03, 3)),
+      geschaetzt('einbettung', posten('l1', '2026-12-01T08:00:00.000Z', 0.06, 12)),
+    ])
+    expect(a.gesamt).toMatchObject({ kostenUsd: 0.01, kostenStatus: 'bekannt', jobs: 1, aufrufe: 1, hochgerechnetUsd: 0.09, hochgerechnetDokumente: 15 })
+    expect(a.gesamt.gemessenAnteil).toBeCloseTo(0.1)
+    expect(a.schritte.map((s) => [s.schritt, s.kostenUsd, s.hochgerechnetUsd, s.jobs, s.gemessenAnteilMindestens])).toEqual([['transformation', 0.01, 0.03, 1, false], ['einbettung', null, 0.06, 0, false]])
+    expect(a.schritte[0].gemessenAnteil).toBeCloseTo(0.25)
+    // Ein Schritt, den es nur als Schaetzung gibt: nichts gemessen, Anteil 0.
+    expect(a.schritte[1]).toMatchObject({ kostenStatus: null, aufrufe: 0, gemessenAnteil: 0, posten: [expect.objectContaining({ dokumente: 12 })] })
+    // „Gemessen seit" richtet sich nur nach Messwerten.
+    expect(a).toMatchObject({ von: '2026-11-30T09:00:00.000Z', bis: '2026-11-30T09:00:00.000Z', hochrechnungVom: '2026-12-01T08:00:00.000Z' })
+  })
+
+  it('zaehlt bei mehreren Laeufen nur den juengsten', () => {
+    const a = erschliessungAuswerten([
+      geschaetzt('einbettung', posten('alt', '2026-12-01T08:00:00.000Z', 5, 100)),
+      geschaetzt('einbettung', posten('neu', '2026-12-02T08:00:00.000Z', 0.06, 12)),
+    ])
+    expect(a.gesamt).toMatchObject({ hochgerechnetUsd: 0.06, hochgerechnetDokumente: 12, kostenUsd: null, gemessenAnteil: 0 })
+    expect(a.hochrechnungVom).toBe('2026-12-02T08:00:00.000Z')
+  })
+
+  it('nennt keinen Anteil, wenn kein Betrag bekannt ist, und wirft bei hochgerechnet ohne Block', () => {
+    expect(erschliessungAuswerten([geschaetzt('extraktion', { ...posten('l1', '2026-12-01T08:00:00.000Z', 1, 2), kostenUsd: 0, ohneModell: true })]).gesamt)
+      .toMatchObject({ hochgerechnetUsd: 0, gemessenAnteil: null })
+    expect(() => erschliessungAuswerten([{ ...GEMESSEN, herkunft: 'hochgerechnet' }])).toThrow(/ohne Block hochrechnung/)
+    expect(() => erschliessungAuswerten([{ ...GEMESSEN, herkunft: 'verteilt' }])).toThrow(/gehoert nicht/)
+  })
+
+  it('nennt keinen Anteil, wenn der gemessene Betrag unbekannt ist — nie 0 aus null', () => {
+    const ohnePreis = eintrag('j1', 'transformation', '2026-11-30T09:00:00.000Z', [aufruf('p1', { kostenStatus: 'unbekannt', kostenUsd: null })])
+    const a = erschliessungAuswerten([ohnePreis, geschaetzt('transformation', posten('l1', '2026-12-01T08:00:00.000Z', 0.03, 3))])
+    expect(a.gesamt).toMatchObject({ kostenUsd: null, kostenStatus: 'unbekannt', hochgerechnetUsd: 0.03, gemessenAnteil: null, gemessenAnteilMindestens: false })
+    expect(a.schritte[0]).toMatchObject({ gemessenAnteil: null })
+  })
+
+  it('kennzeichnet den Anteil als Untergrenze, wenn der gemessene Betrag eine ist', () => {
+    const teils = eintrag('j1', 'transformation', '2026-11-30T09:00:00.000Z', [aufruf('p1'), aufruf('p2', { kostenStatus: 'unbekannt', kostenUsd: null })])
+    const a = erschliessungAuswerten([teils, geschaetzt('transformation', posten('l1', '2026-12-01T08:00:00.000Z', 0.03, 3))])
+    expect(a.gesamt).toMatchObject({ kostenStatus: 'untergrenze', gemessenAnteil: 0.25, gemessenAnteilMindestens: true })
+  })
+
+  it('nimmt bei gleichem Datum den Lauf mit der groesseren Kennung und nennt die juengste Aenderung am Gemessenen', () => {
+    const a = erschliessungAuswerten([
+      { ...GEMESSEN, updatedAt: '2026-12-05T10:00:00.000Z' },
+      geschaetzt('einbettung', posten('20261201T080000-aaaa', '2026-12-01T08:00:00.000Z', 5, 100)),
+      geschaetzt('einbettung', posten('20261201T080000-bbbb', '2026-12-01T08:00:00.000Z', 0.06, 12)),
+    ])
+    expect(a.gesamt.hochgerechnetUsd).toBe(0.06)
+    expect(a.gemessenZuletzt).toBe('2026-12-05T10:00:00.000Z')
   })
 })

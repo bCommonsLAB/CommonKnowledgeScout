@@ -2,12 +2,13 @@
  * @fileoverview Admin-Sicht „Kosten" (Welle K7): Zeile je Library und Summe
  * ueber alle Libraries. Rein, ohne Datenbank.
  *
- * Nichts wird geschaetzt: Ein fehlender Preis macht die Summe zur
- * Untergrenze, eine Library ohne Eintraege zaehlt nicht als 0.
+ * Hier wird nichts geschaetzt: Ein fehlender Preis macht die Summe zur
+ * Untergrenze, eine Library ohne Eintraege zaehlt nicht als 0. Die
+ * Hochrechnung des Altbestands (K5) wird als eigener Betrag durchgereicht.
  */
 
 import type { KostenBefragen, KostenErstellen, KostenSumme, KostenZeile } from '@/types/admin-kosten'
-import type { ErschliessungAuswertung } from './erschliessung-auswerten'
+import { gemessenerAnteil, type ErschliessungAuswertung } from './erschliessung-auswerten'
 import type { VerbrauchKostenStatus } from './erschliessung-typen'
 import type { VerbrauchSummen } from './rechnen'
 
@@ -25,6 +26,11 @@ export function erstellenAus(a: ErschliessungAuswertung, abgeschnitten: boolean,
     ohneAngabe: a.gesamt.ohneAngabe,
     abgeschnitten,
     von: a.von,
+    hochgerechnetUsd: a.gesamt.hochgerechnetUsd,
+    hochgerechnetEur: inEur(a.gesamt.hochgerechnetUsd, kurs),
+    gemessenAnteil: a.gesamt.gemessenAnteil,
+    gemessenAnteilMindestens: a.gesamt.gemessenAnteilMindestens,
+    hochrechnungVom: a.hochrechnungVom,
   }
 }
 
@@ -63,6 +69,9 @@ export function kostenSumme(zeilen: ReadonlyArray<KostenZeile>, kurs: number | n
     ? null
     : Math.round(erstellen.reduce((s, e) => s + (e.kostenUsd ?? 0), 0) * 1e6) / 1e6
   const zeiten = erstellen.flatMap((e) => (e.von ? [e.von] : [])).sort()
+  // Hochgerechnetes steht neben dem gemessenen Betrag, nie darin.
+  const mitHochrechnung = erstellen.filter((e) => e.hochgerechnetUsd !== null)
+  const hochgerechnetUsd = mitHochrechnung.length === 0 ? null : Math.round(mitHochrechnung.reduce((s, e) => s + (e.hochgerechnetUsd ?? 0), 0) * 1e6) / 1e6
 
   return {
     erstellen: {
@@ -73,6 +82,10 @@ export function kostenSumme(zeilen: ReadonlyArray<KostenZeile>, kurs: number | n
       ohneAngabe: erstellen.reduce((s, e) => s + e.ohneAngabe, 0),
       unvollstaendig: erstellenLuecke,
       von: zeiten[0] ?? null,
+      hochgerechnetUsd,
+      hochgerechnetEur: inEur(hochgerechnetUsd, kurs),
+      ...gemessenerAnteil({ kostenUsd: usd, kostenStatus: status }, hochgerechnetUsd),
+      hochgerechnetLibraries: mitHochrechnung.length,
     },
     befragen: {
       fragen: befragen.reduce((s, b) => s + b.fragen, 0),

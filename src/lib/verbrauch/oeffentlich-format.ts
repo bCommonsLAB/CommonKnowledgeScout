@@ -33,6 +33,14 @@ export interface KostenAnzeige {
   stellen: 0 | 2
   /** true = Untergrenze („mindestens"). */
   mindestens: boolean
+  /** Nur gesetzt, wenn der Betrag eine Hochrechnung enthaelt: Anzeige mit „≈" (`oeffentlich-schaetzung.ts`). */
+  etwa?: true
+  /**
+   * Nur neben `etwa`: Fuer einen Teil der GEMESSENEN Arbeit fehlt der Preis
+   * (Untergrenze oder gar kein Preis). Er steckt nicht im Betrag — die Seite
+   * sagt das dazu, statt ihn still als 0 zu zaehlen.
+   */
+  teilOhnePreis?: true
 }
 
 function anzeige(art: KostenArt, mindestens = false): KostenAnzeige {

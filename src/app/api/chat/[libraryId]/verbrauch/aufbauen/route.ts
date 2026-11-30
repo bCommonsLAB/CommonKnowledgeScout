@@ -3,12 +3,15 @@
  *
  * Was das Aufbauen eines Archivs gekostet hat (Welle K7, oeffentliche Sicht):
  * Summe und eine Zeile je Schritt der Erschliessung, ueber alle gemessenen
- * Laeufe. Anonym lesbar, sobald die Library oeffentlich ist — dieselbe Regel
+ * Laeufe und die Hochrechnung des Altbestands. Anonym lesbar, sobald die Library oeffentlich ist — dieselbe Regel
  * wie `../route.ts`. Es kommen NUR Zahlen: kein Modell, keine Job- oder
  * Datei-Kennung, kein Titel, keine Person.
  *
  * Gemessen wird erst seit Welle K4; `von` nennt den Tag des aeltesten
- * Messwerts. Aelteres ist nicht enthalten und wird hier nicht geschaetzt.
+ * Messwerts. Aelteres wird hier nicht geschaetzt: Hat ein Nachtrag-Lauf den
+ * Altbestand hochgerechnet (Welle K5), kommt dessen Betrag getrennt mit
+ * (`hochgerechnetEur`, `gemessenAnteil`, `hochrechnungVom`) — ohne Preis je
+ * Einheit und ohne Stichprobe.
  */
 
 import { auth, currentUser } from '@clerk/nextjs/server'

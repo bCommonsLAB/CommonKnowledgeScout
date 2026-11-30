@@ -16,18 +16,20 @@ export const VERBRAUCH_SCHRITTE = [
 ] as const
 export type VerbrauchSchritt = (typeof VERBRAUCH_SCHRITTE)[number]
 
-/** Woher ein Eintrag stammt (Owner-Entscheid 29.11.2026); K4 schreibt nur `gemessen`. */
+/** Woher ein Eintrag stammt (Owner-Entscheid 29.11.2026); `hochgerechnet` schreibt nur der Nachtrag (K5). */
 export type VerbrauchHerkunft = 'gemessen' | 'hochgerechnet' | 'verteilt'
 
 /** Kostenstatus in der Sprache der Bruecke; `kostenlos` = der Weg arbeitet ohne Modell. */
 export type VerbrauchKostenStatus = 'bekannt' | 'untergrenze' | 'unbekannt' | 'aus_speicher' | 'kostenlos'
 
 const SECRETARY_STATUS = z.enum(['known', 'partial', 'unknown', 'cache', 'free'])
-const STATUS: Record<z.infer<typeof SECRETARY_STATUS>, VerbrauchKostenStatus> = {
+/** Kostenstatus des Secretary in der Sprache von KnowledgeScout; jeder Wert ist benannt. */
+export const KOSTENSTATUS_AUS_SECRETARY: Record<z.infer<typeof SECRETARY_STATUS>, VerbrauchKostenStatus> = {
   known: 'bekannt', partial: 'untergrenze', unknown: 'unbekannt', cache: 'aus_speicher', free: 'kostenlos',
 }
 
-const ZEILE = z.object({
+/** Eine Zeile aus `requests` des Secretary (Block `usage` und Eintrag der Messwerte). */
+export const SECRETARY_USAGE_ZEILE = z.object({
   purpose: z.string(),
   model: z.string(),
   unit: z.enum(['tokens', 'pages', 'seconds']),
@@ -47,7 +49,7 @@ export const SECRETARY_USAGE = z.object({
   cost_status: SECRETARY_STATUS,
   from_cache: z.boolean(),
   process_id: z.string().min(1),
-  requests: z.array(ZEILE),
+  requests: z.array(SECRETARY_USAGE_ZEILE),
 })
 
 /** Ein Modell-Aufruf des Secretary innerhalb eines Aufrufs von KnowledgeScout. */
@@ -77,7 +79,8 @@ export interface VerbrauchAufruf {
   zeilen: VerbrauchZeile[]
 }
 
-function zeile(z_: z.infer<typeof ZEILE>): VerbrauchZeile {
+/** Zeile des Secretary → gespeicherte Zeile; wirft, wenn die Menge zur Einheit fehlt. */
+export function zeileAusSecretary(z_: z.infer<typeof SECRETARY_USAGE_ZEILE>): VerbrauchZeile {
   const einheit = z_.unit === 'pages' ? 'seiten' : z_.unit === 'seconds' ? 'sekunden' : 'tokens'
   const menge = z_.unit === 'pages' ? z_.pages : z_.unit === 'seconds' ? z_.seconds : z_.tokens
   if (menge === undefined) throw new Error(`usage: Zeile mit unit "${z_.unit}" nennt keine Menge`)
@@ -111,8 +114,8 @@ export function aufrufAusSecretary(antwort: unknown, zeit: string): VerbrauchAuf
   const u = parsed.data
   return {
     prozessId: u.process_id, zeit, angabe: true,
-    kostenStatus: STATUS[u.cost_status], kostenUsd: u.cost, tokens: u.total_tokens,
-    ausSpeicher: u.from_cache, zeilen: u.requests.map(zeile),
+    kostenStatus: KOSTENSTATUS_AUS_SECRETARY[u.cost_status], kostenUsd: u.cost, tokens: u.total_tokens,
+    ausSpeicher: u.from_cache, zeilen: u.requests.map(zeileAusSecretary),
   }
 }
 

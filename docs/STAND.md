@@ -680,9 +680,13 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Offline-Modus und der Preis der Sprechererkennung — der seit 30.11. gegenstandslos ist:
   Route `audio/process-diarized` entfernt, Schalter `sprecherErkennung` aus der Brücke
   genommen, Werkzeugsatz 2.99.0; Sprecher im Reiter „Korrektur"). K7 erster Teil gebaut am 30.11.: Admin-Sicht
-  „Kosten“ und die öffentliche Verbrauchsseite mit drei Reitern; Datenhaltung und
-  Altbestand fehlen dort noch. Geplant: K5, K6, Rest von K7; Plan über KS
-  und Secretary:
+  „Kosten“ und die öffentliche Verbrauchsseite mit drei Reitern; Datenhaltung
+  fehlt dort noch. K5 gebaut am 30.11. (Werkzeugsatz 2.100.0): Werkzeug
+  `verbrauch_nachtragen` trägt die Metriken des Secretary als gemessen nach und
+  rechnet den Altbestand aus gemessenen Läufen hoch (`herkunft: hochgerechnet`,
+  in beiden Sichten mit „≈“ und gemessenem Anteil); nur Unit-Tests, gegen keine
+  echte Datenbank gelaufen, in keiner Library ausgeführt. Geplant: Abnahme von
+  K5 an einer Test-Library, K6, Rest von K7; Plan über KS und Secretary:
   [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
   der stille Sprach-Rückfall A1 aus `docs/refactor/shadow-twin-deterministic/`

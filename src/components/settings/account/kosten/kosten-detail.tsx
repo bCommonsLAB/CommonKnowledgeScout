@@ -2,13 +2,14 @@
 
 /**
  * Konto-Seite „Kosten einer Library" (Welle K7, Figma B, Teil Erstellen):
- * was die Erschließung je Schritt gekostet hat. Die Zusammensetzung des
- * Speichers folgt mit Welle K6.
+ * was die Erschließung je Schritt gekostet hat — gemessen und, seit Welle K5,
+ * hochgerechnet (mit „≈"). Die Zusammensetzung des Speichers folgt mit Welle K6.
  */
 
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
-import { betragText, datumText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
+import { datumText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
+import { gesamtBetragText, hochrechnungHinweis } from "@/lib/verbrauch/admin-hochrechnung"
 import { DATENHALTUNG_HINWEIS, DATENHALTUNG_OFFEN, KostenKachel } from "./kosten-kachel"
 import { SchritteTabelle } from "./schritte-tabelle"
 import { SoRechnenWir } from "./so-rechnen-wir"
@@ -16,7 +17,7 @@ import { useKostenLibrary } from "./use-kosten"
 
 export function KostenDetailSection({ libraryId }: { libraryId: string }) {
   const { daten, laedt, fehler } = useKostenLibrary(libraryId)
-  const betrag = daten ? betragText(daten.gesamt) : null
+  const betrag = daten ? gesamtBetragText(daten.gesamt) : null
 
   return (
     <div className="space-y-6">
@@ -62,8 +63,8 @@ export function KostenDetailSection({ libraryId }: { libraryId: string }) {
           <div className="space-y-2">
             <h4 className="text-base font-medium">Erstellen: was die Erschließung gekostet hat</h4>
             <p className="text-sm text-muted-foreground">
-              Nur gemessene Läufe{daten.von ? ` seit ${datumText(daten.von)}` : ""}. Was davor erschlossen wurde, ist
-              noch nicht hochgerechnet (Welle K5).
+              {daten.von ? `Gemessene Läufe seit ${datumText(daten.von)}.` : "Noch kein gemessener Lauf."}{" "}
+              {hochrechnungHinweis(daten.hochrechnungVom)}
             </p>
             <SchritteTabelle schritte={daten.schritte} />
           </div>

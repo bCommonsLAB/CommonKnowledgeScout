@@ -15,6 +15,8 @@ export function kostenText(a: KostenAnzeige, t: Uebersetzen, locale: string): st
     case 'betrag': {
       if (a.eur === null) throw new Error('Kostenanzeige „betrag" ohne Betrag')
       const betrag = euroGerundet(a.eur, a.stellen, locale)
+      // „≈" vor „mindestens": Ein Betrag mit Hochrechnung ist eine Schaetzung, keine Untergrenze.
+      if (a.etwa === true) return t('verbrauch.betragEtwa', { betrag })
       return a.mindestens ? t('verbrauch.betragMindestens', { betrag }) : betrag
     }
     case 'unterCent':

@@ -17,10 +17,16 @@ export function SoRechnenWir({ von, kostenVerfuegbar }: SoRechnenWirProps) {
       <CardContent>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>
-            <strong className="font-medium text-foreground">Erstellen</strong> zählt nur gemessene Läufe
+            <strong className="font-medium text-foreground">Erstellen</strong> zählt gemessene Läufe
             {von ? ` seit ${datumText(von)}` : " seit Beginn der Messung (noch kein Eintrag)"}: jeden Aufruf, den der
-            Secretary für einen Job gemeldet hat, auch gescheiterte. Der ältere Bestand ist noch nicht
-            hochgerechnet (Welle K5).
+            Secretary für einen Job gemeldet hat, auch gescheiterte.
+          </li>
+          <li>
+            Ein Betrag mit <strong className="font-medium text-foreground">≈</strong> enthält eine Hochrechnung:
+            Für ältere Dokumente gibt es keine Messwerte; sie sind aus gemessenen Läufen gleicher Art geschätzt
+            (Preis je Seite, Minute oder Dokument, Stichprobe über alle Libraries). Die Schätzung entsteht nur im
+            Nachtrag-Lauf, wird nie zu einem Messwert, und „Davon gemessen“ nennt den gemessenen Anteil am Betrag.
+            Ohne Nachtrag-Lauf fehlt der ältere Bestand in der Summe.
           </li>
           <li>
             Ein Betrag mit <strong className="font-medium text-foreground">≥</strong> ist eine Untergrenze: Für einen
