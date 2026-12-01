@@ -1,27 +1,36 @@
 'use client'
 
 /**
- * Die Einstellungen der Antwort waehrend des Rechnens (Owner 29.11.2026, nur Telefon-Vollbild):
- * EINE Zeile ganz unten am Bildschirm, unter der Botschaft der Schritte: links nebeneinander die
- * Labels der gewaehlten Werte (`PerspektiveLabels` aus `@ks/module-story` — dieselbe Darstellung
- * wie im Fuss der Antwort), ganz rechts das Regler-Symbol. Die Zeile bricht nie um.
+ * Die Einstellungen der Antwort als EINE Zeile (Owner 29.11.2026; seit 01.12.2026 immer sichtbar,
+ * auf jeder Breite — vor der Frage, waehrend des Rechnens und an der fertigen Antwort): links
+ * nebeneinander die Labels der gewaehlten Werte (`PerspektiveLabels` aus `@ks/module-story` —
+ * dieselbe Darstellung wie im Fuss der Antwort), ganz rechts das Regler-Symbol. Die Zeile bricht nie um.
  *
- * Die ganze Zeile ist EIN Knopf und oeffnet den Dialog „Antworten anpassen" — die Wartezeit laesst
- * sich nutzen; wer dort etwas aendert, startet die laufende Frage neu (`useNeuStellen` mit `neuStarten`).
+ * - `fest` (Telefon-Vollbild): ganz unten am Bildschirm. Beim Rechnen durchsichtig ueber dem
+ *   Schwarm, sonst `deckend`, damit der Text der Antwort darunter durchlaufen kann.
+ * - sonst: in der Seite, direkt unter der Fragebox.
+ *
+ * Die ganze Zeile ist EIN Knopf und oeffnet den Dialog „Antworten anpassen"; wer dort waehrend des
+ * Rechnens etwas aendert, startet die laufende Frage neu (`useNeuStellen` mit `neuStarten`).
  */
 
 import * as React from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from '@ks/i18n/react'
+import { cn } from '@ks/util'
 import { PerspektiveLabels, type AntwortLaenge, type Perspektive } from '@ks/module-story/react'
 
 export interface StoryEinstellungenZeileProps {
   perspektive: Perspektive
   antwortLaenge: AntwortLaenge
   onClick: () => void
+  /** Am unteren Bildschirmrand (Telefon-Vollbild) statt in der Seite unter der Fragebox. */
+  fest: boolean
+  /** Nur mit `fest`: heller Grund hinter der Zeile (Text der Antwort laeuft darunter durch). */
+  deckend?: boolean
 }
 
-export function StoryEinstellungenZeile({ perspektive, antwortLaenge, onClick }: StoryEinstellungenZeileProps): React.ReactElement {
+export function StoryEinstellungenZeile({ perspektive, antwortLaenge, onClick, fest, deckend = false }: StoryEinstellungenZeileProps): React.ReactElement {
   const { t } = useTranslation()
   return (
     <button
@@ -29,15 +38,20 @@ export function StoryEinstellungenZeile({ perspektive, antwortLaenge, onClick }:
       onClick={onClick}
       title={t('website.story.anpassen')}
       aria-label={t('website.story.anpassen')}
-      className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 pl-5 pr-3 text-left text-neutral-700 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-      data-story-einstellungen
+      className={cn(
+        'pointer-events-auto flex items-center gap-2 text-left text-neutral-700',
+        fest
+          ? cn('fixed inset-x-0 bottom-0 z-30 pl-5 pr-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]', deckend && 'border-t border-black/5 bg-white/90 pt-1 backdrop-blur-sm')
+          : 'mt-2 w-full rounded-full pl-4 pr-1 transition-colors hover:text-neutral-900 sm:pl-5',
+      )}
+      data-story-einstellungen={fest ? 'fest' : 'seite'}
     >
       <PerspektiveLabels
         einzeilig className="flex-1"
         targetLanguage={perspektive.targetLanguage} antwortLaenge={antwortLaenge}
         character={perspektive.character} accessPerspective={perspektive.accessPerspective} socialContext={perspektive.socialContext}
       />
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /></span>
+      <span className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /></span>
     </button>
   )
 }

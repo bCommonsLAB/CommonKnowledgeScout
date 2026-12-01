@@ -112,7 +112,7 @@ export function WebsiteStorySektionRahmen({
         "isolate px-4 sm:px-6",
         // Vollbild: dieselbe Sektion, fest ueber dem Bildschirm; sie scrollt in sich (Leseansicht).
         // Solange die Frage laeuft, gehoert jede Fingerbewegung dem Schwarm.
-        vollbild ? cn("fixed inset-0 z-50 overflow-y-auto overscroll-contain pb-8", fragt && "touch-none") : "relative py-8 sm:py-14",
+        vollbild ? cn("fixed inset-0 z-50 overflow-y-auto overscroll-contain pb-16", fragt && "touch-none") : "relative py-8 sm:py-14",
         // Die Graph-Ansicht liegt in dieser Sektion: sie muss ueber der Navigation der Seite stehen.
         abgetaucht && !vollbild && "z-50",
         flaeche.className,

@@ -8,7 +8,7 @@
  */
 
 import * as React from 'react'
-import { RefreshCw, Send, SlidersHorizontal } from 'lucide-react'
+import { RefreshCw, Send } from 'lucide-react'
 import { useTranslation } from '@ks/i18n/react'
 import { useSchmal } from './use-schmal'
 
@@ -64,29 +64,9 @@ export function StoryFrageLeiste({ anker, text, aus }: StoryFrageLeisteProps): R
 }
 
 /**
- * Der Knopf „Antworten anpassen" in der Fragebox (Owner 24.11.2026): dezent, nur das Regler-Symbol,
- * mit Beschriftung fuer Vorleser und Tooltip. Er oeffnet den Dialog, in dem auch die Antwortlaenge steht.
- */
-export function StoryAnpassenKnopf({ onClick }: { onClick: () => void }): React.ReactElement {
-  const { t } = useTranslation()
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={t('website.story.anpassen')}
-      aria-label={t('website.story.anpassen')}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
-      data-story-perspektive-knopf
-    >
-      <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-    </button>
-  )
-}
-
-/**
- * Der Knopf am Ende jeder Antwort (Owner 28.11.2026): Das Regler-Symbol in der Fragebox wird kaum
- * gefunden. Hier steht derselbe Dialog noch einmal, beschriftet und gut sichtbar; mit dem Speichern
- * wird die sichtbare Frage neu gestellt (`useNeuStellen`).
+ * Der Knopf am Ende jeder Antwort (Owner 28.11.2026): derselbe Dialog wie die Einstellungszeile
+ * (`website-story-einstellungen.tsx`), beschriftet und gut sichtbar; mit dem Speichern wird die
+ * sichtbare Frage neu gestellt (`useNeuStellen`).
  */
 export function StoryNeuPerspektiveKnopf({ onClick, gesperrt }: { onClick: () => void; gesperrt: boolean }): React.ReactElement {
   const { t } = useTranslation()
