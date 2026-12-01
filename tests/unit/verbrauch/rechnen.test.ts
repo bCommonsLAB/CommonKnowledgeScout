@@ -4,7 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { aktuellerMonat, energieWh, monatsGrenzen, usdEurKurs, verbrauchAuswerten, type VerbrauchZeile } from '@/lib/verbrauch/rechnen'
+import { aktuellerMonat, energieWh, monatsGrenzen, usdEurKurs, verbrauchAuswerten, zeilenModell, type VerbrauchZeile } from '@/lib/verbrauch/rechnen'
+import { modellKurz } from '@/lib/verbrauch/format'
 
 const ZEILEN: VerbrauchZeile[] = [
   { createdAt: '2026-11-10T20:12:41Z', sessionId: 's1', tokenUsage: { totalTokens: 81442, cost: 0.029 } },
@@ -49,8 +50,8 @@ describe('verbrauchAuswerten', () => {
   })
 
   it('Zeilen tragen nur Zahlen — keine Person, keine Sitzung, Zeit auf die Minute', () => {
-    expect(a.eintraege[0]).toEqual({ zeit: '2026-11-10T20:12:00.000Z', tokens: 81442, kostenEur: 0.029 * 0.9, energieWh: energieWh(81442), ausSpeicher: false, eigen: true })
-    expect(Object.keys(a.eintraege[3]).sort()).toEqual(['ausSpeicher', 'eigen', 'energieWh', 'kostenEur', 'tokens', 'zeit'])
+    expect(a.eintraege[0]).toEqual({ zeit: '2026-11-10T20:12:00.000Z', modell: null, tokens: 81442, kostenEur: 0.029 * 0.9, energieWh: energieWh(81442), ausSpeicher: false, eigen: true })
+    expect(Object.keys(a.eintraege[3]).sort()).toEqual(['ausSpeicher', 'eigen', 'energieWh', 'kostenEur', 'modell', 'tokens', 'zeit'])
   })
 
   it('Speicher-Treffer: null Kosten, keine Energie; fehlender Preis bleibt null, nie 0', () => {
@@ -83,5 +84,31 @@ describe('verbrauchAuswerten', () => {
     const k = verbrauchAuswerten(ZEILEN, { ...alle, limit: 2 })
     expect(k.eintraege).toHaveLength(2)
     expect(k.summen.fragen).toBe(6)
+  })
+})
+
+// Owner 01.12.2026: je Frage steht das Sprachmodell da — teure Fragen erklaeren sich so.
+describe('Modell je Frage', () => {
+  it('nimmt das Modell, das geantwortet hat; sonst das der Anfrage; sonst nichts', () => {
+    expect(zeilenModell({ prompt: { model: 'openai/gpt-5.5' }, cacheParams: { llmModel: 'google/gemini-2.5-flash' } })).toBe('openai/gpt-5.5')
+    expect(zeilenModell({ cacheParams: { llmModel: 'deepseek/deepseek-v3.2' } })).toBe('deepseek/deepseek-v3.2')
+    expect(zeilenModell({ prompt: { model: ' ' } })).toBeNull()
+    expect(zeilenModell({})).toBeNull()
+  })
+
+  it('steht am Eintrag, auch bei Antworten aus dem Speicher', () => {
+    const a = verbrauchAuswerten(
+      [
+        { createdAt: '2026-12-01T10:00:00Z', sessionId: 's1', tokenUsage: { totalTokens: 10, cost: 0.5 }, prompt: { model: 'openai/gpt-5.5' } },
+        { createdAt: '2026-12-01T09:00:00Z', sessionId: 's1', retrieval: [{ cacheFound: true }], cacheParams: { llmModel: 'deepseek/deepseek-v3.2' } },
+      ],
+      alle,
+    )
+    expect(a.eintraege.map((e) => e.modell)).toEqual(['openai/gpt-5.5', 'deepseek/deepseek-v3.2'])
+  })
+
+  it('Kurzform: ohne Anbieter', () => {
+    expect(modellKurz('deepseek/deepseek-v4.1-flash-1017')).toBe('deepseek-v4.1-flash-1017')
+    expect(modellKurz('ohne-anbieter')).toBe('ohne-anbieter')
   })
 })

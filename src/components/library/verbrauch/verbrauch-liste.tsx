@@ -1,10 +1,10 @@
 'use client'
 
-/** Die Fragen als Zahlenzeilen: Zeit, Tokens, Kosten, Energie — kein Fragetext. */
+/** Die Fragen als Zahlenzeilen: Zeit, Modell, Tokens, Kosten, Energie — kein Fragetext. */
 
 import { useTranslation } from '@ks/i18n/react'
 import type { VerbrauchEintrag } from '@/lib/verbrauch/rechnen'
-import { energie, euro, zahl, zeitpunkt } from '@/lib/verbrauch/format'
+import { energie, euro, modellKurz, zahl, zeitpunkt } from '@/lib/verbrauch/format'
 import type { VerbrauchSicht } from './use-verbrauch'
 
 export function VerbrauchListe({ eintraege, sicht, begrenzt }: { eintraege: VerbrauchEintrag[]; sicht: VerbrauchSicht; begrenzt: boolean }) {
@@ -29,6 +29,7 @@ export function VerbrauchListe({ eintraege, sicht, begrenzt }: { eintraege: Verb
             <thead>
               <tr className="border-y border-neutral-200 bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-500">
                 <th className="px-5 py-2 font-medium">{t('verbrauch.zeit')}</th>
+                <th className="px-5 py-2 font-medium">{t('verbrauch.modell')}</th>
                 <th className="px-5 py-2 text-right font-medium">{t('verbrauch.tokens')}</th>
                 <th className="px-5 py-2 text-right font-medium">{t('verbrauch.kosten')}</th>
                 <th className="px-5 py-2 text-right font-medium">{t('verbrauch.energieSpalte')}</th>
@@ -39,6 +40,8 @@ export function VerbrauchListe({ eintraege, sicht, begrenzt }: { eintraege: Verb
               {eintraege.map((e, i) => (
                 <tr key={`${e.zeit}-${i}`} className="border-b border-neutral-100 last:border-b-0" data-verbrauch-zeile>
                   <td className="whitespace-nowrap px-5 py-3">{zeitpunkt(e.zeit, locale)}</td>
+                  {/* Kurzform ohne Anbieter; die ganze Kennung steht im Tooltip. */}
+                  <td className="whitespace-nowrap px-5 py-3 text-xs text-neutral-600" title={e.modell ?? undefined} data-verbrauch-modell>{e.modell === null ? '–' : modellKurz(e.modell)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{e.tokens === null ? '–' : zahl(e.tokens, locale)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{e.kostenEur === null ? '–' : euro(e.kostenEur, locale)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums text-emerald-700">{e.energieWh === null ? '–' : energie(e.energieWh, locale)}</td>

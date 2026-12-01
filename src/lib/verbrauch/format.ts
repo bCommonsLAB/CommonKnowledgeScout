@@ -49,3 +49,9 @@ export function monatsName(monat: string, locale: string): string {
 export function zeitpunkt(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 }
+
+/** Kurzform einer Modell-Kennung fuer die Anzeige: ohne Anbieter (`deepseek/deepseek-v3.2` → `deepseek-v3.2`). */
+export function modellKurz(modelId: string): string {
+  const schnitt = modelId.lastIndexOf('/')
+  return schnitt >= 0 && schnitt < modelId.length - 1 ? modelId.slice(schnitt + 1) : modelId
+}
