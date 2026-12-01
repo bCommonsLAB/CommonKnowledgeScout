@@ -50,9 +50,12 @@ um Wrapper-/Helper-spezifische Vertraege.
       Schluessel, kein Platzhalter); der Regelsatz bleibt ueber `rules=<name>`
       nutzbar.
     - Die Antwort OHNE Regelsatz (`antwortregeln`, kein `rules`) heisst fuer
-      Besucher ueberall gleich „Uebersicht mit Belegen" (Uebersetzung
-      `chat.perspectivePage.answerKindOverview`); Libraries vergeben dafuer
-      keinen eigenen Namen.
+      Besucher ueberall gleich „Zusammenfassung" (Owner 02.12.2026, vorher
+      „Uebersicht mit Belegen"; Uebersetzung
+      `chat.perspectivePage.answerKindOverview`, Erklaerung
+      `answerKindOverviewTooltip`); Libraries vergeben dafuer keinen eigenen
+      Namen. Sie steht in jeder Auswahl an erster Stelle und ist in der
+      Fragen-Sektion der Website vorausgewaehlt (`website-landingpage.md`).
     - Der Text eines Eintrags wird nur ueber `regelsatzText` gelesen
       (`waehleAntwortregeln`, Pruefung, Formular, Bruecke) — nie direkt als
       String.

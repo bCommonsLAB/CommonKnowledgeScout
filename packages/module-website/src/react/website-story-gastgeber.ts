@@ -51,7 +51,7 @@ export interface WebsiteStoryGastgeber {
   /**
    * Art der Antwort (Owner 01.12.2026): die benannten Regelsaetze der Library MIT Bezeichnung
    * (`antwortArtenAus` in `@ks/contracts`, ohne Regeltext). Der Besucher waehlt zwischen ihnen und
-   * der „Uebersicht mit Belegen"; fehlt das Feld oder ist es leer, gilt allein `rules=` der Sektion.
+   * der „Zusammenfassung"; fehlt das Feld oder ist es leer, gilt allein `rules=` der Sektion.
    */
   antwortArten?: readonly AntwortArt[]
   /** Was unter dem KI-Hinweis im Fuss der Antwort steht (App: Konfig-Anzeige, Verbrauch, Verarbeitung). */

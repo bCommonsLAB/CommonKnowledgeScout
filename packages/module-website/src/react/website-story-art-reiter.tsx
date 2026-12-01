@@ -7,6 +7,9 @@
  * dieser Art neu. So sieht der Besucher die Moeglichkeiten sofort, ohne den Dialog „Antworten
  * anpassen" zu oeffnen (dort bleibt der Abschnitt „Art der Antwort" stehen).
  *
+ * Unter den Reitern steht klein die Beschreibung der geltenden Art (Owner 02.12.2026): Der Tooltip
+ * allein ist auf dem Telefon nicht erreichbar.
+ *
  * Die Zeile bricht nie um: Bei vielen oder langen Bezeichnungen laeuft sie nach rechts aus dem
  * Bild und laesst sich wischen. Tippziel 44 px hoch.
  */
@@ -24,11 +27,13 @@ export interface StoryArtReiterProps {
 
 export function StoryArtReiter({ reiter, gesperrt }: StoryArtReiterProps): React.ReactElement {
   const { t } = useTranslation()
+  const beschreibung = reiter.optionen.find((o) => o.aktiv)?.description
   return (
+    <>
     <div
       role="tablist"
       aria-label={t('chat.perspectivePage.answerKindSectionTitle')}
-      className="-mt-2 mb-3 flex flex-nowrap gap-5 overflow-x-auto border-b border-black/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={cn("-mt-2 flex", beschreibung ? "mb-1.5" : "mb-3", " flex-nowrap gap-4 overflow-x-auto border-b border-black/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}
       data-story-art-reiter
     >
       {reiter.optionen.map((o) => (
@@ -51,5 +56,7 @@ export function StoryArtReiter({ reiter, gesperrt }: StoryArtReiterProps): React
         </button>
       ))}
     </div>
+    {beschreibung && <p className="mb-3 text-xs leading-snug text-neutral-500" data-story-art-beschreibung>{beschreibung}</p>}
+    </>
   )
 }

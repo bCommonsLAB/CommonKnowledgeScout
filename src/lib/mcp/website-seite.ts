@@ -55,14 +55,14 @@ export function regelsatzBefunde(sections: WebsiteSection[], regelsaetze: readon
 }
 
 /**
- * Warnung zur Auswahl „Art der Antwort": Legt die Sektion einen Regelsatz OHNE Bezeichnung fest, waehrend
- * andere zur Wahl stehen, kommt der Besucher nach einem Wechsel nicht mehr zur Vorgabe zurueck.
+ * Warnung zur Auswahl „Art der Antwort" (Owner 02.12.2026): Hat die Library Regelsaetze mit Bezeichnung,
+ * startet jede Fragen-Sektion mit der Zusammenfassung — `rules=<name>` der Sektion wirkt dann nicht.
  */
 export function antwortArtWarnungen(sections: WebsiteSection[], regelsaetze: readonly string[], mitBezeichnung: readonly string[]): string[] {
   if (mitBezeichnung.length === 0) return []
   return sections
-    .filter((s) => s.layout === 'story' && s.rules && regelsaetze.includes(s.rules) && !mitBezeichnung.includes(s.rules))
-    .map((s) => `Story-Sektion legt rules=${s.rules} fest, der Regelsatz hat aber keine Bezeichnung fuer Besucher, waehrend ${mitBezeichnung.join(', ')} zur Wahl stehen — nach einem Wechsel der Art ist die Vorgabe nicht mehr waehlbar (konfiguration_setzen bezeichnungen)`)
+    .filter((s) => s.layout === 'story' && s.rules && regelsaetze.includes(s.rules))
+    .map((s) => `Story-Sektion nennt rules=${s.rules}, das wirkt aber nicht: Die Library stellt Arten der Antwort zur Wahl (${mitBezeichnung.join(', ')}), die Sektion startet deshalb mit der Zusammenfassung — rules= aus dem Marker nehmen oder die Bezeichnungen entfernen (konfiguration_setzen bezeichnungen)`)
 }
 
 /** Befunde zu `banner_sort` einer Seite: unbekannter Wert, oder `stars` ohne Schalter. */
