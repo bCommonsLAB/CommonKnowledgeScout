@@ -148,7 +148,9 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   (`updatedBy: system:modell-ausfall`, Probe gespeichert) und die Frage laeuft
   mit der Vorgabe neu; der Log-Eintrag bekommt `cacheInvalidatedAt`, weil sein
   Hash zum ausgefallenen Modell gehoert. Jeder Ersatz wird geloggt und steht als
-  `ersetztFuer` am Schritt `llm_start`. Test:
+  `ersetztFuer` am Schritt `llm_start`. Die Routen `api/chat/[libraryId]` und
+  `.../adhoc` nutzen nur (a): Dort kommt das Modell oft aus der Library-Konfig
+  (`config.chat.models.chat`). Test:
   `tests/unit/llm-models/chat-ausweich.test.ts`.
 - `canAccumulateTokens(current, add, budget)`: deterministisch true/false.
 - **Belege je Dokument (seit D7, Plan `story-dreiteilung-fragenchronik`):**
