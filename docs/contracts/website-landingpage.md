@@ -334,7 +334,26 @@ importiert kein `@commonux/*`.
   vor dem Stream; der aufgeloeste Text geht wie heute in den Cache-Hash, der
   Name steht als `regelsatz` am Query-Log und in der Konfig-Anzeige). Ohne
   `rules` — Story-Modus, Galerie-Chat, Bruecke, Golden-Set — gilt
-  `antwortregeln`. `seite_pruefen` nennt `kartenDarstellung` und `regelsatz`
+  `antwortregeln`. **Art der Antwort** (Owner 01.12.2026): `rules=<name>` ist
+  die VORGABE der Sektion, nicht mehr die einzige Moeglichkeit. Hat die Library
+  Regelsaetze mit Bezeichnung (`chat-contracts.md`, „Art der Antwort"), waehlt
+  der Besucher zwischen ihnen und der „Uebersicht mit Belegen" (kein `rules`):
+  im Dialog „Antworten anpassen" (Abschnitt „Art der Antwort", wirksam mit dem
+  Speichern), sichtbar als Label in der Einstellungszeile, und ueber einen
+  zweiten Knopf am Ende der Antwort — bei genau zwei Arten stellt er dieselbe
+  Frage mit einem Klick in der anderen, beschriftet mit ihrer Bezeichnung, bei
+  mehr als zwei oeffnet er den Dialog. Jede Aenderung stellt die sichtbare
+  Frage neu (`useNeuStellen`, wie Sprache und Laenge). Ohne Regelsatz mit
+  Bezeichnung gibt es weder Abschnitt noch Label noch Knopf. Ein Regelsatz
+  ohne Bezeichnung als Vorgabe gilt weiter, steht aber nicht zur Wahl
+  (`seite_pruefen` warnt, wenn daneben andere waehlbar sind). Die Wahl gilt
+  fuer die laufende Sitzung der Seite (`websiteAntwortArtAtom`, je Library) —
+  nicht im Profil, nicht im localStorage. Die Knopfzeile bricht nie um: zwei
+  Knoepfe zeigen bei wenig Platz nur das Symbol, der Text steht im Tooltip
+  (`website-story-antwort-knoepfe.tsx`). Logik: `antwort-art.ts`,
+  `use-antwort-art.ts`; der Gastgeber nennt die Arten (`antwortArten`). Tests:
+  `tests/unit/website/antwort-art.test.ts`,
+  `tests/unit/website/story-sektion-antwort-art.test.tsx`. `seite_pruefen` nennt `kartenDarstellung` und `regelsatz`
   und meldet `rules` ohne Regelsatz in der Library als Fehler. Bezeichnung der
   Eintraege: `publicPublishing.gallery.itemLabel`/`itemLabelPlural` (beide
   oder keins; Settings „Veroeffentlichung", Bruecke
