@@ -243,7 +243,7 @@ describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
     const text = h.registriert.get('verbrauch_nachtragen')?.schema.description ?? ''
     for (const teil of ['mengeAus: "transkriptlaenge"', 'sekundenJeZeichen', 'bestand.dauerAusTranskript', 'ohne_sekundenpreis', 'Pausen und Musik']) expect(text).toContain(teil)
     expect(TOOLSET_VERSION).toBe('2.107.0')
-    expect(NEU_IN_VERSION[0]).toMatch(/^2\.104\.0: DAUER DER AUFNAHMEN AUS DER TRANSKRIPTLAENGE/)
+    expect(NEU_IN_VERSION[0]).toMatch(/^2\.107\.0: DAUER DER AUFNAHMEN AUS DER TRANSKRIPTLAENGE/)
   })
 
   it('ohne taugliche Messung: wert null, nicht benutzbar, kein Hinweis auf eine geschaetzte Dauer', async () => {
