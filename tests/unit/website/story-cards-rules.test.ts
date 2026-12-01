@@ -42,7 +42,7 @@ describe('seite_pruefen: kartenDarstellung und regelsatz', () => {
     expect(fehlt.seiten[0].fehler.some((f) => f.includes('rules=einladung') && f.includes('vorhanden: kurz'))).toBe(true)
   })
 
-  // 02.12.2026, Art der Antwort: Mit Auswahl startet jede Sektion mit der Zusammenfassung — rules= wirkt nicht.
+  // 01.12.2026, Art der Antwort: Mit Auswahl startet jede Sektion mit der Zusammenfassung — rules= wirkt nicht.
   it('warnt, wenn die Sektion rules= nennt, waehrend die Library Arten zur Wahl stellt', () => {
     const sections = parseWebsiteSections('<!-- section layout=story rules=einladung -->\n## Frage\n<!-- /section -->')
     expect(antwortArtWarnungen(sections, ['einladung'], ['einladung'])[0]).toMatch(/rules=einladung, das wirkt aber nicht.*Zusammenfassung/)

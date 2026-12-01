@@ -90,7 +90,7 @@ describe('Middleware: anonym lesbare Chat-Routen', () => {
 })
 
 /**
- * Prompt-Info der Fragen-Sektion (Befund 02.12.2026): `queries/<id>/prompt` fehlte in der
+ * Prompt-Info der Fragen-Sektion (Befund 01.12.2026): `queries/<id>/prompt` fehlte in der
  * Ausnahme — anonyme Besucher bekamen 404, das Fenster zeigte „konnte nicht geladen werden".
  * Nur GET; das Loeschen bleibt beim Log selbst.
  */

@@ -1,56 +1,47 @@
 /**
- * Prompt-Info als Rekonstruktion (Owner 02.12.2026, Transparenz): Wie die
- * Anfrage an das Sprachmodell AUFGEBAUT ist — nachgebaut aus den
- * Einstellungen, die an der Antwort gespeichert sind (`cacheParams`: Frage,
- * Sprache, Laenge, Perspektive, Filter, der damals gueltige Regeltext), mit
- * demselben Prompt-Bau wie beim Senden (`buildChatMessages`).
+ * Prompt-Info als Rekonstruktion (Owner 01.12.2026, Transparenz): Wie eine
+ * Frage an das Sprachmodell FORMULIERT ist — fuer Menschen, die nicht wissen,
+ * wie die Anwendung arbeitet. Nachgebaut aus den Einstellungen, die an der
+ * Antwort gespeichert sind (`cacheParams`), mit den Bausteinen des echten
+ * Prompt-Baus.
  *
- * Es ist eine konzeptionelle Information, KEIN Beleg des damals Gesendeten:
- * Der gespeicherte Text wird nicht gelesen. Was am einzelnen Lauf haengt, ist
- * an seiner Stelle nur BENANNT, nie ausgeschrieben — das fruehere Gespraech
- * der Sitzung, die Quellen im Wortlaut und die Kurzbeschreibungen der
- * Dokumente. Darum kann nie ein fremdes Gespraech sichtbar werden, und die
- * Info gibt es fuer jede Antwort, auch aus dem Antwort-Cache.
+ * Bewusst KURZ (Owner 01.12.2026, nach dem ersten Blick auf das Fenster): nur,
+ * was die Antwort inhaltlich praegt —
+ *   1. die Anweisung an das Modell (Sprache, Sprachstil, Perspektive und die
+ *      Antwortregeln der Library),
+ *   2. die Frage,
+ *   3. der Hinweis, dass hier die Quellen folgen,
+ *   4. die Vorgabe zur Laenge (nur ohne Antwortregeln — mit Regeln wird sie
+ *      nicht gesendet, die Regeln sind dann die einzige Formatvorgabe),
+ *   5. der Hinweis, dass technische Vorgaben folgen.
+ * Zitierweise, Ausgabeformat, Beispiel, frueheres Gespraech und die
+ * Dokument-Beschreibungen sind Technik der Anwendung und stehen NICHT da.
+ *
+ * Kein Beleg des damals Gesendeten: Der gespeicherte Prompt wird nicht
+ * gelesen. Darum gibt es die Info fuer jede Antwort, auch aus dem
+ * Antwort-Cache, und nie wird ein fremdes Gespraech sichtbar.
  */
 
 import type { CacheParams } from '@/types/query-log'
-import { buildChatMessages, type PromptFacetDef } from '@/lib/chat/common/prompt'
+import { buildChatMessages, styleInstruction, type PromptFacetDef } from '@/lib/chat/common/prompt'
 import { ANSWER_LENGTH_DEFAULT } from '@/lib/chat/constants'
 
 export type PromptTeil =
   /** Wortlaut eines Stuecks der Anfrage. */
-  | { art: 'text'; rolle: 'system' | 'user'; text: string }
-  /** Hier steht, falls es eines gab, das fruehere Gespraech der Sitzung. */
-  | { art: 'verlauf' }
+  | { art: 'text'; text: string }
   /** Hier stehen die Quellen im Wortlaut. */
   | { art: 'quellen' }
-  /** Hier steht je Dokument eine Kurzbeschreibung. */
-  | { art: 'beschreibungen' }
+  /** Hier stehen technische Vorgaben (Zitierweise, Ausgabeformat). */
+  | { art: 'technik' }
 
-const QUELLEN = '\nSources:\n'
-const VORGABEN = '\nRequirements:\n'
-const BESCHREIBUNGEN = '\n- Available descriptions: '
-
-/**
- * Schneidet `text` hinter dem ersten `marke` ab `ab`; `null`, wenn sie fehlt. Gesucht wird der Reihe
- * nach hinter der Frage — Frage und Regeltext stammen von Menschen und koennen dieselben Worte tragen.
- */
-function schnitt(text: string, marke: string, ab: number): { bis: number } | null {
-  const i = text.indexOf(marke, ab)
-  return i < 0 ? null : { bis: i + marke.length }
-}
-
-/**
- * Die Anfrage in Teilen. Wirft, wenn der Prompt-Bau die erwarteten Marken
- * nicht (mehr) traegt — dann passt diese Datei nicht zur Vorlage, und das soll
- * man sehen statt eines falschen Schnitts (no-silent-fallbacks).
- */
 export function rekonstruierePrompt(
   p: Pick<CacheParams, 'question' | 'answerLength' | 'targetLanguage' | 'character' | 'accessPerspective' | 'socialContext' | 'genderInclusive' | 'facetsSelected' | 'antwortregeln'>,
   facetDefs: PromptFacetDef[],
   uiLocale?: string,
 ): PromptTeil[] {
-  const nachrichten = buildChatMessages(p.question, [], p.answerLength ?? ANSWER_LENGTH_DEFAULT, {
+  const laenge = p.answerLength ?? ANSWER_LENGTH_DEFAULT
+  // Die Anweisung kommt aus dem echten Prompt-Bau: dieselbe System-Message wie beim Senden.
+  const system = buildChatMessages(p.question, [], laenge, {
     targetLanguage: p.targetLanguage,
     character: p.character,
     accessPerspective: p.accessPerspective,
@@ -60,22 +51,15 @@ export function rekonstruierePrompt(
     filters: p.facetsSelected,
     facetDefs,
     uiLocale,
-  })
-  const system = nachrichten.filter((n) => n.role === 'system')
-  const frage = nachrichten[nachrichten.length - 1]
-  const t = frage && frage.role === 'user' ? frage.content : ''
-  const a = schnitt(t, QUELLEN, t.indexOf(p.question) + p.question.length)
-  const b = a ? schnitt(t, VORGABEN, a.bis) : null
-  const c = b ? schnitt(t, BESCHREIBUNGEN, b.bis) : null
-  if (!a || !b || !c) throw new Error('Prompt-Rekonstruktion: Der Prompt-Bau traegt die erwarteten Marken nicht (Sources / Requirements / Available descriptions)')
-  const rest = t.slice(c.bis).trim()
+  }).find((n) => n.role === 'system')
+  if (!system || system.content.trim() === '') throw new Error('Prompt-Rekonstruktion: Der Prompt-Bau liefert keine System-Message')
+  const mitRegeln = Boolean(p.antwortregeln?.trim())
   return [
-    ...system.map((n): PromptTeil => ({ art: 'text', rolle: 'system', text: n.content })),
-    { art: 'verlauf' },
-    { art: 'text', rolle: 'user', text: t.slice(0, a.bis).trimEnd() },
+    { art: 'text', text: system.content.trim() },
+    { art: 'text', text: `Question:\n${p.question}` },
     { art: 'quellen' },
-    { art: 'text', rolle: 'user', text: t.slice(b.bis - VORGABEN.length, c.bis).trim() },
-    { art: 'beschreibungen' },
-    ...(rest !== '' ? [{ art: 'text', rolle: 'user', text: rest } as PromptTeil] : []),
+    // Mit Antwortregeln wird die Laengenvorgabe nicht gesendet (`ANTWORTREGELN_VORRANG`) — dann steht sie nicht da.
+    ...(mitRegeln ? [] : [{ art: 'text', text: `Requirements:\n${styleInstruction(laenge)}` } as PromptTeil]),
+    { art: 'technik' },
   ]
 }

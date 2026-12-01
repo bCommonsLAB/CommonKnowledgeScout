@@ -175,7 +175,7 @@ export default clerkMiddleware(async (auth, req) => {
     const path = req.nextUrl.pathname;
     const isChatApiPath = /^\/api\/chat\/[^/]+\/(docs|docs\/by-fileids|facets|config|stats|doc-meta|chats|doc-by-slug|speaker-images|popular-questions|teppich|verbrauch|verbrauch\/aufbauen|verbrauch\/aufbewahren)$/.test(path);
     const isChatQueriesPath = /^\/api\/chat\/[^/]+\/queries(\/[^/]+)?$/.test(path);
-    // `queries/<id>/prompt` (Befund 02.12.2026): die Prompt-Info der Fragen-Sektion — nur lesen. Ohne
+    // `queries/<id>/prompt` (Befund 01.12.2026): die Prompt-Info der Fragen-Sektion — nur lesen. Ohne
     // diesen Eintrag bekamen anonyme Besucher 404 und das Fenster meldete einen Ladefehler. Die Route
     // prueft selbst, dass das Log der Sitzung gehoert, und gibt keinen gespeicherten Text aus.
     const isChatQueryPromptPath = /^\/api\/chat\/[^/]+\/queries\/[^/]+\/prompt$/.test(path);

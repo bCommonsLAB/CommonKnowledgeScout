@@ -55,7 +55,7 @@ export function regelsatzBefunde(sections: WebsiteSection[], regelsaetze: readon
 }
 
 /**
- * Warnung zur Auswahl „Art der Antwort" (Owner 02.12.2026): Hat die Library Regelsaetze mit Bezeichnung,
+ * Warnung zur Auswahl „Art der Antwort" (Owner 01.12.2026): Hat die Library Regelsaetze mit Bezeichnung,
  * startet jede Fragen-Sektion mit der Zusammenfassung — `rules=<name>` der Sektion wirkt dann nicht.
  */
 export function antwortArtWarnungen(sections: WebsiteSection[], regelsaetze: readonly string[], mitBezeichnung: readonly string[]): string[] {

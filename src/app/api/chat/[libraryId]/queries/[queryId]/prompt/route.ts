@@ -1,7 +1,7 @@
 /**
  * GET /api/chat/[libraryId]/queries/[queryId]/prompt — Prompt-Info
- * (Owner 02.12.2026): wie die Anfrage an das Sprachmodell fuer diese Antwort
- * aufgebaut ist. Eine REKONSTRUKTION aus den Einstellungen der Antwort
+ * (Owner 01.12.2026): wie die Frage an das Sprachmodell fuer diese Antwort
+ * formuliert ist, kurz und ohne Technik. Eine REKONSTRUKTION aus den Einstellungen der Antwort
  * (`prompt-rekonstruktion.ts`), kein Beleg des damals Gesendeten. Lesbar wie
  * das Fragen-Log selbst: fuer die Person, der die Frage gehoert (Anmeldung
  * oder Sitzungskennung `X-Session-ID`).
@@ -47,7 +47,7 @@ export async function GET(
     // Sprache der Oberflaeche wie beim Senden: sie loest die Antwortsprache `global` auf.
     const uiLocale = getLocale(undefined, request.cookies.get('locale')?.value, request.headers.get('accept-language') || undefined)
     const teile = rekonstruierePrompt(cp, parseFacetDefs(ctx.library), uiLocale)
-    return NextResponse.json({ status: 'ok', teile, ...(cp.llmModel ? { model: cp.llmModel } : {}) })
+    return NextResponse.json({ status: 'ok', teile })
   } catch (error) {
     console.error('[api/chat/queries/prompt] GET error', { error: error instanceof Error ? error.message : String(error), queryId, libraryId })
     return NextResponse.json({ error: 'Interner Fehler' }, { status: 500 })
