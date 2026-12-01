@@ -32,6 +32,9 @@ export interface StoryEinstellungenZeileProps {
 
 export function StoryEinstellungenZeile({ perspektive, antwortLaenge, onClick, fest, deckend = false }: StoryEinstellungenZeileProps): React.ReactElement {
   const { t } = useTranslation()
+  // Das Sprachmodell als letztes Label (Owner 01.12.2026): Kurzform ohne Anbieter, die ganze Kennung im Tooltip.
+  const modell = perspektive.llmModel?.trim() ?? ''
+  const weitere = modell ? [{ wert: modell.slice(modell.lastIndexOf('/') + 1) || modell, titel: `${t('configDisplay.llmModel')} ${modell}` }] : undefined
   return (
     <button
       type="button"
@@ -50,6 +53,7 @@ export function StoryEinstellungenZeile({ perspektive, antwortLaenge, onClick, f
         einzeilig className="flex-1"
         targetLanguage={perspektive.targetLanguage} antwortLaenge={antwortLaenge}
         character={perspektive.character} accessPerspective={perspektive.accessPerspective} socialContext={perspektive.socialContext}
+        weitere={weitere}
       />
       <span className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /></span>
     </button>

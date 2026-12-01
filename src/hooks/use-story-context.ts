@@ -465,8 +465,11 @@ export function useStoryContext(): UseStoryContextReturn {
     }
     
     validateAndLoadDefaultModel()
+    // Bei JEDEM Wechsel pruefen, nicht nur beim Mount (Befund 01.12.2026): Das Profil einer
+    // angemeldeten Person setzt sein gemerktes Modell erst NACH dem Mount — ein dort stehendes,
+    // inzwischen abgeschaltetes Modell blieb sonst in der Anzeige stehen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []) // Nur einmal beim Mount ausführen
+  }, [llmModel])
 
   // Übersetzte Labels für Character
   const characterLabels = useMemo(() => {

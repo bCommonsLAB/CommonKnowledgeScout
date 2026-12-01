@@ -88,6 +88,9 @@ describe('WebsiteStorySektion mit Gastgeber', () => {
     expect(zeilen).toHaveLength(1)
     expect(zeilen[0].getAttribute('data-story-einstellungen')).toBe('seite')
     expect(zeilen[0].querySelector('[data-perspektive-labels]')).not.toBeNull()
+    // Owner 01.12.2026: das Sprachmodell steht als letztes Label in der Zeile.
+    const labels = [...zeilen[0].querySelectorAll('[data-perspektive-labels] > span')]
+    expect(labels[labels.length - 1].textContent).toBe('m')
     expect(screen.queryByText('chat.input.answerLength')).toBeNull()
     fireEvent.click(zeilen[0])
     expect(screen.getByTestId('dialog').textContent).toBe('Laenge mittel')
