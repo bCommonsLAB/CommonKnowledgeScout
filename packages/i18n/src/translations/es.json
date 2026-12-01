@@ -1164,6 +1164,11 @@
     "spalteMenge": "Cantidad",
     "summe": "Total",
     "rundungHinweis": "Los importes están redondeados; por eso las filas no siempre dan exactamente el total.",
+    "energieZeile": "Energía: {wert}",
+    "energieMindestens": "al menos {wert}",
+    "energieOhneAngabe": "energía sin dato",
+    "energieAufbewahrenKeine": "Energía: sin dato – la conservación no está calculada",
+    "energieErklaerung": "Energía de la construcción: ningún proveedor indica un valor medido. Por eso calculamos con un límite superior: {token} vatios hora por cada 1.000 tokens (estimación independiente, Epoch AI). Una página leída y un minuto de grabación cuentan cada uno {seite} vatios hora; es una suposición, no una medición. El consumo real probablemente es menor. Donde pone «al menos», falta el dato para una parte del trabajo. La conservación no está incluida.",
     "schritt": {
       "extraktion": "Leer textos y grabaciones",
       "transformation": "Preparar las páginas",

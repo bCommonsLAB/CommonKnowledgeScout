@@ -12,7 +12,8 @@ function zeile(libraryId: string, erstellen: Partial<KostenErstellen>, befragen 
     libraryId, label: libraryId, datenhaltung: OHNE, befragen,
     erstellen: {
       kostenUsd: null, kostenEur: null, kostenStatus: null, jobs: 0, ohneAngabe: 0, abgeschnitten: false, von: null,
-      hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: null, gemessenAnteilMindestens: false, hochrechnungVom: null, ...erstellen,
+      hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: null, gemessenAnteilMindestens: false, hochrechnungVom: null,
+      energieWh: 0, hochgerechnetEnergieWh: null, hochgerechnetEnergieUnvollstaendig: false, ...erstellen,
     },
   }
 }

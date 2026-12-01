@@ -5,7 +5,8 @@
  */
 
 import { euroGerundet, type KostenAnzeige, type MengeTeil } from '@/lib/verbrauch/oeffentlich-format'
-import { zahl } from '@/lib/verbrauch/format'
+import type { EnergieAnzeige } from '@/lib/verbrauch/oeffentlich-energie'
+import { energieKurz, zahl } from '@/lib/verbrauch/format'
 
 export type Uebersetzen = (key: string, params?: Record<string, string | number>) => string
 
@@ -33,6 +34,24 @@ export function kostenText(a: KostenAnzeige, t: Uebersetzen, locale: string): st
     default: {
       const unerwartet: never = a.art
       throw new Error(`Unbekannte Kostenanzeige: "${String(unerwartet)}"`)
+    }
+  }
+}
+
+/** Energie neben einem Betrag des Aufbauens: „≈ 31 kWh“, „mindestens ≈ 31 kWh“ oder „ohne Angabe“; null = nichts zu nennen. */
+export function energieText(a: EnergieAnzeige, t: Uebersetzen, locale: string): string | null {
+  switch (a.art) {
+    case 'leer':
+      return null
+    case 'ohneAngabe':
+      return t('verbrauch.energieOhneAngabe')
+    case 'wert': {
+      const wert = energieKurz(a.wh, locale)
+      return a.mindestens ? t('verbrauch.energieMindestens', { wert }) : wert
+    }
+    default: {
+      const unerwartet: never = a
+      throw new Error(`Unbekannte Energieanzeige: "${JSON.stringify(unerwartet)}"`)
     }
   }
 }

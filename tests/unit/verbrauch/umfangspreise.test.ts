@@ -90,7 +90,7 @@ describe('transkriptAlsBezug', () => {
 
 describe('trenneNachStichprobe', () => {
   const preis = (einheit: 'zeichen' | 'artefakte' | 'seiten', modell: string | null, jobs: number) =>
-    ({ schritt: 'transformation' as const, art: null, einheit, modell, preisUsd: 1, stichprobe: { zeilen: jobs, jobs, menge: jobs, libraries: 1 } })
+    ({ schritt: 'transformation' as const, art: null, einheit, modell, preisUsd: 1, energieWhJeEinheit: 1, stichprobe: { zeilen: jobs, jobs, menge: jobs, libraries: 1 } })
 
   it('benutzt Preise je Zeichen und Preise eines Modells erst ab der Mindestzahl Jobs', () => {
     expect(STICHPROBE_MIN_JOBS).toBe(3)

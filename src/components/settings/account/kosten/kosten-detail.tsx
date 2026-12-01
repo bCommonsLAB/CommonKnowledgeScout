@@ -11,6 +11,7 @@ import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { parseAsString, useQueryState } from "nuqs"
 import { datumText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
+import { energieZeile } from "@/lib/verbrauch/admin-energie"
 import { gesamtBetragText, hochrechnungHinweis } from "@/lib/verbrauch/admin-hochrechnung"
 import { monatsName } from "@/lib/verbrauch/format"
 import { aktuellerMonat } from "@/lib/verbrauch/rechnen"
@@ -54,7 +55,7 @@ export function KostenDetailSection({ libraryId }: { libraryId: string }) {
             <KostenKachel
               titel="Kosten gesamt (Erstellen)"
               wert={betrag.text}
-              hinweise={[betrag.hinweis, ohneAngabeText(daten.gesamt.ohneAngabe)]}
+              hinweise={[energieZeile(daten.gesamt, daten.abgeschnitten), betrag.hinweis, ohneAngabeText(daten.gesamt.ohneAngabe)]}
             />
             <KostenKachel
               titel="Jobs"

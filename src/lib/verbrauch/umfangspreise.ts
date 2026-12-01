@@ -21,6 +21,7 @@
  * benutzt wird, entscheidet `trenneNachStichprobe` an der Zahl der Jobs.
  */
 
+import { zeilenEnergieWh } from './energie'
 import { PreisSammler, gelungen, modellDesAufrufs, type EinheitsPreis } from './einheitspreise'
 import { summiereAufrufe, type VerbrauchAufruf } from './erschliessung-typen'
 import { STICHPROBE_MIN_JOBS, quellArtAusName, type RueckfallGrund } from './hochrechnung-typen'
@@ -78,7 +79,7 @@ export function umfangspreise(messungen: ReadonlyArray<UmfangMessung>): Umfangsp
     if (m.schritt === 'transformation') {
       for (const aufruf of m.aufrufe) {
         if (!gelungen(aufruf) || aufruf.kostenUsd === null) continue
-        const wert = { kosten: aufruf.kostenUsd, menge: m.zeichen, zeilen: aufruf.zeilen.length, job, libraryId: m.libraryId }
+        const wert = { kosten: aufruf.kostenUsd, energieWh: zeilenEnergieWh(aufruf.zeilen), menge: m.zeichen, zeilen: aufruf.zeilen.length, job, libraryId: m.libraryId }
         sammler.zaehle({ schritt: m.schritt, art: null, einheit: 'zeichen', modell: null }, wert)
         const modell = modellDesAufrufs(aufruf)
         if (modell !== null) sammler.zaehle({ schritt: m.schritt, art: null, einheit: 'zeichen', modell }, wert)
@@ -90,7 +91,7 @@ export function umfangspreise(messungen: ReadonlyArray<UmfangMessung>): Umfangsp
     if (summe.kostenStatus !== 'bekannt' || summe.kostenUsd === null || !m.aufrufe.every(gelungen)) continue
     sammler.zaehle(
       { schritt: m.schritt, art: null, einheit: 'zeichen', modell: null },
-      { kosten: summe.kostenUsd, menge: m.zeichen, zeilen: m.aufrufe.reduce((n, a) => n + a.zeilen.length, 0), job, libraryId: m.libraryId },
+      { kosten: summe.kostenUsd, energieWh: summe.energieWh, menge: m.zeichen, zeilen: m.aufrufe.reduce((n, a) => n + a.zeilen.length, 0), job, libraryId: m.libraryId },
     )
   }
   return { preise: sammler.preise(), ohneUmfang }

@@ -32,7 +32,7 @@ const EINTRAEGE: ErschliessungEintrag[] = [
 ]
 
 /** Ohne Hochrechnung: kein Betrag (null, nicht 0); der Anteil ist dann 1 — alles Gezeigte ist gemessen. */
-const OHNE_SCHAETZUNG = { hochgerechnetEur: null, hochgerechnetDokumente: 0, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 0 }, gemessenAnteil: 1, gemessenAnteilMindestens: false }
+const OHNE_SCHAETZUNG = { hochgerechnetEnergieWh: null, energieUnvollstaendig: false, hochgerechnetEur: null, hochgerechnetDokumente: 0, hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 0 }, gemessenAnteil: 1, gemessenAnteilMindestens: false }
 const HOCHRECHNUNG: VerbrauchHochrechnung = {
   lauf: 'lauf-geheim', datum: '2026-12-03T08:00:00.000Z', art: 'pdf', einheit: 'seiten', menge: 1000, dokumente: 40,
   preisJeEinheitUsd: 0.001, kostenUsd: 1, ohneModell: false, stichprobe: { zeilen: 5, jobs: 5, menge: 286, libraries: 3 },
@@ -94,10 +94,10 @@ describe('aufbauenOeffentlich', () => {
   it('rechnet in Euro um und kuerzt die Zeit auf den Tag', () => {
     const a = aufbauenOeffentlich(erschliessungAuswerten(EINTRAEGE), { kurs: 0.9, abgeschnitten: false })
     expect(a).toMatchObject({ kostenVerfuegbar: true, abgeschnitten: false, von: '2026-11-30', bis: '2026-12-02', hochrechnungVom: null })
-    expect(a.gesamt).toEqual({ jobs: 1, quellen: 1, aufrufe: 3, ohneAngabe: 0, tokens: 4000, seiten: 80, sekunden: 0, kostenEur: 0.522, kostenStatus: 'untergrenze', ...OHNE_SCHAETZUNG, gemessenAnteilMindestens: true })
+    expect(a.gesamt).toEqual({ jobs: 1, quellen: 1, aufrufe: 3, ohneAngabe: 0, tokens: 4000, seiten: 80, sekunden: 0, kostenEur: 0.522, kostenStatus: 'untergrenze', ...OHNE_SCHAETZUNG, gemessenAnteilMindestens: true, energieWh: 97.6 })
     expect(a.schritte).toEqual([
-      { schritt: 'extraktion', jobs: 1, quellen: 1, tokens: 0, seiten: 80, sekunden: 0, kostenEur: 0.072, kostenStatus: 'bekannt', ...OHNE_SCHAETZUNG },
-      { schritt: 'transformation', jobs: 1, quellen: 1, tokens: 4000, seiten: 0, sekunden: 0, kostenEur: 0.45, kostenStatus: 'untergrenze', ...OHNE_SCHAETZUNG, gemessenAnteilMindestens: true },
+      { schritt: 'extraktion', jobs: 1, quellen: 1, tokens: 0, seiten: 80, sekunden: 0, kostenEur: 0.072, kostenStatus: 'bekannt', ...OHNE_SCHAETZUNG, energieWh: 96 },
+      { schritt: 'transformation', jobs: 1, quellen: 1, tokens: 4000, seiten: 0, sekunden: 0, kostenEur: 0.45, kostenStatus: 'untergrenze', ...OHNE_SCHAETZUNG, gemessenAnteilMindestens: true, energieWh: 1.6 },
     ])
   })
 
@@ -108,9 +108,29 @@ describe('aufbauenOeffentlich', () => {
     expect(a.schritte.every((s) => s.kostenEur === null)).toBe(true)
   })
 
+  it('nennt die Energie je Schritt und gesamt, gemessen und hochgerechnet getrennt (2.103.0)', () => {
+    const a = aufbauenOeffentlich(erschliessungAuswerten([...EINTRAEGE, GESCHAETZT]), { kurs: null, abgeschnitten: false })
+    // Gemessen: 80 Seiten je 1,2 Wh, 4.000 Tokens je 0,4 Wh/1.000. Hochgerechnet (aelterer Posten ohne Feld): 1.000 Seiten aus der Menge.
+    expect(a.schritte[0]).toMatchObject({ energieWh: 96, hochgerechnetEnergieWh: 1200, energieUnvollstaendig: false })
+    expect(a.schritte[1]).toMatchObject({ energieWh: 1.6, hochgerechnetEnergieWh: null, energieUnvollstaendig: false })
+    expect(a.gesamt).toMatchObject({ energieWh: 97.6, hochgerechnetEnergieWh: 1200, energieUnvollstaendig: false })
+  })
+
+  it('kennzeichnet die Energie als unvollstaendig: Aufruf ohne Angabe, aelterer Posten je Zeichen ohne Feld', () => {
+    const ohne: ErschliessungEintrag = { jobId: 'j9', schritt: 'uebersetzung', zeit: '2026-12-01T10:00:00.000Z', aufrufe: [{ prozessId: 'p9', zeit: '2026-12-01T10:00:00.000Z', angabe: false, kostenStatus: null, kostenUsd: null, tokens: null, ausSpeicher: null, zeilen: [] }] }
+    const alt: ErschliessungEintrag = { ...GESCHAETZT, schritt: 'einbettung', hochrechnung: { ...HOCHRECHNUNG, art: null, einheit: 'zeichen', menge: 5000 } }
+    const a = aufbauenOeffentlich(erschliessungAuswerten([...EINTRAEGE, ohne, alt]), { kurs: null, abgeschnitten: false })
+    const schritt = (name: string) => a.schritte.find((s) => s.schritt === name)
+    // Kein Aufruf mit Angabe: keine Zahl (null), nicht 0.
+    expect(schritt('uebersetzung')).toMatchObject({ energieWh: null, hochgerechnetEnergieWh: null, energieUnvollstaendig: true })
+    // Aelterer Posten je Zeichen: Energie unbekannt, kein Ersatzwert.
+    expect(schritt('einbettung')).toMatchObject({ energieWh: null, hochgerechnetEnergieWh: null, energieUnvollstaendig: true })
+    expect(a.gesamt).toMatchObject({ energieWh: 97.6, hochgerechnetEnergieWh: null, energieUnvollstaendig: true })
+  })
+
   it('bleibt ohne Messwerte leer statt 0 Euro zu melden', () => {
     const a = aufbauenOeffentlich(erschliessungAuswerten([]), { kurs: 0.9, abgeschnitten: false })
-    expect(a).toMatchObject({ von: null, bis: null, schritte: [], gesamt: { aufrufe: 0, kostenEur: null, kostenStatus: null } })
+    expect(a).toMatchObject({ von: null, bis: null, schritte: [], gesamt: { aufrufe: 0, kostenEur: null, kostenStatus: null, energieWh: null, hochgerechnetEnergieWh: null, energieUnvollstaendig: false } })
   })
 })
 
@@ -155,13 +175,16 @@ describe('GET /api/chat/[libraryId]/verbrauch/aufbauen', () => {
     // Welle K5: bewusst erweitert um den hochgerechneten Teil — Betrag, Zahl der Dokumente, Anteil, Tag.
     // Nachbesserung: bewusst erweitert um quellen — die ZAHL verschiedener Quelldateien, nie eine Kennung.
     // 2.102.0: bewusst erweitert um hochgerechnetMenge — Seiten, Sekunden und Zeichen der Schaetzung, nur Zahlen.
+    // 2.103.0: bewusst erweitert um die Energie — energieWh, hochgerechnetEnergieWh (Zahl oder null) und energieUnvollstaendig.
     expect(Object.keys(body).sort()).toEqual(['abgeschnitten', 'bis', 'gesamt', 'hochrechnungVom', 'kostenVerfuegbar', 'schritte', 'von'])
-    expect(Object.keys(body.gesamt as object).sort()).toEqual(['aufrufe', 'gemessenAnteil', 'gemessenAnteilMindestens', 'hochgerechnetDokumente', 'hochgerechnetEur', 'hochgerechnetMenge', 'jobs', 'kostenEur', 'kostenStatus', 'ohneAngabe', 'quellen', 'seiten', 'sekunden', 'tokens'])
+    expect(Object.keys(body.gesamt as object).sort()).toEqual(['aufrufe', 'energieUnvollstaendig', 'energieWh', 'gemessenAnteil', 'gemessenAnteilMindestens', 'hochgerechnetDokumente', 'hochgerechnetEnergieWh', 'hochgerechnetEur', 'hochgerechnetMenge', 'jobs', 'kostenEur', 'kostenStatus', 'ohneAngabe', 'quellen', 'seiten', 'sekunden', 'tokens'])
     for (const s of body.schritte as object[]) {
-      expect(Object.keys(s).sort()).toEqual(['gemessenAnteil', 'gemessenAnteilMindestens', 'hochgerechnetDokumente', 'hochgerechnetEur', 'hochgerechnetMenge', 'jobs',
+      expect(Object.keys(s).sort()).toEqual(['energieUnvollstaendig', 'energieWh', 'gemessenAnteil', 'gemessenAnteilMindestens', 'hochgerechnetDokumente', 'hochgerechnetEnergieWh', 'hochgerechnetEur', 'hochgerechnetMenge', 'jobs',
         'kostenEur', 'kostenStatus', 'quellen', 'schritt', 'seiten', 'sekunden', 'tokens'])
     }
-    for (const zahlen of [body.gesamt, ...(body.schritte as object[])] as Array<{ hochgerechnetMenge: object }>) {
+    for (const zahlen of [body.gesamt, ...(body.schritte as object[])] as Array<{ hochgerechnetMenge: object; energieWh: unknown; hochgerechnetEnergieWh: unknown; energieUnvollstaendig: unknown }>) {
+      for (const wh of [zahlen.energieWh, zahlen.hochgerechnetEnergieWh]) expect(wh === null || typeof wh === 'number').toBe(true)
+      expect(typeof zahlen.energieUnvollstaendig).toBe('boolean')
       expect(Object.keys(zahlen.hochgerechnetMenge).sort()).toEqual(['seiten', 'sekunden', 'zeichen'])
       expect(Object.values(zahlen.hochgerechnetMenge).every((n) => typeof n === 'number')).toBe(true)
     }

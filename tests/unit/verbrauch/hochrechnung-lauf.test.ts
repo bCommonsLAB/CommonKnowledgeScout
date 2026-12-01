@@ -59,9 +59,9 @@ describe('rechneAltbestandHoch', () => {
     expect([libraryId, lauf]).toEqual(['lib-1', 'lauf-1'])
     expect(posten[0]).toEqual({ schritt: 'extraktion', hochrechnung: {
       lauf: 'lauf-1', datum: '2026-11-30T12:00:00.000Z', art: 'pdf', einheit: 'seiten', menge: 400, dokumente: 1,
-      preisJeEinheitUsd: expect.closeTo(0.001, 9), kostenUsd: 0.4, ohneModell: false, stichprobe: { zeilen: 3, jobs: 3, menge: 100, libraries: 2 },
+      preisJeEinheitUsd: expect.closeTo(0.001, 9), kostenUsd: 0.4, energieWh: 480, ohneModell: false, stichprobe: { zeilen: 3, jobs: 3, menge: 100, libraries: 2 },
     } })
-    expect(posten[1].hochrechnung).toMatchObject({ art: 'office', einheit: 'dokumente', preisJeEinheitUsd: 0, kostenUsd: 0, ohneModell: true, stichprobe: { zeilen: 0, jobs: 0, menge: 0, libraries: 0 } })
+    expect(posten[1].hochrechnung).toMatchObject({ art: 'office', einheit: 'dokumente', preisJeEinheitUsd: 0, kostenUsd: 0, energieWh: 0, ohneModell: true, stichprobe: { zeilen: 0, jobs: 0, menge: 0, libraries: 0 } })
   })
 
   it('gibt ohne Stichprobe keine Schaetzung — nur das Kostenlose bleibt als 0', async () => {

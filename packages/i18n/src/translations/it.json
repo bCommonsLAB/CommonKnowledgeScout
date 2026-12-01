@@ -1164,6 +1164,11 @@
     "spalteMenge": "Quantità",
     "summe": "Totale",
     "rundungHinweis": "Gli importi sono arrotondati; le righe non danno quindi sempre esattamente il totale.",
+    "energieZeile": "Energia: {wert}",
+    "energieMindestens": "almeno {wert}",
+    "energieOhneAngabe": "energia senza indicazione",
+    "energieAufbewahrenKeine": "Energia: nessuna indicazione – la conservazione non è calcolata",
+    "energieErklaerung": "Energia per la costruzione: nessun fornitore indica un valore misurato. Calcoliamo quindi con un limite superiore: {token} wattora ogni 1.000 token (stima indipendente, Epoch AI). Una pagina letta e un minuto di registrazione contano ciascuno {seite} wattora – è un’ipotesi, non una misura. Il consumo reale è probabilmente inferiore. Dove compare «almeno», per una parte del lavoro manca l’indicazione. La conservazione non è inclusa.",
     "schritt": {
       "extraktion": "Leggere testi e registrazioni",
       "transformation": "Preparare le pagine",

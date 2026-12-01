@@ -3,7 +3,8 @@
  * Plan „Kosten einer Library", Sicht C).
  *
  * Rein, ohne Datenbank. Aus der Auswertung je Schritt wird NUR uebernommen,
- * was anonym lesbar sein darf: Mengen, Kosten in Euro, Kostenstatus und — seit
+ * was anonym lesbar sein darf: Mengen, Kosten in Euro, Energie in Wh (obere
+ * Grenze, `energie.ts`), Kostenstatus und — seit
  * Welle K5 — der hochgerechnete Teil mit dem gemessenen Anteil und seinen
  * Mengen (Dokumente, Seiten, Sekunden, Zeichen — nur Zahlen). Die
  * Felder werden einzeln benannt — Modellnamen, Job-Kennungen und alles, was
@@ -39,6 +40,12 @@ export interface AufbauenSchritt {
   gemessenAnteil: number | null
   /** true = der gemessene Betrag ist eine Untergrenze, der Anteil also auch („mindestens“). */
   gemessenAnteilMindestens: boolean
+  /** Gemessene Energie in Wh (obere Grenze); null, wenn kein Aufruf eine Angabe traegt. Speicher und Wege ohne Modell: 0. */
+  energieWh: number | null
+  /** Energie des hochgerechneten Teils in Wh, NEBEN `energieWh`; null = keine Hochrechnung oder ihre Energie ist nicht bekannt. */
+  hochgerechnetEnergieWh: number | null
+  /** true = fuer einen Teil gibt es keine Energieangabe (Aufrufe ohne Angabe, aeltere Hochrechnung): die Zahlen sind eine Untergrenze. */
+  energieUnvollstaendig: boolean
 }
 
 export interface HochgerechneteMenge {
@@ -87,8 +94,14 @@ function mengen(posten: ReadonlyArray<VerbrauchHochrechnung>): HochgerechneteMen
   return { seiten: summe('seiten'), sekunden: summe('sekunden'), zeichen: summe('zeichen') }
 }
 
+/** Wattstunden auf drei Stellen — genauer ist die obere Grenze nicht. */
+const wh = (wert: number): number => Math.round(wert * 1000) / 1000
+
 function zahlen(s: VerbrauchSumme & HochrechnungAnteil & { jobs: number; quellen: number }, posten: ReadonlyArray<VerbrauchHochrechnung>, kurs: number | null): Omit<AufbauenSchritt, 'schritt'> {
   return {
+    energieWh: s.aufrufe > s.ohneAngabe ? wh(s.energieWh) : null,
+    hochgerechnetEnergieWh: s.hochgerechnetEnergieWh === null ? null : wh(s.hochgerechnetEnergieWh),
+    energieUnvollstaendig: s.ohneAngabe > 0 || s.hochgerechnetEnergieUnvollstaendig,
     hochgerechnetMenge: mengen(posten),
     jobs: s.jobs, quellen: s.quellen, tokens: s.tokens, seiten: s.seiten, sekunden: s.sekunden, kostenEur: eur(s.kostenUsd, kurs), kostenStatus: s.kostenStatus,
     // Von der Hochrechnung nur Betrag, Mengen und Anteil — Preis je Einheit, Stichprobe und Modell bleiben in der Admin-Sicht.

@@ -20,6 +20,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { leseErschliessungVerbrauch, leseErschliessungVerbrauchFuerAuswertung } from '@/lib/repositories/erschliessung-verbrauch-repo'
 import { erschliessungAuswerten } from '@/lib/verbrauch/erschliessung-auswerten'
+import { energieGesamt, postenEnergieWh } from '@/lib/verbrauch/energie'
 import { summiereAufrufe } from '@/lib/verbrauch/erschliessung-typen'
 import { rundeUsd } from '@/lib/verbrauch/hochrechnung-typen'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail } from './tool-shared'
@@ -35,7 +36,7 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         'Liest, was KnowledgeScout als Verbrauch der Erschliessung gespeichert hat: ein Eintrag je Job und Schritt ' +
         '(extraktion, transformation, uebersetzung, einbettung, bildanalyse, cover, beziehungen, ueberschneidung; ' +
         'nicht_zugeordnet = Aufruf ohne Schritt) mit summe (aufrufe, ohneAngabe, tokens, seiten, sekunden, kostenUsd, ' +
-        'kostenStatus, modelle) und den einzelnen aufrufen. kostenStatus: bekannt | untergrenze = ein Teil ohne Preis ' +
+        'kostenStatus, modelle, energieWh) und den einzelnen aufrufen. kostenStatus: bekannt | untergrenze = ein Teil ohne Preis ' +
         'oder ohne Angabe, kostenUsd ist eine Untergrenze | unbekannt = kein Preis, kostenUsd ist null | aus_speicher | ' +
         'kostenlos = der Weg arbeitet ohne Modell. ohneAngabe zaehlt Aufrufe, zu denen der Secretary keinen Verbrauch ' +
         'gemeldet hat (aelterer Secretary) — dort steht keine Zahl. herkunft je Eintrag: gemessen | hochgerechnet. ' +
@@ -48,7 +49,13 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         'hochgerechnetUsd, zusammenUngefaehrUsd (eine Schaetzung, sobald Hochgerechnetes ueber 0 dabei ist; null, wenn der ' +
         'gemessene Teil keinen Preis hat), gemessenAnteil (null, wenn der gemessene Betrag unbekannt ist; mit ' +
         'gemessenAnteilMindestens eine Untergrenze), hochrechnungVom, unvollstaendig. Die beiden werden nie zu einer Zahl ' +
-        'ohne Kennzeichnung verrechnet. hinweise sagt, wenn nach der Hochrechnung neue Messwerte dazukamen (veraltet). Gemessen wird seit Welle K4; aeltere Laeufe traegt verbrauch_nachtragen (modus messwerte) nach. ' +
+        'ohne Kennzeichnung verrechnet. ENERGIE (seit 2.103.0, Wattstunden, OBERE GRENZE, kein Messwert): 0,4 Wh je 1.000 Tokens ' +
+        '(Epoch AI), als Annahme 1,2 Wh je Seite Texterkennung und je Minute Transkription; Aufrufe aus dem Speicher und Wege ohne ' +
+        'Modell 0; Aufrufe ohne Angabe haben keine Energie. summe.energieWh gilt fuer das Fenster; summen nennt gemessenEnergieWh, ' +
+        'hochgerechnetEnergieWh (null = keine Hochrechnung oder ihre Energie ist unbekannt), zusammenUngefaehrEnergieWh und ' +
+        'energieUnvollstaendig (true = Aufrufe ohne Angabe, Posten einer aelteren Hochrechnung ohne Energie oder abgeschnitten: ' +
+        'die Zahlen sind Untergrenzen). hochrechnung.energieWh je Posten: null = unbekannt (aelterer Lauf je Zeichen, Dokument ' +
+        'oder Artefakt; neu hochrechnen). Speichern ist nicht enthalten. hinweise sagt, wenn nach der Hochrechnung neue Messwerte dazukamen (veraltet). Gemessen wird seit Welle K4; aeltere Laeufe traegt verbrauch_nachtragen (modus messwerte) nach. ' +
         'secretaryProzessId je Aufruf ist dieselbe Kennung wie dort. Filter: jobId, von/bis. Hoechstens ' +
         `${HOECHSTENS} Eintraege, neueste zuerst; abgeschnitten: true nennt, wenn es mehr gibt. Nur Kennungen und ` +
         'Zahlen. Owner/Moderator. Liest nur.',
@@ -77,6 +84,7 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         const ganz = await leseErschliessungVerbrauchFuerAuswertung(libraryId)
         const auswertung = erschliessungAuswerten(ganz.eintraege)
         const a = auswertung.gesamt
+        const energie = energieGesamt(a, ganz.abgeschnitten)
         const gefiltert = jobId !== undefined || von !== undefined || bis !== undefined
         const hinweise: string[] = []
         if (gefiltert) hinweise.push('summen gilt fuer die ganze Library; eintraege und summe sind das gefilterte Fenster.')
@@ -99,12 +107,16 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
             gemessenAnteilMindestens: a.gemessenAnteilMindestens,
             hochrechnungVom: auswertung.hochrechnungVom,
             unvollstaendig: ganz.abgeschnitten,
+            gemessenEnergieWh: a.energieWh,
+            hochgerechnetEnergieWh: a.hochgerechnetEnergieWh,
+            zusammenUngefaehrEnergieWh: energie.wh,
+            energieUnvollstaendig: energie.mindestens,
           },
           hinweise,
           eintraege: eintraege.map((e) => ({
             jobId: e.jobId, schritt: e.schritt, quelldatei: e.sourceItemId, herkunft: e.herkunft, zeit: e.zeit,
             ...(e.herkunft === 'hochgerechnet'
-              ? { hochrechnung: e.hochrechnung ?? null }
+              ? { hochrechnung: e.hochrechnung ? { ...e.hochrechnung, energieWh: postenEnergieWh(e.hochrechnung) } : null }
               : { summe: summiereAufrufe(e.aufrufe), aufrufe: e.aufrufe.map(({ prozessId, ...rest }) => ({ secretaryProzessId: prozessId, ...rest })) }),
           })),
           abgeschnitten: gelesen.length > HOECHSTENS,

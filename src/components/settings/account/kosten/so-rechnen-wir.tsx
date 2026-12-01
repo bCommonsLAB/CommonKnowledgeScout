@@ -1,5 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@ks/ui"
 import { datumText } from "@/lib/verbrauch/admin-darstellung"
+import { WH_PRO_MINUTE, WH_PRO_SEITE } from "@/lib/verbrauch/energie"
+import { WH_PRO_1000_TOKENS } from "@/lib/verbrauch/rechnen"
+
+const wh = (wert: number) => new Intl.NumberFormat("de-DE").format(wert)
 
 interface SoRechnenWirProps {
   /** Ältester gemessener Eintrag; null, wenn noch nichts erfasst ist. */
@@ -32,6 +36,14 @@ export function SoRechnenWir({ von, kostenVerfuegbar }: SoRechnenWirProps) {
             Ein Betrag mit <strong className="font-medium text-foreground">≥</strong> ist eine Untergrenze: Für einen
             Teil der Aufrufe ist kein Preis bekannt. „ohne Preis“ heißt: gar kein Preis bekannt, nicht 0.
             „0 € · kein Modell“ heißt: Der Weg arbeitet ohne Modell.
+          </li>
+          <li>
+            <strong className="font-medium text-foreground">Energie</strong> beim Erstellen ist eine obere Grenze, kein
+            Messwert: {wh(WH_PRO_1000_TOKENS)} Wh je 1.000 Tokens (unabhängige Schätzung, Epoch AI), dazu als Annahme
+            {" "}{wh(WH_PRO_SEITE)} Wh je Seite Texterkennung und {wh(WH_PRO_MINUTE)} Wh je Minute Transkription. Aufrufe aus
+            dem Speicher und Wege ohne Modell zählen 0; Aufrufe ohne Angabe und ältere Hochrechnungen ohne Energie fehlen
+            — dann steht „mindestens“ da. Hochgerechnet wird die Energie aus derselben Stichprobe wie der Preis.
+            Datenhaltung ist nicht enthalten.
           </li>
           <li>
             <strong className="font-medium text-foreground">Befragen</strong> sind die beantworteten Fragen des

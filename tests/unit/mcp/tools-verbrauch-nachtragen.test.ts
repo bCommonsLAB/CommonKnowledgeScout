@@ -57,7 +57,7 @@ const STICHPROBE = { zeilen: 5, jobs: 5, menge: 286, libraries: 3 }
 const HOCHRECHNUNG = {
   lauf: 'lauf-1', datum: '2026-11-30T12:00:00.000Z', summeUsd: 0.1, preise: [], preiseNichtBenutzt: [] as unknown[], gemessenOhneQuelle: { extraktion: 2 },
   abgezogen: null as null | unknown[], umfang: { mindestJobs: 3, eintraegeMitQuelle: 0, eintraegeOhneQuelle: 0, ohneUmfang: {} as Record<string, number>, librariesNichtGezaehlt: 0, ausgeschlossenEingang: 0, transkriptAlterAufbau: 0, indexZeitlimit: { eigene: false, fremde: 0 } },
-  posten: [{ schritt: 'extraktion', art: 'pdf', einheit: 'seiten', dokumente: 2, menge: 100, kostenUsd: 0.1, ohneModell: false, preis: { schritt: 'extraktion', art: null, einheit: 'seiten', modell: null, preisUsd: 0.001, stichprobe: STICHPROBE } }] as Array<Record<string, unknown>>,
+  posten: [{ schritt: 'extraktion', art: 'pdf', einheit: 'seiten', dokumente: 2, menge: 100, kostenUsd: 0.1, energieWh: 120, ohneModell: false, preis: { schritt: 'extraktion', art: null, einheit: 'seiten', modell: null, preisUsd: 0.001, energieWhJeEinheit: 1.2, stichprobe: STICHPROBE } }] as Array<Record<string, unknown>>,
   ausgelassen: [{ schritt: 'extraktion', art: 'aufnahme', dokumente: 3, grund: 'ohne_stichprobe' }],
   bestand: { quellen: 5, jeArt: { pdf: 2, aufnahme: 3 }, mitTranskript: 5, transformationen: 0, transformationenMitModell: 0, mitTranskriptUmfang: 0, eingangNichtTranskript: 0, transkriptAlterAufbau: 0, ingestiert: 0, ingestiertMitUmfang: 0, mitSeitenzahl: 2, seitenAusTransformation: 0, mitDauer: 0 },
   stichprobe: { libraries: 3, librariesMitMesswerten: 2, eintraege: 12, abgeschnitten: 0, nichtGelesen: 0 },
@@ -119,8 +119,8 @@ describe('verbrauch_nachtragen', () => {
     const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', begruendung: 'Test' })
     expect(h.hochrechnen).toHaveBeenCalledWith(expect.objectContaining({ libraryId: 'lib-1', libraryKey: 'doc_meta__lib-1', vorschau: true, stichprobeLibraries: ['lib-2', 'lib-1'], indexSammlungen: { 'lib-2': 'doc_meta__lib-2' }, ohneQuelleAbziehen: false }))
     expect(a.wert).toMatchObject({
-      modus: 'hochrechnen', vorschau: true, geschrieben: false, herkunft: 'hochgerechnet', waehrung: 'USD', schaetzungUsd: 0.1,
-      posten: [{ schritt: 'extraktion', art: 'pdf', dokumente: 2, menge: 100, einheit: 'seiten', preisJeEinheitUsd: 0.001, stichprobe: STICHPROBE, schaetzungUsd: 0.1, ohneModell: false }],
+      modus: 'hochrechnen', vorschau: true, geschrieben: false, herkunft: 'hochgerechnet', waehrung: 'USD', schaetzungUsd: 0.1, schaetzungEnergieWh: 120,
+      posten: [{ schritt: 'extraktion', art: 'pdf', dokumente: 2, menge: 100, einheit: 'seiten', preisJeEinheitUsd: 0.001, stichprobe: STICHPROBE, schaetzungUsd: 0.1, ohneModell: false, energieWh: 120, energieWhJeEinheit: 1.2 }],
       ausgelassen: [{ schritt: 'extraktion', art: 'aufnahme', dokumente: 3, grund: 'ohne_stichprobe', erklaerung: expect.stringContaining('ohne Stichprobe') }],
       ersetzt: { wuerdeErsetzen: { laeufe: ['alt'], eintraege: 2 } },
     })
@@ -152,13 +152,13 @@ describe('verbrauch_nachtragen', () => {
 })
 
 describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
-  const preisZeichen = { schritt: 'transformation', art: null, einheit: 'zeichen', modell: 'modell-a', preisUsd: 0.0000002, stichprobe: { zeilen: 4, jobs: 4, menge: 400000, libraries: 2 } }
-  const preisStueck = { schritt: 'transformation', art: null, einheit: 'artefakte', modell: null, preisUsd: 0.02, stichprobe: STICHPROBE }
+  const preisZeichen = { schritt: 'transformation', art: null, einheit: 'zeichen', modell: 'modell-a', preisUsd: 0.0000002, energieWhJeEinheit: 0.0001, stichprobe: { zeilen: 4, jobs: 4, menge: 400000, libraries: 2 } }
+  const preisStueck = { schritt: 'transformation', art: null, einheit: 'artefakte', modell: null, preisUsd: 0.02, energieWhJeEinheit: 3, stichprobe: STICHPROBE }
   const MIT_UMFANG = {
     ...HOCHRECHNUNG,
     posten: [
-      { schritt: 'transformation', art: null, einheit: 'zeichen', dokumente: 2, menge: 100000, kostenUsd: 0.02, ohneModell: false, preis: preisZeichen, modell: 'modell-a', preisJeModell: true, rueckfall: null },
-      { schritt: 'transformation', art: null, einheit: 'artefakte', dokumente: 5, menge: 5, kostenUsd: 0.1, ohneModell: false, preis: preisStueck, modell: null, preisJeModell: false, rueckfall: 'umfang_unbekannt', abgezogenDokumente: 1 },
+      { schritt: 'transformation', art: null, einheit: 'zeichen', dokumente: 2, menge: 100000, kostenUsd: 0.02, energieWh: 10, ohneModell: false, preis: preisZeichen, modell: 'modell-a', preisJeModell: true, rueckfall: null },
+      { schritt: 'transformation', art: null, einheit: 'artefakte', dokumente: 5, menge: 5, kostenUsd: 0.1, energieWh: 15, ohneModell: false, preis: preisStueck, modell: null, preisJeModell: false, rueckfall: 'umfang_unbekannt', abgezogenDokumente: 1 },
     ],
     preiseNichtBenutzt: [{ schritt: 'einbettung', art: null, einheit: 'zeichen', modell: null, preisJeEinheitUsd: 0.0000001, stichprobe: { zeilen: 2, jobs: 2, menge: 9000, libraries: 1 } }],
     bestand: { ...HOCHRECHNUNG.bestand, transformationen: 7, transformationenMitModell: 2 },
@@ -196,7 +196,7 @@ describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
   it('sagt bei alten Transkripten, Text-Quellen und Zeitlimit, was wirklich der Grund ist', async () => {
     h.hochrechnen.mockResolvedValue({
       ...MIT_UMFANG,
-      posten: [{ ...MIT_UMFANG.posten[1], rueckfall: 'transkript_alter_aufbau', abgezogenDokumente: undefined }, { ...MIT_UMFANG.posten[1], rueckfall: 'eingang_nicht_transkript' }, { schritt: 'einbettung', art: null, einheit: 'dokumente', dokumente: 9, menge: 9, kostenUsd: 0.1, ohneModell: false, preis: preisStueck, rueckfall: 'umfang_zeitlimit' }],
+      posten: [{ ...MIT_UMFANG.posten[1], rueckfall: 'transkript_alter_aufbau', abgezogenDokumente: undefined }, { ...MIT_UMFANG.posten[1], rueckfall: 'eingang_nicht_transkript' }, { schritt: 'einbettung', art: null, einheit: 'dokumente', dokumente: 9, menge: 9, kostenUsd: 0.1, energieWh: 27, ohneModell: false, preis: preisStueck, rueckfall: 'umfang_zeitlimit' }],
       bestand: { ...MIT_UMFANG.bestand, eingangNichtTranskript: 4, transkriptAlterAufbau: 3 },
       umfang: { ...MIT_UMFANG.umfang, ohneUmfang: { transformation: 2 }, ausgeschlossenEingang: 5, transkriptAlterAufbau: 2, indexZeitlimit: { eigene: true, fremde: 1 } },
     })
@@ -240,11 +240,13 @@ describe('erschliessung_verbrauch_lesen mit Hochrechnung', () => {
     expect(a.wert?.summen).toEqual({
       bereich: 'ganze_library', gemessenUsd: 0.3, gemessenKostenStatus: 'bekannt', hochgerechnetUsd: 0.1, hochgerechnetDokumente: 2, zusammenUngefaehrUsd: 0.4,
       gemessenAnteil: 0.75, gemessenAnteilMindestens: false, hochrechnungVom: '2026-11-30T12:00:00.000Z', unvollstaendig: false,
+      // 2.103.0: Energie getrennt und zusammen; der aeltere Posten je Seite wird aus der Menge gerechnet (100 Seiten je 1,2 Wh).
+      gemessenEnergieWh: 0, hochgerechnetEnergieWh: 120, zusammenUngefaehrEnergieWh: 120, energieUnvollstaendig: false,
     })
     expect(a.wert?.hinweise).toEqual([])
     const eintraege = a.wert?.eintraege as Array<Record<string, unknown>>
     expect(eintraege[0]).toMatchObject({ herkunft: 'gemessen', aufrufe: [{ secretaryProzessId: 'p1' }] })
-    expect(eintraege[1]).toMatchObject({ herkunft: 'hochgerechnet', hochrechnung })
+    expect(eintraege[1]).toMatchObject({ herkunft: 'hochgerechnet', hochrechnung: { ...hochrechnung, energieWh: 120 } })
     expect(eintraege[1]).not.toHaveProperty('aufrufe')
   })
 

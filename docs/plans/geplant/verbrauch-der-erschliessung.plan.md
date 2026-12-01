@@ -974,8 +974,9 @@ Ursprünglicher Zuschnitt:
 
 ## 5. Offen
 
-- **O3**: Energie für Schritte ohne Tokens (OCR nach Seiten, Transkription
-  nach Minuten): weglassen oder eigene obere Grenze je Einheit?
+- **O3 — entschieden (Owner, 01.12.2026):** Energie für Schritte ohne Tokens
+  (OCR nach Seiten, Transkription nach Minuten) bekommt eine eigene obere
+  Grenze je Einheit, siehe Nachtrag unten.
 - **O4**: Zählen Testläufe und abgebrochene Jobs zur Summe der Library?
 - **O6**: Zeigt die öffentliche Sicht nur die drei Summen oder auch die
   Schritte der Erschließung?
@@ -986,6 +987,31 @@ Ursprünglicher Zuschnitt:
   angebrochene Monate, nur Euro, Zeitpunkt des Schnappschusses und der
   Zeitraum von „Ein Jahr im Vergleich“.
 - **O8**: Betreuung später als vierte Kostenart, und nach welchem Schlüssel?
+
+Nachtrag 01.12.2026 (O3, Energie des Aufbauens, Werkzeugsatz 2.103.0). Überall,
+wo die Kosten des Aufbauens in Euro stehen, steht daneben die Energie in
+Wattstunden — öffentlich (`/explore/<slug>/verbrauch`, Überblick und „Aufbauen
+im Einzelnen“), in „Mein Konto → Kosten“ und in den Antworten der Brücke.
+
+- **Regel** (`src/lib/verbrauch/energie.ts`): Tokens 0,4 Wh je 1.000 (wie bei
+  den Fragen); eine Seite Texterkennung und eine Minute Transkription je
+  1,2 Wh. Die 1,2 Wh sind eine **Annahme** des Owners (eine Seite bzw. Minute
+  zählt wie 3.000 Tokens), keine zitierte Quelle und kein Messwert. Alles ist
+  eine obere Grenze; Speichern ist nicht enthalten.
+- **Gemessen:** je Aufruf gerechnet und als eigenes Feld `energieWh` der Summe
+  geführt — an den Mengen der Summe ist nicht erkennbar, was aus dem Speicher
+  kam. Speicher und Wege ohne Modell zählen 0 Wh; ein Aufruf ohne Angabe hat
+  keine Energie, die Summe ist dann eine Untergrenze („mindestens“).
+- **Hochgerechnet:** Seiten und Sekunden aus der Menge; Zeichen, Dokumente und
+  Artefakte aus der Energie je Einheit derselben Stichprobe wie der Preis
+  (dieselben Zeilen, derselbe Nenner). Gespeichert als optionales Feld
+  `energieWh` am Block `hochrechnung`.
+- **Ältere Hochrechnungen** ohne das Feld: Posten je Seite und Sekunde werden
+  beim Lesen gerechnet; bei den anderen Einheiten ist die Energie unbekannt
+  (kein Ersatzwert), die Anzeige sagt „mindestens“. Nach dem Ausrollen alle
+  Libraries neu hochrechnen.
+- **Aufbewahren** hat keine Energieangabe; die Seite sagt das, statt 0 zu
+  zeigen.
 
 ## 6. Reihenfolge und Abnahme
 

@@ -4,11 +4,14 @@
  */
 
 import type { ErschliessungAuswertung, SchrittSumme } from '@/lib/verbrauch/erschliessung-auswerten'
+import type { HochrechnungEnergie } from '@/lib/verbrauch/energie'
 import type { VerbrauchKostenStatus } from '@/lib/verbrauch/erschliessung-typen'
 import type { DatenhaltungAnteil, DatenhaltungLibrary, DatenhaltungMonat, Gegenprobe, NichtMehrVorhanden } from './admin-datenhaltung'
 
 /** Erstellen: alles, was seit Beginn der Messung gespeichert ist (einmalige Kosten). */
-export interface KostenErstellen {
+export interface KostenErstellen extends HochrechnungEnergie {
+  /** Gemessene Energie in Wh, obere Grenze (`energie.ts`); mit `ohneAngabe > 0` eine Untergrenze. */
+  energieWh: number
   /** Summe der bekannten Betraege; null = kein Preis bekannt oder nichts erfasst. */
   kostenUsd: number | null
   /** null, wenn kein Kurs gesetzt ist oder `kostenUsd` null ist. */
@@ -57,7 +60,7 @@ export interface KostenZeile {
 }
 
 export interface KostenSumme {
-  erstellen: Pick<KostenErstellen, 'kostenUsd' | 'kostenEur' | 'kostenStatus' | 'jobs' | 'ohneAngabe' | 'hochgerechnetUsd' | 'hochgerechnetEur' | 'gemessenAnteil' | 'gemessenAnteilMindestens'> & {
+  erstellen: Pick<KostenErstellen, 'kostenUsd' | 'kostenEur' | 'kostenStatus' | 'jobs' | 'ohneAngabe' | 'hochgerechnetUsd' | 'hochgerechnetEur' | 'gemessenAnteil' | 'gemessenAnteilMindestens' | 'energieWh' | 'hochgerechnetEnergieWh' | 'hochgerechnetEnergieUnvollstaendig'> & {
     /** Libraries, fuer die eine Hochrechnung steht. */
     hochgerechnetLibraries: number
     /** true, wenn eine Library abgeschnitten ist oder nicht gelesen wurde. */

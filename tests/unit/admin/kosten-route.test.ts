@@ -115,6 +115,8 @@ describe('GET /api/admin/kosten', () => {
       erstellen: {
         kostenUsd: 0.08, kostenEur: 0.04, kostenStatus: 'bekannt', jobs: 1, ohneAngabe: 0, abgeschnitten: false, von: '2026-11-30T09:00:00.000Z',
         hochgerechnetUsd: null, hochgerechnetEur: null, gemessenAnteil: 1, gemessenAnteilMindestens: false, hochrechnungVom: null,
+        // 2.103.0: Energie des Erstellens (80 Seiten je 1,2 Wh), ohne Hochrechnung kein hochgerechneter Teil.
+        energieWh: 96, hochgerechnetEnergieWh: null, hochgerechnetEnergieUnvollstaendig: false,
       },
       befragen: { fragen: 2, kostenEur: 0.01, ohnePreis: 1, abgeschnitten: false },
     })

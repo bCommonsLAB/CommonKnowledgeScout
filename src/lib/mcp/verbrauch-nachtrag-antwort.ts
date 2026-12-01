@@ -6,6 +6,7 @@
  * oder geschaetzt wurde — mit Grund.
  */
 
+import { energieWhJeEinheit, rundeWh } from '@/lib/verbrauch/energie'
 import type { HochrechnungErgebnis } from '@/lib/verbrauch/hochrechnung-lauf'
 import { hochrechnungHinweise } from './verbrauch-hochrechnung-hinweise'
 import { AUSLASS_TEXT, RUECKFALL_TEXT, STUECK_BEDEUTUNG } from '@/lib/verbrauch/hochrechnung-typen'
@@ -69,6 +70,8 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
     herkunft: 'hochgerechnet' as const,
     waehrung: 'USD' as const,
     schaetzungUsd: e.summeUsd,
+    // Energie in Wh, obere Grenze (energie.ts); null wie schaetzungUsd, wenn es keinen Posten gibt.
+    schaetzungEnergieWh: e.posten.length === 0 ? null : rundeWh(e.posten.reduce((s, p) => s + p.energieWh, 0)),
     posten: e.posten.map((p) => ({
       schritt: p.schritt,
       art: p.art,
@@ -83,6 +86,8 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
       preisJeEinheitUsd: p.preis === null ? 0 : p.preis.preisUsd,
       stichprobe: p.preis === null ? null : p.preis.stichprobe,
       schaetzungUsd: p.kostenUsd,
+      energieWhJeEinheit: p.preis === null ? 0 : energieWhJeEinheit(p.einheit, p.preis.energieWhJeEinheit),
+      energieWh: p.energieWh,
     })),
     ausgelassen: e.ausgelassen.map((x) => ({ ...x, erklaerung: AUSLASS_TEXT[x.grund] })),
     einheiten: STUECK_BEDEUTUNG,

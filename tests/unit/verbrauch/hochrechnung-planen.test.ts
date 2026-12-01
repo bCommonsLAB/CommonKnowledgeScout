@@ -6,7 +6,7 @@ import { quellArtAusName } from '@/lib/verbrauch/hochrechnung-typen'
 import { kodiereQuellKennung } from '@/lib/secretary/korrelation'
 
 const STICHPROBE = { zeilen: 5, jobs: 5, menge: 286, libraries: 3 }
-const preis = (schritt: EinheitsPreis['schritt'], art: EinheitsPreis['art'], einheit: EinheitsPreis['einheit'], preisUsd: number): EinheitsPreis => ({ schritt, art, einheit, modell: null, preisUsd, stichprobe: STICHPROBE })
+const preis = (schritt: EinheitsPreis['schritt'], art: EinheitsPreis['art'], einheit: EinheitsPreis['einheit'], preisUsd: number): EinheitsPreis => ({ schritt, art, einheit, modell: null, preisUsd, energieWhJeEinheit: 2, stichprobe: STICHPROBE })
 const quelle = (sourceId: string, sourceName: string, ueber: Partial<QuellBestand> = {}): QuellBestand => ({ sourceId, sourceName, hatTranskript: true, transformationen: 0, seiten: null, sekunden: null, transkriptZeichen: null, transformationsModelle: [], ...ueber })
 const PREISE = [
   preis('extraktion', null, 'seiten', 0.001),
@@ -58,8 +58,8 @@ describe('hochrechnungPlanen', () => {
   it('haelt Wege ohne Modell als 0 fest, statt sie zu uebergehen', () => {
     const p = plan([quelle('s1', 'a.docx'), quelle('s2', 'b.md'), quelle('s3', 'c.md')], { preise: [] })
     expect(p.posten).toEqual([
-      { schritt: 'extraktion', art: 'office', einheit: 'dokumente', dokumente: 1, menge: 1, preis: null, kostenUsd: 0, ohneModell: true },
-      { schritt: 'extraktion', art: 'text', einheit: 'dokumente', dokumente: 2, menge: 2, preis: null, kostenUsd: 0, ohneModell: true },
+      { schritt: 'extraktion', art: 'office', einheit: 'dokumente', dokumente: 1, menge: 1, preis: null, kostenUsd: 0, energieWh: 0, ohneModell: true },
+      { schritt: 'extraktion', art: 'text', einheit: 'dokumente', dokumente: 2, menge: 2, preis: null, kostenUsd: 0, energieWh: 0, ohneModell: true },
     ])
   })
 

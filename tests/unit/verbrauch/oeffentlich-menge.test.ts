@@ -14,7 +14,7 @@ const satz = (teile: ReturnType<typeof schrittMenge>): string =>
   teile.map((t) => TEXTE[t.art].replace('{anzahl}', new Intl.NumberFormat('de-DE').format(t.anzahl))).join(' · ')
 
 const zeile = (schritt: AufbauenSchritt['schritt'], ueber: Partial<AufbauenSchritt> = {}): AufbauenSchritt => ({
-  schritt, jobs: 0, quellen: 0, tokens: 0, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: null, hochgerechnetEur: 1, hochgerechnetDokumente: 0,
+  schritt, jobs: 0, quellen: 0, tokens: 0, seiten: 0, sekunden: 0, kostenEur: null, kostenStatus: null, hochgerechnetEur: 1, hochgerechnetDokumente: 0, energieWh: null, hochgerechnetEnergieWh: null, energieUnvollstaendig: false,
   hochgerechnetMenge: { seiten: 0, sekunden: 0, zeichen: 0 }, gemessenAnteil: 0, gemessenAnteilMindestens: false, ...ueber,
 })
 const menge = (s: AufbauenSchritt) => satz(schrittMenge(s.schritt, s))
