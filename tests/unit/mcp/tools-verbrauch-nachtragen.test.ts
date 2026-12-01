@@ -216,7 +216,7 @@ describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
     expect(a.wert?.umfang).toMatchObject({ ausgeschlossenEingang: 5, transkriptAlterAufbau: 2, indexZeitlimit: { eigene: true, fremde: 1 } })
   })
 
-  it('kennzeichnet die aus dem Transkript geschaetzte Dauer am Posten, nennt das Verhaeltnis und seine Grenze (2.104.0)', async () => {
+  it('kennzeichnet die aus dem Transkript geschaetzte Dauer am Posten, nennt das Verhaeltnis und seine Grenze (2.107.0)', async () => {
     const jeSekunde = { schritt: 'extraktion', art: null, einheit: 'sekunden', modell: null, preisUsd: 0.0001, energieWhJeEinheit: 0.02, stichprobe: STICHPROBE }
     h.hochrechnen.mockResolvedValue({
       ...HOCHRECHNUNG,
@@ -242,7 +242,7 @@ describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
     expect(hinweise).toMatch(/je Sekunde gerechnet \(extraktion: 1 wegen ohne_dauerverhaeltnis\)/)
     const text = h.registriert.get('verbrauch_nachtragen')?.schema.description ?? ''
     for (const teil of ['mengeAus: "transkriptlaenge"', 'sekundenJeZeichen', 'bestand.dauerAusTranskript', 'ohne_sekundenpreis', 'Pausen und Musik']) expect(text).toContain(teil)
-    expect(TOOLSET_VERSION).toBe('2.104.0')
+    expect(TOOLSET_VERSION).toBe('2.107.0')
     expect(NEU_IN_VERSION[0]).toMatch(/^2\.104\.0: DAUER DER AUFNAHMEN AUS DER TRANSKRIPTLAENGE/)
   })
 

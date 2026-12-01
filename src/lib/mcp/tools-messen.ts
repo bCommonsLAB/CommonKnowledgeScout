@@ -15,6 +15,7 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { beantworteFrage } from '@/lib/chat/bruecke-frage'
+import { REGELSATZ_NAME_RE } from '@/lib/chat/antwortregeln'
 import { RETRIEVER_WAHL } from '@/lib/chat/golden-set/lauf'
 import {
   ACCESS_PERSPECTIVE_ARRAY_ZOD_SCHEMA,
@@ -48,7 +49,9 @@ export function registerMessenTools(server: McpServer): void {
         'answerLength) wie die Adresse des Story-Modus; Fehlendes kommt aus der Library-Konfiguration, answerLength ' +
         'wie der Story-Modus "ausführlich". Der Story-Modus schickt die Werte der Besucherin — wer dessen Antwort ' +
         'treffen will, gibt sie mit (z. B. targetLanguage "de"); die Antwort nennt die wirksame perspektive. Dauert 10–40 s (Modellaufruf); fuer ' +
-        'ganze Sets golden_set_fahren. Schreibt nur einen Query-Log-Eintrag.',
+        'ganze Sets golden_set_fahren. regelsatz: ein benannter Regelsatz der Library statt antwortregeln — derselbe Weg wie ein Reiter ' +
+        'der Website (rules=<name>); unbekannter Name und regelsatz zusammen mit baseline werden abgewiesen; die Namen nennt konfiguration_lesen ' +
+        '(Bereich antwortregeln). ohneDokumente: true laesst die grosse Dokumentliste weg (anzahlDokumente bleibt). Schreibt nur einen Query-Log-Eintrag.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         frage: z.string().min(3).max(2000),
@@ -62,10 +65,12 @@ export function registerMessenTools(server: McpServer): void {
         socialContext: SOCIAL_CONTEXT_ZOD_ENUM.optional().describe('Sprachstil; Vorgabe Library'),
         genderInclusive: z.boolean().optional().describe('Vorgabe Library'),
         answerLength: ANSWER_LENGTH_ZOD_ENUM.optional().describe('Vorgabe "ausführlich" wie der Story-Modus'),
+        regelsatz: z.string().regex(REGELSATZ_NAME_RE, 'Name klein: a-z, 0-9, - und _').optional().describe('Benannter Regelsatz statt antwortregeln (wie rules=<name> der Website)'),
+        ohneDokumente: z.boolean().optional().describe('true = Dokumentliste weglassen (Vorgabe false)'),
       },
       annotations: { readOnlyHint: false },
     },
-    async ({ libraryId, frage, ohneCache, baseline, retriever, temperature, targetLanguage, character, accessPerspective, socialContext, genderInclusive, answerLength }) => {
+    async ({ libraryId, frage, ohneCache, baseline, retriever, temperature, targetLanguage, character, accessPerspective, socialContext, genderInclusive, answerLength, regelsatz, ohneDokumente }) => {
       try {
         const userEmail = mcpUserEmail()
         await requireLibrary(userEmail, libraryId)
@@ -73,6 +78,7 @@ export function registerMessenTools(server: McpServer): void {
           libraryId, userEmail, frage, ohneCache: ohneCache ?? false, baseline: baseline ?? false,
           retriever: retriever ?? 'auto', temperature: temperature ?? 0.3,
           perspektive: { targetLanguage, character, accessPerspective, socialContext, genderInclusive, answerLength },
+          regelsatz, ohneDokumente: ohneDokumente ?? false,
         })
         return jsonResult(antwort)
       } catch (error) {

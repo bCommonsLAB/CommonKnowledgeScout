@@ -5,7 +5,7 @@
  * Knoepfe brechen nie um — bei wenig Platz nur Symbol, Text im Tooltip.
  */
 
-import { ArrowDown, ArrowUp, CheckCircle2, FlaskConical, Pencil, XCircle } from "lucide-react"
+import { ArrowDown, ArrowUp, CheckCircle2, FlaskConical, Pencil, Trash2, XCircle } from "lucide-react"
 import { Badge, Button, Switch, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from "@ks/ui"
 import type { SprachmodellZeile } from "@/types/sprachmodell"
 import { formatKontext, formatPreis, formatZeitpunkt } from "./format"
@@ -21,6 +21,7 @@ interface ModellZeileProps {
   onProbe: () => void
   onSchalter: (aktiv: boolean) => void
   onBearbeiten: () => void
+  onLoeschen: () => void
 }
 
 function ProbeStand({ modell }: { modell: SprachmodellZeile }) {
@@ -88,10 +89,22 @@ export function ModellZeile(props: ModellZeileProps) {
           title={!modell.isActive && !modell.probe?.ok ? "Erst nach erfolgreicher Probe" : undefined}
         />
       </TableCell>
-      <TableCell className="w-10">
-        <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={beschaeftigt} onClick={props.onBearbeiten} title="Name und Stärken bearbeiten">
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-        </Button>
+      <TableCell className="w-20">
+        <div className="flex items-center gap-1 whitespace-nowrap">
+          <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={beschaeftigt} onClick={props.onBearbeiten} title="Name und Stärken bearbeiten">
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          {/* Löschen nur für abgeschaltete Modelle — ein aktives erst abschalten. */}
+          <Button
+            type="button" variant="ghost" size="icon" className="h-7 w-7 hover:text-destructive"
+            disabled={beschaeftigt || modell.isActive} onClick={props.onLoeschen}
+            title={modell.isActive ? "Erst abschalten, dann löschen" : "Aus der Liste löschen"}
+            aria-label={`${modell.name} löschen`}
+            data-modell-loeschen
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
       </TableCell>
     </TableRow>
   )

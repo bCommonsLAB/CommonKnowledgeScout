@@ -110,9 +110,9 @@ export interface VerbrauchHochrechnung {
   modell?: string | null
   /** true = der Preis stammt nur aus Laeufen dieses Modells; false = ueber alle Modelle. */
   preisJeModell?: boolean
-  /** Transformation und Einbettung: `null` = je Zeichen gerechnet, sonst der Grund fuer den Preis je Stueck. Aufnahme ohne Dauer (seit 2.104.0): der Grund, warum sie je Dokument steht. */
+  /** Transformation und Einbettung: `null` = je Zeichen gerechnet, sonst der Grund fuer den Preis je Stueck. Aufnahme ohne Dauer (seit 2.107.0): der Grund, warum sie je Dokument steht. */
   rueckfall?: RueckfallGrund | null
-  /** Seit 2.104.0, nur Aufnahmen: `transkriptlaenge` = die Sekunden sind GESCHAETZT (Zeichen des Transkripts mal Sekunden je Zeichen der Stichprobe). Fehlt das Feld, ist die Menge an der Quelle gespeichert bzw. gezaehlt. */
+  /** Seit 2.107.0, nur Aufnahmen: `transkriptlaenge` = die Sekunden sind GESCHAETZT (Zeichen des Transkripts mal Sekunden je Zeichen der Stichprobe). Fehlt das Feld, ist die Menge an der Quelle gespeichert bzw. gezaehlt. */
   mengeAus?: MengeAus
   /** Nur mit `ohneQuelleAbziehen`: Stueck, die wegen gemessener Laeufe ohne Quell-Kennung abgezogen wurden. */
   abgezogenDokumente?: number

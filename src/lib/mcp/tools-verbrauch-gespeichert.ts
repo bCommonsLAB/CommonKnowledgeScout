@@ -44,7 +44,7 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         'hochrechnung (lauf, datum, art, einheit, menge, dokumente, preisJeEinheitUsd, kostenUsd, ohneModell, stichprobe; ' +
         'seit 2.102.0 bei Transformation und Einbettung auch einheit "zeichen" und rueckfall, bei Transformation und ' +
         'Bildanalyse modell — null = am Bestand nicht vermerkt — und preisJeModell; abgezogenDokumente nur mit ohneQuelleAbziehen; ' +
-        'seit 2.104.0 mengeAus: "transkriptlaenge" an Aufnahmen, deren Sekunden aus der Laenge des Transkripts geschaetzt sind). ' +
+        'seit 2.107.0 mengeAus: "transkriptlaenge" an Aufnahmen, deren Sekunden aus der Laenge des Transkripts geschaetzt sind). ' +
         'summe zaehlt NUR Gemessenes UND nur die gezeigten eintraege (Filter, Obergrenze). summen gilt dagegen immer ' +
         'fuer die GANZE Library, unabhaengig von jobId/von/bis (summen.bereich: ganze_library): gemessenUsd, ' +
         'hochgerechnetUsd, zusammenUngefaehrUsd (eine Schaetzung, sobald Hochgerechnetes ueber 0 dabei ist; null, wenn der ' +

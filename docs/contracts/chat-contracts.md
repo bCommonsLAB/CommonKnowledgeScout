@@ -28,17 +28,61 @@ um Wrapper-/Helper-spezifische Vertraege.
     Vertrag (unbekannt = Zod-Fehler beim Speichern, Exception zur Laufzeit).
     Der aufgelöste Text ist Teil des Cache-Hashes (§5) — Regel- oder
     Wörterbuch-Änderung darf keine alten Antworten liefern (m2)
-    Vorrang (10.11.2026): Hat die Library Regeln, steht in den Requirements
-    der User-Message direkt nach der Stil-Vorgabe die Zeile
-    `ANTWORTREGELN_VORRANG` (`common/prompt.ts`) — die Regeln ersetzen dort
-    Stil, Laenge und Beispiel-Ueberschrift — und die Regeln stehen WOERTLICH
-    noch einmal am Ende der User-Message, nach Quellen und Ausgabeformat
-    (`ANTWORTREGELN_WIEDERHOLUNG`); die Zeile allein reichte im Test nicht.
-    Ohne Regeln bleibt der Prompt unveraendert. Beides ist NICHT Teil des
-    Cache-Hashes: Antworten von vorher bleiben Treffer, bis sie verworfen
-    werden (§5).
+    Regeln in der User-Message (10.11.2026, entschaerft 01.12.2026): Hat die
+    Library Regeln, sind sie die EINZIGE Formatvorgabe. Die Stil-/
+    Laengenvorgabe (`styleInstruction`) und die Zeile „Markdown mit
+    Ueberschriften, Listen" werden dann NICHT gesendet; an ihrer Stelle steht
+    `ANTWORTREGELN_VORRANG` („Aufbau, Form und Laenge folgen den Library
+    Rules"). Die Regeln stehen WOERTLICH noch einmal am Ende der
+    User-Message, nach Quellen und Ausgabeformat
+    (`ANTWORTREGELN_WIEDERHOLUNG`) — das war bei langen Quellen noetig.
+    Grundsatz: einen Widerspruch nicht senden, statt ihn mit „bindend,
+    ersetzt die Vorgabe oben" zu ueberstimmen. Ohne Regeln bleiben Stil- und
+    Markdown-Zeile. Das Beispiel des Ausgabeformats ist gueltiges JSON mit
+    Platzhaltern in spitzen Klammern — es traegt keine Ueberschrift und keine
+    Sprache vor (vorher `## Titel take question into account`). Die
+    Gender-Anweisung verlangt EINE inklusive Form je Antwort statt vier zur
+    Auswahl. Nichts davon ist Teil des Cache-Hashes: Antworten von vorher
+    bleiben Treffer, bis sie verworfen werden (§5). Test:
+    `tests/unit/chat/antwortregeln.test.ts`.
     Benannte Regelsaetze (`antwortregelnVarianten`, `?rules=<name>` einer
     Website-Sektion): siehe `website-landingpage.md`.
+    **Art der Antwort** (Owner 01.12.2026): Ein Eintrag in
+    `antwortregelnVarianten` ist reiner Text ODER `{ text, label?,
+    description? }` (`packages/contracts/src/antwort-arten.ts`; alte
+    Eintraege als reiner Text gelten unveraendert). `label` ist die
+    Bezeichnung fuer Besucher, `description` ein Satz Erklaerung — einsprachig
+    je Library. Regeln:
+    - Nur ein Regelsatz MIT `label` steht Besuchern zur Wahl
+      (`antwortArtenAus`). Ohne `label` wird KEIN Name geraten (nicht der
+      Schluessel, kein Platzhalter); der Regelsatz bleibt ueber `rules=<name>`
+      nutzbar.
+    - Die Antwort OHNE Regelsatz (`antwortregeln`, kein `rules`) heisst fuer
+      Besucher ueberall gleich „Zusammenfassung" (Owner 01.12.2026, vorher
+      „Uebersicht mit Belegen"; Uebersetzung
+      `chat.perspectivePage.answerKindOverview`, Erklaerung
+      `answerKindOverviewTooltip`); Libraries vergeben dafuer keinen eigenen
+      Namen. Sie steht in jeder Auswahl an erster Stelle und ist in der
+      Fragen-Sektion der Website vorausgewaehlt (`website-landingpage.md`).
+    - Der Text eines Eintrags wird nur ueber `regelsatzText` gelesen
+      (`waehleAntwortregeln`, Pruefung, Formular, Bruecke) — nie direkt als
+      String.
+    - Die Frage-Route bleibt die einzige Stelle, die einen Namen in Text
+      aufloest: `?rules=<name>` → Regeltext, unbekannter Name = HTTP 400 vor
+      dem Stream, kein Rueckfall auf `antwortregeln`. Der Client schickt nur
+      den Namen; der aufgeloeste Text steht im Cache-Hash (§5) — ein Wechsel
+      der Art trifft deshalb nie die gespeicherte Antwort der anderen Art.
+    - An den Browser gehen fuer die Auswahl nur Name, Bezeichnung und
+      Erklaerung (`antwortArten` in `GET /api/chat/<id>/config`), nicht der
+      Regeltext.
+    - `label`/`description` sind reine Darstellung: nicht im Prompt, nicht im
+      Cache-Hash. Laengen (60/240 Zeichen) und „keine Erklaerung ohne
+      Bezeichnung" prueft `pruefeRegelsatzBezeichnung` fuer Server-Schema,
+      Formular und Bruecke gleich.
+    - Die Form steht im Zod-Schema (`config.ts`): Fehlt sie dort, verwirft
+      Zod Bezeichnung und Erklaerung beim Speichern still.
+    Tests: `tests/unit/chat/antwort-arten.test.ts`,
+    `tests/unit/mcp/konfiguration-varianten.test.ts`.
   - `facet-sortierung.ts` — Reihenfolge der Filterwerte je Facette: `sort`
     (`alpha` | `count`), `sortDirection` (`asc` | `desc`; ohne Angabe Werte
     aufsteigend, Häufigkeit absteigend), `max`; Typ `number` vergleicht als
@@ -137,6 +181,21 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   aber **logge** den Grund (Index fehlt? Library leer?).
 - Fehlende Embedding-Konfiguration: wirft, kein Fallback auf Default-
   Modell ohne Begruendung.
+- **Ausweich-Modell fuer Fragen (seit 01.12.2026,
+  `src/lib/llm-models/chat-ausweich.ts`):** der einzige erlaubte Modell-Ersatz,
+  und nie still. (a) Vor der Frage und VOR dem Cache-Hash ersetzt
+  `waehleChatModell` ein in der Liste abgeschaltetes Modell durch die Vorgabe
+  (erstes aktives Modell); Modelle ausserhalb der Liste bleiben unberuehrt.
+  (b) Scheitert der Aufruf mit einer Ablehnung (4xx), prueft
+  `ersatzNachAusfall`: Nur wenn die Probe des Modells scheitert UND die
+  Gegenprobe der Vorgabe klappt, wird das Modell abgeschaltet
+  (`updatedBy: system:modell-ausfall`, Probe gespeichert) und die Frage laeuft
+  mit der Vorgabe neu; der Log-Eintrag bekommt `cacheInvalidatedAt`, weil sein
+  Hash zum ausgefallenen Modell gehoert. Jeder Ersatz wird geloggt und steht als
+  `ersetztFuer` am Schritt `llm_start`. Die Routen `api/chat/[libraryId]` und
+  `.../adhoc` nutzen nur (a): Dort kommt das Modell oft aus der Library-Konfig
+  (`config.chat.models.chat`). Test:
+  `tests/unit/llm-models/chat-ausweich.test.ts`.
 - `canAccumulateTokens(current, add, budget)`: deterministisch true/false.
 - **Belege je Dokument (seit D7, Plan `story-dreiteilung-fragenchronik`):**
   `dokumenteNummerieren(sources)` (`common/zitatmarken.ts`) vergibt EINE
@@ -190,6 +249,44 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   gespeicherten (`cache-aktualitaet.ts`). „veraltet" ist kein Fehler: der
   Eintrag bleibt Chronik, trifft aber keine neue Frage mehr. Test:
   `tests/unit/chat/cache-aktualitaet.test.ts`.
+
+### Prompt-Info (Owner 01.12.2026)
+
+- **Was sie ist:** eine konzeptionelle Information fuer Menschen, die nicht
+  wissen, wie die Anwendung arbeitet — wie eine Frage an das Sprachmodell
+  FORMULIERT ist. Eine REKONSTRUKTION, kein Beleg des damals Gesendeten:
+  `rekonstruierePrompt` (`src/lib/chat/prompt-rekonstruktion.ts`) baut sie
+  aus den Einstellungen, die an der Antwort stehen (`cacheParams`: Frage,
+  Laenge, Sprache, Perspektive, der damals gueltige aufgeloeste Regeltext).
+- **Bewusst kurz** (Owner 01.12.2026). Es steht da, was die Antwort
+  inhaltlich praegt, in dieser Reihenfolge:
+  1. die Anweisung an das Modell — die System-Message des echten
+     Prompt-Baus (`buildChatMessages`): Sprache, Sprachstil, Perspektive und
+     die Antwortregeln der Library,
+  2. die Frage,
+  3. der Hinweis, dass hier die Quellen folgen (Teil `quellen`),
+  4. die Vorgabe zur Laenge (`styleInstruction`) — nur OHNE Antwortregeln;
+     mit Regeln ersetzen diese die Laengenvorgabe,
+  5. der Hinweis, dass technische Vorgaben folgen (Teil `technik`).
+- **Nicht gezeigt** wird die Technik der Anwendung: Zitierweise,
+  Ausgabeformat (JSON), Beispiel, Sprach-Wiederholung, das fruehere
+  Gespraech der Sitzung, die Kurzbeschreibungen der Dokumente, der
+  Filter-Hinweis und der Name des Modells. Wer hier etwas ergaenzt, fragt
+  zuerst: Versteht es jemand ohne Vorwissen, und praegt es die Antwort?
+- **Der gespeicherte Prompt (`prompt.prompt`) wird dafuer NICHT gelesen.**
+  Er kann das Gespraech seiner Sitzung enthalten und bleibt dem Debug der
+  eigenen Frage vorbehalten. Darum gibt es die Info fuer jede Antwort, auch
+  aus dem Antwort-Cache, und nie wird ein fremdes Gespraech sichtbar.
+- **Grenze:** Die Vorlage des Prompts ist nicht Teil des Cache-Hashes; eine
+  aeltere Antwort kann mit etwas anderem Wortlaut entstanden sein.
+- **Route:** `GET /api/chat/<id>/queries/<queryId>/prompt`, Zugriff wie das
+  Log selbst (nur die Person, der die Frage gehoert); in der
+  Middleware-Ausnahme fuer anonyme Besucher eingetragen
+  (`isChatQueryPromptPath`, nur GET). Ohne `cacheParams` oder bei der
+  Themenuebersicht: `{ status: 'fehlt' }` — eine Auskunft.
+- Tests: `tests/unit/chat/prompt-rekonstruktion.test.ts`,
+  `tests/unit/api/query-prompt-route.test.ts`,
+  `tests/unit/middleware/gast-routen.test.ts`.
 
 ## §6 Test-Vertrag
 

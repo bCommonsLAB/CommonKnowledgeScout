@@ -32,7 +32,8 @@ function alsHeaders(h: SessionHeaders): Record<string, string> | undefined {
 
 /**
  * `filter`: Facettenfilter der Sektion (`filter="year=2026"`) — gilt fuer Chat, Belege und die Zahl des Katalogs.
- * `regelsatz`: benannter Regelsatz der Sektion (`rules=einladung`, Owner 09.11.2026) — geht als `rules` an den Stream.
+ * `regelsatz`: benannter Regelsatz (`rules=einladung`, Owner 09.11.2026) — geht als `rules` an den Stream. Seit
+ * 01.12.2026 die vom Besucher gewaehlte Art der Antwort, vorbelegt mit der Vorgabe der Sektion (`use-antwort-art.ts`).
  */
 export function useWebsiteStory(gastgeber: WebsiteStoryGastgeber, libraryId: string, filter?: GalleryFilters, regelsatz?: string) {
   const { instanz, angemeldet, perspektive, eingabe } = gastgeber
@@ -56,8 +57,9 @@ export function useWebsiteStory(gastgeber: WebsiteStoryGastgeber, libraryId: str
   const alle = useMemo(() => paare(k.nachrichten), [k.nachrichten])
   const sichtbar = useMemo(() => sichtbaresPaar(alle), [alle])
   // Nach „Mit dieser Perspektive starten": die sichtbare Frage neu stellen, ohne weiteren Klick.
-  // Auch eine geaenderte Antwortlaenge stellt die Frage neu (sie steht seit 24.11.2026 im selben Dialog).
-  useNeuStellen({ stand: `${k.stand}|${k.antwortLaenge}`, laeuft: k.laeuft, frage: sichtbar.paar?.frage.text ?? null, frageSenden: k.frageSenden, neuStarten: k.neuStarten })
+  // Auch eine geaenderte Antwortlaenge stellt die Frage neu (sie steht seit 24.11.2026 im selben Dialog),
+  // ebenso eine geaenderte Art der Antwort (01.12.2026: Dialog oder Direkt-Knopf am Ende der Antwort).
+  useNeuStellen({ stand: `${k.stand}|${k.antwortLaenge}|${regelsatz ?? ''}`, laeuft: k.laeuft, frage: sichtbar.paar?.frage.text ?? null, frageSenden: k.frageSenden, neuStarten: k.neuStarten })
 
   // Zahl des Katalogs fuer den Weg „alle Quellen" in der Belegliste (anonym lesbar).
   const [katalogAnzahl, setKatalogAnzahl] = useState<number>(0)

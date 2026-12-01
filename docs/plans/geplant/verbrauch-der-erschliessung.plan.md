@@ -1013,7 +1013,7 @@ im Einzelnen“), in „Mein Konto → Kosten“ und in den Antworten der Brück
 - **Aufbewahren** hat keine Energieangabe; die Seite sagt das, statt 0 zu
   zeigen.
 
-Nachtrag 01.12.2026 (Dauer der Aufnahmen, Werkzeugsatz 2.104.0). Anlass: Die
+Nachtrag 01.12.2026 (Dauer der Aufnahmen, Werkzeugsatz 2.107.0). Anlass: Die
 Extraktion von Audio und Video wurde nur je Sekunde geschätzt, wenn am
 Transkript `audio_duration` bzw. `video_duration` steht — das schreibt nur der
 Weg über die Oberfläche, im Bestand fehlt es fast überall. Sonst galt ein Preis

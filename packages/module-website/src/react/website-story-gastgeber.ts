@@ -12,8 +12,8 @@
 
 import type * as React from 'react'
 import type { InstanceApi } from '@ks/api-client'
-import type { DocCardMeta } from '@ks/contracts'
-import type { AntwortLaengeWahl, Nachricht, Perspektive } from '@ks/module-story/react'
+import type { AntwortArt, DocCardMeta } from '@ks/contracts'
+import type { AntwortArtWahl, AntwortLaengeWahl, Nachricht, Perspektive } from '@ks/module-story/react'
 
 /** Eingabe der Fragen-Sektion aus der Chat-Konfig der Library. */
 export interface WebsiteStoryEingabe {
@@ -44,9 +44,16 @@ export interface WebsiteStoryGastgeber {
   /**
    * Dialog „Antworten anpassen"; fehlt er, zeigt die Sektion den Knopf nicht. `antwortLaenge`: die
    * Laenge der Antworten dieser Sektion — der Dialog stellt sie mit zur Wahl (Owner 24.11.2026), die
-   * Fragebox hat dafuer keine eigene Auswahl mehr.
+   * Fragebox hat dafuer keine eigene Auswahl mehr. `antwortArt` (01.12.2026): die Art der Antwort,
+   * nur wenn die Library Regelsaetze mit Bezeichnung hat (`antwortArten`).
    */
-  perspektiveDialog?: (p: { offen: boolean; onOpenChange: (offen: boolean) => void; antwortLaenge: AntwortLaengeWahl }) => React.ReactNode
+  perspektiveDialog?: (p: { offen: boolean; onOpenChange: (offen: boolean) => void; antwortLaenge: AntwortLaengeWahl; antwortArt?: AntwortArtWahl }) => React.ReactNode
+  /**
+   * Art der Antwort (Owner 01.12.2026): die benannten Regelsaetze der Library MIT Bezeichnung
+   * (`antwortArtenAus` in `@ks/contracts`, ohne Regeltext). Der Besucher waehlt zwischen ihnen und
+   * der „Zusammenfassung"; fehlt das Feld oder ist es leer, gilt allein `rules=` der Sektion.
+   */
+  antwortArten?: readonly AntwortArt[]
   /** Was unter dem KI-Hinweis im Fuss der Antwort steht (App: Konfig-Anzeige, Verbrauch, Verarbeitung). */
   antwortFuss?: (antwort: Nachricht) => React.ReactNode
   /** Bild neben der Antwort (App: das Logo). */

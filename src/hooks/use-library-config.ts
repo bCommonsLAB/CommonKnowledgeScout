@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react'
 import { useLibraries } from '@ks/shell/react'
 import { characterArrayToString } from '@/lib/chat/constants'
+import { antwortArtenAus, type AntwortArt } from '@ks/contracts'
 
 /**
  * Helper: Liest Locale aus Cookie (client-seitig)
@@ -29,6 +30,8 @@ interface ChatConfigResponse {
   library: { id: string; label: string }
   /** Oeffentliche Angaben der Library; hier nur der Slug (Verweis auf die Verbrauchsseite). */
   publicPublishing?: { slugName?: string; carpetEnabled?: boolean }
+  /** Art der Antwort (01.12.2026): benannte Regelsaetze MIT Bezeichnung, ohne Regeltext; leer = keine Auswahl. */
+  antwortArten?: AntwortArt[]
   config: {
     placeholder?: string
     maxChars: number
@@ -101,6 +104,8 @@ export function useLibraryConfig(libraryId: string): UseLibraryConfigResult {
                 carpetEnabled: libraryFromState.config.publicPublishing.carpetEnabled === true,
               }
             : undefined,
+          // Wie die Config-Route: nur Name, Bezeichnung und Erklaerung der Regelsaetze.
+          antwortArten: antwortArtenAus(libraryFromState.config.chat?.antwortregelnVarianten),
           config: {
             placeholder: libraryFromState.config.chat?.placeholder,
             maxChars: libraryFromState.config.chat?.maxChars || 2000,

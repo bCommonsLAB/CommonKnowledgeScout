@@ -6,7 +6,8 @@ import {
   type RegelFacette,
 } from '@/lib/chat/antwortregeln'
 import { normalizeChatConfig } from '@/lib/chat/config'
-import { buildChatMessages, buildTOCMessages, ANTWORTREGELN_UEBERSCHRIFT, ANTWORTREGELN_VORRANG, ANTWORTREGELN_WIEDERHOLUNG } from '@/lib/chat/common/prompt'
+import { buildChatMessages, buildTOCMessages, styleInstruction, ANTWORTREGELN_UEBERSCHRIFT, ANTWORTREGELN_VORRANG, ANTWORTREGELN_WIEDERHOLUNG } from '@/lib/chat/common/prompt'
+import { getGenderInclusiveInstruction } from '@/lib/chat/constants'
 import { createCacheHash } from '@/lib/chat/utils/cache-key-utils'
 import type { RetrievedSource } from '@/types/retriever'
 
@@ -118,24 +119,52 @@ describe('Prompt und Cache', () => {
   })
 })
 
-describe('Vorrang der Library-Regeln in den Requirements (Owner 10.11.2026)', () => {
+describe('Library-Regeln in der User-Message: keine widerspruechlichen Vorgaben (Owner 10.11. und 01.12.2026)', () => {
   const quellen: RetrievedSource[] = [{ id: 'c1', fileId: 'f1', fileName: 'a.md', text: 'Inhalt', score: 0.9 } as RetrievedSource]
+  const STIL = styleInstruction('ausführlich')
+  const MARKDOWN = 'Always respond in **Markdown format** with clear formatting (headings, lists, bold).'
 
-  it('mit Antwortregeln steht die Vorrang-Zeile direkt nach der Stil-Vorgabe der User-Message', () => {
+  it('mit Antwortregeln: die Regeln sind die EINZIGE Formatvorgabe — Stil-/Laengenvorgabe und Markdown-Zeile werden nicht gesendet', () => {
     const nachrichten = buildChatMessages('Frage?', quellen, 'ausführlich', { targetLanguage: 'de', antwortregeln: 'Ein Absatz je Vortrag.' })
     const user = nachrichten[nachrichten.length - 1].content
-    expect(user).toContain(`- ${ANTWORTREGELN_VORRANG}`)
-    expect(user.indexOf(ANTWORTREGELN_VORRANG)).toBeGreaterThan(user.indexOf('Requirements:'))
-    expect(user.indexOf(ANTWORTREGELN_VORRANG)).toBeLessThan(user.indexOf('- Factually correct'))
+    expect(user).toContain(`Requirements:\n- ${ANTWORTREGELN_VORRANG}\n- Factually correct`)
+    expect(user).not.toContain(STIL)
+    expect(user).not.toContain(MARKDOWN)
+    // Nichts mehr zu ueberstimmen: kein „REPLACE", kein „override".
+    expect(user).not.toMatch(/REPLACE|override the style/)
     // … und die Regeln stehen woertlich als LETZTES in der Anfrage, nach Quellen und Ausgabeformat
     expect(user.endsWith(`${ANTWORTREGELN_WIEDERHOLUNG}\nEin Absatz je Vortrag.`)).toBe(true)
     expect(user.indexOf(ANTWORTREGELN_WIEDERHOLUNG)).toBeGreaterThan(user.indexOf('Output Format:'))
   })
 
-  it('ohne Antwortregeln bleibt die User-Message unveraendert — keine Vorrang-Zeile, keine Wiederholung', () => {
+  it('ohne Antwortregeln: Stil-/Laengenvorgabe und Markdown-Zeile wie bisher, keine Regel-Zeilen', () => {
     const nachrichten = buildChatMessages('Frage?', quellen, 'ausführlich', { targetLanguage: 'de' })
     const user = nachrichten[nachrichten.length - 1].content
+    expect(user).toContain(`Requirements:\n- ${STIL}\n- ${MARKDOWN}\n- Factually correct`)
     expect(user).not.toContain(ANTWORTREGELN_VORRANG)
     expect(user).not.toContain(ANTWORTREGELN_WIEDERHOLUNG)
+  })
+
+  it('das Beispiel des Ausgabeformats traegt keine Form vor: gueltiges JSON, keine Ueberschrift, kein Sprachgemisch', () => {
+    for (const antwortregeln of [undefined, 'Ein Absatz je Vortrag.']) {
+      const nachrichten = buildChatMessages('Frage?', quellen, 'ausführlich', { targetLanguage: 'de', antwortregeln })
+      const user = nachrichten[nachrichten.length - 1].content
+      const beispiel = user.slice(user.indexOf('Example:\n') + 'Example:\n'.length, user.indexOf('\nThe texts in angle brackets'))
+      const json = JSON.parse(beispiel) as Record<string, unknown>
+      expect(Object.keys(json)).toEqual(['answer', 'suggestedQuestions', 'usedReferences', 'shortTitle'])
+      expect(beispiel).not.toContain('##')
+      expect(beispiel).not.toContain('Titel')
+      expect(beispiel).not.toContain('...')
+    }
+  })
+})
+
+describe('Gender-Anweisung: eine Form je Antwort (01.12.2026)', () => {
+  it('nennt keine vier Schreibweisen zur Auswahl und keine gemischtsprachigen Beispiele mehr', () => {
+    const text = getGenderInclusiveInstruction(true)
+    expect(text).toMatch(/one inclusive form/)
+    expect(text).toMatch(/do not mix/)
+    for (const wort of ['Binnen-I', 'asterisk', 'Mitarbeiter', 'employees']) expect(text).not.toContain(wort)
+    expect(getGenderInclusiveInstruction(false)).toBe('')
   })
 })

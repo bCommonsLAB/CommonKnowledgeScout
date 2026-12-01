@@ -442,7 +442,10 @@ export const GENDER_INCLUSIVE_DEFAULT: GenderInclusive = true
  */
 export function getGenderInclusiveInstruction(genderInclusive: boolean): string {
   if (!genderInclusive) return ''
-  return 'Use gender-inclusive formulations: Use gender-neutral terms (e.g., "people", "employees", "students"), use Binnen-I (e.g., "MitarbeiterInnen"), gender asterisk (e.g., "Mitarbeiter*innen"), or double forms (e.g., "Mitarbeiter und Mitarbeiterinnen") where appropriate. Avoid exclusively male or female formulations when referring to mixed groups.'
+  // 01.12.2026: EINE Form je Antwort statt vier zur Auswahl (neutral, Binnen-I, Sternchen, Doppelform
+  // mit englischen und deutschen Beispielen gemischt) — die Antworten mischten die Formen. Welche Form,
+  // bleibt der Antwortsprache ueberlassen; die Anweisung gilt fuer jede Sprache.
+  return 'Use gender-inclusive language. Prefer gender-neutral terms. Where no neutral term fits, use one inclusive form that is common in the answer language and keep to that one form throughout the answer — do not mix different forms. Do not use exclusively male or exclusively female forms for mixed groups.'
 }
 
 // ============================================================================

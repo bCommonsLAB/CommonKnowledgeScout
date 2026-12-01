@@ -2,8 +2,9 @@
  * @fileoverview Verbrauch der Fragen einer Library: Kosten in Euro und Energie
  * (obere Grenze) — reine Rechnung, ohne Datenbank (Konzept 10.11.2026).
  *
- * Gezeigt werden NUR Zahlen: Zeit, Tokens, Kosten, Energie. Kein Fragetext,
- * keine Person, keine Kennung — die Seite ist anonym lesbar.
+ * Gezeigt werden NUR Zahlen und das Sprachmodell (Owner 01.12.2026): Zeit, Modell,
+ * Tokens, Kosten, Energie. Kein Fragetext, keine Person, keine Kennung — die Seite
+ * ist anonym lesbar.
  *
  * Energie: Der Anbieter nennt keinen Messwert je Anfrage. Owner-Regel
  * (10.11.2026): obere Grenze einer unabhaengigen Schaetzung ohne kommerzielles
@@ -51,6 +52,10 @@ export interface VerbrauchZeile {
   sessionId?: string
   tokenUsage?: { totalTokens?: number; cost?: number | null }
   retrieval?: Array<{ cacheFound?: boolean }>
+  /** Das Modell, das geantwortet hat (auch nach einem Ersatz, siehe `chat-ausweich.ts`). */
+  prompt?: { model?: string }
+  /** Das Modell der Anfrage (Cache-Kontext) — fuer Antworten aus dem Speicher, die keinen Prompt haben. */
+  cacheParams?: { llmModel?: string }
 }
 
 /** Wer fragt — fuer „Meine Sitzung" und die Markierung eigener Zeilen. */
@@ -62,6 +67,8 @@ export interface Betrachter {
 export interface VerbrauchEintrag {
   /** Zeitpunkt, auf die Minute gekuerzt (ISO). */
   zeit: string
+  /** Kennung des Sprachmodells (`anbieter/modell`); null, wenn der Eintrag keines nennt. */
+  modell: string | null
   tokens: number | null
   kostenEur: number | null
   energieWh: number | null
@@ -87,6 +94,11 @@ export interface VerbrauchSummen {
 export interface VerbrauchAuswertung {
   summen: VerbrauchSummen
   eintraege: VerbrauchEintrag[]
+}
+
+/** Das Modell einer Zeile: zuerst das, das geantwortet hat, sonst das der Anfrage; ohne Angabe null. */
+export function zeilenModell(z: Pick<VerbrauchZeile, 'prompt' | 'cacheParams'>): string | null {
+  return z.prompt?.model?.trim() || z.cacheParams?.llmModel?.trim() || null
 }
 
 function istEigen(z: VerbrauchZeile, b: Betrachter): boolean {
@@ -115,7 +127,7 @@ export function verbrauchAuswerten(
     summen.fragen += 1
     if (ausSpeicher) {
       summen.ausSpeicher += 1
-      eintrag = { zeit: zeit.toISOString(), tokens: null, kostenEur: o.kurs === null ? null : 0, energieWh: null, ausSpeicher, eigen }
+      eintrag = { zeit: zeit.toISOString(), modell: zeilenModell(z), tokens: null, kostenEur: o.kurs === null ? null : 0, energieWh: null, ausSpeicher, eigen }
     } else {
       summen.neuBerechnet += 1
       const tokens = typeof z.tokenUsage?.totalTokens === 'number' ? z.tokenUsage.totalTokens : null
@@ -125,7 +137,7 @@ export function verbrauchAuswerten(
       else { summen.tokens += tokens; summen.energieWh += energieWh(tokens) }
       if (usd === null) summen.ohnePreis += 1
       else if (summen.kostenEur !== null && kostenEur !== null) summen.kostenEur += kostenEur
-      eintrag = { zeit: zeit.toISOString(), tokens, kostenEur, energieWh: tokens === null ? null : energieWh(tokens), ausSpeicher, eigen }
+      eintrag = { zeit: zeit.toISOString(), modell: zeilenModell(z), tokens, kostenEur, energieWh: tokens === null ? null : energieWh(tokens), ausSpeicher, eigen }
     }
     if (eintraege.length < o.limit) eintraege.push(eintrag)
   }

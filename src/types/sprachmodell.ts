@@ -43,6 +43,10 @@ export interface SprachmodellListe {
   modelle: SprachmodellZeile[]
   /** Gesetzt, wenn der OpenRouter-Katalog nicht geladen werden konnte (Preise fehlen dann). */
   katalogFehler?: string
+  /** Nur nach dem Abgleich beim Oeffnen: soeben abgeschaltet, weil nicht mehr im Katalog. */
+  abgeschaltet?: string[]
+  /** Nur nach dem Abgleich: fehlt im Katalog, bleibt aber als letztes aktives Modell stehen. */
+  letztesAktives?: string
 }
 
 /** Treffer der Katalog-Suche im Dialog „Modell hinzufuegen". */

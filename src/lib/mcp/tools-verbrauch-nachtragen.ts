@@ -45,7 +45,7 @@ const BESCHREIBUNG =
   'modus "hochrechnen": zaehlt am Bestand (Twins, Index — ohne Dateiinhalte), was erschlossen wurde, und schaetzt je Schritt nur, ' +
   'wo das Artefakt da ist UND es fuer Quelle und Schritt keinen gemessenen Eintrag gibt. Extraktion: je Seite bzw. Sekunde, wenn die ' +
   'Menge an der Quelle gespeichert ist, sonst je Dokument (ein Job), getrennt nach Art (pdf, aufnahme = Audio und Video, office, bild, ' +
-  'text). AUFNAHME OHNE GESPEICHERTE DAUER (seit 2.104.0): Die Dauer steht nur selten am Transkript (bestand.mitDauer). Fehlt sie, wird ' +
+  'text). AUFNAHME OHNE GESPEICHERTE DAUER (seit 2.107.0): Die Dauer steht nur selten am Transkript (bestand.mitDauer). Fehlt sie, wird ' +
   'sie aus der LAENGE DES TRANSKRIPTS geschaetzt — Zeichen mal sekundenJeZeichen (Summe Sekunden durch Summe Zeichen ueber gemessene ' +
   'Transkriptionen mit Quell-Kennung und zaehlbarem Transkript am Twin, je Quelle ein Lauf, mindestens 3) — und mit dem Preis je Sekunde ' +
   'gerechnet: eigener Posten mit einheit "sekunden" und mengeAus: "transkriptlaenge", gezaehlt in bestand.dauerAusTranskript. Das ist das ' +

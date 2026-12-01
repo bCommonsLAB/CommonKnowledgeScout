@@ -1,6 +1,6 @@
 /**
  * @fileoverview Dauer von Aufnahmen aus der Laenge des Transkripts (Welle K5,
- * Nachtrag 2.104.0, Owner 01.12.2026). Rein, ohne Datenbank.
+ * Nachtrag 2.107.0, Owner 01.12.2026). Rein, ohne Datenbank.
  *
  * Die Dauer steht nur an wenigen Transkripten (`audio_duration`,
  * `video_duration`). Ohne sie gab es nur den Preis je Dokument — gebildet aus

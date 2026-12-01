@@ -16,6 +16,7 @@
  */
 
 import * as z from 'zod'
+import { pruefeRegelsatzBezeichnung, regelsatzText, type AntwortregelnEintrag } from '@ks/contracts'
 import type { FacetWert } from './facet-werte'
 
 /** Minimale Sicht auf eine Facette, die die Regeln brauchen. */
@@ -80,6 +81,10 @@ export function formatiereAntwortregelnFehler(fehler: ReadonlyArray<Antwortregel
  * welcher gilt; Story-Modus, Galerie-Chat, Brücke und Golden-Set nutzen weiter
  * `antwortregeln`. Name: klein, a-z, 0-9, `-`, `_` (dieselbe Regel wie der
  * Marker in `parse-section-attrs.ts`).
+ *
+ * Ein Eintrag ist reiner Text oder `{ text, label?, description? }`
+ * (01.12.2026, `@ks/contracts` `antwort-arten.ts`): Mit `label` steht der
+ * Regelsatz Besuchern als „Art der Antwort" zur Wahl.
  */
 export const REGELSATZ_NAME_RE = /^[a-z0-9][a-z0-9_-]*$/
 
@@ -88,15 +93,16 @@ export interface RegelsatzFehler {
   fehler: AntwortregelnFehler[]
 }
 
-/** Prüft jeden benannten Regelsatz: Name und Platzhalter. Leer heißt gültig. */
+/** Prüft jeden benannten Regelsatz: Name, Bezeichnung und Platzhalter. Leer heißt gültig. */
 export function pruefeAntwortregelnVarianten(
-  varianten: Record<string, string> | undefined,
+  varianten: Record<string, AntwortregelnEintrag> | undefined,
   facets: ReadonlyArray<RegelFacette>,
 ): RegelsatzFehler[] {
   if (!varianten) return []
   const ergebnis: RegelsatzFehler[] = []
-  for (const [name, text] of Object.entries(varianten)) {
-    const fehler: AntwortregelnFehler[] = []
+  for (const [name, eintrag] of Object.entries(varianten)) {
+    const text = regelsatzText(eintrag)
+    const fehler: AntwortregelnFehler[] = pruefeRegelsatzBezeichnung(eintrag).map((grund) => ({ platzhalter: name, grund }))
     if (!REGELSATZ_NAME_RE.test(name)) {
       fehler.push({ platzhalter: name, grund: 'Name eines Regelsatzes: klein, a-z, 0-9, - und _' })
     }
@@ -113,7 +119,7 @@ export function pruefeAntwortregelnVarianten(
  * teilen sich die Regel).
  */
 export function pruefeAntwortregelnZuFacetten(
-  cfg: { antwortregeln?: string; antwortregelnVarianten?: Record<string, string>; gallery?: { facets?: RegelFacette[] } },
+  cfg: { antwortregeln?: string; antwortregelnVarianten?: Record<string, AntwortregelnEintrag>; gallery?: { facets?: RegelFacette[] } },
   ctx: z.RefinementCtx,
 ): void {
   const facets = cfg.gallery?.facets ?? []
@@ -134,20 +140,20 @@ export function pruefeAntwortregelnZuFacetten(
  * nennt einen Regelsatz, den die Library nicht hat (no-silent-fallbacks).
  */
 export function waehleAntwortregeln(
-  cfg: { antwortregeln?: string; antwortregelnVarianten?: Record<string, string> },
+  cfg: { antwortregeln?: string; antwortregelnVarianten?: Record<string, AntwortregelnEintrag> },
   regelsatz: string | null | undefined,
 ): string | undefined {
   const name = regelsatz?.trim()
   if (!name) return cfg.antwortregeln
-  const text = cfg.antwortregelnVarianten?.[name]
-  if (text === undefined) {
+  const eintrag = cfg.antwortregelnVarianten?.[name]
+  if (eintrag === undefined) {
     const vorhanden = Object.keys(cfg.antwortregelnVarianten ?? {})
     throw new Error(
       `Regelsatz „${name}" gibt es in dieser Library nicht` +
         (vorhanden.length > 0 ? ` (vorhanden: ${vorhanden.join(', ')})` : ' (die Library hat keine benannten Regelsätze)'),
     )
   }
-  return text
+  return regelsatzText(eintrag)
 }
 
 /** Markdown-Legende eines Wörterbuchs: ein Listenpunkt je Wert. */

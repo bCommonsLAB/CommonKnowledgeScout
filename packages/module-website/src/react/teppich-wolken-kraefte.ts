@@ -68,6 +68,18 @@ export function wolkenStoryline(anzahl: number, breite: number, hoehe: number): 
   return { ys: ys.map((y) => y + kopf), zeile }
 }
 
+/** Unter dieser Breite der Flaeche (Pixel) gilt sie als schmal (Telefon). */
+const SCHMAL = 640
+
+/**
+ * Die senkrechte Achse der Storyline: in der Mitte der Flaeche. Auf schmaler Flaeche (Telefon) bei
+ * einem Drittel der Breite (Owner 01.12.2026) — die Titel stehen rechts der Kreise und waeren von
+ * der Mitte aus abgeschnitten.
+ */
+export function wolkenAchse(breite: number): number {
+  return breite < SCHMAL ? breite / 3 : breite / 2
+}
+
 /** Das Netz: jede Verbindung einmal, Ruhelaenge = Abstand in der gespeicherten Wolke. */
 export function wolkenNetz(e: Pick<WolkenKraefteEingabe, 'px' | 'py' | 'nachbarn'>, staerke = NETZ): WolkenKante[] {
   const kanten: WolkenKante[] = []
@@ -133,6 +145,7 @@ export function wolkenKraefte(e: WolkenKraefteEingabe, netz: readonly WolkenKant
       // selben Mass, wie die Kette entsteht. Die Federn der Belege zur Wolke werden locker: Sie
       // ziehen ihre Nachbarn noch mit, halten sie aber nicht von der Achse fern.
       const { ys, zeile } = wolkenStoryline(e.belege.length, e.breite, e.hoehe)
+      const achse = wolkenAchse(e.breite)
       const platz = new Map(e.belege.map((i, k) => [i, ys[k]]))
       // Jeder Beleg hat seinen eigenen Einsatz: Sie loesen sich nacheinander aus dem Knaeuel.
       const je = new Map(e.belege.map((i, k) => [i, e.belegEin(k)]))
@@ -155,7 +168,7 @@ export function wolkenKraefte(e: WolkenKraefteEingabe, netz: readonly WolkenKant
           }
           // Bis zu seinem Einsatz bleibt der Beleg im Knaeuel der Mitte, dann zieht es ihn an den Platz.
           const an = einVon(i)
-          return zusammen([mx, my, ZUR_MITTE * (1 - an), ZUR_MITTE * (1 - an)], [mx, y, ACHSE * an, ACHSE * an])
+          return zusammen([mx, my, ZUR_MITTE * (1 - an), ZUR_MITTE * (1 - an)], [achse, y, ACHSE * an, ACHSE * an])
         },
         abstand: abstand(e.belege),
       }

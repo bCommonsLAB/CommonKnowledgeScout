@@ -333,8 +333,44 @@ importiert kein `@commonux/*`.
   `antwortregeln` gilt (`waehleAntwortregeln`; unbekannter Name = HTTP 400
   vor dem Stream; der aufgeloeste Text geht wie heute in den Cache-Hash, der
   Name steht als `regelsatz` am Query-Log und in der Konfig-Anzeige). Ohne
-  `rules` — Story-Modus, Galerie-Chat, Bruecke, Golden-Set — gilt
-  `antwortregeln`. `seite_pruefen` nennt `kartenDarstellung` und `regelsatz`
+  `rules` — Story-Modus, Galerie-Chat, Golden-Set — gilt
+  `antwortregeln`. Die Bruecke kann den Regelsatz seit 2.106.0 waehlen
+  (`frage_stellen regelsatz`, derselbe Text und Cache-Schluessel wie der
+  Reiter); ohne Angabe gilt auch dort `antwortregeln`. **Art der Antwort** (Owner 01.12.2026): Hat die
+  Library Regelsaetze mit Bezeichnung (`chat-contracts.md`, „Art der
+  Antwort"), waehlt der Besucher die Art selbst — als Reiter am Anfang der
+  Antwort (`website-story-art-reiter.tsx`, Haken `antwortTitel` an
+  `StoryKonversation`), dort, wo sonst das Wort „Antwort" steht. An ERSTER
+  Stelle steht immer die „Zusammenfassung" (kein `rules`, die Antwort nach
+  `antwortregeln`), danach die Regelsaetze mit Bezeichnung in der Reihenfolge
+  der Konfiguration. VORAUSGEWAEHLT ist mit Auswahl IMMER die
+  Zusammenfassung: `rules=<name>` der Sektion wirkt dann nicht mehr
+  (`seite_pruefen` warnt) und gilt nur noch in Libraries OHNE Regelsatz mit
+  Bezeichnung. Die geltende Art ist markiert, ihre Erklaerung steht klein
+  unter den Reitern (der Tooltip allein ist auf dem Telefon nicht
+  erreichbar); ein Tipp auf einen anderen Reiter stellt die sichtbare Frage
+  sofort in dieser Art neu. Hinter der Erklaerung steht ein i-Symbol
+  (Prompt-Info, Owner 01.12.2026, `website-story-prompt-info.tsx`): Ein Tipp
+  oeffnet ein Fenster, das zeigt, wie die Frage an das Sprachmodell
+  formuliert ist — nur eine Ueberschrift und darunter EIN Text zum Scrollen
+  (Anweisung, Frage, Vorgabe zur Laenge; Quellen und technische Vorgaben nur
+  kursiv benannt), ohne Zwischenueberschriften, Erklaerung im Kopf oder
+  Modellnamen; geladen wird erst beim Oeffnen (`chat-contracts.md`,
+  „Prompt-Info"). Dieselbe Wahl steht im Dialog „Antworten
+  anpassen" (Abschnitt „Art der Antwort", wirksam mit dem Speichern). Jede
+  Aenderung stellt die sichtbare Frage neu (`useNeuStellen`, wie Sprache und
+  Laenge). Die Reiter-Zeile bricht nie um; bei vielen oder langen
+  Bezeichnungen laeuft sie nach rechts aus und laesst sich wischen —
+  Bezeichnungen deshalb kurz halten (ein Wort; „Zusammenfassung" plus ein
+  Wort bis rund 14 Zeichen passt bei 360 px in eine Zeile). KEIN Label in
+  der Einstellungszeile und KEIN zweiter Knopf am Ende der Antwort. Ohne
+  Regelsatz mit Bezeichnung gibt es weder Reiter noch Abschnitt, das Wort
+  „Antwort" bleibt. Die Wahl gilt fuer die laufende Sitzung der Seite
+  (`websiteAntwortArtAtom`, je Library) — nicht im Profil, nicht im
+  localStorage. Logik: `antwort-art.ts`,
+  `use-antwort-art.ts`; der Gastgeber nennt die Arten (`antwortArten`). Tests:
+  `tests/unit/website/antwort-art.test.ts`,
+  `tests/unit/website/story-sektion-antwort-art.test.tsx`. `seite_pruefen` nennt `kartenDarstellung` und `regelsatz`
   und meldet `rules` ohne Regelsatz in der Library als Fehler. Bezeichnung der
   Eintraege: `publicPublishing.gallery.itemLabel`/`itemLabelPlural` (beide
   oder keins; Settings „Veroeffentlichung", Bruecke

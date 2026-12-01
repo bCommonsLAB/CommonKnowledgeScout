@@ -15,6 +15,7 @@
  * `tests/unit/packages/module-website/paket-schnitt.test.ts`.
  */
 
+export * from './antwort-art'
 export * from './app-navigation'
 export * from './banner'
 export * from './eintrags-bezeichnung'
