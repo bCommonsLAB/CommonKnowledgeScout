@@ -96,7 +96,13 @@ const chatConfigObjectSchema = z.object({
   antwortregeln: z.string().optional(),
   // Benannte Regelsätze (Owner 09.11.2026): Name → Text; eine Website-Sektion
   // wählt per `rules=<name>`. Platzhalter-Prüfung je Eintrag im superRefine.
-  antwortregelnVarianten: z.record(z.string(), z.string()).optional(),
+  // Eintrag: reiner Text oder { text, label?, description? } (01.12.2026) — mit `label`
+  // steht der Regelsatz Besuchern als „Art der Antwort" zur Wahl. Ohne diese Form im
+  // Schema verwirft Zod Bezeichnung und Erklärung beim Speichern still.
+  antwortregelnVarianten: z.record(z.string(), z.union([
+    z.string(),
+    z.object({ text: z.string(), label: z.string().optional(), description: z.string().optional() }),
+  ])).optional(),
   companyLink: z.string().url().optional(),
   vectorStore: z.object({
     collectionName: z.string().min(1).optional(),

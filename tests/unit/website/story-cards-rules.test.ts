@@ -7,7 +7,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { DocCardMeta } from '@ks/contracts'
 import { parseWebsiteSections, eintragsBezeichnung } from '@ks/module-website'
-import { baueSeitenBericht, regelsatzBefunde } from '@/lib/mcp/website-seite'
+import { antwortArtWarnungen, baueSeitenBericht, regelsatzBefunde } from '@/lib/mcp/website-seite'
 
 const story = (attrs: string) => `<!-- section layout=story ${attrs} -->\n## Frag.\n<!-- questions -->\n- A?\n<!-- /section -->`
 
@@ -40,6 +40,16 @@ describe('seite_pruefen: kartenDarstellung und regelsatz', () => {
 
     const fehlt = baueSeitenBericht([home], new Map([['home', md]]), { starCountsPublic: false, bannerSortJeFileId: new Map(), regelsaetze: ['kurz'] })
     expect(fehlt.seiten[0].fehler.some((f) => f.includes('rules=einladung') && f.includes('vorhanden: kurz'))).toBe(true)
+  })
+
+  // 01.12.2026, Art der Antwort: Eine Vorgabe ohne Bezeichnung waere nach einem Wechsel nicht mehr waehlbar.
+  it('warnt, wenn die Sektion einen Regelsatz ohne Bezeichnung festlegt, waehrend andere zur Wahl stehen', () => {
+    const sections = parseWebsiteSections('<!-- section layout=story rules=intern -->\n## Frage\n<!-- /section -->')
+    expect(antwortArtWarnungen(sections, ['intern', 'einladung'], ['einladung'])[0]).toMatch(/rules=intern.*keine Bezeichnung.*einladung zur Wahl/)
+    // Keine Auswahl in der Library, Vorgabe mit Bezeichnung oder unbekannter Name (das ist schon ein Fehler): keine Warnung.
+    expect(antwortArtWarnungen(sections, ['intern'], [])).toEqual([])
+    expect(antwortArtWarnungen(sections, ['intern'], ['intern'])).toEqual([])
+    expect(antwortArtWarnungen(sections, ['einladung'], ['einladung'])).toEqual([])
   })
 
   it('ohne Kontext (Tests ohne Library) keine Regelsatz-Pruefung; regelsatzBefunde direkt', () => {

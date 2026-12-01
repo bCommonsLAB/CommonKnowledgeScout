@@ -39,7 +39,8 @@ import { useTranslation } from '@ks/i18n/react'
 import type { Library } from '@/types/library'
 import { getDefaultFacets, getDefaultEmbeddings } from '@/lib/chat/config'
 import { facetWerteSchema, pruefeWerteZuTyp } from '@/lib/chat/facet-werte'
-import { pruefeAntwortregelnFormular, variantenAlsRecord } from '@/lib/chat/antwortregeln-formular'
+import { pruefeAntwortregelnFormular, variantenAlsListe, variantenAlsRecord } from '@/lib/chat/antwortregeln-formular'
+import type { AntwortregelnEintrag } from '@ks/contracts'
 import { normalizeGalleryCardDensity } from '@ks/module-explorer/react'
 import { standardProfilAus, startAnsichtAus } from '../galerie-profil-werte'
 
@@ -52,7 +53,7 @@ export const chatFormSchema = z.object({
   /** Antwortregeln der Library (Markdown mit {{facette:…}} / {{legende:…}}); Platzhalter-Prüfung im superRefine unten */
   antwortregeln: z.string().optional(),
   /** Benannte Regelsätze (Owner 09.11.2026) als Liste fürs Formular; gespeichert als Record name → text */
-  antwortregelnVarianten: z.array(z.object({ name: z.string(), text: z.string() })).optional(),
+  antwortregelnVarianten: z.array(z.object({ name: z.string(), text: z.string(), label: z.string().optional(), description: z.string().optional() })).optional(),
   companyLink: z.string().url().optional().or(z.literal("")).transform(v => v || undefined),
   embeddings: z.object({
     embeddingModel: z.string().optional(),
@@ -371,7 +372,7 @@ export function useChatForm(): UseChatFormResult {
         maxCharsWarningMessage: typeof c.maxCharsWarningMessage === 'string' ? c.maxCharsWarningMessage : t('settings.chatForm.maxCharsWarningDefault'),
         footerText: typeof c.footerText === 'string' ? c.footerText : "",
         antwortregeln: typeof c.antwortregeln === 'string' ? c.antwortregeln : "",
-        antwortregelnVarianten: Object.entries((c.antwortregelnVarianten as Record<string, string> | undefined) ?? {}).map(([name, text]) => ({ name, text })),
+        antwortregelnVarianten: variantenAlsListe(c.antwortregelnVarianten as Record<string, AntwortregelnEintrag> | undefined),
         companyLink: typeof c.companyLink === 'string' ? c.companyLink : "",
         embeddings: {
           embeddingModel: typeof (c.embeddings as { embeddingModel?: string })?.embeddingModel === 'string'

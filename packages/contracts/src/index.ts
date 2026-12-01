@@ -35,6 +35,8 @@ export type {
   CaptureWizardsConfig,
 } from './library-config'
 export type { GalleryGraphConfig, LibraryChatConfig } from './library-chat'
+export type { AntwortArt, AntwortregelnEintrag, AntwortregelnVariante } from './antwort-arten'
+export { ANTWORT_ART_BESCHREIBUNG_MAX, ANTWORT_ART_LABEL_MAX, antwortArtenAus, pruefeRegelsatzBezeichnung, regelsatzLabel, regelsatzText } from './antwort-arten'
 export type { ClientLibrary } from './library-client'
 export type { LibraryProfile } from './library-profile'
 

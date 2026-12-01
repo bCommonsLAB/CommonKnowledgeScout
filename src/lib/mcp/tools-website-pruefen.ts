@@ -10,6 +10,7 @@
  * @module mcp
  */
 
+import { antwortArtenAus } from '@ks/contracts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { findDocs, getCollectionNameForLibrary, getMetaByFileId } from '@/lib/repositories/vector-repo'
@@ -66,6 +67,7 @@ export function registerWebsitePruefenTool(server: McpServer): void {
         const slug = pub?.slugName?.trim() || null
         const starCountsPublic = pub?.starCountsPublic === true
         const regelsaetze = Object.keys(library.config?.chat?.antwortregelnVarianten ?? {})
+        const regelsaetzeMitBezeichnung = antwortArtenAus(library.config?.chat?.antwortregelnVarianten).map((a) => a.name)
         return jsonResult({
           veroeffentlichung: {
             isPublic: pub?.isPublic === true,
@@ -78,7 +80,7 @@ export function registerWebsitePruefenTool(server: McpServer): void {
               ? null
               : 'siteEnabled ist aus — /explore/<slug> zeigt die Galerie, nicht die Website',
           },
-          ...baueSeitenBericht(items, markdownJeFileId, { starCountsPublic, bannerSortJeFileId, kopfJeFileId, regelsaetze }),
+          ...baueSeitenBericht(items, markdownJeFileId, { starCountsPublic, bannerSortJeFileId, kopfJeFileId, regelsaetze, regelsaetzeMitBezeichnung }),
         })
       } catch (error) {
         return errorResult(error)
