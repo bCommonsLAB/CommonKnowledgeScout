@@ -56,9 +56,13 @@ export interface FrageAntwort {
   retriever: string
   model: string
   baseline: boolean
+  /** Name des gewaehlten Regelsatzes; fehlt = `antwortregeln` der Library. */
+  regelsatz?: string
   /** Wirksame Perspektive (Teil des Cache-Schluessels). */
   perspektive: Required<FragePerspektive>
-  /** Nummerierte Dokumente wie in den Belegen des UI. */
+  /** Zahl der Dokumente im Prompt; `null` bei einem Cache-Treffer (dann wurde nichts gesucht). */
+  anzahlDokumente: number | null
+  /** Nummerierte Dokumente wie in den Belegen des UI; leer mit `ohneDokumente` und bei einem Cache-Treffer. */
   dokumente: Array<{ nummer: number; fileId: string; name: string | null; facetten: Record<string, unknown> }>
   /** Nummern der Dokumente, die die Antwort zitiert. */
   zitiert: number[]
@@ -75,11 +79,16 @@ export async function beantworteFrage(args: {
   retriever: RetrieverWahl
   temperature: number
   perspektive?: FragePerspektive
+  /** Benannter Regelsatz der Library statt `antwortregeln` — der Weg der Website-Reiter (`?rules=<name>`). */
+  regelsatz?: string
+  /** Die Dokumentliste weglassen (sie ist gross); `anzahlDokumente` bleibt. */
+  ohneDokumente?: boolean
 }): Promise<FrageAntwort> {
   const { libraryId, userEmail } = args
   const frage = args.frage.trim()
   if (!frage) throw new Error('frage ist leer')
-  const kontext = await baueFrageKontext({ libraryId, userEmail, baseline: args.baseline })
+  const regelsatz = args.regelsatz?.trim() || undefined
+  const kontext = await baueFrageKontext({ libraryId, userEmail, baseline: args.baseline, regelsatz })
   const { ctx, facetDefsFuerModell, antwortregeln, facettenKontext, apiKey, model } = kontext
   const wunsch = args.perspektive ?? {}
   const targetLanguage = wunsch.targetLanguage ?? kontext.chatConfig.targetLanguage
@@ -116,8 +125,8 @@ export async function beantworteFrage(args: {
     })
     if (treffer?.answer?.trim()) {
       return {
-        queryId: treffer.queryId, cacheTreffer: true, antwort: treffer.answer, retriever: treffer.retriever ?? retriever, model, baseline: args.baseline, perspektive,
-        dokumente: [], zitiert: (treffer.references ?? []).map((r) => r.number), nachpruefung: treffer.nachpruefung ?? null, timing: null,
+        queryId: treffer.queryId, cacheTreffer: true, antwort: treffer.answer, retriever: treffer.retriever ?? retriever, model, baseline: args.baseline, ...(regelsatz ? { regelsatz } : {}), perspektive,
+        anzahlDokumente: null, dokumente: [], zitiert: (treffer.references ?? []).map((r) => r.number), nachpruefung: treffer.nachpruefung ?? null, timing: null,
       }
     }
   }
@@ -125,6 +134,8 @@ export async function beantworteFrage(args: {
   const queryId = await startQueryLog({
     libraryId, userEmail, question: frage, mode: retriever === 'summary' ? 'summaries' : 'chunks',
     queryType: 'question', ...cacheKontext, retriever, llmModel: model, antwortregeln, facettenKontext,
+    // Name des Regelsatzes wie bei der Website: nur Anzeige, der Text steckt im Cache-Hash.
+    ...(regelsatz ? { regelsatz } : {}),
     filtersNormalized: { ...built.normalized, bruecke: { werkzeug: 'frage_stellen', baseline: args.baseline } },
   })
   const output = await runChatOrchestrated({
@@ -133,8 +144,9 @@ export async function beantworteFrage(args: {
   })
   const gruppen = dokumenteNummerieren(output.sources)
   return {
-    queryId, cacheTreffer: false, antwort: output.answer, retriever, model, baseline: args.baseline, perspektive,
-    dokumente: gruppen.map((g) => ({
+    queryId, cacheTreffer: false, antwort: output.answer, retriever, model, baseline: args.baseline, ...(regelsatz ? { regelsatz } : {}), perspektive,
+    anzahlDokumente: gruppen.length,
+    dokumente: args.ohneDokumente ? [] : gruppen.map((g) => ({
       nummer: g.nummer, fileId: g.fileId, name: g.fileName ?? null,
       facetten: Object.fromEntries(kontext.facetDefs.map((d) => [d.metaKey, g.sources[0]?.metadata?.[d.metaKey] ?? null]).filter(([, v]) => v !== null)),
     })),
