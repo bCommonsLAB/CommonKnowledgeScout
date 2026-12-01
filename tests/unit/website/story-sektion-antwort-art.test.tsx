@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
- * Art der Antwort in der Fragen-Sektion (Owner 01.12.2026): Hat die Library Regelsaetze mit
- * Bezeichnung, waehlt der Besucher zwischen ihnen und der „Uebersicht mit Belegen". Vorbelegt ist
- * `rules=` der Sektion; die Wahl geht als `rules` in die Anfrage. Am Anfang der Antwort stehen die
- * Arten als Reiter (statt des Worts „Antwort"); ein Tipp stellt dieselbe Frage in der anderen Art.
+ * Art der Antwort in der Fragen-Sektion (Owner 01.12. und 02.12.2026): Hat die Library Regelsaetze
+ * mit Bezeichnung, stehen am Anfang der Antwort Reiter — zuerst immer die „Zusammenfassung"
+ * (vorausgewaehlt, auch wenn die Sektion `rules=` nennt), danach die Regelsaetze. Ein Tipp stellt
+ * dieselbe Frage in der anderen Art; die Wahl geht als `rules` in die Anfrage.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -85,8 +85,10 @@ afterEach(() => {
   zustand.frageSenden.mockClear()
 })
 
+const beschreibung = (c: HTMLElement) => c.querySelector('[data-story-art-beschreibung]')?.textContent
+
 describe('Fragen-Sektion: Art der Antwort', () => {
-  it('ohne Regelsatz mit Bezeichnung: keine Reiter, das Wort „Antwort" bleibt — rules= der Sektion gilt weiter', () => {
+  it('ohne Regelsatz mit Bezeichnung: keine Reiter, das Wort „Antwort" bleibt — rules= der Sektion gilt', () => {
     zustand.nachrichten = paar
     const { container } = aufbau(' rules=intern', { antwortArten: [] })
     expect(letzterRegelsatz()).toBe('intern')
@@ -96,49 +98,44 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     expect(screen.getByTestId('wert').textContent).toBe('ohne')
   })
 
-  it('vor der ersten Antwort gibt es keine Reiter; der Dialog bekommt Auswahl und Vorbelegung', () => {
+  it('mit Auswahl ist die Zusammenfassung vorausgewaehlt — auch wenn die Sektion rules= nennt', () => {
     const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
-    expect(letzterRegelsatz()).toBe('einladung')
+    expect(letzterRegelsatz()).toBeUndefined()
+    // Vor der ersten Antwort gibt es keine Reiter; der Dialog bekommt Auswahl und Vorauswahl.
     expect(container.querySelector('[data-story-art-reiter]')).toBeNull()
     fireEvent.click(container.querySelector('[data-story-einstellungen]') as Element)
-    expect(screen.getByTestId('wert').textContent).toBe('einladung')
+    expect(screen.getByTestId('wert').textContent).toBe('null')
   })
 
-  it('Antwort: die Arten stehen als Reiter statt des Worts „Antwort"; markiert ist rules= der Sektion', () => {
+  it('Antwort: Reiter statt des Worts „Antwort" — Zusammenfassung zuerst und markiert, ihre Erklaerung darunter', () => {
     zustand.nachrichten = paar
     const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
-    expect(reiter(container).map((r) => r.textContent)).toEqual(['Einladung zu den Sitzungen', UEBERSICHT])
-    expect(aktiv(container)).toEqual(['Einladung zu den Sitzungen'])
-    expect(screen.queryByText('story.konversation.antwort')).toBeNull()
-    // Die Erklaerung der Library steht im Tooltip.
-    expect(reiter(container)[0].title).toBe('Ein Absatz je Sitzung.')
-  })
-
-  it('ohne rules= ist die Uebersicht markiert und heisst ueberall gleich', () => {
-    zustand.nachrichten = paar
-    const { container } = aufbau('', { antwortArten: [EINLADUNG] })
-    expect(letzterRegelsatz()).toBeUndefined()
+    expect(reiter(container).map((r) => r.textContent)).toEqual([UEBERSICHT, 'Einladung zu den Sitzungen'])
     expect(aktiv(container)).toEqual([UEBERSICHT])
+    expect(screen.queryByText('story.konversation.antwort')).toBeNull()
+    expect(beschreibung(container)).toBe('chat.perspectivePage.answerKindOverviewTooltip')
   })
 
   it('ein Tipp auf den anderen Reiter stellt die sichtbare Frage in dieser Art neu; die Wahl landet als rules in der Anfrage', () => {
     zustand.nachrichten = paar
-    const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
+    const { container } = aufbau('', { antwortArten: [EINLADUNG] })
     fireEvent.click(reiter(container)[1])
-    expect(letzterRegelsatz()).toBeUndefined()
-    expect(streamAdresse('lib', { perspektive: PERSPEKTIVE, antwortLaenge: 'mittel', chatId: null, regelsatz: letzterRegelsatz() })).not.toContain('rules=')
-    expect(aktiv(container)).toEqual([UEBERSICHT])
+    expect(letzterRegelsatz()).toBe('einladung')
+    expect(streamAdresse('lib', { perspektive: PERSPEKTIVE, antwortLaenge: 'mittel', chatId: null, regelsatz: letzterRegelsatz() })).toContain('&rules=einladung')
+    expect(aktiv(container)).toEqual(['Einladung zu den Sitzungen'])
+    // Die Erklaerung der Library steht unter den Reitern.
+    expect(beschreibung(container)).toBe('Ein Absatz je Sitzung.')
     expect(zustand.frageSenden).toHaveBeenCalledTimes(1)
     expect(zustand.frageSenden).toHaveBeenCalledWith('Frage 1')
     fireEvent.click(reiter(container)[0])
-    expect(letzterRegelsatz()).toBe('einladung')
-    expect(streamAdresse('lib', { perspektive: PERSPEKTIVE, antwortLaenge: 'mittel', chatId: null, regelsatz: letzterRegelsatz() })).toContain('&rules=einladung')
+    expect(letzterRegelsatz()).toBeUndefined()
+    expect(streamAdresse('lib', { perspektive: PERSPEKTIVE, antwortLaenge: 'mittel', chatId: null, regelsatz: letzterRegelsatz() })).not.toContain('rules=')
     expect(zustand.frageSenden).toHaveBeenCalledTimes(2)
   })
 
   it('ein Tipp auf den schon markierten Reiter stellt nichts neu (jede Frage kostet einen Modellaufruf)', () => {
     zustand.nachrichten = paar
-    const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
+    const { container } = aufbau('', { antwortArten: [EINLADUNG] })
     fireEvent.click(reiter(container)[0])
     expect(zustand.frageSenden).not.toHaveBeenCalled()
   })
@@ -155,27 +152,21 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     expect(zustand.frageSenden).toHaveBeenCalledTimes(1)
   })
 
-  it('mehr als zwei Arten: alle als Reiter in einer Zeile, die nicht umbricht', () => {
+  it('mehr als zwei Arten: alle als Reiter in einer Zeile, die nicht umbricht; ohne Erklaerung keine Zeile darunter', () => {
     zustand.nachrichten = paar
-    const { container } = aufbau(' rules=kurz', { antwortArten: [EINLADUNG, KURZ] })
-    expect(reiter(container).map((r) => r.textContent)).toEqual(['Einladung zu den Sitzungen', 'Kurzfassung', UEBERSICHT])
-    expect(aktiv(container)).toEqual(['Kurzfassung'])
+    const { container } = aufbau('', { antwortArten: [EINLADUNG, KURZ] })
+    expect(reiter(container).map((r) => r.textContent)).toEqual([UEBERSICHT, 'Einladung zu den Sitzungen', 'Kurzfassung'])
     const zeile = container.querySelector('[data-story-art-reiter]') as HTMLElement
     expect(zeile.className).toContain('flex-nowrap')
     expect(zeile.className).toContain('overflow-x-auto')
-  })
-
-  it('Vorgabe ohne Bezeichnung neben waehlbaren Arten: gilt weiter, kein Reiter ist markiert', () => {
-    zustand.nachrichten = paar
-    const { container } = aufbau(' rules=intern', { antwortArten: [EINLADUNG] })
-    expect(letzterRegelsatz()).toBe('intern')
-    expect(reiter(container)).toHaveLength(2)
-    expect(aktiv(container)).toEqual([])
+    fireEvent.click(reiter(container)[2])
+    expect(aktiv(container)).toEqual(['Kurzfassung'])
+    expect(container.querySelector('[data-story-art-beschreibung]')).toBeNull()
   })
 
   it('am Ende der Antwort steht nur der Knopf „neu generieren", kein zweiter', () => {
     zustand.nachrichten = paar
-    const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
+    const { container } = aufbau('', { antwortArten: [EINLADUNG] })
     expect(container.querySelector('[data-story-neu-perspektive-knopf]')?.textContent).toBe('website.story.neuPerspektive')
     expect(container.querySelector('[data-story-andere-art-knopf]')).toBeNull()
   })

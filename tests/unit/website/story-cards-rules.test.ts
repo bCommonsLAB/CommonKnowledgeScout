@@ -42,14 +42,13 @@ describe('seite_pruefen: kartenDarstellung und regelsatz', () => {
     expect(fehlt.seiten[0].fehler.some((f) => f.includes('rules=einladung') && f.includes('vorhanden: kurz'))).toBe(true)
   })
 
-  // 01.12.2026, Art der Antwort: Eine Vorgabe ohne Bezeichnung waere nach einem Wechsel nicht mehr waehlbar.
-  it('warnt, wenn die Sektion einen Regelsatz ohne Bezeichnung festlegt, waehrend andere zur Wahl stehen', () => {
-    const sections = parseWebsiteSections('<!-- section layout=story rules=intern -->\n## Frage\n<!-- /section -->')
-    expect(antwortArtWarnungen(sections, ['intern', 'einladung'], ['einladung'])[0]).toMatch(/rules=intern.*keine Bezeichnung.*einladung zur Wahl/)
-    // Keine Auswahl in der Library, Vorgabe mit Bezeichnung oder unbekannter Name (das ist schon ein Fehler): keine Warnung.
-    expect(antwortArtWarnungen(sections, ['intern'], [])).toEqual([])
-    expect(antwortArtWarnungen(sections, ['intern'], ['intern'])).toEqual([])
-    expect(antwortArtWarnungen(sections, ['einladung'], ['einladung'])).toEqual([])
+  // 02.12.2026, Art der Antwort: Mit Auswahl startet jede Sektion mit der Zusammenfassung — rules= wirkt nicht.
+  it('warnt, wenn die Sektion rules= nennt, waehrend die Library Arten zur Wahl stellt', () => {
+    const sections = parseWebsiteSections('<!-- section layout=story rules=einladung -->\n## Frage\n<!-- /section -->')
+    expect(antwortArtWarnungen(sections, ['einladung'], ['einladung'])[0]).toMatch(/rules=einladung, das wirkt aber nicht.*Zusammenfassung/)
+    // Keine Auswahl in der Library (rules= gilt) oder unbekannter Name (das ist schon ein Fehler): keine Warnung.
+    expect(antwortArtWarnungen(sections, ['einladung'], [])).toEqual([])
+    expect(antwortArtWarnungen(sections, ['kurz'], ['kurz'])).toEqual([])
   })
 
   it('ohne Kontext (Tests ohne Library) keine Regelsatz-Pruefung; regelsatzBefunde direkt', () => {

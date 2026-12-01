@@ -334,24 +334,29 @@ importiert kein `@commonux/*`.
   vor dem Stream; der aufgeloeste Text geht wie heute in den Cache-Hash, der
   Name steht als `regelsatz` am Query-Log und in der Konfig-Anzeige). Ohne
   `rules` — Story-Modus, Galerie-Chat, Bruecke, Golden-Set — gilt
-  `antwortregeln`. **Art der Antwort** (Owner 01.12.2026): `rules=<name>` ist
-  die VORGABE der Sektion, nicht mehr die einzige Moeglichkeit. Hat die Library
-  Regelsaetze mit Bezeichnung (`chat-contracts.md`, „Art der Antwort"), waehlt
-  der Besucher zwischen ihnen und der „Uebersicht mit Belegen" (kein `rules`):
-  als Reiter am Anfang der Antwort (`website-story-art-reiter.tsx`, Haken
-  `antwortTitel` an `StoryKonversation`): Die Arten stehen dort, wo sonst das
-  Wort „Antwort" steht, die geltende ist markiert, ein Tipp auf eine andere
-  stellt die sichtbare Frage sofort in dieser Art neu. Dieselbe Wahl steht im
-  Dialog „Antworten anpassen" (Abschnitt „Art der Antwort", wirksam mit dem
-  Speichern). Jede Aenderung stellt die sichtbare Frage neu (`useNeuStellen`,
-  wie Sprache und Laenge). Die Reiter-Zeile bricht nie um; bei vielen oder
-  langen Bezeichnungen laeuft sie nach rechts aus und laesst sich wischen.
-  KEIN Label in der Einstellungszeile und KEIN zweiter Knopf am Ende der
-  Antwort (beides waere doppelt; Owner 01.12.2026). Ohne Regelsatz mit
-  Bezeichnung gibt es weder Reiter noch Abschnitt, das Wort „Antwort" bleibt.
-  Ein Regelsatz ohne Bezeichnung als Vorgabe gilt weiter, steht aber nicht zur
-  Wahl — dann ist kein Reiter markiert (`seite_pruefen` warnt, wenn daneben
-  andere waehlbar sind). Die Wahl gilt fuer die laufende Sitzung der Seite
+  `antwortregeln`. **Art der Antwort** (Owner 01.12. und 02.12.2026): Hat die
+  Library Regelsaetze mit Bezeichnung (`chat-contracts.md`, „Art der
+  Antwort"), waehlt der Besucher die Art selbst — als Reiter am Anfang der
+  Antwort (`website-story-art-reiter.tsx`, Haken `antwortTitel` an
+  `StoryKonversation`), dort, wo sonst das Wort „Antwort" steht. An ERSTER
+  Stelle steht immer die „Zusammenfassung" (kein `rules`, die Antwort nach
+  `antwortregeln`), danach die Regelsaetze mit Bezeichnung in der Reihenfolge
+  der Konfiguration. VORAUSGEWAEHLT ist mit Auswahl IMMER die
+  Zusammenfassung: `rules=<name>` der Sektion wirkt dann nicht mehr
+  (`seite_pruefen` warnt) und gilt nur noch in Libraries OHNE Regelsatz mit
+  Bezeichnung. Die geltende Art ist markiert, ihre Erklaerung steht klein
+  unter den Reitern (der Tooltip allein ist auf dem Telefon nicht
+  erreichbar); ein Tipp auf einen anderen Reiter stellt die sichtbare Frage
+  sofort in dieser Art neu. Dieselbe Wahl steht im Dialog „Antworten
+  anpassen" (Abschnitt „Art der Antwort", wirksam mit dem Speichern). Jede
+  Aenderung stellt die sichtbare Frage neu (`useNeuStellen`, wie Sprache und
+  Laenge). Die Reiter-Zeile bricht nie um; bei vielen oder langen
+  Bezeichnungen laeuft sie nach rechts aus und laesst sich wischen —
+  Bezeichnungen deshalb kurz halten (ein Wort; „Zusammenfassung" plus ein
+  Wort bis rund 14 Zeichen passt bei 360 px in eine Zeile). KEIN Label in
+  der Einstellungszeile und KEIN zweiter Knopf am Ende der Antwort. Ohne
+  Regelsatz mit Bezeichnung gibt es weder Reiter noch Abschnitt, das Wort
+  „Antwort" bleibt. Die Wahl gilt fuer die laufende Sitzung der Seite
   (`websiteAntwortArtAtom`, je Library) — nicht im Profil, nicht im
   localStorage. Logik: `antwort-art.ts`,
   `use-antwort-art.ts`; der Gastgeber nennt die Arten (`antwortArten`). Tests:

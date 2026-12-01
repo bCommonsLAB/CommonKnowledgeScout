@@ -8,8 +8,7 @@
  * Antwortregeln oben. Fehler stehen am Feld (Zod-Refinement im Formular).
  *
  * Art der Antwort (Owner 01.12.2026): Mit einer Bezeichnung für Besucher steht
- * der Regelsatz in der Fragen-Sektion der Website zur Wahl, neben „Übersicht
- * mit Belegen" (= die Antwortregeln oben). Ohne Bezeichnung nicht — ein Name
+ * der Regelsatz in der Fragen-Sektion der Website zur Wahl, nach „Zusammenfassung" (= die Antwortregeln oben). Ohne Bezeichnung nicht — ein Name
  * wird nie geraten. Einsprachig je Library.
  */
 
@@ -38,7 +37,7 @@ export function AntwortregelnVarianten({ form }: AntwortregelnVariantenProps) {
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Mit einer <strong>Bezeichnung für Besucher</strong> steht der Regelsatz in der Fragen-Sektion als „Art der
-          Antwort“ zur Wahl, neben „Übersicht mit Belegen“ (die Regeln oben). Ohne Bezeichnung gilt er nur, wo eine
+          Antwort“ zur Wahl, nach „Zusammenfassung“ (die Regeln oben). Ohne Bezeichnung gilt er nur, wo eine
           Sektion ihn mit <code>rules=</code> festlegt.
         </p>
       </div>

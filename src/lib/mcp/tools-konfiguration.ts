@@ -69,7 +69,7 @@ export function registerKonfigurationTools(server: McpServer): void {
         'string/string[]; Basis-Facetten bleiben erzwungen), antwortregeln (Text; Platzhalter ' +
         '{{facette:key}}/{{legende:key}} muessen auf Facetten zeigen, sonst Abweisung; "" loescht), varianten ' +
         '({ name: text }: benannte Regelsaetze, Teil-Update je Name, "" loescht; eine Website-Sektion waehlt mit rules=<name>; Story-Modus und frage_stellen nutzen weiter antwortregeln), bezeichnungen ' +
-        '({ name: { label, description? } }: Bezeichnung fuer Besucher; nur Regelsaetze MIT Bezeichnung stehen in der Fragen-Sektion der Website als Art der Antwort zur Wahl, daneben immer die Uebersicht mit Belegen = antwortregeln; label "" nimmt den Regelsatz aus der Auswahl; einsprachig je Library), chat ' +
+        '({ name: { label, description? } }: Bezeichnung fuer Besucher; nur Regelsaetze MIT Bezeichnung stehen in der Fragen-Sektion der Website als Art der Antwort zur Wahl, davor immer die Zusammenfassung = antwortregeln; label "" nimmt den Regelsatz aus der Auswahl; einsprachig je Library), chat ' +
         `(Teil-Update: ${[...CHAT_SETZBAR].join(', ')}), galerie (Teil-Update: ${[...GALERIE_SETZBAR].join(', ')}). ` +
         'Embeddings, Vektor-Store und Modelle sind nicht setzbar; Veroeffentlichung ueber ' +
         'veroeffentlichung_setzen. Nach geaenderten Facetten tragen aeltere Chunks die neue Facette nicht — ' +
