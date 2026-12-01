@@ -43,12 +43,6 @@ export interface QueryPromptInfo {
   model: string;
   temperature?: number;
   prompt: string; // secrets vorher entfernen/maskieren
-  /**
-   * Der Prompt in lesbaren Teilen (02.12.2026): Anweisungen und Frage im Wortlaut, Quellen und frueheres
-   * Gespraech nur benannt (`src/lib/chat/prompt-teile.ts`). Das zeigt die Prompt-Einsicht; aeltere Logs
-   * tragen das Feld nicht.
-   */
-  teile?: import('@/lib/chat/prompt-teile').PromptTeil[];
 }
 
 export interface QueryTokenUsage {

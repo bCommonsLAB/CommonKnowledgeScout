@@ -1,47 +1,61 @@
 /**
- * GET /api/chat/[libraryId]/queries/[queryId]/prompt — Prompt-Einsicht.
- * Zugriff wie das Fragen-Log: nur das eigene Log (Anmeldung oder
- * Sitzungskennung); private Library nur angemeldet. Clerk, Loader und
- * Fragen-Repo sind gemockt.
+ * GET /api/chat/[libraryId]/queries/[queryId]/prompt — Prompt-Info als
+ * Rekonstruktion aus den Einstellungen der Antwort. Zugriff wie das
+ * Fragen-Log: nur das eigene Log (Anmeldung oder Sitzungskennung); private
+ * Library nur angemeldet. Der gespeicherte Prompt-Text wird nie gelesen.
+ * Clerk, Loader und Fragen-Repo sind gemockt.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const h = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn(), ctx: vi.fn(), getQueryLogById: vi.fn(), findOne: vi.fn() }))
+const h = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn(), ctx: vi.fn(), getQueryLogById: vi.fn() }))
 vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@ks/module-explorer', () => ({ explorerGate: () => null }))
 vi.mock('@/lib/chat/loader', () => ({ loadLibraryChatContext: h.ctx }))
-vi.mock('@/lib/db/queries-repo', () => ({ getQueryLogById: h.getQueryLogById, getQueriesCollection: async () => ({ findOne: h.findOne }) }))
+vi.mock('@/lib/db/queries-repo', () => ({ getQueryLogById: h.getQueryLogById }))
+vi.mock('@/lib/chat/dynamic-facets', () => ({ parseFacetDefs: () => [] }))
 
 import { GET } from '@/app/api/chat/[libraryId]/queries/[queryId]/prompt/route'
 
 const params = Promise.resolve({ libraryId: 'lib-1', queryId: 'q-2' })
 const anfrage = (sitzung?: string) => new NextRequest('http://localhost/api/chat/lib-1/queries/q-2/prompt', { headers: sitzung ? { 'X-Session-ID': sitzung } : {} })
-const TEILE = [{ art: 'text', rolle: 'system', text: 'Regeln' }, { art: 'quellen', textstellen: 3, dokumente: 2 }]
-const PROMPT = { provider: 'secretary', model: 'm-1', prompt: 'system: Regeln', teile: TEILE }
+const CP = { libraryId: 'lib-1', question: 'Was gilt?', queryType: 'question', answerLength: 'mittel', targetLanguage: 'de', llmModel: 'm-1', antwortregeln: 'Ein Absatz je Dokument.' }
 
 beforeEach(() => {
   vi.clearAllMocks()
   h.auth.mockResolvedValue({ userId: null })
   h.currentUser.mockResolvedValue(null)
-  h.ctx.mockResolvedValue({ library: { config: { publicPublishing: { isPublic: true } } } })
+  h.ctx.mockResolvedValue({ library: { id: 'lib-1', config: { publicPublishing: { isPublic: true } } } })
 })
 
 describe('GET queries/[queryId]/prompt', () => {
-  it('anonym mit Sitzungskennung: die Teile des eigenen Logs', async () => {
-    h.getQueryLogById.mockResolvedValue({ queryId: 'q-2', sessionId: 's-1', prompt: PROMPT })
+  it('anonym mit Sitzungskennung: der Aufbau aus den Einstellungen des eigenen Logs, mit Modell', async () => {
+    // Der gespeicherte Text (mit fremdem Gespraech) wird nicht gelesen.
+    h.getQueryLogById.mockResolvedValue({ queryId: 'q-2', sessionId: 's-1', cacheParams: CP, prompt: { provider: 'secretary', model: 'x', prompt: 'user: Private fruehere Frage' } })
     const res = await GET(anfrage('s-1'), { params })
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ status: 'ok', ausCache: false, teile: TEILE, model: 'm-1', provider: 'secretary' })
+    const json = await res.json()
+    expect(json.status).toBe('ok')
+    expect(json.model).toBe('m-1')
+    expect(json.teile.map((t: { art: string }) => t.art)).toEqual(['text', 'verlauf', 'text', 'quellen', 'text', 'beschreibungen', 'text'])
+    const text = JSON.stringify(json)
+    expect(text).toContain('Was gilt?')
+    expect(text).toContain('Ein Absatz je Dokument.')
+    expect(text).not.toContain('Private')
     expect(h.getQueryLogById).toHaveBeenCalledWith({ libraryId: 'lib-1', queryId: 'q-2', userEmail: undefined, sessionId: 's-1' })
   })
 
-  it('Antwort aus dem Cache: holt den Vorgaenger in DERSELBEN Library', async () => {
-    h.getQueryLogById.mockResolvedValue({ queryId: 'q-2', sessionId: 's-1', retrieval: [{ stage: 'cache_check', cacheFound: true, cachedQueryId: 'q-1' }] })
-    h.findOne.mockResolvedValue({ queryId: 'q-1', sessionId: 'andere', prompt: PROMPT })
-    const res = await GET(anfrage('s-1'), { params })
-    expect(await res.json()).toMatchObject({ status: 'ok', ausCache: true })
-    expect(h.findOne.mock.calls[0][0]).toEqual({ queryId: 'q-1', libraryId: 'lib-1' })
+  it('Antwort aus dem Cache: derselbe Aufbau aus dem eigenen Log, ohne ein anderes Log zu lesen', async () => {
+    h.getQueryLogById.mockResolvedValue({ queryId: 'q-2', sessionId: 's-1', cacheParams: CP, retrieval: [{ stage: 'cache_check', cacheFound: true, cachedQueryId: 'q-1' }] })
+    expect((await (await GET(anfrage('s-1'), { params })).json()).status).toBe('ok')
+    expect(h.getQueryLogById).toHaveBeenCalledTimes(1)
+  })
+
+  it('ohne gespeicherte Einstellungen oder bei der Themenuebersicht: Auskunft „fehlt", kein Fehler', async () => {
+    h.getQueryLogById.mockResolvedValue({ queryId: 'q-2', sessionId: 's-1' })
+    expect(await (await GET(anfrage('s-1'), { params })).json()).toEqual({ status: 'fehlt' })
+    h.getQueryLogById.mockResolvedValue({ queryId: 'q-2', sessionId: 's-1', cacheParams: { ...CP, queryType: 'toc' } })
+    expect(await (await GET(anfrage('s-1'), { params })).json()).toEqual({ status: 'fehlt' })
   })
 
   it('fremdes oder unbekanntes Log: 404; ohne Sitzung und Anmeldung: 404 ohne Abruf', async () => {

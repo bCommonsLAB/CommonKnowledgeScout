@@ -48,7 +48,7 @@ function Speichern({ antwortArt, name }: { antwortArt: AntwortArtWahl; name: str
 
 // Abrufe ueber die Instanz und die Antwort der Prompt-Route je Test.
 const abrufe: string[] = []
-const prompt = { antwort: () => new Response(JSON.stringify({ status: 'ok', ausCache: false, model: 'm-1', provider: 'secretary', teile: [{ art: 'text', rolle: 'system', text: 'Regeln' }, { art: 'verlauf', nachrichten: 2 }, { art: 'text', rolle: 'user', text: 'Question: Frage 1' }, { art: 'quellen', textstellen: 27, dokumente: 13 }] }), { status: 200 }) }
+const prompt = { antwort: () => new Response(JSON.stringify({ status: 'ok', model: 'm-1', teile: [{ art: 'text', rolle: 'system', text: 'Regeln' }, { art: 'verlauf' }, { art: 'text', rolle: 'user', text: 'Question: Frage 1' }, { art: 'quellen' }, { art: 'text', rolle: 'user', text: 'Requirements' }, { art: 'beschreibungen' }] }), { status: 200 }) }
 const PROMPT_OK = prompt.antwort
 
 function aufbau(attrs: string, teil: Partial<WebsiteStoryGastgeber>) {
@@ -183,7 +183,7 @@ describe('Fragen-Sektion: Art der Antwort', () => {
   })
 
   // Owner 02.12.2026: Transparenz — der an das Sprachmodell gesendete Text, einen Tipp entfernt.
-  it('Prompt-Info: das i-Symbol steht hinter der Erklaerung; Anweisungen und Frage im Wortlaut, Quellen und Gespraech nur kursiv benannt', async () => {
+  it('Prompt-Info: das i-Symbol steht hinter der Erklaerung; Anweisung und Frage im Wortlaut, Gespraech, Quellen und Beschreibungen nur kursiv benannt', async () => {
     zustand.nachrichten = paar
     const { container } = aufbau('', { antwortArten: [EINLADUNG] })
     const knopf = container.querySelector('[data-antwort] [data-story-prompt-info]') as HTMLButtonElement
@@ -191,22 +191,23 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     // Geladen wird erst beim Oeffnen.
     expect(abrufe.some((a) => a.endsWith('/prompt'))).toBe(false)
     fireEvent.click(knopf)
-    await waitFor(() => expect(document.querySelectorAll('[data-story-prompt-text]')).toHaveLength(2))
+    await waitFor(() => expect(document.querySelectorAll('[data-story-prompt-text]')).toHaveLength(3))
     expect(abrufe).toContain('/api/chat/lib/queries/q-1/prompt')
-    expect([...document.querySelectorAll('[data-story-prompt-text]')].map((e) => e.textContent)).toEqual(['Regeln', 'Question: Frage 1'])
+    expect([...document.querySelectorAll('[data-story-prompt-text]')].map((e) => e.textContent)).toEqual(['Regeln', 'Question: Frage 1', 'Requirements'])
     const platzhalter = [...document.querySelectorAll('[data-story-prompt-platzhalter]')]
-    expect(platzhalter.map((e) => e.getAttribute('data-story-prompt-platzhalter'))).toEqual(['verlauf', 'quellen'])
-    expect(platzhalter.map((e) => e.textContent)).toEqual(['website.story.promptVerlauf', 'website.story.promptQuellen'])
+    expect(platzhalter.map((e) => e.textContent)).toEqual(['website.story.promptVerlauf', 'website.story.promptQuellen', 'website.story.promptBeschreibungen'])
     expect(platzhalter.every((e) => e.className.includes('italic'))).toBe(true)
-    expect(screen.getByText('website.story.promptUntertitel')).toBeTruthy()
+    // Das Fenster sagt, dass es eine Rekonstruktion ist; die Ueberschrift je Rolle steht nur einmal.
+    expect(screen.getByText('website.story.promptUntertitelModell')).toBeTruthy()
+    expect(screen.getAllByText('website.story.promptRolleFrage')).toHaveLength(1)
   })
 
-  it('Prompt-Info: nicht einsehbar und Ladefehler stehen als Klartext da, nie ein leeres Fenster', async () => {
+  it('Prompt-Info: fehlende Auskunft und Ladefehler stehen als Klartext da, nie ein leeres Fenster', async () => {
     zustand.nachrichten = paar
-    prompt.antwort = () => new Response(JSON.stringify({ status: 'nicht_einsehbar' }), { status: 200 })
+    prompt.antwort = () => new Response(JSON.stringify({ status: 'fehlt' }), { status: 200 })
     const erste = aufbau('', { antwortArten: [EINLADUNG] })
     fireEvent.click(erste.container.querySelector('[data-story-prompt-info]') as Element)
-    await waitFor(() => expect(screen.getByText('website.story.promptNichtEinsehbar')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('website.story.promptFehlt')).toBeTruthy())
     expect(document.querySelector('[data-story-prompt-text]')).toBeNull()
     erste.unmount()
     const fehler = vi.spyOn(console, 'error').mockImplementation(() => {})

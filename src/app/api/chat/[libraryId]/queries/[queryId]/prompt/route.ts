@@ -1,17 +1,20 @@
 /**
- * GET /api/chat/[libraryId]/queries/[queryId]/prompt — Prompt-Einsicht
- * (Owner 02.12.2026): der Text, der fuer diese Antwort an das Sprachmodell
- * ging. Lesbar wie das Fragen-Log selbst: fuer die Person, der die Frage
- * gehoert (Anmeldung oder Sitzungskennung `X-Session-ID`). Was bei einer
- * Antwort aus dem Cache gezeigt wird, entscheidet `prompt-einsicht.ts`.
+ * GET /api/chat/[libraryId]/queries/[queryId]/prompt — Prompt-Info
+ * (Owner 02.12.2026): wie die Anfrage an das Sprachmodell fuer diese Antwort
+ * aufgebaut ist. Eine REKONSTRUKTION aus den Einstellungen der Antwort
+ * (`prompt-rekonstruktion.ts`), kein Beleg des damals Gesendeten. Lesbar wie
+ * das Fragen-Log selbst: fuer die Person, der die Frage gehoert (Anmeldung
+ * oder Sitzungskennung `X-Session-ID`).
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@clerk/nextjs/server'
+import { getLocale } from '@ks/i18n'
 import { explorerGate } from '@ks/module-explorer'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getQueryLogById, getQueriesCollection } from '@/lib/db/queries-repo'
-import { lesePromptEinsicht } from '@/lib/chat/prompt-einsicht'
+import { parseFacetDefs } from '@/lib/chat/dynamic-facets'
+import { getQueryLogById } from '@/lib/db/queries-repo'
+import { rekonstruierePrompt } from '@/lib/chat/prompt-rekonstruktion'
 
 export async function GET(
   request: NextRequest,
@@ -34,14 +37,17 @@ export async function GET(
     // Ohne Anmeldung und ohne Sitzungskennung gehoert der Person kein Log.
     if (!userEmail && !sessionId) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-    const eigenes = await getQueryLogById({ libraryId, queryId, userEmail, sessionId })
-    if (!eigenes) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    const log = await getQueryLogById({ libraryId, queryId, userEmail, sessionId })
+    if (!log) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    // Die Einstellungen der Antwort stehen in `cacheParams`; ohne sie (sehr alte Eintraege,
+    // Themenuebersicht) gibt es nichts nachzubauen — eine Auskunft, kein Fehler.
+    const cp = log.cacheParams
+    if (!cp || (cp.queryType ?? 'question') !== 'question') return NextResponse.json({ status: 'fehlt' })
 
-    const col = await getQueriesCollection()
-    const einsicht = await lesePromptEinsicht(eigenes, { userEmail, sessionId }, (id) =>
-      col.findOne({ queryId: id, libraryId }, { projection: { _id: 0, queryId: 1, prompt: 1, retrieval: 1, userEmail: 1, sessionId: 1 } }),
-    )
-    return NextResponse.json(einsicht)
+    // Sprache der Oberflaeche wie beim Senden: sie loest die Antwortsprache `global` auf.
+    const uiLocale = getLocale(undefined, request.cookies.get('locale')?.value, request.headers.get('accept-language') || undefined)
+    const teile = rekonstruierePrompt(cp, parseFacetDefs(ctx.library), uiLocale)
+    return NextResponse.json({ status: 'ok', teile, ...(cp.llmModel ? { model: cp.llmModel } : {}) })
   } catch (error) {
     console.error('[api/chat/queries/prompt] GET error', { error: error instanceof Error ? error.message : String(error), queryId, libraryId })
     return NextResponse.json({ error: 'Interner Fehler' }, { status: 500 })

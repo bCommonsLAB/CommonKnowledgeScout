@@ -28,8 +28,7 @@
  * - @/types/chat-response: Chat response types
  */
 
-import { getSourceDescription, buildChatMessages, buildTOCMessages, buildContext } from '@/lib/chat/common/prompt'
-import { bauePromptTeile } from '@/lib/chat/prompt-teile'
+import { getSourceDescription, buildChatMessages, buildTOCMessages } from '@/lib/chat/common/prompt'
 import { callLlmJson, getLlmProviderForLogging } from '@/lib/chat/common/llm'
 import { chatAnswerSchemaJson, chatAnswerZodSchema, storyTopicsSchemaJson, storyTopicsZodSchema } from '@/lib/chat/common/structured-schemas'
 import { normalizeSuggestedQuestionsToSeven } from '@/lib/chat/common/normalize-suggested-questions'
@@ -237,10 +236,7 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
     promptForLogging = messages.map(m => `${m.role}: ${m.content}`).join('\n\n---\n\n')
   }
   
-  // Prompt-Einsicht: Anweisungen und Frage im Wortlaut, Quellen und Verlauf nur benannt (prompt-teile.ts).
-  const teile = bauePromptTeile(messages, buildContext(sources, undefined, run.facetDefs), { textstellen: sources.length, dokumente: dokumenteNummerieren(sources).length })
-  if (!teile) console.error('[orchestrator] Prompt-Einsicht: Quellen-Block nicht eindeutig im Prompt — das Log bekommt keine Teile', { queryId: run.queryId })
-  await logSetPrompt(run.queryId, { provider: providerForLogging, model, temperature, prompt: promptForLogging, ...(teile ? { teile } : {}) })
+  await logSetPrompt(run.queryId, { provider: providerForLogging, model, temperature, prompt: promptForLogging })
   
   // Sende prompt_complete direkt nach dem Prompt-Building
   const { estimateTokensFromText } = await import('@/lib/chat/common/budget')
