@@ -1,24 +1,23 @@
 /**
- * @fileoverview Altbestand auszaehlen und hochrechnen (Welle K5). Rein, ohne
- * Datenbank.
+ * @fileoverview Altbestand auszaehlen und hochrechnen (Welle K5). Rein, ohne Datenbank.
  *
  * Geschaetzt wird ein Schritt fuer eine Quelle nur, wenn er nachweislich
  * stattgefunden hat (Artefakt vorhanden) UND es fuer Quelle und Schritt keinen
  * gemessenen Eintrag gibt. Der Preis ist der genaueste, den die Daten tragen:
- * je Seite bzw. Sekunde (Extraktion) und je Zeichen (Transformation,
- * Einbettung), wenn die Menge zaehlbar ist und es den Preis gibt, sonst je
- * Stueck (Dokument bzw. Artefakt, siehe `STUECK_BEDEUTUNG`) — der Posten nennt
- * dann den Grund (`rueckfall`). Eine Transformation mit `llm_model` bekommt den
- * Preis ihres Modells, wenn die Stichprobe einen hergibt; sonst gilt der Preis
- * ueber alle Modelle. Ohne Stichprobe gibt es keine Schaetzung — der Teil wird
- * gezaehlt und mit Grund gemeldet.
+ * je Seite bzw. Sekunde (Extraktion; die Dauer einer Aufnahme notfalls aus der
+ * Laenge des Transkripts, `aufnahmedauer.ts`) und je Zeichen (Transformation,
+ * Einbettung), sonst je Stueck (`STUECK_BEDEUTUNG`) — der Posten nennt dann den
+ * Grund (`rueckfall`). Eine Transformation mit `llm_model` bekommt den Preis
+ * ihres Modells, wenn die Stichprobe einen hergibt. Ohne Stichprobe gibt es
+ * keine Schaetzung — der Teil wird gezaehlt und mit Grund gemeldet.
  */
 
 import { kodiereQuellKennung } from '@/lib/secretary/korrelation'
+import { dauerAusTranskript, type DauerVerhaeltnis } from './aufnahmedauer'
 import { SCHRITTE_JE_ARTEFAKT, findePreis, type EinheitsPreis } from './einheitspreise'
 import { energieWhJeEinheit, rundeWh } from './energie'
 import type { VerbrauchSchritt } from './erschliessung-typen'
-import { quellArtAusName, rundeUsd, type AuslassGrund, type HochrechnungEinheit, type QuellArt, type RueckfallGrund } from './hochrechnung-typen'
+import { quellArtAusName, rundeUsd, type AuslassGrund, type HochrechnungEinheit, type MengeAus, type QuellArt, type RueckfallGrund } from './hochrechnung-typen'
 
 /** Was sich je Quelle zaehlen laesst, ohne Dateiinhalte zu lesen. */
 export interface QuellBestand {
@@ -31,7 +30,7 @@ export interface QuellBestand {
   seiten: number | null
   /** Dauer der Aufnahme aus dem Frontmatter des Transkripts; `null`, wenn sie dort nicht steht. */
   sekunden: number | null
-  /** Zeichen des Transkripts, soweit es der Eingang der Transformation war (`transkriptAlsBezug`); sonst `null`. */
+  /** Zeichen des Transkripts, soweit es der Eingang der Transformation war (`transkriptAlsBezug`); sonst `null`. Bei Aufnahmen auch Grundlage der geschaetzten Dauer. */
   transkriptZeichen: number | null
   /** Warum `transkriptZeichen` fehlt; ohne Angabe `umfang_unbekannt`. */
   transkriptGrund?: RueckfallGrund
@@ -53,6 +52,8 @@ export interface HochrechnungEingabe {
   indexGrund?: RueckfallGrund
   /** Preise, die wegen zu kleiner Stichprobe nicht benutzt werden — nur fuer den Grund des Rueckfalls. */
   preiseZuKlein: ReadonlyArray<EinheitsPreis>
+  /** Sekunden je Zeichen aus der Stichprobe; fehlt es, bleibt eine Aufnahme ohne Dauer je Dokument (`ohne_dauerverhaeltnis`). */
+  dauer?: DauerVerhaeltnis
 }
 
 export interface HochrechnungPosten {
@@ -67,12 +68,13 @@ export interface HochrechnungPosten {
   /** Energie in Wh (obere Grenze): Seiten und Sekunden aus der Menge, sonst aus der Stichprobe des Preises; 0 bei `ohneModell`. */
   energieWh: number
   ohneModell: boolean
-  /** Nur Transformation und Bildanalyse: Modell der Artefakte aus `llm_model`; `null` = dort nicht vermerkt. */
+  /** Nur Transformation und Bildanalyse: Modell der Artefakte aus `llm_model` (`null` = dort nicht vermerkt); `preisJeModell` true = Preis nur aus Laeufen dieses Modells. */
   modell?: string | null
-  /** true = Preis nur aus Laeufen dieses Modells; false = Preis ueber alle Modelle. */
   preisJeModell?: boolean
-  /** Nur Transformation und Einbettung: `null` = je Zeichen; sonst, warum je Stueck gerechnet ist. */
+  /** Transformation und Einbettung: `null` = je Zeichen; sonst, warum je Stueck gerechnet ist. Aufnahme ohne Dauer: warum je Dokument. */
   rueckfall?: RueckfallGrund | null
+  /** Nur Aufnahmen: die Sekunden sind aus der Laenge des Transkripts GESCHAETZT, nicht an der Quelle gespeichert. */
+  mengeAus?: MengeAus
   /** Nur mit `ohneQuelleAbziehen` (siehe `hochrechnung-abzug.ts`). */
   abgezogenDokumente?: number
 }
@@ -90,17 +92,15 @@ export interface HochrechnungPlan {
   ausgelassen: HochrechnungAuslass[]
 }
 
-export function gemessenSchluessel(sourceItemId: string, schritt: VerbrauchSchritt): string {
-  return `${sourceItemId}\u0000${schritt}`
-}
+export const gemessenSchluessel = (sourceItemId: string, schritt: VerbrauchSchritt): string => `${sourceItemId}\u0000${schritt}`
 
 /** Wege ohne Modell: Extraktion kostet dort nichts und wird als 0 festgehalten, nicht uebergangen. */
 const OHNE_MODELL: ReadonlySet<QuellArt> = new Set<QuellArt>(['office', 'text'])
 /** Schritte, deren Ergebnis am Bestand nicht zaehlbar ist, ohne Inhalte zu lesen. */
 const NICHT_AUSZAEHLBAR: ReadonlyArray<VerbrauchSchritt> = ['uebersetzung', 'cover', 'beziehungen', 'ueberschneidung']
 
-/** Zusatz eines Postens: Modell des Bestands, Herkunft des Preises, Grund des Rueckfalls. */
-type Zusatz = Pick<HochrechnungPosten, 'modell' | 'preisJeModell' | 'rueckfall'>
+/** Zusatz eines Postens: Modell des Bestands, Herkunft des Preises, Grund des Rueckfalls, Herkunft der Menge. */
+type Zusatz = Pick<HochrechnungPosten, 'modell' | 'preisJeModell' | 'rueckfall' | 'mengeAus'>
 type Gruppe = Omit<HochrechnungPosten, 'kostenUsd' | 'energieWh' | 'abgezogenDokumente'>
 
 export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
@@ -116,7 +116,7 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
     else auslass.set(schluessel, { schritt, art, dokumente, grund })
   }
   const zaehle = (schritt: VerbrauchSchritt, art: QuellArt | null, einheit: HochrechnungEinheit, menge: number, dokumente: number, preis: EinheitsPreis | null, zusatz: Zusatz = {}) => {
-    const schluessel = [schritt, art ?? '', einheit, zusatz.modell ?? '', zusatz.modell === undefined ? '' : String(zusatz.preisJeModell), zusatz.rueckfall ?? ''].join('\u0000')
+    const schluessel = [schritt, art ?? '', einheit, zusatz.modell ?? '', zusatz.modell === undefined ? '' : String(zusatz.preisJeModell), zusatz.rueckfall ?? '', zusatz.mengeAus ?? ''].join('\u0000')
     const g = gruppen.get(schluessel) ?? { schritt, art, einheit, dokumente: 0, menge: 0, preis, ohneModell: preis === null, ...zusatz }
     g.dokumente += dokumente
     g.menge += menge
@@ -132,10 +132,7 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
   /** Warum es fuer einen Schritt keinen Preis je Zeichen gibt, obwohl der Umfang zaehlbar waere. */
   const ohneUmfangspreis = (schritt: VerbrauchSchritt): RueckfallGrund =>
     e.preiseZuKlein.some((p) => p.schritt === schritt && p.einheit === 'zeichen' && p.modell === null) ? 'stichprobe_zu_klein' : 'ohne_umfangspreis'
-  /**
-   * Artefakte eines Modells (`null` = nicht vermerkt) an einer Quelle. Reihenfolge der Preise:
-   * je Zeichen fuer das Modell, je Zeichen ueber alle, je Artefakt fuer das Modell, je Artefakt ueber alle.
-   */
+  /** Artefakte eines Modells (`null` = nicht vermerkt) an einer Quelle. Preise der Reihe nach: je Zeichen fuer das Modell, je Zeichen ueber alle, je Artefakt fuer das Modell, je Artefakt ueber alle. */
   const artefakte = (schritt: VerbrauchSchritt, modell: string | null, anzahl: number, zeichen: number | null, ohneZeichen: RueckfallGrund) => {
     if (anzahl <= 0) return
     if (schritt === 'transformation' && zeichen !== null) {
@@ -160,8 +157,11 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
         const einheit = art === 'pdf' && q.seiten !== null && q.seiten > 0 ? 'seiten' : art === 'aufnahme' && q.sekunden !== null && q.sekunden > 0 ? 'sekunden' : null
         const preis = einheit === null ? null : findePreis(e.preise, 'extraktion', null, einheit)
         const menge = einheit === 'seiten' ? q.seiten : einheit === 'sekunden' ? q.sekunden : null
+        // Aufnahme ohne gespeicherte Dauer: Sekunden aus der Laenge des Transkripts, sonst je Dokument mit Grund.
+        const abgeleitet = einheit === null && art === 'aufnahme' ? dauerAusTranskript(q, e.preise, e.dauer) : null
         if (einheit !== null && preis !== null && menge !== null) zaehle('extraktion', art, einheit, menge, 1, preis)
-        else jeStueck('extraktion', art, art, 1)
+        else if (abgeleitet !== null && 'sekunden' in abgeleitet) zaehle('extraktion', art, 'sekunden', abgeleitet.sekunden, 1, abgeleitet.preis, { mengeAus: 'transkriptlaenge' })
+        else jeStueck('extraktion', art, art, 1, abgeleitet === null ? {} : { rueckfall: abgeleitet.grund })
       }
     }
     if (q.transformationen > 0) {

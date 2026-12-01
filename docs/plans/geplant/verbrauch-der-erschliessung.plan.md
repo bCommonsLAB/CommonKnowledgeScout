@@ -1013,6 +1013,40 @@ im Einzelnen“), in „Mein Konto → Kosten“ und in den Antworten der Brück
 - **Aufbewahren** hat keine Energieangabe; die Seite sagt das, statt 0 zu
   zeigen.
 
+Nachtrag 01.12.2026 (Dauer der Aufnahmen, Werkzeugsatz 2.104.0). Anlass: Die
+Extraktion von Audio und Video wurde nur je Sekunde geschätzt, wenn am
+Transkript `audio_duration` bzw. `video_duration` steht — das schreibt nur der
+Weg über die Oberfläche, im Bestand fehlt es fast überall. Sonst galt ein Preis
+je Dokument aus kurzen Aufnahmen; Kosten und Energie langer Aufnahmen lagen
+damit viel zu niedrig.
+
+- **Ableitung** (`src/lib/verbrauch/aufnahmedauer.ts`): Fehlt die Dauer, gilt
+  Zeichen des Transkripts mal „Sekunden je Zeichen“. Das Verhältnis ist Summe
+  der gemessenen Sekunden durch Summe der Transkript-Zeichen über gemessene
+  Extraktionen mit Sekunden-Zeilen, Quell-Kennung und zählbarem Transkript am
+  Twin — plattformweit, nur Zahlen. Ein Job zählt nur ganz (keine gescheiterte
+  Sekunden-Zeile, keine aus dem Speicher); eine mehrfach gemessene Quelle zählt
+  einmal, mit dem Lauf der meisten Sekunden (am Twin steht nur ein Transkript).
+  Benutzt wird es ab drei Quellen, wie die Preise je Zeichen.
+- **Posten:** eigener Posten neben dem mit gespeicherter Dauer — Einheit
+  `sekunden`, `mengeAus: "transkriptlaenge"` am Block `hochrechnung`, Preis und
+  Energie je Sekunde wie sonst. `bestand.mitDauer` zählt weiter nur
+  gespeicherte Dauer, `bestand.dauerAusTranskript` die abgeleitete; die
+  Antwort nennt `sekundenJeZeichen` mit Stichprobe und dem, was nicht einging.
+- **Rückfall, benannt:** Ohne Preis je Sekunde (`ohne_sekundenpreis`), ohne
+  taugliche Messung (`ohne_dauerverhaeltnis`), unter der Mindest-Stichprobe
+  (`stichprobe_zu_klein`) oder ohne zählbares Transkript (`umfang_unbekannt`,
+  `transkript_alter_aufbau`) bleibt die Aufnahme je Dokument. Es gibt keinen
+  Ersatzpreis und kein angenommenes Sprechtempo.
+- **Grenze:** Das Verhältnis ist das Sprechtempo der Stichprobe. Pausen und
+  Musik stehen nicht im Transkript — die echte Dauer liegt dann höher. Ältere,
+  nachgetragene Messwerte tragen keine Quelle und gehen nicht ein; wie viele
+  Jobs heute taugen, zeigt erst eine Vorschau (`sekundenJeZeichen.stichprobe`,
+  `nichtGezaehlt`).
+- **Anzeige:** unverändert — Sekunden stehen öffentlich und im Konto als
+  Aufnahmezeit; die öffentliche Route gibt `mengeAus` nicht heraus. Nur
+  Unit-Tests, in keiner Library ausgeführt; danach neu hochrechnen.
+
 ## 6. Reihenfolge und Abnahme
 
 K0 ausrollen → K1 → K2 → K3 → K4 → K5 → K6 → K7. K6 hängt nicht an K1–K5

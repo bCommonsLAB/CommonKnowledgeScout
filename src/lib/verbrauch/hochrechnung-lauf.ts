@@ -12,12 +12,14 @@
  */
 
 import { leseIngestierteFileIds, zaehleTwinBestand } from '@/lib/repositories/bestand-zaehlen'
-import { ersetzeHochrechnung, leseHochrechnungen, type HochrechnungErsetzt, type HochrechnungSchreiben } from '@/lib/repositories/erschliessung-hochrechnung-repo'
+import { ersetzeHochrechnung, leseHochrechnungen, type HochrechnungErsetzt } from '@/lib/repositories/erschliessung-hochrechnung-repo'
 import { UmfangZeitlimitError, zaehleIndexUmfang, zaehleTwinUmfang } from '@/lib/repositories/textumfang-zaehlen'
+import { sekundenJeZeichen, type DauerVerhaeltnis } from './aufnahmedauer'
 import { einheitspreise, preisAngabe, type PreisAngabe } from './einheitspreise'
 import type { VerbrauchSchritt } from './erschliessung-typen'
 import { zieheOhneQuelleAb, type AbzugBericht } from './hochrechnung-abzug'
 import { hochrechnungPlanen, type HochrechnungAuslass, type HochrechnungPosten, type QuellBestand } from './hochrechnung-planen'
+import { schreibPosten } from './hochrechnung-schreiben'
 import { leseStichprobe, type StichprobeUmfang } from './hochrechnung-stichprobe'
 import { STICHPROBE_MIN_JOBS, quellArtAusName, rundeUsd, type QuellArt } from './hochrechnung-typen'
 import { transkriptAlsBezug, trenneNachStichprobe, umfangspreise, type UmfangSchritt } from './umfangspreise'
@@ -71,7 +73,11 @@ export interface HochrechnungErgebnis {
     /** Davon PDFs, deren Seitenzahl aus dem Feld `pages` einer Transformation stammt (vom Sprachmodell gelesen). */
     seitenAusTransformation: number
     mitDauer: number
+    /** Aufnahmen OHNE gespeicherte Dauer, deren Dauer aus der Laenge des Transkripts geschaetzt ist (vor einem Abzug). */
+    dauerAusTranskript: number
   }
+  /** Sekunden je Zeichen aus der Stichprobe: Grundlage der geschaetzten Dauer (`aufnahmedauer.ts`). */
+  dauer: DauerVerhaeltnis
   /** `nichtGelesen` = fremde Libraries, deren Messwerte sich nicht lesen liessen; sie fehlen in der Stichprobe. */
   stichprobe: { libraries: number; librariesMitMesswerten: number; eintraege: number; abgeschnitten: number; nichtGelesen: number }
   /** Grundlage der Preise je Zeichen: was einging und was nicht (Felder der Stichprobe siehe `StichprobeUmfang`). */
@@ -92,21 +98,6 @@ export interface HochrechnungErgebnis {
   geschrieben: HochrechnungErsetzt | null
 }
 
-function schreibPosten(p: HochrechnungPosten, lauf: string, datum: string): HochrechnungSchreiben {
-  return {
-    schritt: p.schritt,
-    hochrechnung: {
-      lauf, datum, art: p.art, einheit: p.einheit, menge: rundeUsd(p.menge), dokumente: p.dokumente,
-      preisJeEinheitUsd: p.preis === null ? 0 : p.preis.preisUsd, kostenUsd: p.kostenUsd, energieWh: p.energieWh, ohneModell: p.ohneModell,
-      stichprobe: p.preis === null ? { zeilen: 0, jobs: 0, menge: 0, libraries: 0 } : p.preis.stichprobe,
-      // Nur, wo der Posten sie traegt: `modell: null` heisst „nicht vermerkt", ein fehlendes Feld „kein Modell am Bestand".
-      ...(p.modell !== undefined ? { modell: p.modell, preisJeModell: p.preisJeModell === true } : {}),
-      ...(p.rueckfall !== undefined ? { rueckfall: p.rueckfall } : {}),
-      ...(p.abgezogenDokumente !== undefined ? { abgezogenDokumente: p.abgezogenDokumente } : {}),
-    },
-  }
-}
-
 export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<HochrechnungErgebnis> {
   if (!a.stichprobeLibraries.includes(a.libraryId)) throw new Error(`Hochrechnung: Die Library ${a.libraryId} fehlt in ihrer eigenen Stichprobe`)
 
@@ -115,6 +106,7 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
     libraryId: a.libraryId, stichprobeLibraries: a.stichprobeLibraries, indexSammlungen: { ...a.indexSammlungen, [a.libraryId]: a.libraryKey },
   })
   const jeZeichen = umfangspreise(stichprobe.messungen)
+  const dauer = sekundenJeZeichen(stichprobe.dauerMessungen)
   const { benutzbar: preise, zuKlein } = trenneNachStichprobe([...einheitspreise(stichprobe.eintraege), ...jeZeichen.preise])
 
   // 2. Bestand zaehlen und planen.
@@ -139,7 +131,7 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
     }
   })
   const plan = hochrechnungPlanen({
-    quellen, ingestiert, gemessen: stichprobe.gemessen, preise, indexZeichen, preiseZuKlein: zuKlein,
+    quellen, ingestiert, gemessen: stichprobe.gemessen, preise, indexZeichen, preiseZuKlein: zuKlein, dauer,
     ...(indexZeitlimit ? { indexGrund: 'umfang_zeitlimit' as const } : {}),
   })
   const abzug = a.ohneQuelleAbziehen ? zieheOhneQuelleAb(plan.posten, stichprobe.gemessenOhneQuelle) : null
@@ -178,7 +170,9 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
       mitSeitenzahl: quellen.filter((q) => q.seiten !== null && quellArtAusName(q.sourceName) === 'pdf').length,
       seitenAusTransformation: quellen.filter((q) => q.seitenAus === 'transformation' && quellArtAusName(q.sourceName) === 'pdf').length,
       mitDauer: quellen.filter((q) => q.sekunden !== null && quellArtAusName(q.sourceName) === 'aufnahme').length,
+      dauerAusTranskript: plan.posten.reduce((s, p) => s + (p.mengeAus === 'transkriptlaenge' ? p.dokumente : 0), 0),
     },
+    dauer,
     stichprobe: {
       libraries: a.stichprobeLibraries.length, librariesMitMesswerten: stichprobe.librariesMitMesswerten, eintraege: stichprobe.eintraege.length,
       abgeschnitten: stichprobe.abgeschnitten, nichtGelesen: stichprobe.nichtGelesen,

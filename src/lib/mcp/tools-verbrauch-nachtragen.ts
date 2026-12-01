@@ -45,7 +45,13 @@ const BESCHREIBUNG =
   'modus "hochrechnen": zaehlt am Bestand (Twins, Index — ohne Dateiinhalte), was erschlossen wurde, und schaetzt je Schritt nur, ' +
   'wo das Artefakt da ist UND es fuer Quelle und Schritt keinen gemessenen Eintrag gibt. Extraktion: je Seite bzw. Sekunde, wenn die ' +
   'Menge an der Quelle gespeichert ist, sonst je Dokument (ein Job), getrennt nach Art (pdf, aufnahme = Audio und Video, office, bild, ' +
-  'text). Transformation und Einbettung: je ZEICHEN (einheit "zeichen"), weil ein langes Dokument ein Mehrfaches eines kurzen kostet — ' +
+  'text). AUFNAHME OHNE GESPEICHERTE DAUER (seit 2.104.0): Die Dauer steht nur selten am Transkript (bestand.mitDauer). Fehlt sie, wird ' +
+  'sie aus der LAENGE DES TRANSKRIPTS geschaetzt — Zeichen mal sekundenJeZeichen (Summe Sekunden durch Summe Zeichen ueber gemessene ' +
+  'Transkriptionen mit Quell-Kennung und zaehlbarem Transkript am Twin, je Quelle ein Lauf, mindestens 3) — und mit dem Preis je Sekunde ' +
+  'gerechnet: eigener Posten mit einheit "sekunden" und mengeAus: "transkriptlaenge", gezaehlt in bestand.dauerAusTranskript. Das ist das ' +
+  'Sprechtempo der Stichprobe; Pausen und Musik fehlen im Transkript, die echte Dauer liegt dann hoeher. Geht das nicht, bleibt es beim ' +
+  'Preis je Dokument, und der Posten nennt den Grund in rueckfall (ohne_sekundenpreis, ohne_dauerverhaeltnis, stichprobe_zu_klein, ' +
+  'umfang_unbekannt, transkript_alter_aufbau, eingang_nicht_transkript). Transformation und Einbettung: je ZEICHEN (einheit "zeichen"), weil ein langes Dokument ein Mehrfaches eines kurzen kostet — ' +
   'Transformation: Zeichen des Transkripts der Quelle je Artefakt (Vorlage mal Sprache); Einbettung: Zeichen der Chunks des Dokuments im ' +
   'Index. Der Preis je Zeichen ist Summe der Kosten durch Summe der Zeichen ueber gemessene Jobs mit bekannter Quelle. Ist der Umfang ' +
   'nicht zaehlbar oder beruht der Preis auf weniger als 3 Jobs, gilt AUSDRUECKLICH der Preis je Stueck (Artefakt bzw. Dokument); der ' +

@@ -89,7 +89,9 @@ const RUECKFALL_KURZ: Record<RueckfallGrund, string> = {
   transkript_alter_aufbau: 'je Stück, weil das Transkript im alten Aufbau steht und seine Länge dort nicht gezählt wird',
   umfang_zeitlimit: 'je Stück, weil die Zählung im Index das Zeitlimit überschritten hat',
   ohne_umfangspreis: 'je Stück, weil es keinen Preis je Zeichen gibt',
-  stichprobe_zu_klein: 'je Stück, weil die Stichprobe für einen Preis je Zeichen zu klein ist',
+  stichprobe_zu_klein: 'je Stück, weil die Stichprobe für einen Preis je Zeichen zu klein ist (bei Aufnahmen: für die Dauer aus dem Transkript)',
+  ohne_sekundenpreis: 'je Stück, weil keine Dauer gespeichert ist und es keinen Preis je Sekunde gibt',
+  ohne_dauerverhaeltnis: 'je Stück, weil keine Dauer gespeichert ist und es kein gemessenes Verhältnis von Dauer zu Transkriptlänge gibt',
 }
 
 /** Modell des Postens in Worten; leer, wo der Eintrag keines kennt (aeltere Laeufe, Schritte ohne Modell am Bestand). */
@@ -118,6 +120,7 @@ export function postenText(p: VerbrauchHochrechnung): string {
     modellText(p),
     `Stichprobe: ${stichprobeText(p)} aus ${zahl(s.libraries)} ${s.libraries === 1 ? 'Library' : 'Libraries'}`,
     p.rueckfall === undefined || p.rueckfall === null ? null : RUECKFALL_KURZ[p.rueckfall],
+    p.mengeAus === 'transkriptlaenge' ? 'Dauer aus der Länge des Transkripts geschätzt' : null,
     p.abgezogenDokumente === undefined ? null : `${zahl(p.abgezogenDokumente)} abgezogen (gemessene Läufe ohne Quelle)`,
   ]
   return teile.filter((t): t is string => t !== null).join(' · ')
@@ -149,7 +152,7 @@ export function mengeZeilen(gemessen: string, posten: ReadonlyArray<VerbrauchHoc
 export function postenSchluessel(p: VerbrauchHochrechnung): string {
   // Kodiert, mit eigenem Zeichen fuer „nicht vermerkt": Ein Modell namens „unbekannt" oder mit „-" im Namen faellt mit nichts zusammen.
   const modell = p.modell === undefined ? '' : p.modell === null ? '?' : `=${encodeURIComponent(p.modell)}`
-  return [p.art ?? 'alle', p.einheit, modell, p.preisJeModell === true ? 'm' : '', p.rueckfall ?? ''].join('|')
+  return [p.art ?? 'alle', p.einheit, modell, p.preisJeModell === true ? 'm' : '', p.rueckfall ?? '', p.mengeAus ?? ''].join('|')
 }
 
 /** Ob und seit wann der aeltere Bestand hochgerechnet ist. */
