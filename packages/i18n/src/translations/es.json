@@ -647,6 +647,10 @@
       "socialContextSectionHelp": "¿Cómo deben sonar las respuestas?",
       "answerLengthSectionTitle": "Longitud de la respuesta",
       "answerLengthSectionHelp": "¿Con cuánto detalle deben responderse las preguntas?",
+      "answerKindSectionTitle": "Tipo de respuesta",
+      "answerKindSectionHelp": "¿Cómo debe estructurarse la respuesta?",
+      "answerKindOverview": "Resumen con fuentes",
+      "answerKindOverviewTooltip": "Un texto continuo con citas de las fuentes.",
       "socialContextSectionNote": "Determinas solo el estilo – no el contenido. Las respuestas se basan en las mismas fuentes.",
       "saveButton": "Comenzar con esta perspectiva",
       "saveButtonFooter": "Puedes cambiar tu selección en cualquier momento después en el modo Story.",
@@ -859,6 +863,7 @@
     "accessPerspective": "Perspectiva de acceso:",
     "context": "Estilo de lenguaje:",
     "llmModel": "Modelo:",
+    "answerKind": "Tipo de respuesta:",
     "regelsatz": "Conjunto de reglas"
   },
   "configPopover": {
@@ -1016,6 +1021,8 @@
       },
       "anpassen": "Ajustar respuestas",
       "neuPerspektive": "Generar de nuevo esta respuesta desde otra perspectiva",
+      "andereArt": "Responder la misma pregunta como «{label}»",
+      "artAendern": "Cambiar el tipo de respuesta",
       "vollbildZu": "Cerrar pantalla completa",
       "graph": "Explorar el grafo",
       "graphTitel": "Grafo de similitud de los documentos",

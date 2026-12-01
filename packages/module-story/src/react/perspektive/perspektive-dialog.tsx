@@ -40,6 +40,7 @@ import { ACCESS_PERSPECTIVE_VALUES, CHARACTER_VALUES, SOCIAL_CONTEXT_VALUES } fr
 import { storyPerspektiveGespeichertAtom } from '../atoms'
 import { Abschnitt, PlakettenWahl } from './abschnitt'
 import { AntwortLaengeAbschnitt, type AntwortLaengeWahl } from './antwort-laenge-abschnitt'
+import { AntwortArtAbschnitt, type AntwortArtWahl } from './antwort-art-abschnitt'
 import { ModellAbschnitt, SprachAbschnitt } from './sprache-modell'
 import { gesperrt, gewaehlt, kannSpeichern, modelleFuerSprache, modellNachSprachwechsel, umschalten, zumSpeichern, type PerspektivWahl } from './regeln'
 
@@ -57,14 +58,17 @@ export interface PerspektiveDialogProps {
   darstellung?: 'dialog' | 'blatt'
   /** Antwortlaenge zur Wahl stellen (Startseite, Owner 24.11.2026); gilt wie alles hier erst mit dem Speichern. */
   antwortLaenge?: AntwortLaengeWahl
+  /** Art der Antwort zur Wahl stellen (Fragen-Sektion der Website, Owner 01.12.2026); gilt erst mit dem Speichern. */
+  antwortArt?: AntwortArtWahl
 }
 
-export function PerspektiveDialog({ open, onOpenChange, wert, onSpeichern, sprachwahl, modellwahl, darstellung = 'dialog', antwortLaenge }: PerspektiveDialogProps) {
+export function PerspektiveDialog({ open, onOpenChange, wert, onSpeichern, sprachwahl, modellwahl, darstellung = 'dialog', antwortLaenge, antwortArt }: PerspektiveDialogProps) {
   const { t } = useTranslation()
   const perspektiveGespeichert = useSetAtom(storyPerspektiveGespeichertAtom)
   const [entwurf, setEntwurf] = useState<PerspektivWahl>(wert)
   const [modellGewechselt, setModellGewechselt] = useState(false)
   const [laenge, setLaenge] = useState(antwortLaenge?.wert)
+  const [art, setArt] = useState(antwortArt?.wert ?? null)
   // Technik ans Ende und zugeklappt (Davids Vorlage): das Modell steht unter
   // „Erweiterte Einstellungen". Bei einem automatischen Modellwechsel aufklappen,
   // sonst sieht der Mensch den Hinweis nicht.
@@ -82,9 +86,10 @@ export function PerspektiveDialog({ open, onOpenChange, wert, onSpeichern, sprac
       setEntwurf(wert)
       setModellGewechselt(false)
       setLaenge(antwortLaenge?.wert)
+      setArt(antwortArt?.wert ?? null)
     }
     warOffen.current = open
-  }, [open, wert, antwortLaenge?.wert])
+  }, [open, wert, antwortLaenge?.wert, antwortArt?.wert])
 
   // Noch kein Modell, die Liste ist da: das erste passende vorschlagen (sichtbar im Abschnitt).
   const modelle = useMemo(
@@ -108,6 +113,7 @@ export function PerspektiveDialog({ open, onOpenChange, wert, onSpeichern, sprac
 
   function speichern() {
     if (antwortLaenge && laenge !== undefined && laenge !== antwortLaenge.wert) antwortLaenge.onWahl(laenge)
+    if (antwortArt && art !== antwortArt.wert) antwortArt.onWahl(art)
     onSpeichern(zumSpeichern(entwurf))
     // Im selben Zug wie die neue Perspektive: die Mitte stellt die letzte Frage neu.
     perspektiveGespeichert((n) => n + 1)
@@ -125,6 +131,7 @@ export function PerspektiveDialog({ open, onOpenChange, wert, onSpeichern, sprac
       {sprachwahl && (
         <SprachAbschnitt sprache={entwurf.targetLanguage} sprachen={sprachwahl.sprachen} labels={sprachwahl.labels} onWahl={spracheWaehlen} />
       )}
+      {antwortArt && antwortArt.arten.length > 0 && <AntwortArtAbschnitt wert={art} arten={antwortArt.arten} onWahl={setArt} />}
       {antwortLaenge && laenge !== undefined && <AntwortLaengeAbschnitt wert={laenge} onWahl={setLaenge} />}
       <Abschnitt symbol={Compass} titel={t('chat.perspectivePage.characterSectionTitle')} hilfe={t('chat.perspectivePage.characterSectionHelp')}>
         <PlakettenWahl
