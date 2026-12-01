@@ -333,8 +333,10 @@ importiert kein `@commonux/*`.
   `antwortregeln` gilt (`waehleAntwortregeln`; unbekannter Name = HTTP 400
   vor dem Stream; der aufgeloeste Text geht wie heute in den Cache-Hash, der
   Name steht als `regelsatz` am Query-Log und in der Konfig-Anzeige). Ohne
-  `rules` — Story-Modus, Galerie-Chat, Bruecke, Golden-Set — gilt
-  `antwortregeln`. **Art der Antwort** (Owner 01.12.2026): Hat die
+  `rules` — Story-Modus, Galerie-Chat, Golden-Set — gilt
+  `antwortregeln`. Die Bruecke kann den Regelsatz seit 2.106.0 waehlen
+  (`frage_stellen regelsatz`, derselbe Text und Cache-Schluessel wie der
+  Reiter); ohne Angabe gilt auch dort `antwortregeln`. **Art der Antwort** (Owner 01.12.2026): Hat die
   Library Regelsaetze mit Bezeichnung (`chat-contracts.md`, „Art der
   Antwort"), waehlt der Besucher die Art selbst — als Reiter am Anfang der
   Antwort (`website-story-art-reiter.tsx`, Haken `antwortTitel` an
