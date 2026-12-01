@@ -21,6 +21,7 @@
  * je Modell; Preise je Zeichen bildet `umfangspreise.ts`.
  */
 
+import { mengeEnergieWh, zeilenEnergieWh } from './energie'
 import { summiereAufrufe, type VerbrauchAufruf, type VerbrauchSchritt, type VerbrauchZeile } from './erschliessung-typen'
 import { rundeUsd, type PreisStichprobe, type QuellArt } from './hochrechnung-typen'
 import { modellDerZeilen } from './modell-regel'
@@ -47,6 +48,8 @@ export interface EinheitsPreis {
   modell: string | null
   /** US-Dollar je Einheit, ungerundet. */
   preisUsd: number
+  /** Energie je Einheit in Wh (obere Grenze): dieselben Zeilen und derselbe Nenner wie `preisUsd`. */
+  energieWhJeEinheit: number
   stichprobe: PreisStichprobe
 }
 
@@ -93,12 +96,13 @@ export function modellDesAufrufs(aufruf: VerbrauchAufruf): string | null {
 
 /** Sammelt Kosten und Menge je Schluessel und bildet daraus Preise; auch von `umfangspreise.ts` benutzt. */
 export class PreisSammler {
-  private readonly karte = new Map<string, { kopf: Pick<EinheitsPreis, 'schritt' | 'art' | 'einheit' | 'modell'>; kosten: number; menge: number; zeilen: number; jobs: Set<string>; libraries: Set<string> }>()
+  private readonly karte = new Map<string, { kopf: Pick<EinheitsPreis, 'schritt' | 'art' | 'einheit' | 'modell'>; kosten: number; energieWh: number; menge: number; zeilen: number; jobs: Set<string>; libraries: Set<string> }>()
 
-  zaehle(kopf: Pick<EinheitsPreis, 'schritt' | 'art' | 'einheit' | 'modell'>, wert: { kosten: number; menge: number; zeilen: number; job: string; libraryId: string }): void {
+  zaehle(kopf: Pick<EinheitsPreis, 'schritt' | 'art' | 'einheit' | 'modell'>, wert: { kosten: number; energieWh: number; menge: number; zeilen: number; job: string; libraryId: string }): void {
     const schluessel = [kopf.schritt, kopf.art ?? '', kopf.einheit, kopf.modell ?? ''].join('\u0000')
-    const s = this.karte.get(schluessel) ?? { kopf, kosten: 0, menge: 0, zeilen: 0, jobs: new Set<string>(), libraries: new Set<string>() }
+    const s = this.karte.get(schluessel) ?? { kopf, kosten: 0, energieWh: 0, menge: 0, zeilen: 0, jobs: new Set<string>(), libraries: new Set<string>() }
     s.kosten += wert.kosten
+    s.energieWh += wert.energieWh
     s.menge += wert.menge
     s.zeilen += wert.zeilen
     s.jobs.add(wert.job)
@@ -108,7 +112,7 @@ export class PreisSammler {
 
   preise(): EinheitsPreis[] {
     return [...this.karte.values()].filter((s) => s.menge > 0).map((s) => ({
-      ...s.kopf, preisUsd: s.kosten / s.menge,
+      ...s.kopf, preisUsd: s.kosten / s.menge, energieWhJeEinheit: s.energieWh / s.menge,
       stichprobe: { zeilen: s.zeilen, jobs: s.jobs.size, menge: s.menge, libraries: s.libraries.size },
     }))
   }
@@ -123,14 +127,14 @@ export function einheitspreise(eintraege: ReadonlyArray<GemessenerEintrag>): Ein
     for (const aufruf of e.aufrufe) {
       for (const zeile of aufruf.zeilen) {
         if (!zaehlbar(aufruf, zeile)) continue
-        jeEinheit.zaehle({ schritt: e.schritt, art: null, einheit: zeile.einheit, modell: null }, { kosten: zeile.kostenUsd ?? 0, menge: zeile.menge, zeilen: 1, job, libraryId: e.libraryId })
+        jeEinheit.zaehle({ schritt: e.schritt, art: null, einheit: zeile.einheit, modell: null }, { kosten: zeile.kostenUsd ?? 0, energieWh: mengeEnergieWh(zeile.einheit, zeile.menge), menge: zeile.menge, zeilen: 1, job, libraryId: e.libraryId })
       }
     }
     if (SCHRITTE_JE_ARTEFAKT.has(e.schritt)) {
       // Je Artefakt: jeder gelungene Aufruf mit bekanntem Preis zaehlt einmal — ueber alle Modelle und, wo er genau eines nennt, fuer dieses.
       for (const aufruf of e.aufrufe) {
         if (!gelungen(aufruf) || aufruf.kostenUsd === null) continue
-        const wert = { kosten: aufruf.kostenUsd, menge: 1, zeilen: aufruf.zeilen.length, job, libraryId: e.libraryId }
+        const wert = { kosten: aufruf.kostenUsd, energieWh: zeilenEnergieWh(aufruf.zeilen), menge: 1, zeilen: aufruf.zeilen.length, job, libraryId: e.libraryId }
         jeStueck.zaehle({ schritt: e.schritt, art: null, einheit: 'artefakte', modell: null }, wert)
         const modell = modellDesAufrufs(aufruf)
         if (modell !== null) jeStueck.zaehle({ schritt: e.schritt, art: null, einheit: 'artefakte', modell }, wert)
@@ -142,7 +146,7 @@ export function einheitspreise(eintraege: ReadonlyArray<GemessenerEintrag>): Ein
     if (summe.kostenStatus !== 'bekannt' || summe.kostenUsd === null || !e.aufrufe.every(gelungen)) continue
     const art = e.schritt === 'extraktion' ? artAusZeilen(e.aufrufe) : null
     if (e.schritt === 'extraktion' && art === null) continue
-    jeStueck.zaehle({ schritt: e.schritt, art, einheit: 'dokumente', modell: null }, { kosten: summe.kostenUsd, menge: 1, zeilen: e.aufrufe.reduce((n, a) => n + a.zeilen.length, 0), job, libraryId: e.libraryId })
+    jeStueck.zaehle({ schritt: e.schritt, art, einheit: 'dokumente', modell: null }, { kosten: summe.kostenUsd, energieWh: summe.energieWh, menge: 1, zeilen: e.aufrufe.reduce((n, a) => n + a.zeilen.length, 0), job, libraryId: e.libraryId })
   }
   return [...jeEinheit.preise(), ...jeStueck.preise()]
 }
@@ -152,10 +156,10 @@ export function findePreis(preise: ReadonlyArray<EinheitsPreis>, schritt: Verbra
   return preise.find((p) => p.schritt === schritt && p.art === art && p.einheit === einheit && p.modell === modell) ?? null
 }
 
-export type PreisAngabe = Pick<EinheitsPreis, 'schritt' | 'art' | 'einheit' | 'modell'> & { preisJeEinheitUsd: number; stichprobe: PreisStichprobe }
+export type PreisAngabe = Pick<EinheitsPreis, 'schritt' | 'art' | 'einheit' | 'modell'> & { preisJeEinheitUsd: number; energieWhJeEinheit: number; stichprobe: PreisStichprobe }
 
 /** Preis fuer die Antwort eines Werkzeugs: gerundet, mit Stichprobe. */
 export function preisAngabe(p: EinheitsPreis): PreisAngabe {
   // Zwoelf Stellen: ein Preis je Zeichen liegt um 1e-7 und verloere bei neun Stellen seine Genauigkeit.
-  return { schritt: p.schritt, art: p.art, einheit: p.einheit, modell: p.modell, preisJeEinheitUsd: Math.round(p.preisUsd * 1e12) / 1e12, stichprobe: { ...p.stichprobe, menge: rundeUsd(p.stichprobe.menge) } }
+  return { schritt: p.schritt, art: p.art, einheit: p.einheit, modell: p.modell, preisJeEinheitUsd: Math.round(p.preisUsd * 1e12) / 1e12, energieWhJeEinheit: Math.round(p.energieWhJeEinheit * 1e12) / 1e12, stichprobe: { ...p.stichprobe, menge: rundeUsd(p.stichprobe.menge) } }
 }

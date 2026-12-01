@@ -17,6 +17,11 @@ export function energie(wh: number, locale: string): string {
   return `≈ ${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(wh)} Wh`
 }
 
+/** Wie `energie`, aber eine Menge ueber 0, die auf 0 Wh rundete, steht als „unter 1 Wh“ da, nie als 0. */
+export function energieKurz(wh: number, locale: string): string {
+  return wh > 0 && wh < 0.5 ? '< 1 Wh' : energie(wh, locale)
+}
+
 export function zahl(n: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(n)
 }

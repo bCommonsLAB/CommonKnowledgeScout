@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@ks/ui"
 import { formatBytes } from "@/lib/speicher/format"
 import { befragenText, geld, ohneAngabeText, type BetragText } from "@/lib/verbrauch/admin-darstellung"
+import { energieZeile } from "@/lib/verbrauch/admin-energie"
 import { belegtText, datenhaltungText, monatsKachel } from "@/lib/verbrauch/admin-datenhaltung"
 import { anteilText, gesamtBetragText } from "@/lib/verbrauch/admin-hochrechnung"
 import type { KostenUebersicht, KostenZeile } from "@/types/admin-kosten"
@@ -44,6 +45,7 @@ function Zeile({ zeile, monat }: { zeile: KostenZeile; monat: string }) {
             <Betrag
               betrag={gesamtBetragText(zeile.erstellen)}
               zusatz={[
+                energieZeile(zeile.erstellen, zeile.erstellen.abgeschnitten),
                 ohneAngabeText(zeile.erstellen.ohneAngabe),
                 zeile.erstellen.abgeschnitten ? "unvollständig: mehr Einträge als die Obergrenze" : null,
               ]}
@@ -107,7 +109,7 @@ export function KostenTabelle({ daten }: { daten: KostenUebersicht }) {
           )}
           <TableRow>
             <TableCell className="font-medium">Summe</TableCell>
-            <TableCell><Betrag betrag={gesamtBetragText(summe.erstellen)} /></TableCell>
+            <TableCell><Betrag betrag={gesamtBetragText(summe.erstellen)} zusatz={[energieZeile(summe.erstellen, summe.erstellen.unvollstaendig)]} /></TableCell>
             <TableCell><Betrag betrag={befragenText(summe.befragen)} /></TableCell>
             <TableCell><Betrag betrag={monatsKachel(datenhaltung)} /></TableCell>
             <TableCell className="tabular-nums">

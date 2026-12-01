@@ -1164,6 +1164,11 @@
     "spalteMenge": "Amount",
     "summe": "Total",
     "rundungHinweis": "The amounts are rounded, so the rows do not always add up exactly to the total.",
+    "energieZeile": "Energy: {wert}",
+    "energieMindestens": "at least {wert}",
+    "energieOhneAngabe": "no energy figure",
+    "energieAufbewahrenKeine": "Energy: no figure – storage is not calculated",
+    "energieErklaerung": "Energy for building: no provider publishes a measured value. We therefore use an upper bound: {token} watt-hours per 1,000 tokens (independent estimate, Epoch AI). One page read and one minute of recording each count as {seite} watt-hours – this is an assumption, not a measurement. Actual consumption is likely lower. Where it says “at least”, the figure is missing for part of the work. Storage (keeping) is not included.",
     "schritt": {
       "extraktion": "Reading texts and recordings",
       "transformation": "Preparing pages",

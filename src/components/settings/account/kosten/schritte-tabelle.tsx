@@ -1,11 +1,13 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ks/ui"
 import { SCHRITT_NAMEN, jeEinheitText, mengeText, ohneAngabeText, zahl } from "@/lib/verbrauch/admin-darstellung"
+import { energieZeile } from "@/lib/verbrauch/admin-energie"
 import { gesamtBetragText, herkunftText, mengeZeilen, postenSchluessel, postenText } from "@/lib/verbrauch/admin-hochrechnung"
 import type { SchrittKosten } from "@/types/admin-kosten"
 
 function Zeile({ schritt }: { schritt: SchrittKosten }) {
   const betrag = gesamtBetragText(schritt)
   const zusatz = [
+    energieZeile(schritt),
     betrag.hinweis,
     ohneAngabeText(schritt.ohneAngabe),
     schritt.gescheitert > 0 ? `${zahl(schritt.gescheitert)} gescheitert (haben gekostet)` : null,

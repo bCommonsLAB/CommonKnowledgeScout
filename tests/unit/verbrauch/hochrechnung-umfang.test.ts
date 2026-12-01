@@ -6,7 +6,7 @@ import { hochrechnungPlanen, type HochrechnungPosten, type QuellBestand } from '
 
 const STICHPROBE = { zeilen: 5, jobs: 5, menge: 286, libraries: 3 }
 const preis = (schritt: EinheitsPreis['schritt'], einheit: EinheitsPreis['einheit'], preisUsd: number, modell: string | null = null, art: EinheitsPreis['art'] = null): EinheitsPreis =>
-  ({ schritt, art, einheit, modell, preisUsd, stichprobe: STICHPROBE })
+  ({ schritt, art, einheit, modell, preisUsd, energieWhJeEinheit: 2, stichprobe: STICHPROBE })
 const quelle = (sourceId: string, ueber: Partial<QuellBestand> = {}): QuellBestand =>
   ({ sourceId, sourceName: `${sourceId}.pdf`, hatTranskript: false, transformationen: 1, seiten: null, sekunden: null, transkriptZeichen: null, transformationsModelle: [], ...ueber })
 const plan = (quellen: QuellBestand[], preise: EinheitsPreis[], o: { ingestiert?: string[]; indexZeichen?: Record<string, number>; preiseZuKlein?: EinheitsPreis[] } = {}) =>
@@ -110,7 +110,7 @@ describe('Einbettung nach Textumfang', () => {
 
 describe('zieheOhneQuelleAb', () => {
   const posten = (schritt: HochrechnungPosten['schritt'], einheit: HochrechnungPosten['einheit'], dokumente: number, menge: number, preisUsd: number, ohneModell = false): HochrechnungPosten =>
-    ({ schritt, art: null, einheit, dokumente, menge, preis: ohneModell ? null : preis(schritt, einheit, preisUsd), kostenUsd: ohneModell ? 0 : Math.round(menge * preisUsd * 1e6) / 1e6, ohneModell })
+    ({ schritt, art: null, einheit, dokumente, menge, preis: ohneModell ? null : preis(schritt, einheit, preisUsd), kostenUsd: ohneModell ? 0 : Math.round(menge * preisUsd * 1e6) / 1e6, energieWh: ohneModell ? 0 : menge * 2, ohneModell })
 
   it('zieht je Schritt die Jobs ohne Quelle ab, verteilt nach Stueckzahl, bei Mengen anteilig', () => {
     const e = zieheOhneQuelleAb([

@@ -16,6 +16,7 @@
 
 import { kodiereQuellKennung } from '@/lib/secretary/korrelation'
 import { SCHRITTE_JE_ARTEFAKT, findePreis, type EinheitsPreis } from './einheitspreise'
+import { energieWhJeEinheit, rundeWh } from './energie'
 import type { VerbrauchSchritt } from './erschliessung-typen'
 import { quellArtAusName, rundeUsd, type AuslassGrund, type HochrechnungEinheit, type QuellArt, type RueckfallGrund } from './hochrechnung-typen'
 
@@ -63,6 +64,8 @@ export interface HochrechnungPosten {
   /** `null` nur bei `ohneModell`. */
   preis: EinheitsPreis | null
   kostenUsd: number
+  /** Energie in Wh (obere Grenze): Seiten und Sekunden aus der Menge, sonst aus der Stichprobe des Preises; 0 bei `ohneModell`. */
+  energieWh: number
   ohneModell: boolean
   /** Nur Transformation und Bildanalyse: Modell der Artefakte aus `llm_model`; `null` = dort nicht vermerkt. */
   modell?: string | null
@@ -98,7 +101,7 @@ const NICHT_AUSZAEHLBAR: ReadonlyArray<VerbrauchSchritt> = ['uebersetzung', 'cov
 
 /** Zusatz eines Postens: Modell des Bestands, Herkunft des Preises, Grund des Rueckfalls. */
 type Zusatz = Pick<HochrechnungPosten, 'modell' | 'preisJeModell' | 'rueckfall'>
-type Gruppe = Omit<HochrechnungPosten, 'kostenUsd' | 'abgezogenDokumente'>
+type Gruppe = Omit<HochrechnungPosten, 'kostenUsd' | 'energieWh' | 'abgezogenDokumente'>
 
 export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
   const gruppen = new Map<string, Gruppe>()
@@ -188,6 +191,9 @@ export function hochrechnungPlanen(e: HochrechnungEingabe): HochrechnungPlan {
   }
   for (const schritt of NICHT_AUSZAEHLBAR) auslass.set(`${schritt}||nicht_auszaehlbar`, { schritt, art: null, dokumente: null, grund: 'nicht_auszaehlbar' })
 
-  const posten = [...gruppen.values()].map((g): HochrechnungPosten => ({ ...g, kostenUsd: g.preis === null ? 0 : rundeUsd(g.menge * g.preis.preisUsd) }))
+  const posten = [...gruppen.values()].map((g): HochrechnungPosten => ({
+    ...g, kostenUsd: g.preis === null ? 0 : rundeUsd(g.menge * g.preis.preisUsd),
+    energieWh: g.preis === null ? 0 : rundeWh(g.menge * energieWhJeEinheit(g.einheit, g.preis.energieWhJeEinheit)),
+  }))
   return { posten, ausgelassen: [...auslass.values()] }
 }

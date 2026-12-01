@@ -8,6 +8,7 @@
  */
 
 import { z } from 'zod'
+import { aufrufeEnergieWh } from './energie'
 
 /** Schritte der Erschliessung, an denen Verbrauch entsteht. */
 export const VERBRAUCH_SCHRITTE = [
@@ -138,6 +139,11 @@ export interface VerbrauchSumme {
   modelle: string[]
   /** true nur, wenn JEDER Aufruf aus dem Speicher kam. */
   ausSpeicher: boolean
+  /**
+   * Energie in Wh, obere Grenze, je Aufruf gerechnet (`energie.ts`): Speicher und Wege ohne
+   * Modell 0; Aufrufe ohne Angabe fehlen — mit `ohneAngabe > 0` ist die Zahl eine Untergrenze.
+   */
+  energieWh: number
 }
 
 const FEST: ReadonlySet<VerbrauchKostenStatus> = new Set(['bekannt', 'aus_speicher', 'kostenlos'])
@@ -169,5 +175,6 @@ export function summiereAufrufe(aufrufe: ReadonlyArray<VerbrauchAufruf>): Verbra
     kostenStatus,
     modelle: [...new Set(zeilen.map((z_) => z_.modell).filter(Boolean))].sort(),
     ausSpeicher: nurEin('aus_speicher'),
+    energieWh: aufrufeEnergieWh(aufrufe),
   }
 }

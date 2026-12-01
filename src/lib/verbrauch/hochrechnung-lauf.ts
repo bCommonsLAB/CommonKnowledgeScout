@@ -97,7 +97,7 @@ function schreibPosten(p: HochrechnungPosten, lauf: string, datum: string): Hoch
     schritt: p.schritt,
     hochrechnung: {
       lauf, datum, art: p.art, einheit: p.einheit, menge: rundeUsd(p.menge), dokumente: p.dokumente,
-      preisJeEinheitUsd: p.preis === null ? 0 : p.preis.preisUsd, kostenUsd: p.kostenUsd, ohneModell: p.ohneModell,
+      preisJeEinheitUsd: p.preis === null ? 0 : p.preis.preisUsd, kostenUsd: p.kostenUsd, energieWh: p.energieWh, ohneModell: p.ohneModell,
       stichprobe: p.preis === null ? { zeilen: 0, jobs: 0, menge: 0, libraries: 0 } : p.preis.stichprobe,
       // Nur, wo der Posten sie traegt: `modell: null` heisst „nicht vermerkt", ein fehlendes Feld „kein Modell am Bestand".
       ...(p.modell !== undefined ? { modell: p.modell, preisJeModell: p.preisJeModell === true } : {}),

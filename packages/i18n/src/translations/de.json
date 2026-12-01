@@ -1211,6 +1211,11 @@
     "spalteMenge": "Menge",
     "summe": "Zusammen",
     "rundungHinweis": "Die Beträge sind gerundet; die Zeilen ergeben deshalb nicht immer genau die Summe.",
+    "energieZeile": "Energie: {wert}",
+    "energieMindestens": "mindestens {wert}",
+    "energieOhneAngabe": "Energie ohne Angabe",
+    "energieAufbewahrenKeine": "Energie: keine Angabe – das Speichern ist nicht berechnet",
+    "energieErklaerung": "Energie beim Aufbauen: Kein Anbieter nennt einen Messwert. Wir rechnen deshalb mit einer oberen Grenze: {token} Wattstunden je 1.000 Tokens (unabhängige Schätzung, Epoch AI). Eine gelesene Seite und eine Minute Aufnahme zählen je {seite} Wattstunden – das ist eine Annahme, kein Messwert. Der tatsächliche Verbrauch liegt eher darunter. Steht „mindestens“ davor, fehlt für einen Teil der Arbeit die Angabe. Das Speichern (Aufbewahren) ist nicht enthalten.",
     "schritt": {
       "extraktion": "Texte und Aufnahmen lesen",
       "transformation": "Zu Seiten aufbereiten",

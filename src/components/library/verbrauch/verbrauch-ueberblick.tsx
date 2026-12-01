@@ -11,11 +11,17 @@
  * fuer den Monat ein Beleg UND eine Messung der Groessen vorliegen — sonst den
  * Zustand, nie eine 0. Der Jahresvergleich mit Balken erscheint nur, wenn alle
  * drei Teile bekannt sind; bis dahin bleibt der Vergleich der beiden Monatswerte.
+ *
+ * Energie (Owner-Entscheid 01.12.2026): neben den Betraegen von Aufbauen und
+ * Fragen als obere Grenze; fuers Aufbewahren gibt es keine Angabe — das steht
+ * ausdruecklich da, keine 0.
  */
 
 import { useTranslation } from '@ks/i18n/react'
-import { aktuellerMonat } from '@/lib/verbrauch/rechnen'
-import { monatsName, zahl } from '@/lib/verbrauch/format'
+import { WH_PRO_SEITE } from '@/lib/verbrauch/energie'
+import { WH_PRO_1000_TOKENS, aktuellerMonat } from '@/lib/verbrauch/rechnen'
+import { energie, energieVergleich, monatsName, zahl } from '@/lib/verbrauch/format'
+import { energieAnzeige } from '@/lib/verbrauch/oeffentlich-energie'
 import { datumLang, fragenKostenStatus, kostenAnzeige } from '@/lib/verbrauch/oeffentlich-format'
 import type { AufbewahrenAntwort } from '@/lib/verbrauch/oeffentlich-aufbewahren'
 import { aufbewahrenAnzeige, jahrVergleich } from '@/lib/verbrauch/oeffentlich-jahr'
@@ -24,7 +30,7 @@ import { useAufbauen, useAufbewahren, useVerbrauch } from './use-verbrauch'
 import { AufbauenHinweise, VerbrauchLaden } from './verbrauch-hinweise'
 import { VerbrauchJahr } from './verbrauch-jahr'
 import { VerbrauchKachel } from './verbrauch-kachel'
-import { kostenText } from './verbrauch-texte'
+import { energieText, kostenText } from './verbrauch-texte'
 import { VerbrauchVergleich } from './verbrauch-vergleich'
 
 /** Warum die Kachel „Aufbewahren" einen Betrag zeigt — oder keinen. */
@@ -71,14 +77,21 @@ export function VerbrauchUeberblick({ slug }: { slug: string }) {
       ? t('verbrauch.kostenFehlen')
       : t('verbrauch.fragenMonatHinweis', { anzahl: zahl(f.summen.fragen, locale) })
   const haltung = aufbewahrenAnzeige(h)
+  // Energie des Aufbauens mit Alltagsvergleich wie bei den Fragen; ohne Wert nur, was bekannt ist.
+  const aufbauEnergie = energieAnzeige(a.gesamt, a.abgeschnitten)
+  const aufbauEnergieText = energieText(aufbauEnergie, t, locale)
+  const vergleich = aufbauEnergie.art === 'wert' ? energieVergleich(aufbauEnergie.wh) : null
+  const vergleichText = !vergleich ? null : vergleich.art === 'auto' ? t('verbrauch.energieAuto', { km: zahl(vergleich.km, locale) }) : t('verbrauch.energieLampe', { stunden: zahl(vergleich.stunden, locale) })
+  const aufbauZusatz = aufbauEnergieText === null ? undefined : [t('verbrauch.energieZeile', { wert: aufbauEnergieText }), vergleichText].filter(Boolean).join(' · ')
+  const fragenZusatz = f.summen.energieWh > 0 ? t('verbrauch.energieZeile', { wert: energie(f.summen.energieWh, locale) }) : undefined
   const jahrVollstaendig = jahrVergleich(aufbauKosten, h.jahr).vollstaendig
 
   return (
     <>
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <VerbrauchKachel label={t('verbrauch.aufbauen')} wert={kostenText(aufbauKosten, t, locale)} hinweis={aufbauHinweis} />
-        <VerbrauchKachel label={t('verbrauch.fragenMonat', { monat: monatText })} wert={kostenText(fragenKosten, t, locale)} hinweis={fragenHinweis} />
-        <VerbrauchKachel label={t('verbrauch.aufbewahren')} wert={haltung ? kostenText(haltung, t, locale) : '–'} hinweis={t(AUFBEWAHREN_HINWEIS[h.zustand], { monat: monatText })} />
+        <VerbrauchKachel label={t('verbrauch.aufbauen')} wert={kostenText(aufbauKosten, t, locale)} hinweis={aufbauHinweis} zusatz={aufbauZusatz} />
+        <VerbrauchKachel label={t('verbrauch.fragenMonat', { monat: monatText })} wert={kostenText(fragenKosten, t, locale)} hinweis={fragenHinweis} zusatz={fragenZusatz} />
+        <VerbrauchKachel label={t('verbrauch.aufbewahren')} wert={haltung ? kostenText(haltung, t, locale) : '–'} hinweis={t(AUFBEWAHREN_HINWEIS[h.zustand], { monat: monatText })} zusatz={t('verbrauch.energieAufbewahrenKeine')} />
       </div>
 
       {/* Ohne Messung sagt es schon die Kachel; der Kasten darunter waere dieselbe Meldung ein zweites Mal. */}
@@ -97,6 +110,7 @@ export function VerbrauchUeberblick({ slug }: { slug: string }) {
       <section className="mt-6 rounded-xl bg-neutral-100 p-5">
         <h2 className="text-sm font-semibold">{t('verbrauch.rechnenTitel')}</h2>
         <p className="mt-2 text-sm leading-relaxed text-neutral-500">{t('verbrauch.rechnenArchivText')}</p>
+        <p className="mt-2 text-sm leading-relaxed text-neutral-500" data-verbrauch-energie-erklaerung>{t('verbrauch.energieErklaerung', { token: zahl(WH_PRO_1000_TOKENS, locale), seite: zahl(WH_PRO_SEITE, locale) })}</p>
       </section>
     </>
   )

@@ -8,6 +8,7 @@
  */
 
 import type { KostenBefragen, KostenErstellen, KostenSumme, KostenZeile } from '@/types/admin-kosten'
+import { rundeWh } from './energie'
 import { gemessenerAnteil, type ErschliessungAuswertung } from './erschliessung-auswerten'
 import type { VerbrauchKostenStatus } from './erschliessung-typen'
 import type { VerbrauchSummen } from './rechnen'
@@ -31,6 +32,9 @@ export function erstellenAus(a: ErschliessungAuswertung, abgeschnitten: boolean,
     gemessenAnteil: a.gesamt.gemessenAnteil,
     gemessenAnteilMindestens: a.gesamt.gemessenAnteilMindestens,
     hochrechnungVom: a.hochrechnungVom,
+    energieWh: a.gesamt.energieWh,
+    hochgerechnetEnergieWh: a.gesamt.hochgerechnetEnergieWh,
+    hochgerechnetEnergieUnvollstaendig: a.gesamt.hochgerechnetEnergieUnvollstaendig,
   }
 }
 
@@ -72,9 +76,14 @@ export function kostenSumme(zeilen: ReadonlyArray<KostenZeile>, kurs: number | n
   // Hochgerechnetes steht neben dem gemessenen Betrag, nie darin.
   const mitHochrechnung = erstellen.filter((e) => e.hochgerechnetUsd !== null)
   const hochgerechnetUsd = mitHochrechnung.length === 0 ? null : Math.round(mitHochrechnung.reduce((s, e) => s + (e.hochgerechnetUsd ?? 0), 0) * 1e6) / 1e6
+  // Energie wie die Betraege: Gemessenes und Hochgerechnetes getrennt; unbekannte Teile fehlen und sind benannt.
+  const mitEnergie = erstellen.flatMap((e) => (e.hochgerechnetEnergieWh === null ? [] : [e.hochgerechnetEnergieWh]))
 
   return {
     erstellen: {
+      energieWh: rundeWh(erstellen.reduce((s, e) => s + e.energieWh, 0)),
+      hochgerechnetEnergieWh: mitEnergie.length === 0 ? null : rundeWh(mitEnergie.reduce((s, w) => s + w, 0)),
+      hochgerechnetEnergieUnvollstaendig: erstellen.some((e) => e.hochgerechnetEnergieUnvollstaendig),
       kostenUsd: usd,
       kostenEur: inEur(usd, kurs),
       kostenStatus: status,

@@ -19,6 +19,7 @@ import {
   VERBRAUCH_SCHRITTE, summiereAufrufe,
   type VerbrauchAufruf, type VerbrauchHerkunft, type VerbrauchKostenStatus, type VerbrauchSchritt, type VerbrauchSumme,
 } from './erschliessung-typen'
+import { hochrechnungEnergie, type HochrechnungEnergie } from './energie'
 import { rundeUsd, type VerbrauchHochrechnung } from './hochrechnung-typen'
 
 /** Was die Auswertung von einem gespeicherten Eintrag braucht. */
@@ -38,7 +39,7 @@ export interface ErschliessungEintrag {
 }
 
 /** Der hochgerechnete Teil neben der gemessenen Summe — nie in ihr verrechnet. */
-export interface HochrechnungAnteil {
+export interface HochrechnungAnteil extends HochrechnungEnergie {
   /** Summe der hochgerechneten Posten in US-Dollar; `null` = es gibt keine Hochrechnung. */
   hochgerechnetUsd: number | null
   /** Dokumente, fuer die hochgerechnet wurde. */
@@ -79,7 +80,8 @@ export interface ErschliessungAuswertung {
   von: string | null
   bis: string | null
   /** Datum des ausgewerteten Nachtrag-Laufs (ISO); null = fuer diese Library ist keiner gelaufen. */
-  hochrechnungVom: string | null  /** Juengste Aenderung an einem gemessenen Eintrag (ISO), soweit die Eintraege `updatedAt` tragen; sonst null. */
+  hochrechnungVom: string | null
+  /** Juengste Aenderung an einem gemessenen Eintrag (ISO), soweit die Eintraege `updatedAt` tragen; sonst null. */
   gemessenZuletzt: string | null
 }
 
@@ -108,7 +110,7 @@ export function gemessenerAnteil(
 
 function anteil(summe: VerbrauchSumme, posten: ReadonlyArray<VerbrauchHochrechnung>): HochrechnungAnteil {
   const hochgerechnetUsd = posten.length === 0 ? null : rundeUsd(posten.reduce((s, p) => s + p.kostenUsd, 0))
-  return { hochgerechnetUsd, hochgerechnetDokumente: posten.reduce((s, p) => s + p.dokumente, 0), ...gemessenerAnteil(summe, hochgerechnetUsd) }
+  return { hochgerechnetUsd, hochgerechnetDokumente: posten.reduce((s, p) => s + p.dokumente, 0), ...gemessenerAnteil(summe, hochgerechnetUsd), ...hochrechnungEnergie(posten) }
 }
 
 /**

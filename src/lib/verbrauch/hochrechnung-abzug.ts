@@ -16,6 +16,7 @@
 
 import type { VerbrauchSchritt } from './erschliessung-typen'
 import type { HochrechnungPosten } from './hochrechnung-planen'
+import { rundeWh } from './energie'
 import { rundeUsd } from './hochrechnung-typen'
 
 export interface AbzugBericht {
@@ -73,7 +74,7 @@ export function zieheOhneQuelleAb(
       const menge = STUECK_EINHEITEN.has(p.einheit) ? dokumente : (p.menge * dokumente) / p.dokumente
       const kostenUsd = rundeUsd(menge * p.preis.preisUsd)
       abgezogenUsd += p.kostenUsd - kostenUsd
-      ersetzt.set(p, dokumente === 0 ? null : { ...p, dokumente, menge, kostenUsd, abgezogenDokumente: teile[i] })
+      ersetzt.set(p, dokumente === 0 ? null : { ...p, dokumente, menge, kostenUsd, energieWh: rundeWh((p.energieWh * dokumente) / p.dokumente), abgezogenDokumente: teile[i] })
     })
     abgezogen.push({
       schritt, gemessenOhneQuelle: jobs, vorherDokumente: vorher, abgezogenDokumente: abzug, nichtAbziehbar: jobs - abzug,

@@ -63,6 +63,10 @@ const BESCHREIBUNG =
   'sein (gemessenOhneQuelle). Mit true wird je Schritt die Zahl dieser Jobs von der Zahl der zu schaetzenden Stuecke abgezogen (nie unter ' +
   '0), nach Stueckzahl auf die Posten verteilt; bei Seiten, Sekunden und Zeichen sinkt die Menge im selben Verhaeltnis (Durchschnitt je ' +
   'Stueck). abgezogen nennt je Schritt, was abgezogen wurde. ' +
+  'ENERGIE (seit 2.103.0): Jeder Posten nennt energieWh und energieWhJeEinheit, die Antwort schaetzungEnergieWh — Wattstunden als ' +
+  'OBERE GRENZE, kein Messwert. Seiten: 1,2 Wh je Seite; Sekunden: 1,2 Wh je Minute (beides Annahme: wie 3.000 Tokens); Zeichen, ' +
+  'Dokumente und Artefakte: Energie je Einheit aus DERSELBEN Stichprobe wie der Preis (0,4 Wh je 1.000 Tokens der gemessenen Zeilen, ' +
+  'Seiten und Minuten wie oben; preise[].energieWhJeEinheit). Wege ohne Modell: 0 Wh. Gespeichert am Block hochrechnung (energieWh). ' +
   'Die Schaetzung ist als hochgerechnet gekennzeichnet, steht in den Ansichten mit ≈ und wird NIE zu einem Messwert. Die ' +
   'Stichprobe ist plattformweit (gemessene Laeufe aller Libraries, nur Zahlen — Kosten, Mengen, Textlaengen; nie Text) und kurz nach ' +
   'Beginn der Messung klein — die Antwort nennt je Preis Jobs, Menge und Zahl der Libraries. Ein neuer Lauf ersetzt die hochgerechneten ' +

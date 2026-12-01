@@ -86,6 +86,8 @@ export interface VerbrauchHochrechnung {
   preisJeEinheitUsd: number
   /** `menge` mal `preisJeEinheitUsd`, auf sechs Stellen gerundet. */
   kostenUsd: number
+  /** Energie des Postens in Wh, obere Grenze (seit 2.103.0, `energie.ts`). Fehlt an aelteren Eintraegen: dann nur bei Seiten/Sekunden aus der Menge rechenbar, sonst unbekannt. */
+  energieWh?: number
   /** true = der Weg arbeitet ohne Modell (Office, Text): 0 USD, keine Stichprobe noetig. */
   ohneModell: boolean
   stichprobe: PreisStichprobe
