@@ -88,3 +88,27 @@ describe('Middleware: anonym lesbare Chat-Routen', () => {
     }
   })
 })
+
+/**
+ * Prompt-Info der Fragen-Sektion (Befund 02.12.2026): `queries/<id>/prompt` fehlte in der
+ * Ausnahme — anonyme Besucher bekamen 404, das Fenster zeigte „konnte nicht geladen werden".
+ * Nur GET; das Loeschen bleibt beim Log selbst.
+ */
+describe('Middleware: Prompt-Info ohne Konto lesbar', () => {
+  const treffer = quelle.match(/const isChatQueryPromptPath = (\/.+\/)\.test\(path\)/)
+  if (!treffer) throw new Error('isChatQueryPromptPath nicht in src/middleware.ts gefunden')
+  const ausdruck = new RegExp(treffer[1].slice(1, treffer[1].lastIndexOf('/')))
+  const lib = '/api/chat/67774136-d829-412b-8c78-7d0f2d3f4bcd'
+
+  it('laesst queries/<id>/prompt durch, aber keine anderen Unterpfade', () => {
+    expect(ausdruck.test(`${lib}/queries/q-1/prompt`)).toBe(true)
+    expect(ausdruck.test(`${lib}/queries/q-1/anderes`)).toBe(false)
+    expect(ausdruck.test(`${lib}/queries/admin`)).toBe(false)
+    expect(ausdruck.test(`${lib}/queries/q-1/prompt/mehr`)).toBe(false)
+  })
+
+  it('gilt nur fuer GET: der Pfad steht in der GET-Zeile, nicht bei DELETE', () => {
+    expect(quelle).toMatch(/req\.method === 'GET' && \(isChatApiPath \|\| isChatQueriesPath \|\| isChatQueryPromptPath\)/)
+    expect(quelle).toMatch(/req\.method === 'DELETE' && isChatQueriesPath\)/)
+  })
+})

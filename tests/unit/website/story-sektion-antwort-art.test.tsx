@@ -215,6 +215,8 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     const zweite = aufbau('', { antwortArten: [EINLADUNG] })
     fireEvent.click(zweite.container.querySelector('[data-story-prompt-info]') as Element)
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('website.story.promptFehler'))
+    // Die technische Meldung steht klein darunter (Befund 02.12.2026: 404 der Middleware war so nicht zu erkennen).
+    expect(document.querySelector('[data-story-prompt-fehler-detail]')?.textContent).toBe('HTTP 500')
     fehler.mockRestore()
   })
 

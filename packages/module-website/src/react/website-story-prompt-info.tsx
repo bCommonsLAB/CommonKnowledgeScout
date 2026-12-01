@@ -36,7 +36,8 @@ type Stand =
   | { art: 'laedt' }
   | { art: 'ok'; teile: PromptInfoTeil[]; model: string | null }
   | { art: 'fehlt' }
-  | { art: 'fehler' }
+  /** `detail`: technische Meldung (z. B. „HTTP 404"), klein unter dem Klartext — fuer die Fehlersuche. */
+  | { art: 'fehler'; detail?: string }
 
 const PLATZHALTER: Record<'verlauf' | 'quellen' | 'beschreibungen', string> = {
   verlauf: 'website.story.promptVerlauf',
@@ -79,7 +80,7 @@ export function StoryPromptInfo({ instanz, libraryId, queryId, headers }: StoryP
       })
       .catch((e: unknown) => {
         console.error('[StoryPromptInfo] Gesendeter Text nicht ladbar', e)
-        if (!abgebrochen) setStand({ art: 'fehler' })
+        if (!abgebrochen) setStand({ art: 'fehler', detail: e instanceof Error ? e.message : String(e) })
       })
     return () => { abgebrochen = true }
     // `headers` ist je Render ein neues Objekt; sein Inhalt haengt an der Sitzung, nicht am Oeffnen.
@@ -108,7 +109,12 @@ export function StoryPromptInfo({ instanz, libraryId, queryId, headers }: StoryP
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {stand.art === 'laedt' && <p role="status" className="text-sm text-neutral-500">{t('website.story.promptLaden')}</p>}
-              {stand.art === 'fehler' && <p role="alert" className="text-sm text-destructive">{t('website.story.promptFehler')}</p>}
+              {stand.art === 'fehler' && (
+                <div>
+                  <p role="alert" className="text-sm text-destructive">{t('website.story.promptFehler')}</p>
+                  {stand.detail && <p className="mt-1 font-mono text-xs text-neutral-500" data-story-prompt-fehler-detail>{stand.detail}</p>}
+                </div>
+              )}
               {stand.art === 'fehlt' && <p className="text-sm text-neutral-700" data-story-prompt-hinweis>{t('website.story.promptFehlt')}</p>}
               {stand.art === 'ok' && (
                 <div className="space-y-3" data-story-prompt-teile>
