@@ -2,7 +2,9 @@
  * Regeln der globalen Modell-Liste: Kennung, Anzeigename, Schalter, Reihenfolge.
  */
 import { describe, it, expect } from 'vitest'
-import { SprachmodellFehler, anbieterAus, anzeigeName, neueReihenfolge, pruefeSchalter } from '@/lib/llm-models/regeln'
+import {
+  KATALOG_MINDESTENS, SprachmodellFehler, anbieterAus, anzeigeName, neueReihenfolge, nichtMehrImKatalog, pruefeLoeschen, pruefeSchalter,
+} from '@/lib/llm-models/regeln'
 
 const OK = { ok: true, at: '2026-11-20T14:00:00.000Z', ms: 900, antwort: 'OK' }
 const KAPUTT = { ok: false, at: '2026-11-20T14:00:00.000Z', ms: 400, fehler: 'model not found' }
@@ -58,5 +60,32 @@ describe('neueReihenfolge', () => {
     expect(() => neueReihenfolge(['a/x', 'b/y'], ['a/x'])).toThrow(/fehlt: b\/y/)
     expect(() => neueReihenfolge(['a/x'], ['a/x', 'q/q'])).toThrow(/unbekannt: q\/q/)
     expect(() => neueReihenfolge(['a/x', 'b/y'], ['a/x', 'a/x'])).toThrow(/doppelt/)
+  })
+})
+
+describe('pruefeLoeschen', () => {
+  it('erlaubt nur abgeschaltete Modelle', () => {
+    expect(() => pruefeLoeschen({ modelId: 'a/eins', isActive: false })).not.toThrow()
+    expect(() => pruefeLoeschen({ modelId: 'a/eins', isActive: true })).toThrow(/erst abschalten/)
+  })
+})
+
+// Owner 01.12.2026: was der Anbieter nicht mehr fuehrt, wird abgeschaltet statt nur markiert.
+describe('nichtMehrImKatalog', () => {
+  const katalog = (...ids: string[]) => new Set([...ids, ...Array.from({ length: KATALOG_MINDESTENS }, (_, i) => `x/fuell-${i}`)])
+  const alle = [
+    { modelId: 'a/eins', isActive: true },
+    { modelId: 'b/zwei', isActive: true },
+    { modelId: 'c/drei', isActive: false },
+  ]
+  it('schaltet aktive Modelle ab, die im Katalog fehlen; abgeschaltete bleiben unberuehrt', () => {
+    expect(nichtMehrImKatalog(alle, katalog('a/eins'))).toEqual({ abschalten: ['b/zwei'], behalten: null })
+    expect(nichtMehrImKatalog(alle, katalog('a/eins', 'b/zwei'))).toEqual({ abschalten: [], behalten: null })
+  })
+  it('fehlen alle aktiven, bleibt das erste stehen', () => {
+    expect(nichtMehrImKatalog(alle, katalog())).toEqual({ abschalten: ['b/zwei'], behalten: 'a/eins' })
+  })
+  it('wirft bei einem unvollstaendigen Katalog, statt abzuschalten', () => {
+    expect(() => nichtMehrImKatalog(alle, new Set(['a/eins']))).toThrow(/unvollstaendig/)
   })
 })

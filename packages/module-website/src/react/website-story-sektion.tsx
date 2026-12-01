@@ -36,7 +36,7 @@ import {
 import { getEffectiveDocumentNavigationSlug } from '@ks/util'
 import { StoryFragenKacheln, WebsiteStorySektionRahmen } from './website-story-sektion-rahmen'
 import { StoryBeispiele } from './website-story-beispiele'
-import { StoryAnpassenKnopf, StoryFrageLeiste } from './website-story-frage-leiste'
+import { StoryFrageLeiste } from './website-story-frage-leiste'
 import { useStoryVollbild } from './use-story-vollbild'
 import { useBildschirmFest } from './use-ueberlagerung'
 import { useFrageAuftrag } from './use-story-frage-auftrag'
@@ -159,15 +159,16 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
         )}
       </>
     )
-    const anpassen = gastgeber.perspektiveDialog ? <StoryAnpassenKnopf onClick={() => setPerspektiveOffen(true)} /> : undefined
     // R5: Im Vollbild ist die Box gross, solange eine neue Frage entsteht — sonst die schmale Zeile ueber der Antwort.
     const rechnet = s.k.laeuft || teppich.rahmen.fragt === true
     const schreibt = v.vollbild && !rechnet && (gestellt === undefined || text !== gestellt)
-    // Vollbild: Box niedrig beim Rechnen UND ueber der fertigen Antwort (29.11.2026); „Anpassen" steht dann am Ende der Antwort.
+    // Vollbild: Box niedrig beim Rechnen UND ueber der fertigen Antwort (29.11.2026).
     const kompakt = v.vollbild && !schreibt
-    // Solange gerechnet wird: die Einstellungen unten rechts — wer sie aendert, startet die Frage neu.
-    const zeile = v.vollbild && s.k.laeuft && gastgeber.perspektiveDialog && !perspektiveOffen && <StoryEinstellungenZeile perspektive={gastgeber.perspektive} antwortLaenge={s.k.antwortLaenge} onClick={() => setPerspektiveOffen(true)} />
-    eingabe = <><StoryEingabeInline className={v.vollbild ? '' : 'mt-6'} aktion={kompakt ? undefined : anpassen} gross={schreibt} kompakt={kompakt} onFokus={v.oeffnen} text={text} setText={setText} onSenden={() => senden(text)} laeuft={s.k.laeuft} placeholder={platzhalter} />{zeile}</>
+    // Die Einstellungen stehen IMMER da (Owner 01.12.2026), auf jeder Breite: in der Seite unter der
+    // Fragebox, im Vollbild unten am Bildschirm. Wer sie beim Rechnen aendert, startet die Frage neu.
+    // Die Zeile ersetzt das Regler-Symbol in der Box. Im Vollbild weicht sie nur dem offenen Dialog.
+    const zeile = gastgeber.perspektiveDialog && !(v.vollbild && perspektiveOffen) && <StoryEinstellungenZeile fest={v.vollbild} deckend={!rechnet} perspektive={gastgeber.perspektive} antwortLaenge={s.k.antwortLaenge} onClick={() => setPerspektiveOffen(true)} />
+    eingabe = <><StoryEingabeInline className={v.vollbild ? '' : 'mt-6'} gross={schreibt} kompakt={kompakt} onFokus={v.oeffnen} text={text} setText={setText} onSenden={() => senden(text)} laeuft={s.k.laeuft} placeholder={platzhalter} />{zeile}</>
   }
 
   return (

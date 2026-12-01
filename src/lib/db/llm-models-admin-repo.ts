@@ -77,3 +77,9 @@ export async function speichereProbe(modelId: string, probe: ModellProbe, von: s
   )
   if (ergebnis.matchedCount !== 1) throw new Error(`"${modelId}" steht nicht in der Liste`)
 }
+
+/** Entfernt einen Eintrag; wirft, wenn er fehlt. */
+export async function loescheModell(modelId: string): Promise<void> {
+  const ergebnis = await (await sammlung()).deleteOne({ modelId })
+  if (ergebnis.deletedCount !== 1) throw new Error(`"${modelId}" steht nicht in der Liste`)
+}

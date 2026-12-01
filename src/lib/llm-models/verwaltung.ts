@@ -11,7 +11,7 @@
  */
 
 import {
-  aendereModell, findeModell, legeModellAn, listeAlleModelle, setzeReihenfolge, speichereProbe,
+  aendereModell, findeModell, legeModellAn, listeAlleModelle, loescheModell, setzeReihenfolge, speichereProbe,
   type LlmModelAdmin,
 } from '@/lib/db/llm-models-admin-repo'
 import type {
@@ -20,8 +20,12 @@ import type {
 import { probiereModell } from './modell-probe'
 import { ladeKatalog, sucheImKatalog } from './openrouter-katalog'
 import {
-  STANDARD_SPRACHEN, SprachmodellFehler, anbieterAus, anzeigeName, neueReihenfolge, pruefeSchalter,
+  STANDARD_SPRACHEN, SprachmodellFehler, anbieterAus, anzeigeName, neueReihenfolge, nichtMehrImKatalog,
+  pruefeLoeschen, pruefeSchalter,
 } from './regeln'
+
+/** Steht als `updatedBy` am Eintrag, wenn der Katalog-Abgleich ein Modell abschaltet. */
+export const KATALOG_URHEBER = 'system:nicht-im-katalog'
 
 function zeile(m: LlmModelAdmin, katalog: Map<string, KatalogEintrag> | null): SprachmodellZeile {
   const k = katalog?.get(m.modelId) ?? null
@@ -116,4 +120,40 @@ export async function probiere(modelId: string, von: string): Promise<ModellProb
   const probe = await probiereModell(modelId)
   await speichereProbe(modelId, probe, von)
   return probe
+}
+
+/** Entfernt ein abgeschaltetes Modell aus der Liste. */
+export async function loesche(modelId: string): Promise<void> {
+  pruefeLoeschen(await modellOderFehler(modelId))
+  await loescheModell(modelId)
+}
+
+/**
+ * Abgleich beim Oeffnen der Verwaltungsseite (Owner 01.12.2026): Aktive Modelle,
+ * die OpenRouter nicht mehr fuehrt, werden abgeschaltet statt nur markiert.
+ * Ohne Katalog (nicht erreichbar oder unvollstaendig) passiert nichts —
+ * `katalogFehler` sagt es.
+ */
+export async function gleicheMitKatalogAb(): Promise<SprachmodellListe> {
+  let abgleich: { abschalten: string[]; behalten: string | null }
+  try {
+    const katalog = new Set((await ladeKatalog()).map((e) => e.modelId))
+    abgleich = nichtMehrImKatalog(await listeAlleModelle(), katalog)
+  } catch (error) {
+    const katalogFehler = error instanceof Error ? error.message : String(error)
+    console.error('[llm-models/verwaltung] Kein Katalog-Abgleich:', katalogFehler)
+    return { ...(await ladeListe()), katalogFehler }
+  }
+  for (const modelId of abgleich.abschalten) {
+    await aendereModell(modelId, { isActive: false }, KATALOG_URHEBER)
+    console.warn(`[llm-models/verwaltung] "${modelId}" steht nicht mehr im OpenRouter-Katalog — abgeschaltet`)
+  }
+  if (abgleich.behalten) {
+    console.error(`[llm-models/verwaltung] "${abgleich.behalten}" fehlt im Katalog, bleibt aber aktiv: es ist das letzte aktive Modell`)
+  }
+  return {
+    ...(await ladeListe()),
+    ...(abgleich.abschalten.length > 0 ? { abgeschaltet: abgleich.abschalten } : {}),
+    ...(abgleich.behalten ? { letztesAktives: abgleich.behalten } : {}),
+  }
 }
