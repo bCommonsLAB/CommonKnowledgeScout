@@ -242,6 +242,32 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   Eintrag bleibt Chronik, trifft aber keine neue Frage mehr. Test:
   `tests/unit/chat/cache-aktualitaet.test.ts`.
 
+### Prompt-Einsicht (Owner 02.12.2026)
+
+- Der an das Sprachmodell gesendete Text steht am Fragen-Log
+  (`prompt.prompt`: alle Messages als `rolle: inhalt`, getrennt durch
+  `---`; `redactPrompt` ersetzt lange Kennungen durch `***`). Lesbar ueber
+  `GET /api/chat/<id>/queries/<queryId>/prompt` — mit demselben Zugriff wie
+  das Log selbst: nur fuer die Person, der die Frage gehoert (Anmeldung oder
+  `X-Session-ID`).
+- **Antwort aus dem Cache:** Das eigene Log hat keinen Text. Die Einsicht
+  folgt der Kette `cachedQueryId` (hoechstens `PROMPT_KETTE_MAX` Schritte,
+  nur in derselben Library) zum Log, das gerechnet hat, und meldet
+  `ausCache: true`.
+- **Kein fremder Gespraechsverlauf.** Ein Prompt kann die frueheren Fragen
+  und Antworten seiner Sitzung enthalten; der Verlauf ist NICHT Teil des
+  Cache-Hashes. Der Text eines fremden Logs wird deshalb nur gezeigt, wenn
+  `prompt.verlaufNachrichten === 0` am Log steht (der Orchestrator schreibt
+  die Zahl seit 02.12.2026). Fehlt das Feld (aeltere Logs) oder ist es
+  groesser 0: `status: 'nicht_einsehbar'`. Es wird nichts aus dem Text
+  herausgeschnitten und nichts geraten. Das eigene Log und ein eigener
+  frueherer Treffer sind immer einsehbar.
+- Kein Text gespeichert oder Kette ohne Ende: `status: 'fehlt'` — eine
+  Auskunft, kein Fehler.
+- Logik `src/lib/chat/prompt-einsicht.ts`; Tests
+  `tests/unit/chat/prompt-einsicht.test.ts`,
+  `tests/unit/api/query-prompt-route.test.ts`.
+
 ## §6 Test-Vertrag
 
 - Pure Funktionen ohne Mocks testen.

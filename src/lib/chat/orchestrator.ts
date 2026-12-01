@@ -236,7 +236,9 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
     promptForLogging = messages.map(m => `${m.role}: ${m.content}`).join('\n\n---\n\n')
   }
   
-  await logSetPrompt(run.queryId, { provider: providerForLogging, model, temperature, prompt: promptForLogging })
+  // Verlauf im Prompt = alles zwischen System- und letzter User-Message; die Prompt-Einsicht braucht die Zahl.
+  const verlaufNachrichten = messages.filter((m, i) => m.role !== 'system' && i < messages.length - 1).length
+  await logSetPrompt(run.queryId, { provider: providerForLogging, model, temperature, prompt: promptForLogging, verlaufNachrichten })
   
   // Sende prompt_complete direkt nach dem Prompt-Building
   const { estimateTokensFromText } = await import('@/lib/chat/common/budget')

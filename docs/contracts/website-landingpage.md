@@ -347,7 +347,12 @@ importiert kein `@commonux/*`.
   Bezeichnung. Die geltende Art ist markiert, ihre Erklaerung steht klein
   unter den Reitern (der Tooltip allein ist auf dem Telefon nicht
   erreichbar); ein Tipp auf einen anderen Reiter stellt die sichtbare Frage
-  sofort in dieser Art neu. Dieselbe Wahl steht im Dialog „Antworten
+  sofort in dieser Art neu. Hinter der Erklaerung steht ein i-Symbol
+  (Prompt-Info, Owner 02.12.2026, `website-story-prompt-info.tsx`): Ein Tipp
+  oeffnet ein Fenster mit dem Text, der fuer diese Antwort an das
+  Sprachmodell ging; geladen wird erst beim Oeffnen, was nicht gezeigt werden
+  darf oder fehlt, steht als Klartext da (`chat-contracts.md`,
+  „Prompt-Einsicht"). Dieselbe Wahl steht im Dialog „Antworten
   anpassen" (Abschnitt „Art der Antwort", wirksam mit dem Speichern). Jede
   Aenderung stellt die sichtbare Frage neu (`useNeuStellen`, wie Sprache und
   Laenge). Die Reiter-Zeile bricht nie um; bei vielen oder langen

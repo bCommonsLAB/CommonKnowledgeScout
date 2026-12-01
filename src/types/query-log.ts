@@ -43,6 +43,12 @@ export interface QueryPromptInfo {
   model: string;
   temperature?: number;
   prompt: string; // secrets vorher entfernen/maskieren
+  /**
+   * Zahl der Nachrichten des Gespraechsverlaufs im Prompt (02.12.2026). `0` belegt: kein Verlauf einer
+   * Sitzung im Text — nur dann zeigt die Prompt-Einsicht ihn auch bei einem Cache-Treffer einer anderen
+   * Sitzung (`prompt-einsicht.ts`). Aeltere Logs tragen das Feld nicht.
+   */
+  verlaufNachrichten?: number;
 }
 
 export interface QueryTokenUsage {
