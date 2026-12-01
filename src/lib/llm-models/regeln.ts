@@ -80,3 +80,32 @@ export function neueReihenfolge(vorhanden: readonly string[], gewuenscht: readon
   }
   return new Map(gewuenscht.map((id, index) => [id, index + 1]))
 }
+
+/** Geloescht wird nur, was abgeschaltet ist — so bleibt die Regel „mindestens eines aktiv" unberuehrt. */
+export function pruefeLoeschen(modell: Pick<AktivierungsStand, 'modelId' | 'isActive'>): void {
+  if (modell.isActive) throw new SprachmodellFehler(`"${modell.modelId}" ist aktiv — erst abschalten, dann loeschen`)
+}
+
+/** Unter dieser Groesse gilt der Katalog als unvollstaendig; dann wird nichts abgeschaltet. */
+export const KATALOG_MINDESTENS = 50
+
+/**
+ * Welche aktiven Modelle stehen nicht mehr im Katalog des Anbieters und werden abgeschaltet?
+ * In Listen-Reihenfolge. Stuende danach keines mehr aktiv, bleibt das erste stehen
+ * (`behalten`) — die Frage-Route weicht dann erst beim Ausfall aus.
+ * Wirft bei einem zu kleinen Katalog: lieber kein Abgleich als ein falscher.
+ */
+export function nichtMehrImKatalog(
+  alle: readonly Pick<AktivierungsStand, 'modelId' | 'isActive'>[],
+  katalog: ReadonlySet<string>,
+): { abschalten: string[]; behalten: string | null } {
+  if (katalog.size < KATALOG_MINDESTENS) {
+    throw new SprachmodellFehler(`Katalog unvollstaendig (${katalog.size} Eintraege) — kein Abgleich`)
+  }
+  const aktive = alle.filter((m) => m.isActive)
+  const fehlende = aktive.filter((m) => !katalog.has(m.modelId)).map((m) => m.modelId)
+  if (fehlende.length > 0 && fehlende.length === aktive.length) {
+    return { abschalten: fehlende.slice(1), behalten: fehlende[0] }
+  }
+  return { abschalten: fehlende, behalten: null }
+}

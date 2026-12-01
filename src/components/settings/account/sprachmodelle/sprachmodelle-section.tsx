@@ -24,7 +24,7 @@ function verschoben(modelle: SprachmodellZeile[], von: number, nach: number): st
 }
 
 export function SprachmodelleSection() {
-  const { daten, ladeFehler, beschaeftigt, hinzufuegen, aendern, ordnen, probe } = useSprachmodelle()
+  const { daten, ladeFehler, beschaeftigt, hinzufuegen, aendern, ordnen, loeschen, probe } = useSprachmodelle()
   const [hinzufuegenOffen, setHinzufuegenOffen] = useState(false)
   const [bearbeiten, setBearbeiten] = useState<SprachmodellZeile | null>(null)
   const modelle = daten?.modelle ?? []
@@ -49,6 +49,17 @@ export function SprachmodelleSection() {
           <p className="text-sm text-destructive">OpenRouter-Katalog nicht erreichbar, Preise fehlen: {daten.katalogFehler}</p>
         )}
 
+        {daten?.abgeschaltet && daten.abgeschaltet.length > 0 && (
+          <p className="text-sm text-destructive" role="status" data-modelle-abgeschaltet>
+            Soeben abgeschaltet, weil OpenRouter sie nicht mehr anbietet: {daten.abgeschaltet.join(", ")}
+          </p>
+        )}
+        {daten?.letztesAktives && (
+          <p className="text-sm text-destructive" role="alert">
+            {daten.letztesAktives} wird von OpenRouter nicht mehr angeboten, ist aber das letzte aktive Modell. Bitte ein anderes proben und aktiv schalten.
+          </p>
+        )}
+
         {daten && (
           <div className="rounded-md border overflow-x-auto">
             <Table>
@@ -60,7 +71,7 @@ export function SprachmodelleSection() {
                   <TableHead className="hidden xl:table-cell">Kontext</TableHead>
                   <TableHead>Probe</TableHead>
                   <TableHead>Aktiv</TableHead>
-                  <TableHead><span className="sr-only">Bearbeiten</span></TableHead>
+                  <TableHead><span className="sr-only">Bearbeiten und löschen</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -77,6 +88,9 @@ export function SprachmodelleSection() {
                     onProbe={() => void probe(modell.modelId)}
                     onSchalter={(aktiv) => void aendern(modell.modelId, { isActive: aktiv })}
                     onBearbeiten={() => setBearbeiten(modell)}
+                    onLoeschen={() => {
+                      if (window.confirm(`„${modell.name}" (${modell.modelId}) aus der Liste löschen?`)) void loeschen(modell.modelId)
+                    }}
                   />
                 ))}
               </TableBody>
