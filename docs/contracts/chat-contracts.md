@@ -28,15 +28,23 @@ um Wrapper-/Helper-spezifische Vertraege.
     Vertrag (unbekannt = Zod-Fehler beim Speichern, Exception zur Laufzeit).
     Der aufgelöste Text ist Teil des Cache-Hashes (§5) — Regel- oder
     Wörterbuch-Änderung darf keine alten Antworten liefern (m2)
-    Vorrang (10.11.2026): Hat die Library Regeln, steht in den Requirements
-    der User-Message direkt nach der Stil-Vorgabe die Zeile
-    `ANTWORTREGELN_VORRANG` (`common/prompt.ts`) — die Regeln ersetzen dort
-    Stil, Laenge und Beispiel-Ueberschrift — und die Regeln stehen WOERTLICH
-    noch einmal am Ende der User-Message, nach Quellen und Ausgabeformat
-    (`ANTWORTREGELN_WIEDERHOLUNG`); die Zeile allein reichte im Test nicht.
-    Ohne Regeln bleibt der Prompt unveraendert. Beides ist NICHT Teil des
-    Cache-Hashes: Antworten von vorher bleiben Treffer, bis sie verworfen
-    werden (§5).
+    Regeln in der User-Message (10.11.2026, entschaerft 02.12.2026): Hat die
+    Library Regeln, sind sie die EINZIGE Formatvorgabe. Die Stil-/
+    Laengenvorgabe (`styleInstruction`) und die Zeile „Markdown mit
+    Ueberschriften, Listen" werden dann NICHT gesendet; an ihrer Stelle steht
+    `ANTWORTREGELN_VORRANG` („Aufbau, Form und Laenge folgen den Library
+    Rules"). Die Regeln stehen WOERTLICH noch einmal am Ende der
+    User-Message, nach Quellen und Ausgabeformat
+    (`ANTWORTREGELN_WIEDERHOLUNG`) — das war bei langen Quellen noetig.
+    Grundsatz: einen Widerspruch nicht senden, statt ihn mit „bindend,
+    ersetzt die Vorgabe oben" zu ueberstimmen. Ohne Regeln bleiben Stil- und
+    Markdown-Zeile. Das Beispiel des Ausgabeformats ist gueltiges JSON mit
+    Platzhaltern in spitzen Klammern — es traegt keine Ueberschrift und keine
+    Sprache vor (vorher `## Titel take question into account`). Die
+    Gender-Anweisung verlangt EINE inklusive Form je Antwort statt vier zur
+    Auswahl. Nichts davon ist Teil des Cache-Hashes: Antworten von vorher
+    bleiben Treffer, bis sie verworfen werden (§5). Test:
+    `tests/unit/chat/antwortregeln.test.ts`.
     Benannte Regelsaetze (`antwortregelnVarianten`, `?rules=<name>` einer
     Website-Sektion): siehe `website-landingpage.md`.
     **Art der Antwort** (Owner 01.12.2026): Ein Eintrag in

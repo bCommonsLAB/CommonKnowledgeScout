@@ -29,6 +29,6 @@ describe('Prompt verlangt den Kurztitel in derselben Antwort', () => {
     const user = messages.find((m) => m.role === 'user')
     expect(user?.content).toContain('"shortTitle"')
     expect(user?.content).toContain('exactly these four fields')
-    expect(user?.content).toContain('"shortTitle": "How X works"')
+    expect(user?.content).toContain('"shortTitle": "<two to four words>"')
   })
 })

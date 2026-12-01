@@ -11,8 +11,8 @@
  *      Antwortregeln der Library),
  *   2. die Frage,
  *   3. der Hinweis, dass hier die Quellen folgen,
- *   4. die Vorgabe zur Laenge (nur ohne Antwortregeln — mit Regeln ersetzen
- *      diese die Laengenvorgabe),
+ *   4. die Vorgabe zur Laenge (nur ohne Antwortregeln — mit Regeln wird sie
+ *      nicht gesendet, die Regeln sind dann die einzige Formatvorgabe),
  *   5. der Hinweis, dass technische Vorgaben folgen.
  * Zitierweise, Ausgabeformat, Beispiel, frueheres Gespraech und die
  * Dokument-Beschreibungen sind Technik der Anwendung und stehen NICHT da.
@@ -58,7 +58,7 @@ export function rekonstruierePrompt(
     { art: 'text', text: system.content.trim() },
     { art: 'text', text: `Question:\n${p.question}` },
     { art: 'quellen' },
-    // Mit Antwortregeln ersetzen diese die Laengenvorgabe (`ANTWORTREGELN_VORRANG`) — dann steht sie nicht da.
+    // Mit Antwortregeln wird die Laengenvorgabe nicht gesendet (`ANTWORTREGELN_VORRANG`) — dann steht sie nicht da.
     ...(mitRegeln ? [] : [{ art: 'text', text: `Requirements:\n${styleInstruction(laenge)}` } as PromptTeil]),
     { art: 'technik' },
   ]

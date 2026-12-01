@@ -50,23 +50,27 @@ import { formatiereQuellenMetadaten, type KontextFacette } from '../quellen-kont
 export const ANTWORTREGELN_UEBERSCHRIFT = 'Library Rules (how to speak about these contents — binding):'
 
 /**
- * Vorrang der Library-Regeln, als Zeile in den Requirements der User-Message
- * (Owner 10.11.2026, SFSCON-Startseite). Die Regeln stehen in der System-Message
- * ganz vorn, die allgemeinen Formatvorgaben (Ueberschriften, Laenge, Beispiel mit
- * `##`) ganz hinten nach allen Quellen — das Modell folgte dort den Formatvorgaben
- * und schrieb trotz Regelsatz „ein Absatz je Vortrag" einen gegliederten Aufsatz.
- * Die Zeile allein reichte im Test nicht (zweiteilige Frage, 80 000 Token Quellen):
- * deshalb stehen die Regeln zusaetzlich WOERTLICH am Ende der User-Message, nach
- * Quellen und Ausgabeformat (`ANTWORTREGELN_WIEDERHOLUNG`) — dort, wo das Modell
- * zuletzt liest. Beides nur, wenn die Library Regeln hat; ohne Regeln bleibt der
- * Prompt Byte fuer Byte wie bisher.
+ * Library-Regeln in der User-Message (Owner 10.11.2026, SFSCON-Startseite; entschaerft 02.12.2026).
+ *
+ * Befund 10.11.: Die Regeln stehen in der System-Message ganz vorn, die allgemeinen
+ * Formatvorgaben (Ueberschriften, Laenge, Beispiel mit `##`) ganz hinten nach allen Quellen —
+ * das Modell folgte dort den Formatvorgaben und schrieb trotz Regelsatz „ein Absatz je Vortrag"
+ * einen gegliederten Aufsatz. Abhilfe damals: eine Vorrang-Zeile („die Regeln ERSETZEN die
+ * Stil-Vorgabe oben") und die Regeln WOERTLICH am Ende der User-Message.
+ *
+ * Seit 02.12.2026 wird der Widerspruch nicht mehr gesendet statt ueberstimmt: Hat die Library
+ * Regeln, entfallen Stil-/Laengenvorgabe und die Zeile „Markdown mit Ueberschriften, Listen";
+ * an ihrer Stelle steht `ANTWORTREGELN_VORRANG` als EINZIGE Formatvorgabe. Das Beispiel des
+ * Ausgabeformats traegt keine Ueberschrift mehr vor. Die Wiederholung am Ende bleibt — sie war
+ * bei langen Quellen (80 000 Token) noetig, weil das Modell dort zuletzt liest.
+ * Ohne Regeln bleiben Stil- und Markdown-Zeile wie bisher.
  */
 export const ANTWORTREGELN_VORRANG =
-  'The Library Rules in the system message are binding. Where they prescribe structure, formatting, length or what to include, they REPLACE the style requirement above and the heading shown in the example below.'
+  'Structure, formatting and length of the answer follow the Library Rules in the system message (repeated at the end of this message). Write the answer in Markdown.'
 
 /** Ueberschrift der wiederholten Regeln am Ende der User-Message (siehe `ANTWORTREGELN_VORRANG`). */
 export const ANTWORTREGELN_WIEDERHOLUNG =
-  'Library Rules (binding, repeated from the system message — the "answer" field MUST follow them; they override the style, formatting and length requirements and the example above):'
+  'Library Rules (binding, repeated from the system message — the "answer" field MUST follow them):'
 
 /**
  * Facetten-Definition, wie der Prompt sie braucht: Label für Filter-Text und
@@ -396,7 +400,10 @@ export function buildChatUserMessage(
   const sprache = options?.targetLanguage ? `${languageReminder(options.targetLanguage, options.uiLocale)}\n\n` : ''
   const style = styleInstruction(answerLength)
   const regeln = options?.antwortregeln?.trim()
-  const vorrang = regeln ? `\n- ${ANTWORTREGELN_VORRANG}` : ''
+  // Mit Regeln: EINE Formatvorgabe (die Regeln). Ohne: Stil/Laenge und die Markdown-Zeile wie bisher.
+  const format = regeln
+    ? `- ${ANTWORTREGELN_VORRANG}`
+    : `- ${style}\n- Always respond in **Markdown format** with clear formatting (headings, lists, bold).`
   const wiederholung = regeln ? `\n\n${ANTWORTREGELN_WIEDERHOLUNG}\n${regeln}` : ''
   
   // D7: eine Nummer je Dokument — die Beschreibung nennt alle seine Textstellen
@@ -420,9 +427,8 @@ Sources:
 ${context}
 
 Requirements:
-- ${style}${vorrang}
+${format}
 - Factually correct, without speculation.
-- Always respond in **Markdown format** with clear formatting (headings, lists, bold).
 - Cite the document numbers of the sources you used as [n] at the end of the statement they support.
 - One number = one document; several passages of the same document share its number.
 - IMPORTANT: Use only the numbers, NOT "Chunk X" and NOT "passage X".
@@ -438,15 +444,12 @@ Always respond as a JSON object with exactly these four fields:
 
 Example:
 {
-  "answer": "## Titel take question into account \\n\\nThe topics are covered...\\n\\n[1] [2]",
-  "suggestedQuestions": [
-    "How does X work?",
-    "What are the prerequisites for Y?",
-    ...
-  ],
+  "answer": "<your answer in Markdown, with document numbers like [1] [2]>",
+  "suggestedQuestions": ["<follow-up question>", "<another follow-up question>"],
   "usedReferences": [1, 2],
-  "shortTitle": "How X works"
+  "shortTitle": "<two to four words>"
 }
+The texts in angle brackets are placeholders: replace them with your own content, in the answer language.
 
 IMPORTANT: 
 - References are added server-side, do not generate them in JSON.
