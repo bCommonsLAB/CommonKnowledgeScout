@@ -34,6 +34,7 @@ import type { WebsiteStoryGastgeber } from './website-story-gastgeber'
 import { StoryFruehereFragen } from './website-story-fruehere'
 import { StoryNeuPerspektiveKnopf } from './website-story-frage-leiste'
 import { StoryArtReiter } from './website-story-art-reiter'
+import { StoryPromptInfo } from './website-story-prompt-info'
 import type { AntwortArtReiter } from './use-antwort-art'
 import { WebsiteStoryVortragsspalte } from './website-story-vortragsspalte'
 import { WebsiteStoryAntwortZweispaltig } from './website-story-antwort-zweispaltig'
@@ -122,7 +123,16 @@ export function WebsiteStoryKonversation(p: WebsiteStoryKonversationProps) {
   )
 
   const artReiter = p.artReiter
-  const antwortTitel = useCallback(() => (artReiter ? <StoryArtReiter reiter={artReiter} gesperrt={s.k.laeuft} /> : null), [artReiter, s.k.laeuft])
+  const { instanz } = p.gastgeber
+  const antwortTitel = useCallback(
+    (a: Nachricht) => {
+      if (!artReiter) return null
+      // Prompt-Info (02.12.2026): der an das Modell gesendete Text zu dieser Antwort.
+      const info = a.queryId ? <StoryPromptInfo instanz={instanz} libraryId={p.libraryId} queryId={a.queryId} headers={Object.keys(s.sessionHeaders).length > 0 ? (s.sessionHeaders as Record<string, string>) : undefined} /> : undefined
+      return <StoryArtReiter reiter={artReiter} gesperrt={s.k.laeuft} info={info} />
+    },
+    [artReiter, s.k.laeuft, s.sessionHeaders, instanz, p.libraryId],
+  )
 
   // inline: Absatz-Zeilen mit Karte statt des ganzen Textes — nur fuer die Antwort mit Karten.
   const inline = p.cards === 'inline' && eintraege.length > 0 && antwort !== undefined

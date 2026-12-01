@@ -8,7 +8,7 @@
  * anpassen" zu oeffnen (dort bleibt der Abschnitt „Art der Antwort" stehen).
  *
  * Unter den Reitern steht klein die Beschreibung der geltenden Art (Owner 02.12.2026): Der Tooltip
- * allein ist auf dem Telefon nicht erreichbar.
+ * allein ist auf dem Telefon nicht erreichbar. Dahinter das i-Symbol der Prompt-Info.
  *
  * Die Zeile bricht nie um: Bei vielen oder langen Bezeichnungen laeuft sie nach rechts aus dem
  * Bild und laesst sich wischen. Tippziel 44 px hoch.
@@ -23,9 +23,11 @@ export interface StoryArtReiterProps {
   reiter: AntwortArtReiter
   /** Eine Frage laeuft: kein Wechsel. */
   gesperrt: boolean
+  /** Hinter der Erklaerung: das i-Symbol der Prompt-Info (`website-story-prompt-info.tsx`). */
+  info?: React.ReactNode
 }
 
-export function StoryArtReiter({ reiter, gesperrt }: StoryArtReiterProps): React.ReactElement {
+export function StoryArtReiter({ reiter, gesperrt, info }: StoryArtReiterProps): React.ReactElement {
   const { t } = useTranslation()
   const beschreibung = reiter.optionen.find((o) => o.aktiv)?.description
   return (
@@ -33,7 +35,7 @@ export function StoryArtReiter({ reiter, gesperrt }: StoryArtReiterProps): React
     <div
       role="tablist"
       aria-label={t('chat.perspectivePage.answerKindSectionTitle')}
-      className={cn("-mt-2 flex", beschreibung ? "mb-1.5" : "mb-3", " flex-nowrap gap-4 overflow-x-auto border-b border-black/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}
+      className={cn("-mt-2 flex", beschreibung || info ? "mb-1.5" : "mb-3", " flex-nowrap gap-4 overflow-x-auto border-b border-black/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}
       data-story-art-reiter
     >
       {reiter.optionen.map((o) => (
@@ -56,7 +58,12 @@ export function StoryArtReiter({ reiter, gesperrt }: StoryArtReiterProps): React
         </button>
       ))}
     </div>
-    {beschreibung && <p className="mb-3 text-xs leading-snug text-neutral-500" data-story-art-beschreibung>{beschreibung}</p>}
+    {(beschreibung || info) && (
+      <div className="mb-3 flex items-center gap-1">
+        {beschreibung && <p className="min-w-0 text-xs leading-snug text-neutral-500" data-story-art-beschreibung>{beschreibung}</p>}
+        {info}
+      </div>
+    )}
     </>
   )
 }

@@ -6,7 +6,7 @@
  * dieselbe Frage in der anderen Art; die Wahl geht als `rules` in die Anfrage.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider, createStore, useSetAtom } from 'jotai'
 import type { InstanceApi } from '@ks/api-client'
 import { appNavigation, parseWebsiteSections } from '@ks/module-website'
@@ -46,11 +46,20 @@ function Speichern({ antwortArt, name }: { antwortArt: AntwortArtWahl; name: str
   return <button onClick={() => { antwortArt.onWahl(name); gespeichert((n) => n + 1) }}>{`speichere ${name ?? 'uebersicht'}`}</button>
 }
 
+// Abrufe ueber die Instanz und die Antwort der Prompt-Route je Test.
+const abrufe: string[] = []
+const prompt = { antwort: () => new Response(JSON.stringify({ status: 'ok', model: 'm-1', teile: [{ art: 'text', rolle: 'system', text: 'Regeln' }, { art: 'verlauf' }, { art: 'text', rolle: 'user', text: 'Question: Frage 1' }, { art: 'quellen' }, { art: 'text', rolle: 'user', text: 'Requirements' }, { art: 'beschreibungen' }] }), { status: 200 }) }
+const PROMPT_OK = prompt.antwort
+
 function aufbau(attrs: string, teil: Partial<WebsiteStoryGastgeber>) {
   const instanz: InstanceApi = {
     baseUrl: 'https://instanz.example',
     url: (p) => `https://instanz.example${p}`,
-    fetch: async () => new Response(JSON.stringify({ total: 7, items: [] }), { status: 200 }),
+    fetch: async (pfad) => {
+      abrufe.push(pfad)
+      if (pfad.endsWith('/prompt')) return prompt.antwort()
+      return new Response(JSON.stringify({ total: 7, items: [] }), { status: 200 })
+    },
   }
   const g: WebsiteStoryGastgeber = {
     instanz, angemeldet: false, perspektive: PERSPEKTIVE,
@@ -83,6 +92,8 @@ afterEach(() => {
   zustand.nachrichten = []
   zustand.regelsatz = []
   zustand.frageSenden.mockClear()
+  abrufe.length = 0
+  prompt.antwort = PROMPT_OK
 })
 
 const beschreibung = (c: HTMLElement) => c.querySelector('[data-story-art-beschreibung]')?.textContent
@@ -169,5 +180,47 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     const { container } = aufbau('', { antwortArten: [EINLADUNG] })
     expect(container.querySelector('[data-story-neu-perspektive-knopf]')?.textContent).toBe('website.story.neuPerspektive')
     expect(container.querySelector('[data-story-andere-art-knopf]')).toBeNull()
+  })
+
+  // Owner 02.12.2026: Transparenz — der an das Sprachmodell gesendete Text, einen Tipp entfernt.
+  it('Prompt-Info: das i-Symbol steht hinter der Erklaerung; Anweisung und Frage im Wortlaut, Gespraech, Quellen und Beschreibungen nur kursiv benannt', async () => {
+    zustand.nachrichten = paar
+    const { container } = aufbau('', { antwortArten: [EINLADUNG] })
+    const knopf = container.querySelector('[data-antwort] [data-story-prompt-info]') as HTMLButtonElement
+    expect(knopf.previousElementSibling?.getAttribute('data-story-art-beschreibung')).not.toBeNull()
+    // Geladen wird erst beim Oeffnen.
+    expect(abrufe.some((a) => a.endsWith('/prompt'))).toBe(false)
+    fireEvent.click(knopf)
+    await waitFor(() => expect(document.querySelectorAll('[data-story-prompt-text]')).toHaveLength(3))
+    expect(abrufe).toContain('/api/chat/lib/queries/q-1/prompt')
+    expect([...document.querySelectorAll('[data-story-prompt-text]')].map((e) => e.textContent)).toEqual(['Regeln', 'Question: Frage 1', 'Requirements'])
+    const platzhalter = [...document.querySelectorAll('[data-story-prompt-platzhalter]')]
+    expect(platzhalter.map((e) => e.textContent)).toEqual(['website.story.promptVerlauf', 'website.story.promptQuellen', 'website.story.promptBeschreibungen'])
+    expect(platzhalter.every((e) => e.className.includes('italic'))).toBe(true)
+    // Das Fenster sagt, dass es eine Rekonstruktion ist; die Ueberschrift je Rolle steht nur einmal.
+    expect(screen.getByText('website.story.promptUntertitelModell')).toBeTruthy()
+    expect(screen.getAllByText('website.story.promptRolleFrage')).toHaveLength(1)
+  })
+
+  it('Prompt-Info: fehlende Auskunft und Ladefehler stehen als Klartext da, nie ein leeres Fenster', async () => {
+    zustand.nachrichten = paar
+    prompt.antwort = () => new Response(JSON.stringify({ status: 'fehlt' }), { status: 200 })
+    const erste = aufbau('', { antwortArten: [EINLADUNG] })
+    fireEvent.click(erste.container.querySelector('[data-story-prompt-info]') as Element)
+    await waitFor(() => expect(screen.getByText('website.story.promptFehlt')).toBeTruthy())
+    expect(document.querySelector('[data-story-prompt-text]')).toBeNull()
+    erste.unmount()
+    const fehler = vi.spyOn(console, 'error').mockImplementation(() => {})
+    prompt.antwort = () => new Response('{}', { status: 500 })
+    const zweite = aufbau('', { antwortArten: [EINLADUNG] })
+    fireEvent.click(zweite.container.querySelector('[data-story-prompt-info]') as Element)
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('website.story.promptFehler'))
+    fehler.mockRestore()
+  })
+
+  it('Prompt-Info: ohne Reiter (Library ohne Bezeichnung) kein i-Symbol', () => {
+    zustand.nachrichten = paar
+    const { container } = aufbau('', { antwortArten: [] })
+    expect(container.querySelector('[data-story-prompt-info]')).toBeNull()
   })
 })
