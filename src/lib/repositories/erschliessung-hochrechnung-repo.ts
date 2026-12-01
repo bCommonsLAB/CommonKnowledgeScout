@@ -59,14 +59,16 @@ export interface HochrechnungSchreiben {
 }
 
 /**
- * `nachtrag:<lauf>:<art>:<einheit>`, bei Posten mit Modell bzw. Rueckfall um diese
+ * `nachtrag:<lauf>:<art>:<einheit>`, bei Posten mit Modell, Rueckfall bzw. geschaetzter Menge um diese
  * verlaengert — eindeutig je Lauf, Schritt und Posten (Index `{ jobId, schritt, herkunft }`).
  */
-export function hochrechnungJobId(h: Pick<VerbrauchHochrechnung, 'lauf' | 'art' | 'einheit' | 'modell' | 'preisJeModell' | 'rueckfall'>): string {
+export function hochrechnungJobId(h: Pick<VerbrauchHochrechnung, 'lauf' | 'art' | 'einheit' | 'modell' | 'preisJeModell' | 'rueckfall' | 'mengeAus'>): string {
   const teile = [`nachtrag:${h.lauf}:${h.art ?? 'alle'}:${h.einheit}`]
   // Der Modellname ist kodiert: „:" und „/" in ihm koennten sonst zwei Posten dieselbe Kennung geben.
   if (h.modell !== undefined) teile.push(h.modell === null ? 'modell-unbekannt' : `modell=${encodeURIComponent(h.modell)}${h.preisJeModell === true ? '' : '/preis-alle'}`)
   if (h.rueckfall !== undefined && h.rueckfall !== null) teile.push(h.rueckfall)
+  // Aufnahmen mit geschaetzter Dauer stehen neben denen mit gespeicherter: gleiche Art und Einheit, eigener Posten.
+  if (h.mengeAus !== undefined) teile.push(`aus-${h.mengeAus}`)
   return teile.join(':')
 }
 

@@ -34,9 +34,13 @@ export type HochrechnungEinheit = 'seiten' | 'sekunden' | 'zeichen' | 'dokumente
  */
 export const STICHPROBE_MIN_JOBS = 3
 
-/** Warum ein Posten je Stueck statt je Zeichen gerechnet ist. Jeder Grund ist benannt. */
+/**
+ * Warum ein Posten je Stueck statt je Zeichen (Transformation, Einbettung) bzw. je Sekunde
+ * (Aufnahme ohne gespeicherte Dauer, `aufnahmedauer.ts`) gerechnet ist. Jeder Grund ist benannt.
+ */
 export const RUECKFALL_GRUENDE = [
   'umfang_unbekannt', 'eingang_nicht_transkript', 'transkript_alter_aufbau', 'umfang_zeitlimit', 'ohne_umfangspreis', 'stichprobe_zu_klein',
+  'ohne_sekundenpreis', 'ohne_dauerverhaeltnis',
 ] as const
 export type RueckfallGrund = (typeof RUECKFALL_GRUENDE)[number]
 
@@ -46,8 +50,14 @@ export const RUECKFALL_TEXT: Record<RueckfallGrund, string> = {
   transkript_alter_aufbau: 'je Stueck: das Transkript steht im alten, nach Sprache geschluesselten Aufbau am Twin — es ist da, seine Laenge wird in diesem Aufbau aber nicht gezaehlt',
   umfang_zeitlimit: 'je Stueck: die Zaehlung der Chunks im Index hat das Zeitlimit ueberschritten, der Umfang ist deshalb in diesem Lauf nicht bekannt',
   ohne_umfangspreis: 'je Stueck: kein gemessener Lauf mit bekannter Quelle und zaehlbarem Textumfang, also kein Preis je Zeichen',
-  stichprobe_zu_klein: `je Stueck: der Preis je Zeichen beruht auf weniger als ${STICHPROBE_MIN_JOBS} Jobs und wird nicht benutzt`,
+  stichprobe_zu_klein: `je Stueck: der Preis je Zeichen bzw. (Aufnahme) das Verhaeltnis Sekunden je Zeichen beruht auf weniger als ${STICHPROBE_MIN_JOBS} Jobs und wird nicht benutzt`,
+  ohne_sekundenpreis: 'je Stueck: an der Aufnahme steht keine Dauer, und die Stichprobe gibt keinen Preis je Sekunde her — eine aus dem Transkript geschaetzte Dauer haette keinen Preis',
+  ohne_dauerverhaeltnis: 'je Stueck: an der Aufnahme steht keine Dauer, und es gibt keine gemessene Transkription mit bekannter Quelle und zaehlbarem Transkript, also kein Verhaeltnis Sekunden je Zeichen',
 }
+
+/** Woher die Menge eines Postens stammt, wenn sie nicht an der Quelle gespeichert ist. */
+export const MENGE_AUS = ['transkriptlaenge'] as const
+export type MengeAus = (typeof MENGE_AUS)[number]
 
 /** Was ein Stueck je Schritt bedeutet: im Bestand gezaehlt, in der Stichprobe als Nenner des Preises. */
 export const STUECK_BEDEUTUNG = {
@@ -100,8 +110,10 @@ export interface VerbrauchHochrechnung {
   modell?: string | null
   /** true = der Preis stammt nur aus Laeufen dieses Modells; false = ueber alle Modelle. */
   preisJeModell?: boolean
-  /** Nur bei Transformation und Einbettung: `null` = je Zeichen gerechnet, sonst der Grund fuer den Preis je Stueck. */
+  /** Transformation und Einbettung: `null` = je Zeichen gerechnet, sonst der Grund fuer den Preis je Stueck. Aufnahme ohne Dauer (seit 2.107.0): der Grund, warum sie je Dokument steht. */
   rueckfall?: RueckfallGrund | null
+  /** Seit 2.107.0, nur Aufnahmen: `transkriptlaenge` = die Sekunden sind GESCHAETZT (Zeichen des Transkripts mal Sekunden je Zeichen der Stichprobe). Fehlt das Feld, ist die Menge an der Quelle gespeichert bzw. gezaehlt. */
+  mengeAus?: MengeAus
   /** Nur mit `ohneQuelleAbziehen`: Stueck, die wegen gemessener Laeufe ohne Quell-Kennung abgezogen wurden. */
   abgezogenDokumente?: number
 }

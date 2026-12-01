@@ -11,6 +11,7 @@
 
 import { leseGemessenenVerbrauch, type GemessenerVerbrauch } from '@/lib/repositories/erschliessung-hochrechnung-repo'
 import { UmfangZeitlimitError, zaehleIndexUmfang, zaehleTwinUmfang } from '@/lib/repositories/textumfang-zaehlen'
+import { hatSekundenZeilen, type DauerMessung } from './aufnahmedauer'
 import type { GemessenerEintrag } from './einheitspreise'
 import type { VerbrauchSchritt } from './erschliessung-typen'
 import { gemessenSchluessel } from './hochrechnung-planen'
@@ -44,6 +45,8 @@ export interface StichprobeGelesen {
   eintraege: GemessenerEintrag[]
   /** Eintraege von Transformation und Einbettung MIT Quelle, samt Umfang (`null` = nicht zaehlbar). */
   messungen: UmfangMessung[]
+  /** Gemessene Transkriptionen (Extraktion mit Sekunden-Zeilen), mit und ohne Quelle, samt Zeichen des Transkripts (`null` = nicht zaehlbar). */
+  dauerMessungen: DauerMessung[]
   /** Eigene Library: Schluessel aus `gemessenSchluessel(sourceItemId, schritt)`. */
   gemessen: Set<string>
   /** Eigene Library: gemessene Eintraege ohne Quell-Kennung je Schritt. */
@@ -56,12 +59,15 @@ export interface StichprobeGelesen {
 
 const grund = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-interface UmfangGezaehlt { messungen: UmfangMessung[]; ausgeschlossenEingang: number; transkriptAlterAufbau: number; zeitlimit: boolean }
+interface UmfangGezaehlt { messungen: UmfangMessung[]; dauer: DauerMessung[]; ausgeschlossenEingang: number; transkriptAlterAufbau: number; zeitlimit: boolean }
 
 /** Umfang der Quellen einer Library: Transkript je Quelle (Transformation) und Chunks je Dokument (Einbettung). */
 async function zaehleUmfang(libraryId: string, indexSammlung: string | null, eintraege: ReadonlyArray<GemessenerVerbrauch>): Promise<UmfangGezaehlt> {
   const mitQuelle = (schritt: VerbrauchSchritt) => eintraege.flatMap((e) => (e.schritt === schritt && e.sourceItemId !== null ? [e.sourceItemId] : []))
-  const twins = await zaehleTwinUmfang(libraryId, [...new Set(mitQuelle('transformation'))])
+  // Transkript der Quellen von Transformationen UND von gemessenen Transkriptionen (fuer Sekunden je Zeichen).
+  const istTranskription = (e: GemessenerVerbrauch) => e.schritt === 'extraktion' && hatSekundenZeilen(e.aufrufe)
+  const aufnahmen = eintraege.flatMap((e) => (istTranskription(e) && e.sourceItemId !== null ? [e.sourceItemId] : []))
+  const twins = await zaehleTwinUmfang(libraryId, [...new Set([...mitQuelle('transformation'), ...aufnahmen])])
   // Ohne Index-Sammlung ist der Umfang der Einbettung nicht zaehlbar — die Eintraege bleiben, mit `zeichen: null`.
   let index = new Map<string, number>()
   let zeitlimit = false
@@ -75,8 +81,14 @@ async function zaehleUmfang(libraryId: string, indexSammlung: string | null, ein
       console.error('[verbrauch/hochrechnung] Stichprobe:', error.message)
     }
   }
-  const g: UmfangGezaehlt = { messungen: [], ausgeschlossenEingang: 0, transkriptAlterAufbau: 0, zeitlimit }
+  const g: UmfangGezaehlt = { messungen: [], dauer: [], ausgeschlossenEingang: 0, transkriptAlterAufbau: 0, zeitlimit }
   for (const e of eintraege) {
+    if (istTranskription(e)) {
+      // Dieselbe Regel wie beim Preis je Zeichen: Das Transkript zaehlt nur, wo es als Text am Twin steht und zur Quelle gehoert.
+      const twin = e.sourceItemId === null ? undefined : twins.get(e.sourceItemId)
+      const bezug = twin === undefined ? null : transkriptAlsBezug(twin)
+      g.dauer.push({ libraryId, jobId: e.jobId, sourceItemId: e.sourceItemId, aufrufe: e.aufrufe, zeichen: bezug !== null && 'zeichen' in bezug ? bezug.zeichen : null })
+    }
     if (e.sourceItemId === null) continue
     if (e.schritt === 'einbettung') g.messungen.push({ libraryId, jobId: e.jobId, schritt: e.schritt, aufrufe: e.aufrufe, zeichen: index.get(e.sourceItemId) ?? null })
     if (e.schritt !== 'transformation') continue
@@ -94,7 +106,7 @@ async function zaehleUmfang(libraryId: string, indexSammlung: string | null, ein
 
 export async function leseStichprobe(a: StichprobeAuftrag): Promise<StichprobeGelesen> {
   const s: StichprobeGelesen = {
-    eintraege: [], messungen: [], gemessen: new Set(), gemessenOhneQuelle: {}, librariesMitMesswerten: 0, abgeschnitten: 0, nichtGelesen: 0,
+    eintraege: [], messungen: [], dauerMessungen: [], gemessen: new Set(), gemessenOhneQuelle: {}, librariesMitMesswerten: 0, abgeschnitten: 0, nichtGelesen: 0,
     umfang: { ohneQuelle: 0, librariesNichtGezaehlt: 0, ausgeschlossenEingang: 0, transkriptAlterAufbau: 0, indexZeitlimit: { eigene: false, fremde: 0 } },
   }
   for (const libraryId of a.stichprobeLibraries) {
@@ -122,6 +134,7 @@ export async function leseStichprobe(a: StichprobeAuftrag): Promise<StichprobeGe
     try {
       const g = await zaehleUmfang(libraryId, a.indexSammlungen[libraryId], gelesen.eintraege)
       s.messungen.push(...g.messungen)
+      s.dauerMessungen.push(...g.dauer)
       s.umfang.ausgeschlossenEingang += g.ausgeschlossenEingang
       s.umfang.transkriptAlterAufbau += g.transkriptAlterAufbau
       if (g.zeitlimit && eigen) s.umfang.indexZeitlimit.eigene = true

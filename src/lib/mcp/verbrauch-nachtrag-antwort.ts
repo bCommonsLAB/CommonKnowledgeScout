@@ -82,6 +82,8 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
       // modell: null = am Bestand nicht vermerkt; das Feld fehlt, wo der Schritt am Bestand kein Modell kennt.
       ...(p.modell !== undefined ? { modell: p.modell, preisJeModell: p.preisJeModell === true } : {}),
       ...(p.rueckfall !== undefined ? { rueckfall: p.rueckfall, rueckfallErklaerung: p.rueckfall === null ? null : RUECKFALL_TEXT[p.rueckfall] } : {}),
+      // mengeAus: transkriptlaenge = die Sekunden sind geschaetzt, nicht an der Quelle gespeichert.
+      ...(p.mengeAus !== undefined ? { mengeAus: p.mengeAus } : {}),
       ...(p.abgezogenDokumente !== undefined ? { abgezogenDokumente: p.abgezogenDokumente } : {}),
       preisJeEinheitUsd: p.preis === null ? 0 : p.preis.preisUsd,
       stichprobe: p.preis === null ? null : p.preis.stichprobe,
@@ -96,6 +98,12 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
     preiseNichtBenutzt: e.preiseNichtBenutzt.map((p) => ({ ...p, grund: `Stichprobe unter ${e.umfang.mindestJobs} Jobs` })),
     stichprobe: e.stichprobe,
     umfang: e.umfang,
+    // Grundlage der geschaetzten Dauer von Aufnahmen: wert null = keine taugliche Messung; benutzbar false = unter mindestJobs, nicht benutzt.
+    sekundenJeZeichen: {
+      wert: e.dauer.sekundenJeZeichen === null ? null : Math.round(e.dauer.sekundenJeZeichen * 1e12) / 1e12,
+      benutzbar: e.dauer.sekundenJeZeichen !== null && e.dauer.benutzbar, mindestJobs: e.dauer.mindestJobs,
+      stichprobe: e.dauer.stichprobe, nichtGezaehlt: e.dauer.nichtGezaehlt,
+    },
     gemessenOhneQuelle: e.gemessenOhneQuelle,
     ohneQuelleAbziehen: e.abgezogen !== null,
     abgezogen: e.abgezogen,

@@ -59,7 +59,8 @@ const HOCHRECHNUNG = {
   abgezogen: null as null | unknown[], umfang: { mindestJobs: 3, eintraegeMitQuelle: 0, eintraegeOhneQuelle: 0, ohneUmfang: {} as Record<string, number>, librariesNichtGezaehlt: 0, ausgeschlossenEingang: 0, transkriptAlterAufbau: 0, indexZeitlimit: { eigene: false, fremde: 0 } },
   posten: [{ schritt: 'extraktion', art: 'pdf', einheit: 'seiten', dokumente: 2, menge: 100, kostenUsd: 0.1, energieWh: 120, ohneModell: false, preis: { schritt: 'extraktion', art: null, einheit: 'seiten', modell: null, preisUsd: 0.001, energieWhJeEinheit: 1.2, stichprobe: STICHPROBE } }] as Array<Record<string, unknown>>,
   ausgelassen: [{ schritt: 'extraktion', art: 'aufnahme', dokumente: 3, grund: 'ohne_stichprobe' }],
-  bestand: { quellen: 5, jeArt: { pdf: 2, aufnahme: 3 }, mitTranskript: 5, transformationen: 0, transformationenMitModell: 0, mitTranskriptUmfang: 0, eingangNichtTranskript: 0, transkriptAlterAufbau: 0, ingestiert: 0, ingestiertMitUmfang: 0, mitSeitenzahl: 2, seitenAusTransformation: 0, mitDauer: 0 },
+  bestand: { quellen: 5, jeArt: { pdf: 2, aufnahme: 3 }, mitTranskript: 5, transformationen: 0, transformationenMitModell: 0, mitTranskriptUmfang: 0, eingangNichtTranskript: 0, transkriptAlterAufbau: 0, ingestiert: 0, ingestiertMitUmfang: 0, mitSeitenzahl: 2, seitenAusTransformation: 0, mitDauer: 0, dauerAusTranskript: 0 },
+  dauer: { sekundenJeZeichen: null as number | null, benutzbar: false, mindestJobs: 3, stichprobe: { jobs: 0, sekunden: 0, zeichen: 0, libraries: 0 }, nichtGezaehlt: { ohneQuelle: 0, ohneUmfang: 0, unvollstaendig: 0, mehrfachGemessen: 0 } },
   stichprobe: { libraries: 3, librariesMitMesswerten: 2, eintraege: 12, abgeschnitten: 0, nichtGelesen: 0 },
   vorgaenger: { laeufe: ['alt'], eintraege: 2 }, geschrieben: null as null | { geschrieben: number; ersetzt: number; ersetzteLaeufe: string[] },
 }
@@ -185,7 +186,7 @@ describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
     expect(a.wert?.preiseNichtBenutzt).toEqual([{ ...MIT_UMFANG.preiseNichtBenutzt[0], grund: 'Stichprobe unter 3 Jobs' }])
     expect(a.wert?.einheiten).toMatchObject({ transformation: expect.stringContaining('zeichen'), einbettung: expect.stringContaining('Chunks') })
     const hinweise = (a.wert?.hinweise as string[]).join(' ')
-    expect(hinweise).toMatch(/Je Stueck statt je Zeichen gerechnet \(transformation: 5 wegen umfang_unbekannt\)/)
+    expect(hinweise).toMatch(/Je Stueck statt je Zeichen bzw\. \(Aufnahme\) je Sekunde gerechnet \(transformation: 5 wegen umfang_unbekannt\)/)
     expect(hinweise).toMatch(/5 von 7 Transformationen nennen kein Modell/)
     expect(hinweise).toMatch(/nicht angenommen/)
     expect(hinweise).toMatch(/ohneQuelleAbziehen — transformation: 1 von 8 Stueck abgezogen/)
@@ -213,6 +214,42 @@ describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
     expect(hinweise).toMatch(/Index DIESER Library hat das Zeitlimit ueberschritten.*Der Lauf ist trotzdem gerechnet/)
     expect(hinweise).toMatch(/In 1 fremden Libraries hat die Zaehlung der Chunks das Zeitlimit/)
     expect(a.wert?.umfang).toMatchObject({ ausgeschlossenEingang: 5, transkriptAlterAufbau: 2, indexZeitlimit: { eigene: true, fremde: 1 } })
+  })
+
+  it('kennzeichnet die aus dem Transkript geschaetzte Dauer am Posten, nennt das Verhaeltnis und seine Grenze (2.107.0)', async () => {
+    const jeSekunde = { schritt: 'extraktion', art: null, einheit: 'sekunden', modell: null, preisUsd: 0.0001, energieWhJeEinheit: 0.02, stichprobe: STICHPROBE }
+    h.hochrechnen.mockResolvedValue({
+      ...HOCHRECHNUNG,
+      posten: [
+        { schritt: 'extraktion', art: 'aufnahme', einheit: 'sekunden', dokumente: 1, menge: 300, kostenUsd: 0.03, energieWh: 6, ohneModell: false, preis: jeSekunde },
+        { schritt: 'extraktion', art: 'aufnahme', einheit: 'sekunden', dokumente: 2, menge: 6120, kostenUsd: 0.612, energieWh: 122.4, ohneModell: false, preis: jeSekunde, mengeAus: 'transkriptlaenge' },
+        { schritt: 'extraktion', art: 'aufnahme', einheit: 'dokumente', dokumente: 1, menge: 1, kostenUsd: 0.01, energieWh: 1, ohneModell: false, preis: { ...jeSekunde, art: 'aufnahme', einheit: 'dokumente', preisUsd: 0.01 }, rueckfall: 'ohne_dauerverhaeltnis' },
+      ],
+      bestand: { ...HOCHRECHNUNG.bestand, mitDauer: 1, dauerAusTranskript: 2 },
+      dauer: { sekundenJeZeichen: 0.0612345678901234, benutzbar: true, mindestJobs: 3, stichprobe: { jobs: 3, sekunden: 2400, zeichen: 40000, libraries: 2 }, nichtGezaehlt: { ohneQuelle: 4, ohneUmfang: 1, unvollstaendig: 0, mehrfachGemessen: 0 } },
+    })
+    const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', begruendung: 'Test' })
+    const posten = a.wert?.posten as Array<Record<string, unknown>>
+    expect(posten[0]).not.toHaveProperty('mengeAus')
+    expect(posten[1]).toMatchObject({ einheit: 'sekunden', menge: 6120, dokumente: 2, mengeAus: 'transkriptlaenge', preisJeEinheitUsd: 0.0001, energieWhJeEinheit: 0.02, schaetzungUsd: 0.612 })
+    expect(posten[2]).toMatchObject({ einheit: 'dokumente', rueckfall: 'ohne_dauerverhaeltnis', rueckfallErklaerung: expect.stringContaining('Sekunden je Zeichen') })
+    expect(a.wert?.bestand).toMatchObject({ mitDauer: 1, dauerAusTranskript: 2 })
+    expect(a.wert?.sekundenJeZeichen).toEqual({ wert: 0.061234567890, benutzbar: true, mindestJobs: 3, stichprobe: { jobs: 3, sekunden: 2400, zeichen: 40000, libraries: 2 }, nichtGezaehlt: { ohneQuelle: 4, ohneUmfang: 1, unvollstaendig: 0, mehrfachGemessen: 0 } })
+    const hinweise = (a.wert?.hinweise as string[]).join(' ')
+    expect(hinweise).toMatch(/Bei 2 Aufnahmen steht keine Dauer am Transkript: Sie ist aus der LAENGE DES TRANSKRIPTS geschaetzt/)
+    expect(hinweise).toMatch(/Pausen und Musik stehen nicht im Transkript: Die echte Dauer liegt dann HOEHER/)
+    expect(hinweise).toMatch(/NICHT in Sekunden je Zeichen eingehen \(ohneQuelle: 4, ohneUmfang: 1, unvollstaendig: 0, mehrfachGemessen: 0\)/)
+    expect(hinweise).toMatch(/je Sekunde gerechnet \(extraktion: 1 wegen ohne_dauerverhaeltnis\)/)
+    const text = h.registriert.get('verbrauch_nachtragen')?.schema.description ?? ''
+    for (const teil of ['mengeAus: "transkriptlaenge"', 'sekundenJeZeichen', 'bestand.dauerAusTranskript', 'ohne_sekundenpreis', 'Pausen und Musik']) expect(text).toContain(teil)
+    expect(TOOLSET_VERSION).toBe('2.107.0')
+    expect(NEU_IN_VERSION[0]).toMatch(/^2\.107\.0: DAUER DER AUFNAHMEN AUS DER TRANSKRIPTLAENGE/)
+  })
+
+  it('ohne taugliche Messung: wert null, nicht benutzbar, kein Hinweis auf eine geschaetzte Dauer', async () => {
+    const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', begruendung: 'Test' })
+    expect(a.wert?.sekundenJeZeichen).toMatchObject({ wert: null, benutzbar: false, stichprobe: { jobs: 0 } })
+    expect((a.wert?.hinweise as string[]).join(' ')).not.toMatch(/LAENGE DES TRANSKRIPTS/)
   })
 
   it('laesst an Posten ohne Modell am Bestand die Felder weg und sagt ohne Abzug, dass doppelt geschaetzt sein kann', async () => {

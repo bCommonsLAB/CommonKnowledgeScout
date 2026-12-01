@@ -23,9 +23,22 @@ export function hochrechnungHinweise(vorschau: boolean, e: HochrechnungErgebnis)
   const jeStueck = e.posten.filter((p) => p.rueckfall !== undefined && p.rueckfall !== null)
   if (jeStueck.length > 0) {
     hinweise.push(
-      `Je Stueck statt je Zeichen gerechnet (${jeStueck.map((p) => `${p.schritt}: ${p.dokumente} wegen ${p.rueckfall}`).join(', ')}): ` +
+      `Je Stueck statt je Zeichen bzw. (Aufnahme) je Sekunde gerechnet (${jeStueck.map((p) => `${p.schritt}: ${p.dokumente} wegen ${p.rueckfall}`).join(', ')}): ` +
       'Ein Preis je Stueck liegt bei langen und kurzen Dokumenten um ein Vielfaches daneben. rueckfallErklaerung am Posten nennt den Grund.',
     )
+  }
+  // Dauer der Aufnahmen: gespeichert, aus dem Transkript geschaetzt — oder gar nicht.
+  const d = e.dauer
+  if (e.bestand.dauerAusTranskript > 0 && d.sekundenJeZeichen !== null) {
+    hinweise.push(
+      `Bei ${e.bestand.dauerAusTranskript} Aufnahmen steht keine Dauer am Transkript: Sie ist aus der LAENGE DES TRANSKRIPTS geschaetzt (mengeAus: transkriptlaenge) — ` +
+      `Zeichen mal ${d.sekundenJeZeichen.toFixed(4)} Sekunden je Zeichen, das Sprechtempo der Stichprobe (${d.stichprobe.jobs} gemessene Transkriptionen, ${Math.round(d.stichprobe.sekunden / 60)} Minuten, ${d.stichprobe.zeichen} Zeichen, ${d.stichprobe.libraries} Libraries). ` +
+      'Pausen und Musik stehen nicht im Transkript: Die echte Dauer liegt dann HOEHER, Kosten und Energie ebenso.',
+    )
+  }
+  const nichtGezaehlt = Object.values(d.nichtGezaehlt).reduce((s, n) => s + n, 0)
+  if (nichtGezaehlt > 0) {
+    hinweise.push(`Gemessene Transkriptionen, die NICHT in Sekunden je Zeichen eingehen (${liste(d.nichtGezaehlt)}): ohne Quell-Kennung, ohne zaehlbares Transkript am Twin, nicht vollstaendig gemessen (gescheitert oder aus dem Speicher) bzw. dieselbe Quelle noch einmal — je Quelle zaehlt ein Lauf.`)
   }
   if (e.preiseNichtBenutzt.length > 0) {
     hinweise.push(`${e.preiseNichtBenutzt.length} Preise sind gebildet, aber nicht benutzt: Ihre Stichprobe liegt unter ${e.umfang.mindestJobs} Jobs (preiseNichtBenutzt).`)
@@ -84,7 +97,7 @@ export function hochrechnungHinweise(vorschau: boolean, e: HochrechnungErgebnis)
       `Bei ${e.bestand.seitenAusTransformation} PDF stammt die Seitenzahl aus dem Feld pages der Transformation: vom Sprachmodell aus dem Text gelesen, nicht vom Anbieter der Texterkennung abgerechnet.`,
     )
   }
-  if (e.bestand.mitTranskript > 0 && e.bestand.mitSeitenzahl === 0 && e.bestand.mitDauer === 0) {
+  if (e.bestand.mitTranskript > 0 && e.bestand.mitSeitenzahl === 0 && e.bestand.mitDauer === 0 && e.bestand.dauerAusTranskript === 0) {
     hinweise.push('An keiner Quelle ist eine Seitenzahl oder Dauer gespeichert: Die Extraktion wird je Dokument geschaetzt.')
   }
   if (e.vorgaenger.laeufe.length > 1) hinweise.push(`Es stehen Eintraege mehrerer frueherer Laeufe da (${e.vorgaenger.laeufe.join(', ')}); die Ansichten zaehlen nur den juengsten.`)
