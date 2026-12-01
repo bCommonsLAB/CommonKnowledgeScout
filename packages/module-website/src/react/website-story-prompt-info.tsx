@@ -1,12 +1,12 @@
 'use client'
 
 /**
- * Prompt-Info an der Antwort (Owner 02.12.2026, Transparenz): ein i-Symbol hinter der Erklaerung
+ * Prompt-Info an der Antwort (Owner 01.12.2026, Transparenz): ein i-Symbol hinter der Erklaerung
  * unter den Reitern. Ein Tipp oeffnet ein Fenster, das zeigt, wie die Frage an das Sprachmodell
  * formuliert ist — fuer Menschen, die nicht wissen, wie die Anwendung arbeitet. Nur eine
  * Ueberschrift und darunter EIN Text zum Scrollen: Anweisung, Frage, an der Stelle der Quellen ein
  * kursiver Hinweis, die Vorgabe zur Laenge, am Ende kursiv der Hinweis auf technische Vorgaben.
- * Keine Zwischenueberschriften, kein Modellname, keine Erklaerung im Kopf (Owner 02.12.2026).
+ * Keine Zwischenueberschriften, kein Modellname, keine Erklaerung im Kopf (Owner 01.12.2026).
  *
  * Geladen wird erst beim Oeffnen, ueber die Instanz des Gastgebers
  * (`GET /api/chat/<id>/queries/<queryId>/prompt`). Fehlt die Auskunft oder scheitert das Laden,

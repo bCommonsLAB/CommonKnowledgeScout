@@ -442,7 +442,7 @@ export const GENDER_INCLUSIVE_DEFAULT: GenderInclusive = true
  */
 export function getGenderInclusiveInstruction(genderInclusive: boolean): string {
   if (!genderInclusive) return ''
-  // 02.12.2026: EINE Form je Antwort statt vier zur Auswahl (neutral, Binnen-I, Sternchen, Doppelform
+  // 01.12.2026: EINE Form je Antwort statt vier zur Auswahl (neutral, Binnen-I, Sternchen, Doppelform
   // mit englischen und deutschen Beispielen gemischt) — die Antworten mischten die Formen. Welche Form,
   // bleibt der Antwortsprache ueberlassen; die Anweisung gilt fuer jede Sprache.
   return 'Use gender-inclusive language. Prefer gender-neutral terms. Where no neutral term fits, use one inclusive form that is common in the answer language and keep to that one form throughout the answer — do not mix different forms. Do not use exclusively male or exclusively female forms for mixed groups.'

@@ -50,7 +50,7 @@ import { formatiereQuellenMetadaten, type KontextFacette } from '../quellen-kont
 export const ANTWORTREGELN_UEBERSCHRIFT = 'Library Rules (how to speak about these contents — binding):'
 
 /**
- * Library-Regeln in der User-Message (Owner 10.11.2026, SFSCON-Startseite; entschaerft 02.12.2026).
+ * Library-Regeln in der User-Message (Owner 10.11.2026, SFSCON-Startseite; entschaerft 01.12.2026).
  *
  * Befund 10.11.: Die Regeln stehen in der System-Message ganz vorn, die allgemeinen
  * Formatvorgaben (Ueberschriften, Laenge, Beispiel mit `##`) ganz hinten nach allen Quellen —
@@ -58,7 +58,7 @@ export const ANTWORTREGELN_UEBERSCHRIFT = 'Library Rules (how to speak about the
  * einen gegliederten Aufsatz. Abhilfe damals: eine Vorrang-Zeile („die Regeln ERSETZEN die
  * Stil-Vorgabe oben") und die Regeln WOERTLICH am Ende der User-Message.
  *
- * Seit 02.12.2026 wird der Widerspruch nicht mehr gesendet statt ueberstimmt: Hat die Library
+ * Seit 01.12.2026 wird der Widerspruch nicht mehr gesendet statt ueberstimmt: Hat die Library
  * Regeln, entfallen Stil-/Laengenvorgabe und die Zeile „Markdown mit Ueberschriften, Listen";
  * an ihrer Stelle steht `ANTWORTREGELN_VORRANG` als EINZIGE Formatvorgabe. Das Beispiel des
  * Ausgabeformats traegt keine Ueberschrift mehr vor. Die Wiederholung am Ende bleibt — sie war

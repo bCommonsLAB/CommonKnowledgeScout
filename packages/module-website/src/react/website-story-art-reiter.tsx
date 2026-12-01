@@ -7,7 +7,7 @@
  * dieser Art neu. So sieht der Besucher die Moeglichkeiten sofort, ohne den Dialog „Antworten
  * anpassen" zu oeffnen (dort bleibt der Abschnitt „Art der Antwort" stehen).
  *
- * Unter den Reitern steht klein die Beschreibung der geltenden Art (Owner 02.12.2026): Der Tooltip
+ * Unter den Reitern steht klein die Beschreibung der geltenden Art (Owner 01.12.2026): Der Tooltip
  * allein ist auf dem Telefon nicht erreichbar. Dahinter das i-Symbol der Prompt-Info.
  *
  * Die Zeile bricht nie um: Bei vielen oder langen Bezeichnungen laeuft sie nach rechts aus dem

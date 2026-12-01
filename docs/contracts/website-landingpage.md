@@ -334,7 +334,7 @@ importiert kein `@commonux/*`.
   vor dem Stream; der aufgeloeste Text geht wie heute in den Cache-Hash, der
   Name steht als `regelsatz` am Query-Log und in der Konfig-Anzeige). Ohne
   `rules` — Story-Modus, Galerie-Chat, Bruecke, Golden-Set — gilt
-  `antwortregeln`. **Art der Antwort** (Owner 01.12. und 02.12.2026): Hat die
+  `antwortregeln`. **Art der Antwort** (Owner 01.12.2026): Hat die
   Library Regelsaetze mit Bezeichnung (`chat-contracts.md`, „Art der
   Antwort"), waehlt der Besucher die Art selbst — als Reiter am Anfang der
   Antwort (`website-story-art-reiter.tsx`, Haken `antwortTitel` an
@@ -348,7 +348,7 @@ importiert kein `@commonux/*`.
   unter den Reitern (der Tooltip allein ist auf dem Telefon nicht
   erreichbar); ein Tipp auf einen anderen Reiter stellt die sichtbare Frage
   sofort in dieser Art neu. Hinter der Erklaerung steht ein i-Symbol
-  (Prompt-Info, Owner 02.12.2026, `website-story-prompt-info.tsx`): Ein Tipp
+  (Prompt-Info, Owner 01.12.2026, `website-story-prompt-info.tsx`): Ein Tipp
   oeffnet ein Fenster, das zeigt, wie die Frage an das Sprachmodell
   formuliert ist — nur eine Ueberschrift und darunter EIN Text zum Scrollen
   (Anweisung, Frage, Vorgabe zur Laenge; Quellen und technische Vorgaben nur

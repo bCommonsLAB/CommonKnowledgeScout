@@ -1,6 +1,6 @@
 /**
  * GET /api/chat/[libraryId]/queries/[queryId]/prompt — Prompt-Info
- * (Owner 02.12.2026): wie die Frage an das Sprachmodell fuer diese Antwort
+ * (Owner 01.12.2026): wie die Frage an das Sprachmodell fuer diese Antwort
  * formuliert ist, kurz und ohne Technik. Eine REKONSTRUKTION aus den Einstellungen der Antwort
  * (`prompt-rekonstruktion.ts`), kein Beleg des damals Gesendeten. Lesbar wie
  * das Fragen-Log selbst: fuer die Person, der die Frage gehoert (Anmeldung

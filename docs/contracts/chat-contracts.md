@@ -28,7 +28,7 @@ um Wrapper-/Helper-spezifische Vertraege.
     Vertrag (unbekannt = Zod-Fehler beim Speichern, Exception zur Laufzeit).
     Der aufgelöste Text ist Teil des Cache-Hashes (§5) — Regel- oder
     Wörterbuch-Änderung darf keine alten Antworten liefern (m2)
-    Regeln in der User-Message (10.11.2026, entschaerft 02.12.2026): Hat die
+    Regeln in der User-Message (10.11.2026, entschaerft 01.12.2026): Hat die
     Library Regeln, sind sie die EINZIGE Formatvorgabe. Die Stil-/
     Laengenvorgabe (`styleInstruction`) und die Zeile „Markdown mit
     Ueberschriften, Listen" werden dann NICHT gesendet; an ihrer Stelle steht
@@ -58,7 +58,7 @@ um Wrapper-/Helper-spezifische Vertraege.
       Schluessel, kein Platzhalter); der Regelsatz bleibt ueber `rules=<name>`
       nutzbar.
     - Die Antwort OHNE Regelsatz (`antwortregeln`, kein `rules`) heisst fuer
-      Besucher ueberall gleich „Zusammenfassung" (Owner 02.12.2026, vorher
+      Besucher ueberall gleich „Zusammenfassung" (Owner 01.12.2026, vorher
       „Uebersicht mit Belegen"; Uebersetzung
       `chat.perspectivePage.answerKindOverview`, Erklaerung
       `answerKindOverviewTooltip`); Libraries vergeben dafuer keinen eigenen
@@ -250,7 +250,7 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   Eintrag bleibt Chronik, trifft aber keine neue Frage mehr. Test:
   `tests/unit/chat/cache-aktualitaet.test.ts`.
 
-### Prompt-Info (Owner 02.12.2026)
+### Prompt-Info (Owner 01.12.2026)
 
 - **Was sie ist:** eine konzeptionelle Information fuer Menschen, die nicht
   wissen, wie die Anwendung arbeitet — wie eine Frage an das Sprachmodell
@@ -258,7 +258,7 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   `rekonstruierePrompt` (`src/lib/chat/prompt-rekonstruktion.ts`) baut sie
   aus den Einstellungen, die an der Antwort stehen (`cacheParams`: Frage,
   Laenge, Sprache, Perspektive, der damals gueltige aufgeloeste Regeltext).
-- **Bewusst kurz** (Owner 02.12.2026). Es steht da, was die Antwort
+- **Bewusst kurz** (Owner 01.12.2026). Es steht da, was die Antwort
   inhaltlich praegt, in dieser Reihenfolge:
   1. die Anweisung an das Modell — die System-Message des echten
      Prompt-Baus (`buildChatMessages`): Sprache, Sprachstil, Perspektive und

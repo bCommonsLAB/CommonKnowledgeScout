@@ -3,10 +3,10 @@
  * Auswahl, ohne React.
  *
  * - Zur Wahl stehen immer die „Zusammenfassung" (`null`, ohne Regelsatz — die
- *   Standard-Antwort, an erster Stelle; Owner 02.12.2026, vorher „Zusammenfassung mit
+ *   Standard-Antwort, an erster Stelle; Owner 01.12.2026, vorher „Zusammenfassung mit
  *   Belegen" am Ende) und danach die Regelsaetze MIT Bezeichnung (`AntwortArt[]`,
  *   vom Gastgeber).
- * - Vorausgewaehlt ist mit Auswahl IMMER die Zusammenfassung (Owner 02.12.2026)
+ * - Vorausgewaehlt ist mit Auswahl IMMER die Zusammenfassung (Owner 01.12.2026)
  *   — auch wenn die Sektion `rules=<name>` nennt.
  * - Hat die Library keinen Regelsatz mit Bezeichnung, gibt es keine Auswahl:
  *   es gilt allein `rules=<name>` der Sektion.
@@ -36,7 +36,7 @@ export function antwortArtOptionen(arten: readonly AntwortArt[] | undefined): An
 }
 
 /**
- * Welche Art gilt. MIT Auswahl (Owner 02.12.2026): die Wahl des Besuchers,
+ * Welche Art gilt. MIT Auswahl (Owner 01.12.2026): die Wahl des Besuchers,
  * sonst immer die Zusammenfassung (`null`) — `rules=` der Sektion wirkt dann
  * nicht mehr. OHNE Auswahl (kein Regelsatz mit Bezeichnung) zaehlt allein die
  * Vorgabe der Sektion. `wahl` `undefined` heisst „nichts gewaehlt", `null`

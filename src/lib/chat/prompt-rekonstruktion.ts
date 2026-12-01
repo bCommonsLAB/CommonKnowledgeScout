@@ -1,11 +1,11 @@
 /**
- * Prompt-Info als Rekonstruktion (Owner 02.12.2026, Transparenz): Wie eine
+ * Prompt-Info als Rekonstruktion (Owner 01.12.2026, Transparenz): Wie eine
  * Frage an das Sprachmodell FORMULIERT ist — fuer Menschen, die nicht wissen,
  * wie die Anwendung arbeitet. Nachgebaut aus den Einstellungen, die an der
  * Antwort gespeichert sind (`cacheParams`), mit den Bausteinen des echten
  * Prompt-Baus.
  *
- * Bewusst KURZ (Owner 02.12.2026, nach dem ersten Blick auf das Fenster): nur,
+ * Bewusst KURZ (Owner 01.12.2026, nach dem ersten Blick auf das Fenster): nur,
  * was die Antwort inhaltlich praegt —
  *   1. die Anweisung an das Modell (Sprache, Sprachstil, Perspektive und die
  *      Antwortregeln der Library),

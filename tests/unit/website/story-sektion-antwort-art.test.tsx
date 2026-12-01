@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Art der Antwort in der Fragen-Sektion (Owner 01.12. und 02.12.2026): Hat die Library Regelsaetze
+ * Art der Antwort in der Fragen-Sektion (Owner 01.12.2026): Hat die Library Regelsaetze
  * mit Bezeichnung, stehen am Anfang der Antwort Reiter — zuerst immer die „Zusammenfassung"
  * (vorausgewaehlt, auch wenn die Sektion `rules=` nennt), danach die Regelsaetze. Ein Tipp stellt
  * dieselbe Frage in der anderen Art; die Wahl geht als `rules` in die Anfrage.
@@ -182,7 +182,7 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     expect(container.querySelector('[data-story-andere-art-knopf]')).toBeNull()
   })
 
-  // Owner 02.12.2026: Transparenz — der an das Sprachmodell gesendete Text, einen Tipp entfernt.
+  // Owner 01.12.2026: Transparenz — der an das Sprachmodell gesendete Text, einen Tipp entfernt.
   it('Prompt-Info: das i-Symbol steht hinter der Erklaerung; das Fenster zeigt nur Ueberschrift und einen Text, Quellen und Technik kursiv benannt', async () => {
     zustand.nachrichten = paar
     const { container } = aufbau('', { antwortArten: [EINLADUNG] })
@@ -197,7 +197,7 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     const platzhalter = [...document.querySelectorAll('[data-story-prompt-platzhalter]')]
     expect(platzhalter.map((e) => e.textContent)).toEqual(['website.story.promptQuellen', 'website.story.promptTechnik'])
     expect(platzhalter.every((e) => e.className.includes('italic'))).toBe(true)
-    // Owner 02.12.2026: Im Kopf steht nur die Ueberschrift — die Erklaerung ist allein fuer Vorleser da,
+    // Owner 01.12.2026: Im Kopf steht nur die Ueberschrift — die Erklaerung ist allein fuer Vorleser da,
     // und es gibt keine Zwischenueberschriften.
     expect(screen.getByText('website.story.promptTitel')).toBeTruthy()
     expect(screen.getByText('website.story.promptUntertitel').className).toContain('sr-only')
@@ -217,7 +217,7 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     const zweite = aufbau('', { antwortArten: [EINLADUNG] })
     fireEvent.click(zweite.container.querySelector('[data-story-prompt-info]') as Element)
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('website.story.promptFehler'))
-    // Die technische Meldung steht klein darunter (Befund 02.12.2026: 404 der Middleware war so nicht zu erkennen).
+    // Die technische Meldung steht klein darunter (Befund 01.12.2026: 404 der Middleware war so nicht zu erkennen).
     expect(document.querySelector('[data-story-prompt-fehler-detail]')?.textContent).toBe('HTTP 500')
     fehler.mockRestore()
   })

@@ -119,7 +119,7 @@ describe('Prompt und Cache', () => {
   })
 })
 
-describe('Library-Regeln in der User-Message: keine widerspruechlichen Vorgaben (Owner 10.11. und 02.12.2026)', () => {
+describe('Library-Regeln in der User-Message: keine widerspruechlichen Vorgaben (Owner 10.11. und 01.12.2026)', () => {
   const quellen: RetrievedSource[] = [{ id: 'c1', fileId: 'f1', fileName: 'a.md', text: 'Inhalt', score: 0.9 } as RetrievedSource]
   const STIL = styleInstruction('ausführlich')
   const MARKDOWN = 'Always respond in **Markdown format** with clear formatting (headings, lists, bold).'
@@ -159,7 +159,7 @@ describe('Library-Regeln in der User-Message: keine widerspruechlichen Vorgaben 
   })
 })
 
-describe('Gender-Anweisung: eine Form je Antwort (02.12.2026)', () => {
+describe('Gender-Anweisung: eine Form je Antwort (01.12.2026)', () => {
   it('nennt keine vier Schreibweisen zur Auswahl und keine gemischtsprachigen Beispiele mehr', () => {
     const text = getGenderInclusiveInstruction(true)
     expect(text).toMatch(/one inclusive form/)

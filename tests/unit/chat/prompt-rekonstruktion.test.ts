@@ -1,5 +1,5 @@
 /**
- * Prompt-Info als Rekonstruktion (Owner 02.12.2026): wie die Frage an das
+ * Prompt-Info als Rekonstruktion (Owner 01.12.2026): wie die Frage an das
  * Sprachmodell formuliert ist — kurz, fuer Menschen ohne Vorwissen. Anweisung,
  * Frage, Hinweis auf die Quellen, Vorgabe zur Laenge, Hinweis auf Technik.
  * Zitierweise, Ausgabeformat und Beispiel stehen NICHT da.
