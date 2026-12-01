@@ -153,7 +153,7 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
             onDokument={dokumentOeffnen}
             onGraph={teppich.graphZeigen}
             onAnpassen={dialogAuf}
-            andereArt={art.andere(dialogAuf)}
+            artReiter={art.reiter}
           />
         )}
       </>
@@ -166,7 +166,7 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
     // Die Einstellungen stehen IMMER da (Owner 01.12.2026), auf jeder Breite: in der Seite unter der
     // Fragebox, im Vollbild unten am Bildschirm. Wer sie beim Rechnen aendert, startet die Frage neu.
     // Die Zeile ersetzt das Regler-Symbol in der Box. Im Vollbild weicht sie nur dem offenen Dialog.
-    const zeile = gastgeber.perspektiveDialog && !(v.vollbild && perspektiveOffen) && <StoryEinstellungenZeile fest={v.vollbild} deckend={!rechnet} perspektive={gastgeber.perspektive} antwortLaenge={s.k.antwortLaenge} antwortArt={art.label} onClick={() => setPerspektiveOffen(true)} />
+    const zeile = gastgeber.perspektiveDialog && !(v.vollbild && perspektiveOffen) && <StoryEinstellungenZeile fest={v.vollbild} deckend={!rechnet} perspektive={gastgeber.perspektive} antwortLaenge={s.k.antwortLaenge} onClick={() => setPerspektiveOffen(true)} />
     eingabe = <><StoryEingabeInline className={v.vollbild ? '' : 'mt-6'} gross={schreibt} kompakt={kompakt} onFokus={v.oeffnen} text={text} setText={setText} onSenden={() => senden(text)} laeuft={s.k.laeuft} placeholder={platzhalter} />{zeile}</>
   }
 

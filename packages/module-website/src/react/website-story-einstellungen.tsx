@@ -23,8 +23,6 @@ import { PerspektiveLabels, type AntwortLaenge, type Perspektive } from '@ks/mod
 export interface StoryEinstellungenZeileProps {
   perspektive: Perspektive
   antwortLaenge: AntwortLaenge
-  /** Bezeichnung der geltenden Art der Antwort (01.12.2026); `null` ohne Auswahl. */
-  antwortArt?: string | null
   onClick: () => void
   /** Am unteren Bildschirmrand (Telefon-Vollbild) statt in der Seite unter der Fragebox. */
   fest: boolean
@@ -32,15 +30,11 @@ export interface StoryEinstellungenZeileProps {
   deckend?: boolean
 }
 
-export function StoryEinstellungenZeile({ perspektive, antwortLaenge, antwortArt, onClick, fest, deckend = false }: StoryEinstellungenZeileProps): React.ReactElement {
+export function StoryEinstellungenZeile({ perspektive, antwortLaenge, onClick, fest, deckend = false }: StoryEinstellungenZeileProps): React.ReactElement {
   const { t } = useTranslation()
   // Das Sprachmodell als letztes Label (Owner 01.12.2026): Kurzform ohne Anbieter, die ganze Kennung im Tooltip.
   const modell = perspektive.llmModel?.trim() ?? ''
-  // Davor die Art der Antwort (01.12.2026), wenn die Library eine Auswahl hat.
-  const weitere = [
-    ...(antwortArt ? [{ wert: antwortArt, titel: `${t('configDisplay.answerKind')} ${antwortArt}` }] : []),
-    ...(modell ? [{ wert: modell.slice(modell.lastIndexOf('/') + 1) || modell, titel: `${t('configDisplay.llmModel')} ${modell}` }] : []),
-  ]
+  const weitere = modell ? [{ wert: modell.slice(modell.lastIndexOf('/') + 1) || modell, titel: `${t('configDisplay.llmModel')} ${modell}` }] : undefined
   return (
     <button
       type="button"

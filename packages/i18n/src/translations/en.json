@@ -863,7 +863,6 @@
     "accessPerspective": "Access Perspective:",
     "context": "Language Style:",
     "llmModel": "Model:",
-    "answerKind": "Type of answer:",
     "regelsatz": "Rule set"
   },
   "configPopover": {
@@ -1021,8 +1020,6 @@
       },
       "anpassen": "Adjust answers",
       "neuPerspektive": "Regenerate this answer from a different perspective",
-      "andereArt": "Answer the same question as “{label}”",
-      "artAendern": "Change the type of answer",
       "vollbildZu": "Close full screen",
       "graph": "Explore graph",
       "graphTitel": "Similarity graph of the documents",

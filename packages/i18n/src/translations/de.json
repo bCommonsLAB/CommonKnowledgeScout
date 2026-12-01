@@ -910,7 +910,6 @@
     "accessPerspective": "Zugangsperspektive:",
     "context": "Sprachstil:",
     "llmModel": "Modell:",
-    "answerKind": "Art der Antwort:",
     "regelsatz": "Regelsatz"
   },
   "configPopover": {
@@ -1068,8 +1067,6 @@
       },
       "anpassen": "Antworten anpassen",
       "neuPerspektive": "Diese Antwort aus einer anderen Perspektive neu generieren",
-      "andereArt": "Dieselbe Frage als „{label}“ beantworten",
-      "artAendern": "Art der Antwort ändern",
       "vollbildZu": "Vollbild schließen",
       "graph": "Graph ansehen",
       "graphTitel": "Ähnlichkeitsgraph der Dokumente",

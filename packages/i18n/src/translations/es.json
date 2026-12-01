@@ -863,7 +863,6 @@
     "accessPerspective": "Perspectiva de acceso:",
     "context": "Estilo de lenguaje:",
     "llmModel": "Modelo:",
-    "answerKind": "Tipo de respuesta:",
     "regelsatz": "Conjunto de reglas"
   },
   "configPopover": {
@@ -1021,8 +1020,6 @@
       },
       "anpassen": "Ajustar respuestas",
       "neuPerspektive": "Generar de nuevo esta respuesta desde otra perspectiva",
-      "andereArt": "Responder la misma pregunta como «{label}»",
-      "artAendern": "Cambiar el tipo de respuesta",
       "vollbildZu": "Cerrar pantalla completa",
       "graph": "Explorar el grafo",
       "graphTitel": "Grafo de similitud de los documentos",

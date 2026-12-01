@@ -4,8 +4,7 @@
  * Art der Antwort in der Fragen-Sektion (Owner 01.12.2026): Zustand zur reinen Logik in
  * `../antwort-art.ts`. Der Gastgeber nennt die Regelsaetze mit Bezeichnung (`antwortArten`), die
  * Sektion ihre Vorgabe (`rules=<name>`); heraus kommt, was als `rules` an die Frage-Route geht,
- * was der Dialog zur Wahl stellt, das Label fuer die Einstellungszeile und der Direktweg am Ende
- * der Antwort.
+ * was der Dialog zur Wahl stellt und die Reiter am Anfang der Antwort (`website-story-art-reiter.tsx`).
  *
  * Merken (Annahme, vom Owner noch nicht bestaetigt): nur fuer die laufende Sitzung der Seite — ein
  * Atom je Library, das Wechsel zwischen Seiten der Website uebersteht und mit dem Neuladen
@@ -17,20 +16,16 @@ import { atom, useAtom, useSetAtom } from 'jotai'
 import { useTranslation } from '@ks/i18n/react'
 import type { AntwortArt } from '@ks/contracts'
 import { storyPerspektiveGespeichertAtom, type AntwortArtWahl } from '@ks/module-story/react'
-import { andereAntwortArt, antwortArtOption, antwortArtOptionen, antwortArtVorgabe, wirksameAntwortArt } from '..'
+import { antwortArtOptionen, antwortArtVorgabe, wirksameAntwortArt } from '..'
 
 /** Wahl des Besuchers je Library; kein Eintrag = nichts gewaehlt, `null` = Uebersicht gewaehlt. */
 export const websiteAntwortArtAtom = atom<Record<string, string | null>>({})
 
-/** Der zweite Knopf am Ende der Antwort. */
-export interface AndereArtKnopf {
-  /** Beschriftung: die Bezeichnung der anderen Art, bei mehr als zwei Arten „Art der Antwort aendern". */
-  label: string
-  /** Ausgeschrieben fuer Tooltip und Vorleser. */
-  titel: string
-  /** `true`: stellt die Frage sofort in der anderen Art; `false`: oeffnet den Dialog. */
-  direkt: boolean
-  onClick: () => void
+/** Die Reiter am Anfang der Antwort: jede waehlbare Art, die geltende markiert. */
+export interface AntwortArtReiter {
+  optionen: ReadonlyArray<{ name: string | null; label: string; description?: string; aktiv: boolean }>
+  /** Stellt die sichtbare Frage sofort in dieser Art neu. */
+  onWahl: (name: string | null) => void
 }
 
 export interface AntwortArtStand {
@@ -38,10 +33,11 @@ export interface AntwortArtStand {
   regelsatz: string | undefined
   /** Fuer den Dialog „Antworten anpassen"; fehlt ohne Regelsatz mit Bezeichnung. */
   wahl: AntwortArtWahl | undefined
-  /** Bezeichnung der geltenden Art fuer die Einstellungszeile; `null` ohne Auswahl oder bei einer Vorgabe ohne Bezeichnung. */
-  label: string | null
-  /** Direktweg am Ende der Antwort; `null` ohne Auswahl. Braucht `dialogOeffnen`, wenn er in den Dialog fuehrt. */
-  andere: (dialogOeffnen: (() => void) | undefined) => AndereArtKnopf | null
+  /**
+   * Fuer die Reiter am Anfang der Antwort; `null` ohne Regelsatz mit Bezeichnung. Bei einer
+   * Vorgabe ohne Bezeichnung ist kein Reiter markiert.
+   */
+  reiter: AntwortArtReiter | null
 }
 
 export function useAntwortArt(arten: readonly AntwortArt[] | undefined, libraryId: string, rules: string | undefined): AntwortArtStand {
@@ -55,23 +51,22 @@ export function useAntwortArt(arten: readonly AntwortArt[] | undefined, libraryI
 
   return useMemo<AntwortArtStand>(() => {
     const uebersicht = t('chat.perspectivePage.answerKindOverview')
-    const option = antwortArtOption(optionen, aktuell)
-    const naechste = andereAntwortArt(optionen, aktuell)
+    const hatAuswahl = arten !== undefined && optionen.length > 0
     return {
       regelsatz: aktuell ?? undefined,
-      wahl: arten && optionen.length > 0 ? { wert: aktuell, arten, onWahl: waehlen } : undefined,
-      label: option ? option.label ?? uebersicht : null,
-      andere: (dialogOeffnen) => {
-        if (!naechste) return null
-        if (naechste.weg === 'direkt') {
-          const label = naechste.option.label ?? uebersicht
-          const name = naechste.option.name
-          // Wie das Speichern im Dialog: Wahl setzen und die sichtbare Frage neu stellen (`useNeuStellen`).
-          return { label, titel: t('website.story.andereArt', { label }), direkt: true, onClick: () => { waehlen(name); neuStellen((n) => n + 1) } }
-        }
-        if (!dialogOeffnen) return null
-        return { label: t('website.story.artAendern'), titel: t('website.story.artAendern'), direkt: false, onClick: dialogOeffnen }
-      },
+      wahl: hatAuswahl ? { wert: aktuell, arten, onWahl: waehlen } : undefined,
+      reiter: hatAuswahl
+        ? {
+            optionen: optionen.map((o) => ({
+              name: o.name,
+              label: o.label ?? uebersicht,
+              description: o.name === null ? t('chat.perspectivePage.answerKindOverviewTooltip') : o.description,
+              aktiv: o.name === aktuell,
+            })),
+            // Wie das Speichern im Dialog: Wahl setzen und die sichtbare Frage neu stellen (`useNeuStellen`).
+            onWahl: (name) => { waehlen(name); neuStellen((n) => n + 1) },
+          }
+        : null,
     }
   }, [t, optionen, aktuell, arten, waehlen, neuStellen])
 }

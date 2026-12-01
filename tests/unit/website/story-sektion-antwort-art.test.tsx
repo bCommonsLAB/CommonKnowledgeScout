@@ -2,8 +2,8 @@
 /**
  * Art der Antwort in der Fragen-Sektion (Owner 01.12.2026): Hat die Library Regelsaetze mit
  * Bezeichnung, waehlt der Besucher zwischen ihnen und der „Uebersicht mit Belegen". Vorbelegt ist
- * `rules=` der Sektion; die Wahl geht als `rules` in die Anfrage, steht als Label in der
- * Einstellungszeile, und der Direkt-Knopf am Ende der Antwort stellt dieselbe Frage in der anderen Art.
+ * `rules=` der Sektion; die Wahl geht als `rules` in die Anfrage. Am Anfang der Antwort stehen die
+ * Arten als Reiter (statt des Worts „Antwort"); ein Tipp stellt dieselbe Frage in der anderen Art.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -18,7 +18,7 @@ vi.mock('@ks/i18n/react', () => ({
 }))
 
 // Die Konversation prueft das Story-Paket; hier zaehlt, welchen Regelsatz die Sektion hineinreicht.
-// `useNeuStellen` bleibt echt: Der Direkt-Knopf muss die sichtbare Frage wirklich neu stellen.
+// `useNeuStellen` bleibt echt: Ein Reiter muss die sichtbare Frage wirklich neu stellen.
 const zustand = vi.hoisted(() => ({ nachrichten: [] as unknown[], frageSenden: vi.fn(async () => undefined), regelsatz: [] as Array<string | undefined> }))
 vi.mock('@ks/module-story/react', async (original) => {
   const echt = await original<typeof import('@ks/module-story/react')>()
@@ -75,7 +75,8 @@ const paar = [
   { id: 'a1', art: 'antwort', text: 'Antwort 1', createdAt: '2026-12-01', queryId: 'q-1', belege: [] },
 ]
 const letzterRegelsatz = () => zustand.regelsatz[zustand.regelsatz.length - 1]
-const labels = (c: HTMLElement) => [...c.querySelectorAll('[data-story-einstellungen] [data-perspektive-labels] > span')].map((l) => l.textContent)
+const reiter = (c: HTMLElement) => [...c.querySelectorAll('[data-antwort] [data-story-art-reiter] [role="tab"]')] as HTMLButtonElement[]
+const aktiv = (c: HTMLElement) => reiter(c).filter((r) => r.getAttribute('aria-selected') === 'true').map((r) => r.textContent)
 
 afterEach(() => {
   cleanup()
@@ -85,104 +86,97 @@ afterEach(() => {
 })
 
 describe('Fragen-Sektion: Art der Antwort', () => {
-  it('ohne Regelsatz mit Bezeichnung: keine Auswahl, kein Label, kein zweiter Knopf — rules= der Sektion gilt weiter', () => {
+  it('ohne Regelsatz mit Bezeichnung: keine Reiter, das Wort „Antwort" bleibt — rules= der Sektion gilt weiter', () => {
     zustand.nachrichten = paar
     const { container } = aufbau(' rules=intern', { antwortArten: [] })
     expect(letzterRegelsatz()).toBe('intern')
-    expect(labels(container)).toEqual(['DE', 'chat.answerLengthLabels.mittel', 'm'])
-    expect(container.querySelector('[data-story-andere-art-knopf]')).toBeNull()
-    // Der Knopf „neu generieren" steht allein und bleibt beschriftet wie bisher.
-    expect(container.querySelector('[data-story-neu-perspektive-knopf]')?.textContent).toBe('website.story.neuPerspektive')
+    expect(container.querySelector('[data-story-art-reiter]')).toBeNull()
+    expect(screen.getByText('story.konversation.antwort')).toBeTruthy()
     fireEvent.click(container.querySelector('[data-story-einstellungen]') as Element)
     expect(screen.getByTestId('wert').textContent).toBe('ohne')
   })
 
-  it('vorbelegt ist rules= der Sektion: Label in der Zeile vor dem Modell, der Dialog bekommt Auswahl und Wert', () => {
+  it('vor der ersten Antwort gibt es keine Reiter; der Dialog bekommt Auswahl und Vorbelegung', () => {
     const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
     expect(letzterRegelsatz()).toBe('einladung')
-    expect(labels(container)).toEqual(['DE', 'chat.answerLengthLabels.mittel', 'Einladung zu den Sitzungen', 'm'])
+    expect(container.querySelector('[data-story-art-reiter]')).toBeNull()
     fireEvent.click(container.querySelector('[data-story-einstellungen]') as Element)
     expect(screen.getByTestId('wert').textContent).toBe('einladung')
   })
 
-  it('ohne rules= ist die Uebersicht vorbelegt und heisst ueberall gleich', () => {
-    const { container } = aufbau('', { antwortArten: [EINLADUNG] })
-    expect(letzterRegelsatz()).toBeUndefined()
-    expect(labels(container)).toContain(UEBERSICHT)
-  })
-
-  it('die Wahl im Dialog landet als rules in der Anfrage; die Uebersicht schickt kein rules', () => {
-    const { container } = aufbau('', { antwortArten: [EINLADUNG] })
-    fireEvent.click(container.querySelector('[data-story-einstellungen]') as Element)
-    fireEvent.click(screen.getByText('waehle einladung'))
-    expect(letzterRegelsatz()).toBe('einladung')
-    expect(labels(container)).toContain('Einladung zu den Sitzungen')
-    expect(streamAdresse('lib', { perspektive: PERSPEKTIVE, antwortLaenge: 'mittel', chatId: null, regelsatz: letzterRegelsatz() })).toContain('&rules=einladung')
-    fireEvent.click(screen.getByText('waehle uebersicht'))
-    expect(letzterRegelsatz()).toBeUndefined()
-    expect(streamAdresse('lib', { perspektive: PERSPEKTIVE, antwortLaenge: 'mittel', chatId: null, regelsatz: letzterRegelsatz() })).not.toContain('rules=')
-  })
-
-  it('zwei Arten: der Direkt-Knopf traegt die Bezeichnung der anderen Art und stellt die sichtbare Frage neu', () => {
+  it('Antwort: die Arten stehen als Reiter statt des Worts „Antwort"; markiert ist rules= der Sektion', () => {
     zustand.nachrichten = paar
     const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
-    const knopf = container.querySelector('[data-antwort] [data-story-andere-art-knopf]') as HTMLButtonElement
-    expect(knopf.getAttribute('data-story-andere-art-knopf')).toBe('direkt')
-    expect(knopf.textContent).toBe(UEBERSICHT)
-    expect(knopf.title).toBe(`website.story.andereArt:${UEBERSICHT}`)
-    fireEvent.click(knopf)
+    expect(reiter(container).map((r) => r.textContent)).toEqual(['Einladung zu den Sitzungen', UEBERSICHT])
+    expect(aktiv(container)).toEqual(['Einladung zu den Sitzungen'])
+    expect(screen.queryByText('story.konversation.antwort')).toBeNull()
+    // Die Erklaerung der Library steht im Tooltip.
+    expect(reiter(container)[0].title).toBe('Ein Absatz je Sitzung.')
+  })
+
+  it('ohne rules= ist die Uebersicht markiert und heisst ueberall gleich', () => {
+    zustand.nachrichten = paar
+    const { container } = aufbau('', { antwortArten: [EINLADUNG] })
     expect(letzterRegelsatz()).toBeUndefined()
+    expect(aktiv(container)).toEqual([UEBERSICHT])
+  })
+
+  it('ein Tipp auf den anderen Reiter stellt die sichtbare Frage in dieser Art neu; die Wahl landet als rules in der Anfrage', () => {
+    zustand.nachrichten = paar
+    const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
+    fireEvent.click(reiter(container)[1])
+    expect(letzterRegelsatz()).toBeUndefined()
+    expect(streamAdresse('lib', { perspektive: PERSPEKTIVE, antwortLaenge: 'mittel', chatId: null, regelsatz: letzterRegelsatz() })).not.toContain('rules=')
+    expect(aktiv(container)).toEqual([UEBERSICHT])
     expect(zustand.frageSenden).toHaveBeenCalledTimes(1)
     expect(zustand.frageSenden).toHaveBeenCalledWith('Frage 1')
-    // Danach fuehrt derselbe Knopf zurueck zur Einladung.
-    const zurueck = container.querySelector('[data-story-andere-art-knopf]') as HTMLButtonElement
-    expect(zurueck.textContent).toBe('Einladung zu den Sitzungen')
-    fireEvent.click(zurueck)
+    fireEvent.click(reiter(container)[0])
     expect(letzterRegelsatz()).toBe('einladung')
+    expect(streamAdresse('lib', { perspektive: PERSPEKTIVE, antwortLaenge: 'mittel', chatId: null, regelsatz: letzterRegelsatz() })).toContain('&rules=einladung')
     expect(zustand.frageSenden).toHaveBeenCalledTimes(2)
   })
 
-  it('die Wahl im Dialog stellt die sichtbare Frage neu — erst mit dem Speichern, nicht schon mit der Wahl', () => {
+  it('ein Tipp auf den schon markierten Reiter stellt nichts neu (jede Frage kostet einen Modellaufruf)', () => {
+    zustand.nachrichten = paar
+    const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
+    fireEvent.click(reiter(container)[0])
+    expect(zustand.frageSenden).not.toHaveBeenCalled()
+  })
+
+  it('die Wahl im Dialog gilt weiter: neu gestellt wird erst mit dem Speichern, der Reiter zieht mit', () => {
     zustand.nachrichten = paar
     const { container } = aufbau('', { antwortArten: [EINLADUNG] })
     fireEvent.click(container.querySelector('[data-story-einstellungen]') as Element)
-    // Ohne den Zaehler des Dialogs keine neue Frage (jede Frage kostet einen Modellaufruf).
     fireEvent.click(screen.getByText('waehle uebersicht'))
     expect(zustand.frageSenden).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('speichere einladung'))
     expect(letzterRegelsatz()).toBe('einladung')
+    expect(aktiv(container)).toEqual(['Einladung zu den Sitzungen'])
     expect(zustand.frageSenden).toHaveBeenCalledTimes(1)
-    expect(zustand.frageSenden).toHaveBeenCalledWith('Frage 1')
   })
 
-  it('mehr als zwei Arten: der zweite Knopf oeffnet den Dialog', () => {
+  it('mehr als zwei Arten: alle als Reiter in einer Zeile, die nicht umbricht', () => {
     zustand.nachrichten = paar
-    const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG, KURZ] })
-    const knopf = container.querySelector('[data-story-andere-art-knopf]') as HTMLButtonElement
-    expect(knopf.getAttribute('data-story-andere-art-knopf')).toBe('dialog')
-    expect(knopf.textContent).toBe('website.story.artAendern')
-    fireEvent.click(knopf)
-    expect(screen.getByTestId('wert').textContent).toBe('einladung')
-    expect(zustand.frageSenden).not.toHaveBeenCalled()
+    const { container } = aufbau(' rules=kurz', { antwortArten: [EINLADUNG, KURZ] })
+    expect(reiter(container).map((r) => r.textContent)).toEqual(['Einladung zu den Sitzungen', 'Kurzfassung', UEBERSICHT])
+    expect(aktiv(container)).toEqual(['Kurzfassung'])
+    const zeile = container.querySelector('[data-story-art-reiter]') as HTMLElement
+    expect(zeile.className).toContain('flex-nowrap')
+    expect(zeile.className).toContain('overflow-x-auto')
   })
 
-  it('Vorgabe ohne Bezeichnung neben waehlbaren Arten: gilt weiter, kein Label, der Knopf fuehrt in den Dialog', () => {
+  it('Vorgabe ohne Bezeichnung neben waehlbaren Arten: gilt weiter, kein Reiter ist markiert', () => {
     zustand.nachrichten = paar
     const { container } = aufbau(' rules=intern', { antwortArten: [EINLADUNG] })
     expect(letzterRegelsatz()).toBe('intern')
-    expect(labels(container)).toEqual(['DE', 'chat.answerLengthLabels.mittel', 'm'])
-    expect(container.querySelector('[data-story-andere-art-knopf]')?.getAttribute('data-story-andere-art-knopf')).toBe('dialog')
+    expect(reiter(container)).toHaveLength(2)
+    expect(aktiv(container)).toEqual([])
   })
 
-  it('die Knopfzeile bricht nicht um: zwei Knoepfe in einer Zeile ohne Umbruch, der Text steht im Tooltip', () => {
+  it('am Ende der Antwort steht nur der Knopf „neu generieren", kein zweiter', () => {
     zustand.nachrichten = paar
     const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
-    const zeile = container.querySelector('[data-story-antwort-knoepfe] > div') as HTMLElement
-    expect(zeile.className).toContain('flex-nowrap')
-    expect(zeile.querySelectorAll('button')).toHaveLength(2)
-    for (const knopf of zeile.querySelectorAll('button')) {
-      expect(knopf.title).not.toBe('')
-      expect(knopf.querySelector('span')?.className).toContain('hidden')
-    }
+    expect(container.querySelector('[data-story-neu-perspektive-knopf]')?.textContent).toBe('website.story.neuPerspektive')
+    expect(container.querySelector('[data-story-andere-art-knopf]')).toBeNull()
   })
 })

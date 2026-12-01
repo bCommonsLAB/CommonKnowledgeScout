@@ -8,7 +8,8 @@
  */
 
 import * as React from 'react'
-import { Send } from 'lucide-react'
+import { RefreshCw, Send } from 'lucide-react'
+import { useTranslation } from '@ks/i18n/react'
 import { useSchmal } from './use-schmal'
 
 export interface StoryFrageLeisteProps {
@@ -59,5 +60,26 @@ export function StoryFrageLeiste({ anker, text, aus }: StoryFrageLeisteProps): R
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white" aria-hidden="true"><Send className="h-4 w-4" /></span>
       </button>
     </div>
+  )
+}
+
+/**
+ * Der Knopf am Ende jeder Antwort (Owner 28.11.2026): derselbe Dialog wie die Einstellungszeile
+ * (`website-story-einstellungen.tsx`), beschriftet und gut sichtbar; mit dem Speichern wird die
+ * sichtbare Frage neu gestellt (`useNeuStellen`).
+ */
+export function StoryNeuPerspektiveKnopf({ onClick, gesperrt }: { onClick: () => void; gesperrt: boolean }): React.ReactElement {
+  const { t } = useTranslation()
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={gesperrt}
+      className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-neutral-900 px-5 py-2.5 text-left text-sm font-semibold text-white transition-colors hover:bg-neutral-700 disabled:opacity-50 sm:w-auto"
+      data-story-neu-perspektive-knopf
+    >
+      <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>{t('website.story.neuPerspektive')}</span>
+    </button>
   )
 }
