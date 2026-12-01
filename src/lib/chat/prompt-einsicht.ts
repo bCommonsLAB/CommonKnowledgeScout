@@ -1,21 +1,23 @@
 /**
- * Prompt-Einsicht (Owner 02.12.2026, Transparenz): der Text, der fuer eine
- * Antwort an das Sprachmodell ging — fuer die Person, der die Antwort gehoert.
+ * Prompt-Einsicht (Owner 02.12.2026, Transparenz): was fuer eine Antwort an
+ * das Sprachmodell ging — fuer die Person, der die Antwort gehoert.
  *
- * Der Text steht am Fragen-Log (`prompt.prompt`, lange Kennungen maskiert).
- * Kommt die Antwort aus dem Antwort-Cache, hat das eigene Log keinen Text:
- * Er wurde bei einer frueheren, gleichen Frage gesendet. Dann folgt die
- * Einsicht der Kette `cachedQueryId` zum Log, das wirklich gerechnet hat.
+ * Gezeigt werden TEILE (`prompt-teile.ts`): Anweisungen und Frage im Wortlaut,
+ * Quellen und frueheres Gespraech nur benannt. Kommt die Antwort aus dem
+ * Antwort-Cache, hat das eigene Log keinen Prompt: Er wurde bei einer
+ * frueheren, gleichen Frage gesendet. Dann folgt die Einsicht der Kette
+ * `cachedQueryId` zum Log, das wirklich gerechnet hat.
  *
- * SCHUTZ: Ein Prompt kann den Gespraechsverlauf seiner Sitzung enthalten
- * (fruehere Fragen und Antworten). Der Text eines FREMDEN Logs wird deshalb
- * nur gezeigt, wenn das Log belegt, dass kein Verlauf mitging
- * (`verlaufNachrichten === 0`). Aeltere Logs tragen das Feld nicht — dann
- * heisst die Auskunft ausdruecklich „nicht einsehbar", es wird nichts geraten
- * und nichts herausgeschnitten.
+ * SCHUTZ: Der flache Log-Text (`prompt.prompt`) kann den Gespraechsverlauf
+ * seiner Sitzung enthalten. Von einem FREMDEN Log werden deshalb nur die
+ * gespeicherten Teile gezeigt (`prompt.teile`, ohne Gespraech und Quellen).
+ * Aeltere fremde Logs ohne Teile: ausdruecklich „nicht einsehbar" — aus
+ * fremdem Text wird nichts herausgeschnitten. Nur am EIGENEN aelteren Log
+ * werden die Teile aus dem Text abgeleitet.
  */
 
 import type { QueryLog, QueryPromptInfo } from '@/types/query-log'
+import { promptTeileAusText, type PromptTeil } from './prompt-teile'
 
 /** Was die Einsicht von einem Log braucht. */
 export type PromptQuelle = Pick<QueryLog, 'queryId' | 'prompt' | 'retrieval' | 'userEmail' | 'sessionId'>
@@ -26,9 +28,9 @@ export interface PromptLeser {
 }
 
 export type PromptEinsicht =
-  /** Der Text dieses Logs oder — `ausCache` — der frueheren, gleichen Frage. */
-  | { status: 'ok'; ausCache: boolean; text: string; model: string; provider: QueryPromptInfo['provider']; temperature?: number }
-  /** Antwort aus dem Cache; der gesendete Text kann den Verlauf einer anderen Sitzung enthalten. */
+  /** Die Teile dieses Logs oder — `ausCache` — der frueheren, gleichen Frage. */
+  | { status: 'ok'; ausCache: boolean; teile: PromptTeil[]; model: string; provider: QueryPromptInfo['provider']; temperature?: number }
+  /** Antwort aus dem Cache einer anderen Sitzung, deren aelteres Log keine Teile traegt. */
   | { status: 'nicht_einsehbar' }
   /** Kein gesendeter Text gespeichert (z. B. Log vor Einfuehrung, Kette endet ohne Text). */
   | { status: 'fehlt' }
@@ -62,8 +64,9 @@ export async function lesePromptEinsicht(
     const p = log.prompt
     if (p && typeof p.prompt === 'string' && p.prompt.trim() !== '') {
       const eigen = log === eigenes || gehoertLeser(log, leser)
-      if (!eigen && p.verlaufNachrichten !== 0) return { status: 'nicht_einsehbar' }
-      return { status: 'ok', ausCache: log !== eigenes, text: p.prompt, model: p.model, provider: p.provider, ...(p.temperature !== undefined ? { temperature: p.temperature } : {}) }
+      const gespeichert = Array.isArray(p.teile) && p.teile.length > 0 ? p.teile : null
+      if (!eigen && !gespeichert) return { status: 'nicht_einsehbar' }
+      return { status: 'ok', ausCache: log !== eigenes, teile: gespeichert ?? promptTeileAusText(p.prompt), model: p.model, provider: p.provider, ...(p.temperature !== undefined ? { temperature: p.temperature } : {}) }
     }
     const vorgaenger = cacheVorgaenger(log)
     if (!vorgaenger || gesehen.has(vorgaenger)) return { status: 'fehlt' }

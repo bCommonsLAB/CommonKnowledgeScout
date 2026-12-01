@@ -17,7 +17,8 @@ import { GET } from '@/app/api/chat/[libraryId]/queries/[queryId]/prompt/route'
 
 const params = Promise.resolve({ libraryId: 'lib-1', queryId: 'q-2' })
 const anfrage = (sitzung?: string) => new NextRequest('http://localhost/api/chat/lib-1/queries/q-2/prompt', { headers: sitzung ? { 'X-Session-ID': sitzung } : {} })
-const PROMPT = { provider: 'secretary', model: 'm-1', prompt: 'system: Regeln', verlaufNachrichten: 0 }
+const TEILE = [{ art: 'text', rolle: 'system', text: 'Regeln' }, { art: 'quellen', textstellen: 3, dokumente: 2 }]
+const PROMPT = { provider: 'secretary', model: 'm-1', prompt: 'system: Regeln', teile: TEILE }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -27,11 +28,11 @@ beforeEach(() => {
 })
 
 describe('GET queries/[queryId]/prompt', () => {
-  it('anonym mit Sitzungskennung: der Text des eigenen Logs', async () => {
+  it('anonym mit Sitzungskennung: die Teile des eigenen Logs', async () => {
     h.getQueryLogById.mockResolvedValue({ queryId: 'q-2', sessionId: 's-1', prompt: PROMPT })
     const res = await GET(anfrage('s-1'), { params })
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ status: 'ok', ausCache: false, text: 'system: Regeln', model: 'm-1', provider: 'secretary' })
+    expect(await res.json()).toEqual({ status: 'ok', ausCache: false, teile: TEILE, model: 'm-1', provider: 'secretary' })
     expect(h.getQueryLogById).toHaveBeenCalledWith({ libraryId: 'lib-1', queryId: 'q-2', userEmail: undefined, sessionId: 's-1' })
   })
 

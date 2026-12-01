@@ -44,11 +44,11 @@ export interface QueryPromptInfo {
   temperature?: number;
   prompt: string; // secrets vorher entfernen/maskieren
   /**
-   * Zahl der Nachrichten des Gespraechsverlaufs im Prompt (02.12.2026). `0` belegt: kein Verlauf einer
-   * Sitzung im Text — nur dann zeigt die Prompt-Einsicht ihn auch bei einem Cache-Treffer einer anderen
-   * Sitzung (`prompt-einsicht.ts`). Aeltere Logs tragen das Feld nicht.
+   * Der Prompt in lesbaren Teilen (02.12.2026): Anweisungen und Frage im Wortlaut, Quellen und frueheres
+   * Gespraech nur benannt (`src/lib/chat/prompt-teile.ts`). Das zeigt die Prompt-Einsicht; aeltere Logs
+   * tragen das Feld nicht.
    */
-  verlaufNachrichten?: number;
+  teile?: import('@/lib/chat/prompt-teile').PromptTeil[];
 }
 
 export interface QueryTokenUsage {

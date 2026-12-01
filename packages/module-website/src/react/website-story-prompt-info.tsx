@@ -2,8 +2,10 @@
 
 /**
  * Prompt-Info an der Antwort (Owner 02.12.2026, Transparenz): ein i-Symbol hinter der Erklaerung
- * unter den Reitern. Ein Tipp oeffnet ein Fenster mit dem Text, der fuer DIESE Antwort an das
- * Sprachmodell ging — Anweisungen, Antwortregeln, Frage und die mitgegebenen Quellen.
+ * unter den Reitern. Ein Tipp oeffnet ein Fenster mit dem, was fuer DIESE Antwort an das
+ * Sprachmodell ging: Anweisungen, Frage und Antwortregeln im Wortlaut. Die Quellen und das fruehere
+ * Gespraech sind an ihrer Stelle nur kursiv BENANNT (wie viele) — der Leser soll verstehen, was
+ * ans Modell geht; die Quellen selbst findet er an der Antwort.
  *
  * Geladen wird erst beim Oeffnen, ueber die Instanz des Gastgebers
  * (`GET /api/chat/<id>/queries/<queryId>/prompt`). Was der Server nicht zeigen darf oder nicht hat,
@@ -25,18 +27,35 @@ export interface StoryPromptInfoProps {
   headers?: Record<string, string>
 }
 
+/** Ein Teil des Gesendeten, wie die Route ihn liefert (`src/lib/chat/prompt-teile.ts`). */
+export type PromptInfoTeil =
+  | { art: 'text'; rolle: string; text: string }
+  | { art: 'quellen'; textstellen?: number; dokumente?: number }
+  | { art: 'verlauf'; nachrichten?: number }
+
 type Stand =
   | { art: 'laedt' }
-  | { art: 'ok'; text: string; model: string; ausCache: boolean }
+  | { art: 'ok'; teile: PromptInfoTeil[]; model: string; ausCache: boolean }
   | { art: 'nicht_einsehbar' }
   | { art: 'fehlt' }
   | { art: 'fehler' }
 
+const zahl = (w: unknown): number | undefined => (typeof w === 'number' && Number.isFinite(w) ? w : undefined)
+
+function teilAus(roh: unknown): PromptInfoTeil | null {
+  const o = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
+  if (o.art === 'text' && typeof o.text === 'string' && typeof o.rolle === 'string') return { art: 'text', rolle: o.rolle, text: o.text }
+  if (o.art === 'quellen') return { art: 'quellen', textstellen: zahl(o.textstellen), dokumente: zahl(o.dokumente) }
+  if (o.art === 'verlauf') return { art: 'verlauf', nachrichten: zahl(o.nachrichten) }
+  return null
+}
+
 /** Antwort der Route in den Stand des Fensters; alles Unerwartete ist ein Fehler, kein leerer Text. */
 export function promptStandAus(json: unknown): Stand {
   const o = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
-  if (o.status === 'ok' && typeof o.text === 'string' && typeof o.model === 'string') {
-    return { art: 'ok', text: o.text, model: o.model, ausCache: o.ausCache === true }
+  if (o.status === 'ok' && Array.isArray(o.teile) && typeof o.model === 'string') {
+    const teile = o.teile.map(teilAus)
+    if (teile.length > 0 && teile.every((x): x is PromptInfoTeil => x !== null)) return { art: 'ok', teile, model: o.model, ausCache: o.ausCache === true }
   }
   if (o.status === 'nicht_einsehbar') return { art: 'nicht_einsehbar' }
   if (o.status === 'fehlt') return { art: 'fehlt' }
@@ -94,7 +113,26 @@ export function StoryPromptInfo({ instanz, libraryId, queryId, headers }: StoryP
               {stand.art === 'fehler' && <p role="alert" className="text-sm text-destructive">{t('website.story.promptFehler')}</p>}
               {stand.art === 'nicht_einsehbar' && <p className="text-sm text-neutral-700" data-story-prompt-hinweis>{t('website.story.promptNichtEinsehbar')}</p>}
               {stand.art === 'fehlt' && <p className="text-sm text-neutral-700" data-story-prompt-hinweis>{t('website.story.promptFehlt')}</p>}
-              {stand.art === 'ok' && <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-neutral-800" data-story-prompt-text>{stand.text}</pre>}
+              {stand.art === 'ok' && (
+                <div className="space-y-3" data-story-prompt-teile>
+                  {stand.teile.map((teil, i) => {
+                    if (teil.art === 'text') {
+                      return (
+                        <div key={i}>
+                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">{t(teil.rolle === 'system' ? 'website.story.promptRolleSystem' : 'website.story.promptRolleFrage')}</p>
+                          <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-neutral-800" data-story-prompt-text>{teil.text}</pre>
+                        </div>
+                      )
+                    }
+                    const text = teil.art === 'quellen'
+                      ? (teil.textstellen !== undefined && teil.dokumente !== undefined
+                          ? t('website.story.promptQuellen', { textstellen: teil.textstellen, dokumente: teil.dokumente })
+                          : t('website.story.promptQuellenOhneZahl'))
+                      : (teil.nachrichten !== undefined ? t('website.story.promptVerlauf', { count: teil.nachrichten }) : t('website.story.promptVerlaufOhneZahl'))
+                    return <p key={i} className="border-l-2 border-black/15 pl-3 text-sm italic text-neutral-600" data-story-prompt-platzhalter={teil.art}>{text}</p>
+                  })}
+                </div>
+              )}
             </div>
           </DialogContent>
         </Dialog>

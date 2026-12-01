@@ -244,28 +244,37 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
 
 ### Prompt-Einsicht (Owner 02.12.2026)
 
-- Der an das Sprachmodell gesendete Text steht am Fragen-Log
-  (`prompt.prompt`: alle Messages als `rolle: inhalt`, getrennt durch
-  `---`; `redactPrompt` ersetzt lange Kennungen durch `***`). Lesbar ueber
-  `GET /api/chat/<id>/queries/<queryId>/prompt` — mit demselben Zugriff wie
-  das Log selbst: nur fuer die Person, der die Frage gehoert (Anmeldung oder
-  `X-Session-ID`).
-- **Antwort aus dem Cache:** Das eigene Log hat keinen Text. Die Einsicht
+- **Was gezeigt wird:** der Prompt in TEILEN (`src/lib/chat/prompt-teile.ts`):
+  Anweisungen (System-Message) und die Frage mit Vorgaben und Antwortregeln
+  im Wortlaut; die Quellen und das fruehere Gespraech der Sitzung stehen an
+  ihrer Stelle nur BENANNT (`{ art: 'quellen', textstellen, dokumente }`,
+  `{ art: 'verlauf', nachrichten }`) — nie ausgeschrieben. Der Leser soll
+  verstehen, was ans Modell geht; die Quellen findet er an der Antwort.
+- **Woher:** Der Orchestrator schreibt die Teile neben den flachen Text ans
+  Fragen-Log (`prompt.teile`; dieselbe Maskierung langer Kennungen wie
+  `prompt.prompt`). Der Quellen-Block wird am woertlichen `buildContext`
+  erkannt; steht er nicht genau einmal im Prompt, gibt es keine Teile und
+  eine Fehlermeldung im Server-Log — kein geratener Schnitt.
+- **Route:** `GET /api/chat/<id>/queries/<queryId>/prompt` — mit demselben
+  Zugriff wie das Log selbst: nur fuer die Person, der die Frage gehoert
+  (Anmeldung oder `X-Session-ID`).
+- **Antwort aus dem Cache:** Das eigene Log hat keinen Prompt. Die Einsicht
   folgt der Kette `cachedQueryId` (hoechstens `PROMPT_KETTE_MAX` Schritte,
   nur in derselben Library) zum Log, das gerechnet hat, und meldet
   `ausCache: true`.
-- **Kein fremder Gespraechsverlauf.** Ein Prompt kann die frueheren Fragen
-  und Antworten seiner Sitzung enthalten; der Verlauf ist NICHT Teil des
-  Cache-Hashes. Der Text eines fremden Logs wird deshalb nur gezeigt, wenn
-  `prompt.verlaufNachrichten === 0` am Log steht (der Orchestrator schreibt
-  die Zahl seit 02.12.2026). Fehlt das Feld (aeltere Logs) oder ist es
-  groesser 0: `status: 'nicht_einsehbar'`. Es wird nichts aus dem Text
-  herausgeschnitten und nichts geraten. Das eigene Log und ein eigener
-  frueherer Treffer sind immer einsehbar.
+- **Kein fremder Gespraechsverlauf.** Der flache Text kann die frueheren
+  Fragen und Antworten seiner Sitzung enthalten (der Verlauf ist NICHT Teil
+  des Cache-Hashes). Von einem FREMDEN Log werden deshalb nur die
+  gespeicherten Teile gezeigt. Aeltere fremde Logs ohne `prompt.teile`:
+  `status: 'nicht_einsehbar'` — aus fremdem Text wird nichts
+  herausgeschnitten. Nur am EIGENEN aelteren Log leitet
+  `promptTeileAusText` die Teile aus dem Text ab; erkennt es den Aufbau
+  nicht, bleibt der Text ein Teil im Wortlaut.
 - Kein Text gespeichert oder Kette ohne Ende: `status: 'fehlt'` — eine
   Auskunft, kein Fehler.
-- Logik `src/lib/chat/prompt-einsicht.ts`; Tests
-  `tests/unit/chat/prompt-einsicht.test.ts`,
+- Logik `src/lib/chat/prompt-einsicht.ts`, `src/lib/chat/prompt-teile.ts`;
+  Tests `tests/unit/chat/prompt-einsicht.test.ts`,
+  `tests/unit/chat/prompt-teile.test.ts`,
   `tests/unit/api/query-prompt-route.test.ts`.
 
 ## §6 Test-Vertrag

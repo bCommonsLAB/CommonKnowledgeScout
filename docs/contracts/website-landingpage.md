@@ -349,8 +349,9 @@ importiert kein `@commonux/*`.
   erreichbar); ein Tipp auf einen anderen Reiter stellt die sichtbare Frage
   sofort in dieser Art neu. Hinter der Erklaerung steht ein i-Symbol
   (Prompt-Info, Owner 02.12.2026, `website-story-prompt-info.tsx`): Ein Tipp
-  oeffnet ein Fenster mit dem Text, der fuer diese Antwort an das
-  Sprachmodell ging; geladen wird erst beim Oeffnen, was nicht gezeigt werden
+  oeffnet ein Fenster mit dem, was fuer diese Antwort an das Sprachmodell
+  ging — Anweisungen und Frage im Wortlaut, Quellen und frueheres Gespraech
+  nur kursiv benannt; geladen wird erst beim Oeffnen, was nicht gezeigt werden
   darf oder fehlt, steht als Klartext da (`chat-contracts.md`,
   „Prompt-Einsicht"). Dieselbe Wahl steht im Dialog „Antworten
   anpassen" (Abschnitt „Art der Antwort", wirksam mit dem Speichern). Jede

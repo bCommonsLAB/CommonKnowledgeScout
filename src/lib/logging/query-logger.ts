@@ -66,7 +66,7 @@ export function markStepEnd(step: QueryRetrievalStep): QueryRetrievalStep {
 
 export async function setPrompt(
   queryId: string,
-  payload: { provider: import('@/types/query-log').QueryPromptInfo['provider']; model: string; temperature?: number; prompt: string; verlaufNachrichten?: number }
+  payload: { provider: import('@/types/query-log').QueryPromptInfo['provider']; model: string; temperature?: number; prompt: string; teile?: import('@/lib/chat/prompt-teile').PromptTeil[] }
 ): Promise<void> {
   await updateQueryLogPartial(queryId, {
     prompt: {
@@ -74,7 +74,8 @@ export async function setPrompt(
       model: payload.model,
       temperature: payload.temperature,
       prompt: redactPrompt(payload.prompt),
-      ...(payload.verlaufNachrichten !== undefined ? { verlaufNachrichten: payload.verlaufNachrichten } : {}),
+      // Dieselbe Maskierung wie am flachen Text.
+      ...(payload.teile ? { teile: payload.teile.map((t) => (t.art === 'text' ? { ...t, text: redactPrompt(t.text) } : t)) } : {}),
     },
   })
 }
