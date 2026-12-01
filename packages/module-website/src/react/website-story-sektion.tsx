@@ -147,7 +147,7 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
             navigation={navigation}
             cards={p.section.cards ?? 'hidden'}
             bezeichnung={bezeichnung}
-            markenAnfangsVerborgen={p.section.citationsVisible !== true}
+            markenAnfangsVerborgen={p.section.citationsVisible === false}
             onFrage={senden}
             onBelege={belegeOeffnen}
             onDokument={dokumentOeffnen}
