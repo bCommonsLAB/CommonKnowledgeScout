@@ -22,6 +22,7 @@ import {
 } from '@/lib/chat/constants'
 import type { NeedsClarificationResponse } from '@/types/chat-response'
 import { explorerGate } from '@ks/module-explorer'
+import { waehleChatModell } from '@/lib/llm-models/chat-ausweich'
 
 const chatRequestSchema = z.object({
   message: z.string().min(1).max(4000),
@@ -275,6 +276,9 @@ export async function POST(
       if (!llmModel) {
         return NextResponse.json({ error: 'LLM-Modell ist erforderlich' }, { status: 400 })
       }
+      // Ausweich-Modell (01.12.2026): Ein in der Liste abgeschaltetes Modell — etwa das Chat-Modell der
+      // Library-Konfig — wird durch die Vorgabe ersetzt, geloggt in `waehleChatModell`.
+      llmModel = (await waehleChatModell(llmModel)).modell
       
       const { answer, sources, references, suggestedQuestions } = await runChatOrchestrated({
         retriever: 'summary',
@@ -365,6 +369,9 @@ export async function POST(
     if (!llmModel) {
       return NextResponse.json({ error: 'LLM-Modell ist erforderlich' }, { status: 400 })
     }
+    // Ausweich-Modell (01.12.2026): Ein in der Liste abgeschaltetes Modell — etwa das Chat-Modell der
+    // Library-Konfig — wird durch die Vorgabe ersetzt, geloggt in `waehleChatModell`.
+    llmModel = (await waehleChatModell(llmModel)).modell
     
     // Verwende Orchestrator für einheitliche Verarbeitung (wie Summary-Flow)
     const { answer, sources, references, suggestedQuestions } = await runChatOrchestrated({
