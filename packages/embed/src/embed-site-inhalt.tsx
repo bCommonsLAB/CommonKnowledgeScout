@@ -15,7 +15,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Provider as JotaiProvider, createStore } from 'jotai'
 import type { InstanceApi } from '@ks/api-client'
-import type { DocCardMeta } from '@ks/contracts'
+import { antwortArtenAus, type DocCardMeta } from '@ks/contracts'
 import type { Locale } from '@ks/i18n'
 import { useTranslation } from '@ks/i18n/react'
 import { PortalContainerProvider, TooltipProvider } from '@ks/ui'
@@ -170,8 +170,10 @@ function useEmbedGastgeber(
         fehler: modell === '' ? t('story.modelMissing') : null,
       },
       perspektiveDialog: wahl
-        ? ({ offen, onOpenChange, antwortLaenge }) => <PerspektiveDialog open={offen} onOpenChange={onOpenChange} wert={wahl} onSpeichern={speichern} antwortLaenge={antwortLaenge} />
+        ? ({ offen, onOpenChange, antwortLaenge, antwortArt }) => <PerspektiveDialog open={offen} onOpenChange={onOpenChange} wert={wahl} onSpeichern={speichern} antwortLaenge={antwortLaenge} antwortArt={antwortArt} />
         : undefined,
+      // Art der Antwort (01.12.2026): Regelsaetze mit Bezeichnung aus der oeffentlichen Chat-Konfig.
+      antwortArten: antwortArtenAus(chat?.antwortregelnVarianten),
       detail: ({ doc, page, onClose }) => (
         <EmbedSiteDetail library={library} doc={doc} page={page} onClose={onClose} navigation={navigation} zuerstContainer={zuerstContainer} portal={portal} />
       ),

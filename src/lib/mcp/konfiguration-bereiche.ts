@@ -18,6 +18,8 @@
  * @module mcp
  */
 
+import { variantenSicht, wendeVariantenAn, type BezeichnungEingabe } from './konfiguration-varianten'
+
 export const BEREICHE = ['facetten', 'antwortregeln', 'chat', 'galerie', 'veroeffentlichung'] as const
 export type Bereich = (typeof BEREICHE)[number]
 
@@ -41,6 +43,8 @@ export interface KonfigurationEingabe {
   antwortregeln?: string
   /** Benannte Regelsaetze (Owner 09.11.2026): Teil-Update je Name; leerer String loescht den Regelsatz. */
   varianten?: Record<string, string>
+  /** Bezeichnung fuer Besucher je Regelsatz (01.12.2026, Art der Antwort); `label: ""` nimmt ihn aus der Auswahl. */
+  bezeichnungen?: Record<string, BezeichnungEingabe>
   chat?: Record<string, unknown>
   galerie?: Record<string, unknown>
 }
@@ -84,16 +88,10 @@ export function wendeKonfigurationAn(
     if (text === '') delete neu.antwortregeln
     else neu.antwortregeln = text
   }
-  if (eingabe.varianten !== undefined) {
-    const altVarianten = alsObjekt(alt.antwortregelnVarianten)
-    const neuVarianten: Record<string, unknown> = { ...altVarianten }
-    for (const [name, wert] of Object.entries(eingabe.varianten)) {
-      const text = wert.trim()
-      if (!gleich(altVarianten[name], text === '' ? undefined : text)) geaendert.push(`varianten.${name}`)
-      if (text === '') delete neuVarianten[name]
-      else neuVarianten[name] = text
-    }
-    neu.antwortregelnVarianten = neuVarianten
+  if (eingabe.varianten !== undefined || eingabe.bezeichnungen !== undefined) {
+    const v = wendeVariantenAn(alt.antwortregelnVarianten, eingabe.varianten, eingabe.bezeichnungen)
+    geaendert.push(...v.geaendert)
+    neu.antwortregelnVarianten = v.varianten
   }
   if (eingabe.chat !== undefined) {
     pruefeSchluessel('chat', eingabe.chat, CHAT_SETZBAR)
@@ -121,11 +119,9 @@ export function chatSicht(chat: unknown, bereich: Exclude<Bereich, 'veroeffentli
     case 'facetten':
       return Array.isArray(galerie.facets) ? galerie.facets : []
     case 'antwortregeln':
-      // Seit 2.70.0 ein Objekt: der Text und die benannten Regelsaetze (rules=<name> einer Website-Sektion).
-      return {
-        text: typeof c.antwortregeln === 'string' ? c.antwortregeln : null,
-        varianten: alsObjekt(c.antwortregelnVarianten),
-      }
+      // Seit 2.70.0 ein Objekt: der Text und die benannten Regelsaetze (rules=<name> einer Website-Sektion);
+      // seit 2.104.0 daneben die Bezeichnungen fuer Besucher (Art der Antwort).
+      return { text: typeof c.antwortregeln === 'string' ? c.antwortregeln : null, ...variantenSicht(c.antwortregelnVarianten) }
     case 'chat':
       return {
         ...Object.fromEntries([...CHAT_SETZBAR].map((k) => [k, c[k] ?? null])),

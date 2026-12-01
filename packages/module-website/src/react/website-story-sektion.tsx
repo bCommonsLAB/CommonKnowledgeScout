@@ -12,7 +12,8 @@
  *
  * Komponiert `@ks/module-story`, kopiert nichts aus `StoryRoot`. Der Konversationsblock mit den
  * Karten-Darstellungen (`cards=column|inline`) liegt in `website-story-konversation.tsx`; der
- * Marker `rules=<name>` waehlt den Regelsatz der Library fuer diese Sektion.
+ * Marker `rules=<name>` legt den Regelsatz der Library fuer diese Sektion fest — als Vorgabe: Hat
+ * die Library Regelsaetze mit Bezeichnung, waehlt der Besucher die Art der Antwort (`use-antwort-art.ts`).
  *
  * WE3: ohne App-Bindung — den Rest reicht der Gastgeber herein
  * (`WebsiteStoryGastgeber`), jeder Weg hinaus geht ueber `WebsiteNavigation`.
@@ -45,6 +46,7 @@ import { wegGehen } from './use-website-story-navigation'
 import { useBelegDokumente, useWebsiteStory, type BelegeBlatt } from './use-website-story'
 import type { WebsiteStoryGastgeber } from './website-story-gastgeber'
 import { useStoryTeppich } from './use-story-teppich'
+import { useAntwortArt } from './use-antwort-art'
 import { StoryStatus } from './website-story-status'
 import { StoryEinstellungenZeile } from './website-story-einstellungen'
 import { StoryPopulaereFragen } from './website-story-populaer'
@@ -65,20 +67,19 @@ export interface WebsiteStorySektionProps {
 export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
   const { t } = useTranslation()
   const { gastgeber, navigation } = p
-  const s = useWebsiteStory(gastgeber, p.libraryId, p.section.filter, p.section.rules)
+  const art = useAntwortArt(gastgeber.antwortArten, p.libraryId, p.section.rules)
+  const s = useWebsiteStory(gastgeber, p.libraryId, p.section.filter, art.regelsatz)
   const setChatReferences = useSetAtom(chatReferencesAtom)
   const [text, setText] = useState('')
   const [perspektiveOffen, setPerspektiveOffen] = useState(false)
+  const dialogAuf = gastgeber.perspektiveDialog ? () => setPerspektiveOffen(true) : undefined
   const [blatt, setBlatt] = useState<BelegeBlatt | null>(null)
   const [blattOffen, setBlattOffen] = useState(false)
   const [detail, setDetail] = useState<{ doc: DocCardMeta; page?: number } | null>(null)
   const mitDetail = gastgeber.detail !== undefined
   const dokumentOeffnen = useCallback((doc: DocCardMeta, page?: number) => {
     setBlattOffen(false)
-    if (mitDetail) {
-      setDetail({ doc, page })
-      return
-    }
+    if (mitDetail) return setDetail({ doc, page })
     const slug = getEffectiveDocumentNavigationSlug(doc)
     if (slug) wegGehen(navigation, { art: 'dokument', slug })
     else console.error('[WebsiteStorySektion] Dokument ohne Slug — nichts zu oeffnen', doc)
@@ -88,16 +89,13 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
   // Bezeichnung der Eintraege (Owner 09.11.2026): „Vortraege" statt „Quellen", einsprachig je Library.
   const bezeichnung = useMemo(() => eintragsBezeichnung(p.galleryTexte, t), [p.galleryTexte, t])
 
-  const senden = useCallback(
-    (frage: string) => {
-      const f = frage.trim()
-      if (!f || s.k.laeuft) return
-      // Die Frage bleibt in der Box stehen: dort wird sie gelesen, geaendert und neu gestellt.
-      setText(f)
-      void s.k.frageSenden(f)
-    },
-    [s.k],
-  )
+  const senden = useCallback((frage: string) => {
+    const f = frage.trim()
+    if (!f || s.k.laeuft) return
+    // Die Frage bleibt in der Box stehen: dort wird sie gelesen, geaendert und neu gestellt.
+    setText(f)
+    void s.k.frageSenden(f)
+  }, [s.k])
   // Die Box zeigt die Frage zur sichtbaren Antwort — auch nach dem Wiederkommen in die Sitzung.
   const gestellt = s.sichtbar.paar?.frage.text
   useEffect(() => {
@@ -154,7 +152,8 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
             onBelege={belegeOeffnen}
             onDokument={dokumentOeffnen}
             onGraph={teppich.graphZeigen}
-            onAnpassen={gastgeber.perspektiveDialog ? () => setPerspektiveOffen(true) : undefined}
+            onAnpassen={dialogAuf}
+            artReiter={art.reiter}
           />
         )}
       </>
@@ -180,7 +179,7 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
         </WebsiteStorySektionRahmen>
       </div>
       <StoryFrageLeiste anker={anker} text={platzhalter ?? t('chat.input.askQuestion')} aus={!fest || v.vollbild || s.loading || Boolean(s.error)} />
-      {perspektiveOffen && gastgeber.perspektiveDialog?.({ offen: perspektiveOffen, onOpenChange: setPerspektiveOffen, antwortLaenge: { wert: s.k.antwortLaenge, onWahl: s.k.setAntwortLaenge } })}
+      {perspektiveOffen && gastgeber.perspektiveDialog?.({ offen: perspektiveOffen, onOpenChange: setPerspektiveOffen, antwortLaenge: { wert: s.k.antwortLaenge, onWahl: s.k.setAntwortLaenge }, antwortArt: art.wahl })}
       {blatt && (
         <WebsiteStoryBelege
           libraryId={p.libraryId}

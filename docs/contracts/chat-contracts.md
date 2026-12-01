@@ -39,6 +39,39 @@ um Wrapper-/Helper-spezifische Vertraege.
     werden (§5).
     Benannte Regelsaetze (`antwortregelnVarianten`, `?rules=<name>` einer
     Website-Sektion): siehe `website-landingpage.md`.
+    **Art der Antwort** (Owner 01.12.2026): Ein Eintrag in
+    `antwortregelnVarianten` ist reiner Text ODER `{ text, label?,
+    description? }` (`packages/contracts/src/antwort-arten.ts`; alte
+    Eintraege als reiner Text gelten unveraendert). `label` ist die
+    Bezeichnung fuer Besucher, `description` ein Satz Erklaerung — einsprachig
+    je Library. Regeln:
+    - Nur ein Regelsatz MIT `label` steht Besuchern zur Wahl
+      (`antwortArtenAus`). Ohne `label` wird KEIN Name geraten (nicht der
+      Schluessel, kein Platzhalter); der Regelsatz bleibt ueber `rules=<name>`
+      nutzbar.
+    - Die Antwort OHNE Regelsatz (`antwortregeln`, kein `rules`) heisst fuer
+      Besucher ueberall gleich „Uebersicht mit Belegen" (Uebersetzung
+      `chat.perspectivePage.answerKindOverview`); Libraries vergeben dafuer
+      keinen eigenen Namen.
+    - Der Text eines Eintrags wird nur ueber `regelsatzText` gelesen
+      (`waehleAntwortregeln`, Pruefung, Formular, Bruecke) — nie direkt als
+      String.
+    - Die Frage-Route bleibt die einzige Stelle, die einen Namen in Text
+      aufloest: `?rules=<name>` → Regeltext, unbekannter Name = HTTP 400 vor
+      dem Stream, kein Rueckfall auf `antwortregeln`. Der Client schickt nur
+      den Namen; der aufgeloeste Text steht im Cache-Hash (§5) — ein Wechsel
+      der Art trifft deshalb nie die gespeicherte Antwort der anderen Art.
+    - An den Browser gehen fuer die Auswahl nur Name, Bezeichnung und
+      Erklaerung (`antwortArten` in `GET /api/chat/<id>/config`), nicht der
+      Regeltext.
+    - `label`/`description` sind reine Darstellung: nicht im Prompt, nicht im
+      Cache-Hash. Laengen (60/240 Zeichen) und „keine Erklaerung ohne
+      Bezeichnung" prueft `pruefeRegelsatzBezeichnung` fuer Server-Schema,
+      Formular und Bruecke gleich.
+    - Die Form steht im Zod-Schema (`config.ts`): Fehlt sie dort, verwirft
+      Zod Bezeichnung und Erklaerung beim Speichern still.
+    Tests: `tests/unit/chat/antwort-arten.test.ts`,
+    `tests/unit/mcp/konfiguration-varianten.test.ts`.
   - `facet-sortierung.ts` — Reihenfolge der Filterwerte je Facette: `sort`
     (`alpha` | `count`), `sortDirection` (`asc` | `desc`; ohne Angabe Werte
     aufsteigend, Häufigkeit absteigend), `max`; Typ `number` vergleicht als

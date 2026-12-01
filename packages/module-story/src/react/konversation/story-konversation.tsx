@@ -53,6 +53,11 @@ export interface StoryKonversationProps {
    */
   kopfAktion?: (antwort: Nachricht, api: AntwortKopfApi) => ReactNode
   /**
+   * Owner 01.12.2026: Der Gastgeber setzt einen eigenen Titel UEBER die Kopfzeile der Antwort
+   * (Website-Sektion: die Arten der Antwort als Reiter); das Wort „Antwort" entfaellt dann.
+   */
+  antwortTitel?: (antwort: Nachricht) => ReactNode
+  /**
    * N5: Avatar der Antwort — der Gastgeber reicht sein Logo herein (die App das
    * KnowledgeScout-Logo). Ohne: ein neutraler Funke. Das Paket kennt kein Logo.
    */
@@ -117,7 +122,7 @@ function FrageAktionen({ paar, onLoeschen, onErneut }: Pick<StoryKonversationPro
   )
 }
 
-export function StoryKonversation({ paare, laeuft, schritte, fehler, fehlerDetail, onFrage, fuss, onLoeschen, onErneut, markenAnfangsVerborgen = false, kopfAktion, antwortAvatar, antwortDarstellung, quellenPlakette, ohneFrage = false }: StoryKonversationProps) {
+export function StoryKonversation({ paare, laeuft, schritte, fehler, fehlerDetail, onFrage, fuss, onLoeschen, onErneut, markenAnfangsVerborgen = false, kopfAktion, antwortTitel, antwortAvatar, antwortDarstellung, quellenPlakette, ohneFrage = false }: StoryKonversationProps) {
   const { t } = useTranslation()
   // Avatar der Antwort: das Logo des Gastgebers, sonst ein neutraler Funke.
   const avatar = antwortAvatar ?? (
@@ -168,9 +173,10 @@ export function StoryKonversation({ paare, laeuft, schritte, fehler, fehlerDetai
               <div className="flex gap-3" data-antwort={antwortId}>
                 <div className="shrink-0" aria-hidden="true">{avatar}</div>
                 <div className="min-w-0 flex-1 rounded-xl border bg-background p-4 sm:p-5">
+                  {antwortTitel?.(antwort)}
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold">{t('story.konversation.antwort')}</span>
+                      {!antwortTitel && <span className="text-sm font-semibold">{t('story.konversation.antwort')}</span>}
                       {quellen > 0 && (() => {
                         const label = quellenPlakette
                           ? quellenPlakette(quellen)

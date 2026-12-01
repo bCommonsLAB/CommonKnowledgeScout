@@ -9,22 +9,46 @@
  */
 
 import * as z from 'zod'
+import { pruefeRegelsatzBezeichnung, regelsatzText, type AntwortregelnEintrag } from '@ks/contracts'
 import { pruefeAntwortregeln, REGELSATZ_NAME_RE, type RegelFacette } from './antwortregeln'
 
 export interface RegelsatzEintrag {
   name: string
   text: string
+  /** Bezeichnung für Besucher (01.12.2026): nur damit steht der Regelsatz als „Art der Antwort" zur Wahl. */
+  label?: string
+  /** Ein Satz Erklärung zur Bezeichnung. */
+  description?: string
 }
 
-/** Liste des Formulars → Record fürs Speichern (Namen getrimmt). */
-export function variantenAlsRecord(eintraege: ReadonlyArray<RegelsatzEintrag>): Record<string, string> {
-  return Object.fromEntries(eintraege.map((e) => [e.name.trim(), e.text]))
+/**
+ * Liste des Formulars → Record fürs Speichern (Namen getrimmt). Ohne
+ * Bezeichnung bleibt der Eintrag reiner Text wie bisher, sonst
+ * `{ text, label, description? }`.
+ */
+export function variantenAlsRecord(eintraege: ReadonlyArray<RegelsatzEintrag>): Record<string, AntwortregelnEintrag> {
+  return Object.fromEntries(eintraege.map((e): [string, AntwortregelnEintrag] => {
+    const label = e.label?.trim()
+    const description = e.description?.trim()
+    if (!label && !description) return [e.name.trim(), e.text]
+    return [e.name.trim(), { text: e.text, ...(label ? { label } : {}), ...(description ? { description } : {}) }]
+  }))
+}
+
+/** Gespeicherter Record → Liste des Formulars (beide Formen eines Eintrags). */
+export function variantenAlsListe(varianten: Record<string, AntwortregelnEintrag> | undefined): RegelsatzEintrag[] {
+  return Object.entries(varianten ?? {}).map(([name, eintrag]) => ({
+    name,
+    text: regelsatzText(eintrag),
+    label: typeof eintrag === 'string' ? '' : eintrag.label ?? '',
+    description: typeof eintrag === 'string' ? '' : eintrag.description ?? '',
+  }))
 }
 
 /**
  * Zod-Refinement des Chat-Formulars: `antwortregeln` wie bisher, dazu je
  * Regelsatz Name (Form, doppelt) und Platzhalter. Pfade zeigen auf
- * `antwortregelnVarianten.<i>.name` bzw. `.text`.
+ * `antwortregelnVarianten.<i>.name`, `.text`, `.label` bzw. `.description`.
  */
 export function pruefeAntwortregelnFormular(
   cfg: { antwortregeln?: string; antwortregelnVarianten?: RegelsatzEintrag[]; gallery?: { facets?: RegelFacette[] } },
@@ -45,6 +69,10 @@ export function pruefeAntwortregelnFormular(
     gesehen.add(name)
     if (!e.text.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['antwortregelnVarianten', i, 'text'], message: 'Regelsatz ohne Text — Eintrag entfernen oder füllen' })
+    }
+    // Bezeichnung und Erklärung: dieselbe Regel wie auf dem Server; der Fehler steht am passenden Feld.
+    for (const grund of pruefeRegelsatzBezeichnung({ text: e.text, label: e.label, description: e.description })) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['antwortregelnVarianten', i, grund.startsWith('Erklärung höchstens') ? 'description' : 'label'], message: grund })
     }
     for (const f of pruefeAntwortregeln(e.text, facets)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['antwortregelnVarianten', i, 'text'], message: `${f.platzhalter}: ${f.grund}` })

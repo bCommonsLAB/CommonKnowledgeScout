@@ -33,6 +33,8 @@ import { useBelegDokumenteStand, type WebsiteStoryStand } from './use-website-st
 import type { WebsiteStoryGastgeber } from './website-story-gastgeber'
 import { StoryFruehereFragen } from './website-story-fruehere'
 import { StoryNeuPerspektiveKnopf } from './website-story-frage-leiste'
+import { StoryArtReiter } from './website-story-art-reiter'
+import type { AntwortArtReiter } from './use-antwort-art'
 import { WebsiteStoryVortragsspalte } from './website-story-vortragsspalte'
 import { WebsiteStoryAntwortZweispaltig } from './website-story-antwort-zweispaltig'
 
@@ -57,6 +59,8 @@ export interface WebsiteStoryKonversationProps {
   onGraph?: () => void
   /** Dialog „Antworten anpassen" oeffnen: der sichtbare Knopf am Ende der Antwort. Fehlt ohne Dialog des Gastgebers. */
   onAnpassen?: () => void
+  /** Arten der Antwort als Reiter am Anfang der Antwort (01.12.2026), statt des Worts „Antwort". Fehlt ohne Auswahl. */
+  artReiter?: AntwortArtReiter | null
 }
 
 // Ohne `max-sm:` (die Variante erzeugt dieses Tailwind-Setup nicht): Grundzustand Telefon, ab `sm` zurueck.
@@ -117,6 +121,9 @@ export function WebsiteStoryKonversation(p: WebsiteStoryKonversationProps) {
     [antwortFuss, t, p.onAnpassen, s.k.laeuft],
   )
 
+  const artReiter = p.artReiter
+  const antwortTitel = useCallback(() => (artReiter ? <StoryArtReiter reiter={artReiter} gesperrt={s.k.laeuft} /> : null), [artReiter, s.k.laeuft])
+
   // inline: Absatz-Zeilen mit Karte statt des ganzen Textes — nur fuer die Antwort mit Karten.
   const inline = p.cards === 'inline' && eintraege.length > 0 && antwort !== undefined
   const antwortDarstellung = useCallback(
@@ -151,6 +158,7 @@ export function WebsiteStoryKonversation(p: WebsiteStoryKonversationProps) {
           ohneFrage
           fuss={fuss}
           kopfAktion={kopfAktion}
+          antwortTitel={artReiter ? antwortTitel : undefined}
           markenAnfangsVerborgen={p.markenAnfangsVerborgen}
           antwortAvatar={p.gastgeber.antwortAvatar}
           quellenPlakette={bezeichnung.zitiert}

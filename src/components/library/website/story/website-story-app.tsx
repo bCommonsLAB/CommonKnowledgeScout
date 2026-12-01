@@ -10,6 +10,7 @@
  *  - Perspektive aus dem Story-Kontext (`use-website-perspektive.ts`),
  *  - Platzhalter und Zeichengrenze aus der Library-Konfig,
  *  - Dialog „Antworten anpassen" (`PerspektiveDialogApp`, speichert ins Profil),
+ *  - die waehlbaren Arten der Antwort (Regelsaetze mit Bezeichnung, aus der Konfig),
  *  - Fuss der Antwort: Konfig-Anzeige, Verbrauchsseite der Sitzung,
  *    Berechnungsschritte fuer Angemeldete,
  *  - das Logo neben der Antwort und die Detailansicht mit den App-Renderern,
@@ -75,9 +76,11 @@ export function useWebsiteStoryGastgeber(libraryId: string): WebsiteStoryGastgeb
         fehler: error,
       },
       zurueckTaste,
-      perspektiveDialog: ({ offen, onOpenChange, antwortLaenge }) => (
-        <PerspektiveDialogApp open={offen} onOpenChange={onOpenChange} onProfil={speichern} darstellung="blatt" antwortLaenge={antwortLaenge} />
+      perspektiveDialog: ({ offen, onOpenChange, antwortLaenge, antwortArt }) => (
+        <PerspektiveDialogApp open={offen} onOpenChange={onOpenChange} onProfil={speichern} darstellung="blatt" antwortLaenge={antwortLaenge} antwortArt={antwortArt} />
       ),
+      // Art der Antwort (01.12.2026): Regelsaetze mit Bezeichnung, ohne Regeltext.
+      antwortArten: cfg?.antwortArten,
       antwortFuss: (a: Nachricht) => (
         <>
           {a.queryId && <ChatConfigDisplay libraryId={libraryId} queryId={a.queryId} llmModel={perspektive.llmModel} />}
