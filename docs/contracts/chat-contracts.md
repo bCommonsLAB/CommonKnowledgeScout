@@ -137,6 +137,19 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   aber **logge** den Grund (Index fehlt? Library leer?).
 - Fehlende Embedding-Konfiguration: wirft, kein Fallback auf Default-
   Modell ohne Begruendung.
+- **Ausweich-Modell fuer Fragen (seit 01.12.2026,
+  `src/lib/llm-models/chat-ausweich.ts`):** der einzige erlaubte Modell-Ersatz,
+  und nie still. (a) Vor der Frage und VOR dem Cache-Hash ersetzt
+  `waehleChatModell` ein in der Liste abgeschaltetes Modell durch die Vorgabe
+  (erstes aktives Modell); Modelle ausserhalb der Liste bleiben unberuehrt.
+  (b) Scheitert der Aufruf mit einer Ablehnung (4xx), prueft
+  `ersatzNachAusfall`: Nur wenn die Probe des Modells scheitert UND die
+  Gegenprobe der Vorgabe klappt, wird das Modell abgeschaltet
+  (`updatedBy: system:modell-ausfall`, Probe gespeichert) und die Frage laeuft
+  mit der Vorgabe neu; der Log-Eintrag bekommt `cacheInvalidatedAt`, weil sein
+  Hash zum ausgefallenen Modell gehoert. Jeder Ersatz wird geloggt und steht als
+  `ersetztFuer` am Schritt `llm_start`. Test:
+  `tests/unit/llm-models/chat-ausweich.test.ts`.
 - `canAccumulateTokens(current, add, budget)`: deterministisch true/false.
 - **Belege je Dokument (seit D7, Plan `story-dreiteilung-fragenchronik`):**
   `dokumenteNummerieren(sources)` (`common/zitatmarken.ts`) vergibt EINE

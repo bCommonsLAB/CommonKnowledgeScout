@@ -40,6 +40,7 @@ import { facettenKontextFuerCache } from '@/lib/chat/quellen-kontext'
 import { appendRetrievalStep } from '@/lib/logging/query-logger'
 import { runChatOrchestrated } from '@/lib/chat/orchestrator'
 import { LlmProviderError } from '@/lib/chat/common/llm'
+import { ersatzNachAusfall, waehleChatModell } from '@/lib/llm-models/chat-ausweich'
 import type { QueryLog } from '@/types/query-log'
 import { buildFilters } from '@/lib/chat/common/filters'
 import { parseFacetDefs } from '@/lib/chat/dynamic-facets'
@@ -345,7 +346,11 @@ export async function POST(
         const accessPerspectiveParam = parsedUrl.searchParams.get('accessPerspective')
         const socialContextParam = parsedUrl.searchParams.get('socialContext')
         const genderInclusiveParam = parsedUrl.searchParams.get('genderInclusive')
-        const llmModelParam = parsedUrl.searchParams.get('llmModel')
+        // Ausweich-Modell (01.12.2026): Ein in der Liste abgeschaltetes Modell wird VOR dem
+        // Cache-Hash durch die Vorgabe ersetzt — geloggt und am Schritt `llm_start` gemeldet.
+        const llmModelGewuenscht = parsedUrl.searchParams.get('llmModel')?.trim() || null
+        const modellWahl = llmModelGewuenscht ? await waehleChatModell(llmModelGewuenscht) : null
+        const llmModelParam = modellWahl ? modellWahl.modell : null
         const llmTemperatureParam = parsedUrl.searchParams.get('llmTemperature')
 
         // Cache-/Log-Helper: konsistent normalisieren (keine null/'' Werte)
@@ -808,7 +813,7 @@ export async function POST(
         if (isNaN(temperature)) {
           throw new Error('llmTemperature muss eine gültige Zahl sein')
         }
-        send({ type: 'llm_start', model })
+        send({ type: 'llm_start', model, ...(modellWahl?.ersetztFuer ? { ersetztFuer: modellWahl.ersetztFuer } : {}) })
 
         // Normalisiere chatConfig für Orchestrator (character und accessPerspective müssen Arrays sein)
         const normalizedChatConfig = {
@@ -818,17 +823,18 @@ export async function POST(
         }
 
         // uiLocale wurde bereits oben definiert, verwende es hier
-        const { answer, references, suggestedQuestions, storyTopicsData, shortTitle } = await runChatOrchestrated({
+        const laufQueryId = queryId
+        const laufMit = (llmModel: string) => runChatOrchestrated({
           retriever: internalRetriever, // Verwende internen Retriever (kann chunkSummary sein)
           libraryId,
           userEmail: userEmail,
           context: {},
           question: message,
-          llmModel: llmModelParam, // LLM-Modell (muss gesetzt sein)
+          llmModel, // LLM-Modell (muss gesetzt sein)
           temperature: temperature, // Temperature (muss gesetzt sein)
           answerLength,
           filters: built.mongo,
-          queryId,
+          queryId: laufQueryId,
           chatId: activeChatId,
           chatConfig: normalizedChatConfig,
           chatHistory: chatHistory,
@@ -848,6 +854,21 @@ export async function POST(
             send(step)
           },
         })
+        let lauf: Awaited<ReturnType<typeof laufMit>>
+        try {
+          lauf = await laufMit(model)
+        } catch (fehler) {
+          // Ausweich-Modell: nur wenn das Modell nachweislich ausgefallen ist (Probe scheitert,
+          // Gegenprobe der Vorgabe klappt). Es wird abgeschaltet, die Frage laeuft mit der Vorgabe neu.
+          const ersatz = await ersatzNachAusfall(model, fehler)
+          if (!ersatz) throw fehler
+          send({ type: 'llm_start', model: ersatz, ersetztFuer: model })
+          lauf = await laufMit(ersatz)
+          // Der Eintrag traegt den Cache-Schluessel des ausgefallenen Modells, die Antwort stammt
+          // vom Ersatz (steht in `prompt.model`): aus der Treffer-Suche nehmen (chat-contracts §5).
+          await updateQueryLogPartial(laufQueryId, { cacheInvalidatedAt: new Date() })
+        }
+        const { answer, references, suggestedQuestions, storyTopicsData, shortTitle } = lauf
 
         // D6: Kurztitel des Sprachmodells als Sitzungstitel (nur wenn diese Frage die Sitzung benannt hat)
         if (activeChatId && sitzungstitelAusDieserFrage && shortTitle) {

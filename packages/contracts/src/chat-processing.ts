@@ -44,7 +44,8 @@ export type ChatProcessingStep =
     }
   | { type: 'prompt_building'; message?: string }
   | { type: 'prompt_complete'; promptLength: number; documentsUsed: number; tokenCount: number }
-  | { type: 'llm_start'; model: string }
+  // `ersetztFuer`: das gewuenschte Modell ist abgeschaltet oder ausgefallen, `model` rechnet an seiner Stelle.
+  | { type: 'llm_start'; model: string; ersetztFuer?: string }
   | { type: 'llm_progress'; message?: string }
   | { type: 'llm_complete'; timingMs: number; promptTokens?: number; completionTokens?: number; totalTokens?: number; maxTokens?: number }
   | { type: 'parsing_response'; message?: string }
