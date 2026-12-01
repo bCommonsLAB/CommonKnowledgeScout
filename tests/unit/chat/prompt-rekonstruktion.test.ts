@@ -1,44 +1,48 @@
 /**
- * Prompt-Info als Rekonstruktion (Owner 02.12.2026): der Aufbau der Anfrage
- * an das Sprachmodell, nachgebaut aus den Einstellungen der Antwort — mit dem
- * echten Prompt-Bau. Anweisung, Frage, Vorgaben und Regeln im Wortlaut; was
- * am Lauf haengt (Gespraech, Quellen, Dokument-Beschreibungen) nur benannt.
+ * Prompt-Info als Rekonstruktion (Owner 02.12.2026): wie die Frage an das
+ * Sprachmodell formuliert ist — kurz, fuer Menschen ohne Vorwissen. Anweisung,
+ * Frage, Hinweis auf die Quellen, Vorgabe zur Laenge, Hinweis auf Technik.
+ * Zitierweise, Ausgabeformat und Beispiel stehen NICHT da.
  */
 import { describe, it, expect } from 'vitest'
 import { rekonstruierePrompt } from '@/lib/chat/prompt-rekonstruktion'
+import { buildChatMessages, styleInstruction } from '@/lib/chat/common/prompt'
 
 const BASIS = { question: 'Was gilt?', answerLength: 'mittel' as const, targetLanguage: 'de' as const, genderInclusive: false }
+const arten = (teile: ReturnType<typeof rekonstruierePrompt>) => teile.map((t) => t.art)
+const texte = (teile: ReturnType<typeof rekonstruierePrompt>) => teile.flatMap((t) => (t.art === 'text' ? [t.text] : []))
 
 describe('rekonstruierePrompt', () => {
-  it('Aufbau in fester Reihenfolge: Anweisung, Gespraech, Frage, Quellen, Vorgaben, Beschreibungen, Rest', () => {
+  it('ohne Antwortregeln: Anweisung, Frage, Quellen-Hinweis, Laengenvorgabe, Technik-Hinweis', () => {
     const teile = rekonstruierePrompt(BASIS, [])
-    expect(teile.map((t) => (t.art === 'text' ? `text:${t.rolle}` : t.art))).toEqual(['text:system', 'verlauf', 'text:user', 'quellen', 'text:user', 'beschreibungen', 'text:user'])
-    const texte = teile.filter((t) => t.art === 'text').map((t) => (t.art === 'text' ? t.text : ''))
-    expect(texte[1]).toBe('Question:\nWas gilt?\n\nSources:')
-    expect(texte[2].startsWith('Requirements:\n- ')).toBe(true)
-    expect(texte[2].endsWith('- Available descriptions:')).toBe(true)
-    expect(texte[3]).toContain('Output Format:')
+    expect(arten(teile)).toEqual(['text', 'text', 'quellen', 'text', 'technik'])
+    const [anweisung, frage, vorgabe] = texte(teile)
+    // Die Anweisung ist die System-Message des echten Prompt-Baus.
+    expect(anweisung).toBe(buildChatMessages('Was gilt?', [], 'mittel', { targetLanguage: 'de', genderInclusive: false, facetDefs: [] })[0].content.trim())
+    expect(frage).toBe('Question:\nWas gilt?')
+    expect(vorgabe).toBe(`Requirements:\n${styleInstruction('mittel')}`)
   })
 
-  it('der Regeltext der Antwort steht im Wortlaut, die Laenge wirkt auf die Vorgaben', () => {
-    const mit = JSON.stringify(rekonstruierePrompt({ ...BASIS, antwortregeln: 'Ein Absatz je Dokument, hoechstens 20.' }, []))
-    expect(mit).toContain('Ein Absatz je Dokument, hoechstens 20.')
-    expect(JSON.stringify(rekonstruierePrompt(BASIS, []))).not.toContain('Ein Absatz je Dokument')
-    const kurz = JSON.stringify(rekonstruierePrompt({ ...BASIS, answerLength: 'kurz' }, []))
-    expect(kurz).not.toBe(JSON.stringify(rekonstruierePrompt(BASIS, [])))
+  it('mit Antwortregeln: der Regeltext steht in der Anweisung, die Laengenvorgabe entfaellt (die Regeln ersetzen sie)', () => {
+    const teile = rekonstruierePrompt({ ...BASIS, antwortregeln: 'Ein Absatz je Dokument, hoechstens 20.' }, [])
+    expect(arten(teile)).toEqual(['text', 'text', 'quellen', 'technik'])
+    expect(texte(teile)[0]).toContain('Ein Absatz je Dokument, hoechstens 20.')
   })
 
-  it('gesetzte Filter stehen nach den Beschreibungen im Rest', () => {
-    const teile = rekonstruierePrompt({ ...BASIS, facetsSelected: { year: ['2026'] } }, [{ metaKey: 'year', label: 'Jahr', type: 'string' }] as Parameters<typeof rekonstruierePrompt>[1])
-    const rest = teile[teile.length - 1]
-    expect(rest.art === 'text' && rest.text).toContain('filter criteria')
+  it('die Technik der Anwendung steht nicht da: kein Ausgabeformat, keine Zitierweise, kein Beispiel', () => {
+    const alles = JSON.stringify(rekonstruierePrompt(BASIS, []))
+    for (const wort of ['Output Format', 'JSON', 'usedReferences', 'suggestedQuestions', 'Available descriptions', 'Example']) {
+      expect(alles).not.toContain(wort)
+    }
   })
 
-  it('Frage oder Regeltext mit denselben Worten wie die Marken verschieben den Schnitt nicht', () => {
-    const teile = rekonstruierePrompt({ question: 'Was heisst\nSources:\nhier?', answerLength: 'mittel', antwortregeln: 'Requirements:\n- Available descriptions: keine' }, [])
-    expect(teile.map((t) => t.art)).toEqual(['text', 'verlauf', 'text', 'quellen', 'text', 'beschreibungen', 'text'])
-    const frage = teile[2]
-    expect(frage.art === 'text' && frage.text).toBe('Question:\nWas heisst\nSources:\nhier?\n\nSources:')
+  it('Sprache und Sprachstil der Antwort wirken auf die Anweisung, die Laenge auf die Vorgabe', () => {
+    const de = texte(rekonstruierePrompt(BASIS, []))
+    const en = texte(rekonstruierePrompt({ ...BASIS, targetLanguage: 'en' }, []))
+    expect(en[0]).not.toBe(de[0])
+    const kurz = texte(rekonstruierePrompt({ ...BASIS, answerLength: 'kurz' }, []))
+    expect(kurz[2]).not.toBe(de[2])
+    expect(kurz[0]).toBe(de[0])
   })
 
   it('ohne Laenge gilt die Vorgabe der Anwendung', () => {

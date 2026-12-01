@@ -349,11 +349,12 @@ importiert kein `@commonux/*`.
   erreichbar); ein Tipp auf einen anderen Reiter stellt die sichtbare Frage
   sofort in dieser Art neu. Hinter der Erklaerung steht ein i-Symbol
   (Prompt-Info, Owner 02.12.2026, `website-story-prompt-info.tsx`): Ein Tipp
-  oeffnet ein Fenster, das zeigt, wie die Anfrage an das Sprachmodell
-  aufgebaut ist — nachgebaut aus den Einstellungen der Antwort: Anweisung,
-  Frage und Vorgaben im Wortlaut, Gespraech, Quellen und
-  Dokument-Beschreibungen nur kursiv benannt; geladen wird erst beim
-  Oeffnen (`chat-contracts.md`, „Prompt-Info"). Dieselbe Wahl steht im Dialog „Antworten
+  oeffnet ein Fenster, das zeigt, wie die Frage an das Sprachmodell
+  formuliert ist — nur eine Ueberschrift und darunter EIN Text zum Scrollen
+  (Anweisung, Frage, Vorgabe zur Laenge; Quellen und technische Vorgaben nur
+  kursiv benannt), ohne Zwischenueberschriften, Erklaerung im Kopf oder
+  Modellnamen; geladen wird erst beim Oeffnen (`chat-contracts.md`,
+  „Prompt-Info"). Dieselbe Wahl steht im Dialog „Antworten
   anpassen" (Abschnitt „Art der Antwort", wirksam mit dem Speichern). Jede
   Aenderung stellt die sichtbare Frage neu (`useNeuStellen`, wie Sprache und
   Laenge). Die Reiter-Zeile bricht nie um; bei vielen oder langen

@@ -48,7 +48,7 @@ function Speichern({ antwortArt, name }: { antwortArt: AntwortArtWahl; name: str
 
 // Abrufe ueber die Instanz und die Antwort der Prompt-Route je Test.
 const abrufe: string[] = []
-const prompt = { antwort: () => new Response(JSON.stringify({ status: 'ok', model: 'm-1', teile: [{ art: 'text', rolle: 'system', text: 'Regeln' }, { art: 'verlauf' }, { art: 'text', rolle: 'user', text: 'Question: Frage 1' }, { art: 'quellen' }, { art: 'text', rolle: 'user', text: 'Requirements' }, { art: 'beschreibungen' }] }), { status: 200 }) }
+const prompt = { antwort: () => new Response(JSON.stringify({ status: 'ok', teile: [{ art: 'text', text: 'Regeln' }, { art: 'text', text: 'Question:\nFrage 1' }, { art: 'quellen' }, { art: 'text', text: 'Requirements' }, { art: 'technik' }] }), { status: 200 }) }
 const PROMPT_OK = prompt.antwort
 
 function aufbau(attrs: string, teil: Partial<WebsiteStoryGastgeber>) {
@@ -183,7 +183,7 @@ describe('Fragen-Sektion: Art der Antwort', () => {
   })
 
   // Owner 02.12.2026: Transparenz — der an das Sprachmodell gesendete Text, einen Tipp entfernt.
-  it('Prompt-Info: das i-Symbol steht hinter der Erklaerung; Anweisung und Frage im Wortlaut, Gespraech, Quellen und Beschreibungen nur kursiv benannt', async () => {
+  it('Prompt-Info: das i-Symbol steht hinter der Erklaerung; das Fenster zeigt nur Ueberschrift und einen Text, Quellen und Technik kursiv benannt', async () => {
     zustand.nachrichten = paar
     const { container } = aufbau('', { antwortArten: [EINLADUNG] })
     const knopf = container.querySelector('[data-antwort] [data-story-prompt-info]') as HTMLButtonElement
@@ -193,13 +193,15 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     fireEvent.click(knopf)
     await waitFor(() => expect(document.querySelectorAll('[data-story-prompt-text]')).toHaveLength(3))
     expect(abrufe).toContain('/api/chat/lib/queries/q-1/prompt')
-    expect([...document.querySelectorAll('[data-story-prompt-text]')].map((e) => e.textContent)).toEqual(['Regeln', 'Question: Frage 1', 'Requirements'])
+    expect([...document.querySelectorAll('[data-story-prompt-text]')].map((e) => e.textContent)).toEqual(['Regeln', 'Question:\nFrage 1', 'Requirements'])
     const platzhalter = [...document.querySelectorAll('[data-story-prompt-platzhalter]')]
-    expect(platzhalter.map((e) => e.textContent)).toEqual(['website.story.promptVerlauf', 'website.story.promptQuellen', 'website.story.promptBeschreibungen'])
+    expect(platzhalter.map((e) => e.textContent)).toEqual(['website.story.promptQuellen', 'website.story.promptTechnik'])
     expect(platzhalter.every((e) => e.className.includes('italic'))).toBe(true)
-    // Das Fenster sagt, dass es eine Rekonstruktion ist; die Ueberschrift je Rolle steht nur einmal.
-    expect(screen.getByText('website.story.promptUntertitelModell')).toBeTruthy()
-    expect(screen.getAllByText('website.story.promptRolleFrage')).toHaveLength(1)
+    // Owner 02.12.2026: Im Kopf steht nur die Ueberschrift — die Erklaerung ist allein fuer Vorleser da,
+    // und es gibt keine Zwischenueberschriften.
+    expect(screen.getByText('website.story.promptTitel')).toBeTruthy()
+    expect(screen.getByText('website.story.promptUntertitel').className).toContain('sr-only')
+    expect(screen.queryByText('website.story.promptRolleFrage')).toBeNull()
   })
 
   it('Prompt-Info: fehlende Auskunft und Ladefehler stehen als Klartext da, nie ein leeres Fenster', async () => {

@@ -29,19 +29,21 @@ beforeEach(() => {
 })
 
 describe('GET queries/[queryId]/prompt', () => {
-  it('anonym mit Sitzungskennung: der Aufbau aus den Einstellungen des eigenen Logs, mit Modell', async () => {
+  it('anonym mit Sitzungskennung: die Frage aus den Einstellungen des eigenen Logs, ohne Modell und Technik', async () => {
     // Der gespeicherte Text (mit fremdem Gespraech) wird nicht gelesen.
     h.getQueryLogById.mockResolvedValue({ queryId: 'q-2', sessionId: 's-1', cacheParams: CP, prompt: { provider: 'secretary', model: 'x', prompt: 'user: Private fruehere Frage' } })
     const res = await GET(anfrage('s-1'), { params })
     expect(res.status).toBe(200)
     const json = await res.json()
     expect(json.status).toBe('ok')
-    expect(json.model).toBe('m-1')
-    expect(json.teile.map((t: { art: string }) => t.art)).toEqual(['text', 'verlauf', 'text', 'quellen', 'text', 'beschreibungen', 'text'])
+    expect(json.model).toBeUndefined()
+    // Mit Antwortregeln: Anweisung (samt Regeln), Frage, Quellen-Hinweis, Technik-Hinweis.
+    expect(json.teile.map((t: { art: string }) => t.art)).toEqual(['text', 'text', 'quellen', 'technik'])
     const text = JSON.stringify(json)
     expect(text).toContain('Was gilt?')
     expect(text).toContain('Ein Absatz je Dokument.')
     expect(text).not.toContain('Private')
+    expect(text).not.toContain('Output Format')
     expect(h.getQueryLogById).toHaveBeenCalledWith({ libraryId: 'lib-1', queryId: 'q-2', userEmail: undefined, sessionId: 's-1' })
   })
 

@@ -244,35 +244,41 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
 
 ### Prompt-Info (Owner 02.12.2026)
 
-- **Was sie ist:** eine konzeptionelle Information — wie die Anfrage an das
-  Sprachmodell fuer eine Antwort AUFGEBAUT ist. Eine REKONSTRUKTION, kein
-  Beleg des damals Gesendeten: `rekonstruierePrompt`
-  (`src/lib/chat/prompt-rekonstruktion.ts`) baut sie mit demselben
-  Prompt-Bau wie beim Senden (`buildChatMessages`) aus den Einstellungen,
-  die an der Antwort stehen (`cacheParams`: Frage, Laenge, Sprache,
-  Perspektive, Filter, der damals gueltige aufgeloeste Regeltext).
-- **Im Wortlaut:** System-Anweisung, Frage, Vorgaben, Antwortregeln.
-  **Nur benannt** (Teile `verlauf`, `quellen`, `beschreibungen`), nie
-  ausgeschrieben: das fruehere Gespraech der Sitzung, die Quellen und die
-  Zeile mit den Kurzbeschreibungen der Dokumente — alles, was am einzelnen
-  Lauf haengt.
+- **Was sie ist:** eine konzeptionelle Information fuer Menschen, die nicht
+  wissen, wie die Anwendung arbeitet — wie eine Frage an das Sprachmodell
+  FORMULIERT ist. Eine REKONSTRUKTION, kein Beleg des damals Gesendeten:
+  `rekonstruierePrompt` (`src/lib/chat/prompt-rekonstruktion.ts`) baut sie
+  aus den Einstellungen, die an der Antwort stehen (`cacheParams`: Frage,
+  Laenge, Sprache, Perspektive, der damals gueltige aufgeloeste Regeltext).
+- **Bewusst kurz** (Owner 02.12.2026). Es steht da, was die Antwort
+  inhaltlich praegt, in dieser Reihenfolge:
+  1. die Anweisung an das Modell — die System-Message des echten
+     Prompt-Baus (`buildChatMessages`): Sprache, Sprachstil, Perspektive und
+     die Antwortregeln der Library,
+  2. die Frage,
+  3. der Hinweis, dass hier die Quellen folgen (Teil `quellen`),
+  4. die Vorgabe zur Laenge (`styleInstruction`) — nur OHNE Antwortregeln;
+     mit Regeln ersetzen diese die Laengenvorgabe,
+  5. der Hinweis, dass technische Vorgaben folgen (Teil `technik`).
+- **Nicht gezeigt** wird die Technik der Anwendung: Zitierweise,
+  Ausgabeformat (JSON), Beispiel, Sprach-Wiederholung, das fruehere
+  Gespraech der Sitzung, die Kurzbeschreibungen der Dokumente, der
+  Filter-Hinweis und der Name des Modells. Wer hier etwas ergaenzt, fragt
+  zuerst: Versteht es jemand ohne Vorwissen, und praegt es die Antwort?
 - **Der gespeicherte Prompt (`prompt.prompt`) wird dafuer NICHT gelesen.**
   Er kann das Gespraech seiner Sitzung enthalten und bleibt dem Debug der
   eigenen Frage vorbehalten. Darum gibt es die Info fuer jede Antwort, auch
   aus dem Antwort-Cache, und nie wird ein fremdes Gespraech sichtbar.
 - **Grenze:** Die Vorlage des Prompts ist nicht Teil des Cache-Hashes; eine
-  aeltere Antwort kann mit etwas anderem Wortlaut entstanden sein. Die
-  Oberflaeche nennt die Info deshalb „nachgebaut".
-- **Marken:** Der Schnitt haengt an `Sources:`, `Requirements:` und
-  `Available descriptions:` in `buildChatUserMessage`, gesucht der Reihe
-  nach HINTER der Frage (Frage und Regeltext koennen dieselben Worte
-  tragen). Fehlt eine Marke, wirft die Rekonstruktion — wer die Vorlage
-  aendert, zieht `prompt-rekonstruktion.ts` mit.
+  aeltere Antwort kann mit etwas anderem Wortlaut entstanden sein.
 - **Route:** `GET /api/chat/<id>/queries/<queryId>/prompt`, Zugriff wie das
-  Log selbst (nur die Person, der die Frage gehoert). Ohne `cacheParams`
-  oder bei der Themenuebersicht: `{ status: 'fehlt' }` — eine Auskunft.
+  Log selbst (nur die Person, der die Frage gehoert); in der
+  Middleware-Ausnahme fuer anonyme Besucher eingetragen
+  (`isChatQueryPromptPath`, nur GET). Ohne `cacheParams` oder bei der
+  Themenuebersicht: `{ status: 'fehlt' }` — eine Auskunft.
 - Tests: `tests/unit/chat/prompt-rekonstruktion.test.ts`,
-  `tests/unit/api/query-prompt-route.test.ts`.
+  `tests/unit/api/query-prompt-route.test.ts`,
+  `tests/unit/middleware/gast-routen.test.ts`.
 
 ## §6 Test-Vertrag
 
