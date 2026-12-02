@@ -1181,7 +1181,7 @@ export function GalleryRoot({
   }
 
   return (
-    <div ref={containerRef} className={fensterScroll ? "flex flex-col" : "flex-1 min-h-0 overflow-hidden flex flex-col"}>
+    <div ref={containerRef} data-fenster-scroll={fensterScroll ? 'ja' : 'nein'} className={fensterScroll ? "flex flex-col" : "flex-1 min-h-0 overflow-hidden flex flex-col"}>
       {/* Die fruehere Tab-Leiste (Startseite | Inhalte | Story Mode) entfaellt:
          Die Modi werden dynamisch in der TopNav abgebildet (auch anonym) —
          siehe buildTopNavConfig (exploreContext). Der Mode selbst bleibt

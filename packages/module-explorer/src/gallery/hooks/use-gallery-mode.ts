@@ -28,6 +28,15 @@ export function useGalleryMode(defaultMode: GalleryMode = 'gallery') {
     const updateHeight = () => {
       if (!containerRef.current) return
 
+      // Scrollt die Webseite mit dem Fenster (`seiten-scroll.tsx`), waechst der
+      // Rahmen mit seinem Inhalt. Eine feste Hoehe liesse den Inhalt ueber den
+      // Rahmen hinaus laufen — ueber die Rechtszeile darunter.
+      if (containerRef.current.dataset.fensterScroll === 'ja') {
+        containerRef.current.style.height = ''
+        containerRef.current.style.maxHeight = ''
+        return
+      }
+
       // D11b (Owner 02.10., „unten bleibt ein Rand"): Die Hoehe wird ab der
       // tatsaechlichen Oberkante des Rahmens gerechnet, nicht aus Navigation
       // plus pauschalem Sicherheitsabstand (115 px) — der liess je nach Kopf
@@ -35,7 +44,15 @@ export function useGalleryMode(defaultMode: GalleryMode = 'gallery') {
       const oben = containerRef.current.getBoundingClientRect().top
       const seite = containerRef.current.parentElement?.parentElement
       const unten = seite ? parseFloat(getComputedStyle(seite).paddingBottom) || 0 : 0
-      const availableHeight = Math.max(240, Math.floor(window.innerHeight - oben - unten))
+      // Rechtszeile der Anwendung unter dem Rahmen (Impressum/Datenschutz):
+      // Ihre Hoehe steht in `--ks-fusszeile-hoehe`. Ohne Abzug fuellte der
+      // Rahmen das Fenster bis zur Unterkante, und die Zeile liess sich nie
+      // ins Bild scrollen. Ist die Variable nicht gesetzt (Embed, interne
+      // Galerie), gibt es keine Zeile — dann ist 0 der richtige Wert.
+      const fussWert = getComputedStyle(document.documentElement).getPropertyValue('--ks-fusszeile-hoehe').trim()
+      const fuss = fussWert === '' ? 0 : parseFloat(fussWert)
+      if (Number.isNaN(fuss)) console.error(`[useGalleryMode] --ks-fusszeile-hoehe ungueltig: "${fussWert}"`)
+      const availableHeight = Math.max(240, Math.floor(window.innerHeight - oben - unten - (Number.isNaN(fuss) ? 0 : fuss)))
 
       containerRef.current.style.height = `${availableHeight}px`
       containerRef.current.style.maxHeight = `${availableHeight}px`
