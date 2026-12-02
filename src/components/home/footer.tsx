@@ -21,11 +21,14 @@ export function Footer() {
 
         {/* Links zu rechtlichen Seiten */}
         <div className="mb-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+          <Link href="/info?type=impressum" className="text-muted-foreground hover:text-foreground underline">
+            {t('footer.imprint')}
+          </Link>
           <Link href="/info?type=datenschutz" className="text-muted-foreground hover:text-foreground underline">
             {t('footer.privacy')}
           </Link>
           <Link href="/info?type=rechtliche-hinweise" className="text-muted-foreground hover:text-foreground underline">
-            {t('footer.legalNotice')}
+            {t('footer.terms')}
           </Link>
           <Link href="/info?type=about" className="text-muted-foreground hover:text-foreground underline">
             {t('footer.about')}
