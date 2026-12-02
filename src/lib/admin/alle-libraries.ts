@@ -15,6 +15,7 @@
  */
 
 import { getCollection } from '@/lib/mongodb-service'
+import type { LibraryModellWerte } from '@/lib/llm-models/modell-verwendung'
 
 export interface LibraryKurz {
   libraryId: string
@@ -92,4 +93,35 @@ export async function findeLibraryKurz(libraryId: string): Promise<LibraryKurz |
   if (gruppen.length === 0) return null
   const { libraryId: id, label } = kennung(gruppen[0])
   return { libraryId: id, label }
+}
+
+interface ModellZeileRoh {
+  email?: unknown
+  libraryId: string
+  label?: unknown
+  transformation?: unknown
+  chat?: unknown
+}
+
+/**
+ * Jede Library-Kopie mit Owner-E-Mail und den Modell-Feldern der Config
+ * (`modell-verwendung.ts`). Kopien bleiben einzeln: jede traegt ihre eigene Config.
+ */
+export async function listeLibraryModellWerte(): Promise<LibraryModellWerte[]> {
+  const col = await getCollection(sammlung())
+  const zeilen = await col.aggregate<ModellZeileRoh>([
+    { $unwind: '$libraries' },
+    { $match: { 'libraries.id': { $type: 'string', $ne: '' } } },
+    { $project: {
+      _id: 0, email: 1, libraryId: '$libraries.id', label: '$libraries.label',
+      transformation: '$libraries.config.secretaryService.llmModel', chat: '$libraries.config.chat.models.chat',
+    } },
+    { $sort: { libraryId: 1, email: 1 } },
+  ]).toArray()
+  return zeilen.map((z) => ({
+    libraryId: z.libraryId,
+    label: ersterText([z.label]),
+    ownerEmail: ersterText([z.email]),
+    werte: { transformation: z.transformation, chat: z.chat },
+  }))
 }

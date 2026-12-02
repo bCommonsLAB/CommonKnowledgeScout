@@ -13,8 +13,10 @@ import { Button, Table, TableBody, TableHead, TableHeader, TableRow, TooltipProv
 import type { SprachmodellZeile } from "@/types/sprachmodell"
 import { ModellBearbeitenDialog } from "./modell-bearbeiten-dialog"
 import { ModellHinzufuegenDialog } from "./modell-hinzufuegen-dialog"
+import { ModellVerwendungSection } from "./modell-verwendung-section"
 import { ModellZeile } from "./modell-zeile"
 import { useSprachmodelle } from "./use-sprachmodelle"
+import { bestaetigungsText } from "./verwendung-warnung"
 
 function verschoben(modelle: SprachmodellZeile[], von: number, nach: number): string[] {
   const ids = modelle.map((m) => m.modelId)
@@ -24,10 +26,15 @@ function verschoben(modelle: SprachmodellZeile[], von: number, nach: number): st
 }
 
 export function SprachmodelleSection() {
-  const { daten, ladeFehler, beschaeftigt, hinzufuegen, aendern, ordnen, loeschen, probe } = useSprachmodelle()
+  const { daten, ladeFehler, verwendungen, verwendungFehler, beschaeftigt, hinzufuegen, aendern, ordnen, loeschen, probe } = useSprachmodelle()
   const [hinzufuegenOffen, setHinzufuegenOffen] = useState(false)
   const [bearbeiten, setBearbeiten] = useState<SprachmodellZeile | null>(null)
   const modelle = daten?.modelle ?? []
+  // Vor Abschalten/Loeschen: nennt Libraries, die das Modell noch eingestellt haben (warnt, blockiert nicht).
+  const bestaetigt = (aktion: "loeschen" | "abschalten", modell: SprachmodellZeile): boolean => {
+    const text = bestaetigungsText(aktion, modell, verwendungen, verwendungFehler)
+    return text === null || window.confirm(text)
+  }
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -86,10 +93,12 @@ export function SprachmodelleSection() {
                     onHoch={() => void ordnen(verschoben(modelle, index, index - 1))}
                     onRunter={() => void ordnen(verschoben(modelle, index, index + 1))}
                     onProbe={() => void probe(modell.modelId)}
-                    onSchalter={(aktiv) => void aendern(modell.modelId, { isActive: aktiv })}
+                    onSchalter={(aktiv) => {
+                      if (aktiv || bestaetigt("abschalten", modell)) void aendern(modell.modelId, { isActive: aktiv })
+                    }}
                     onBearbeiten={() => setBearbeiten(modell)}
                     onLoeschen={() => {
-                      if (window.confirm(`„${modell.name}" (${modell.modelId}) aus der Liste löschen?`)) void loeschen(modell.modelId)
+                      if (bestaetigt("loeschen", modell)) void loeschen(modell.modelId)
                     }}
                   />
                 ))}
@@ -98,6 +107,8 @@ export function SprachmodelleSection() {
           </div>
         )}
         {beschaeftigt && <p className="text-xs text-muted-foreground">Arbeitet an {beschaeftigt}…</p>}
+
+        <ModellVerwendungSection verwendungen={verwendungen} fehler={verwendungFehler} />
       </div>
 
       <ModellHinzufuegenDialog
