@@ -17,6 +17,7 @@ import {
   isBuiltinDefaultTemplateName,
 } from './default-templates'
 import { validateTemplateForViewType } from '@/lib/detail-view-types/validation'
+import { contentTypeTitle } from '@/lib/detail-view-types/content-type-catalog'
 
 export interface KnownTemplateMeta {
   name: string
@@ -37,10 +38,12 @@ export function checkTemplateConsistency(args: {
 }): TemplateConsistencyResult {
   const { viewType, knownTemplates } = args
   const templateName = (args.templateName ?? '').trim()
+  // Anzeigename statt Rohwert (z. B. „Klima-Maßnahmen“ statt „climateAction“)
+  const typeTitle = contentTypeTitle(viewType)
 
   // Leer = automatischer Standard des Inhaltstyps — immer konsistent.
   if (templateName === '') {
-    return { level: 'ok', message: `Automatisch: Standard-Vorlage für „${viewType}“.` }
+    return { level: 'ok', message: `Automatisch: Standard-Vorlage für „${typeTitle}“.` }
   }
 
   // Fest gewaehlte Standard-Vorlage: muss zum Inhaltstyp passen.
@@ -51,7 +54,7 @@ export function checkTemplateConsistency(args: {
     }
     return {
       level: 'error',
-      message: `Die Vorlage „${templateName}“ gehört zu einem anderen Inhaltstyp. Passend wäre „${expected}“ — oder das Feld leer lassen (automatisch).`,
+      message: `Feld „Vorlage“: „${templateName}“ ist die Standard-Vorlage eines anderen Inhaltstyps; diese Bibliothek hat den Inhaltstyp „${typeTitle}“. Passend wäre „${expected}“.`,
     }
   }
 
@@ -70,7 +73,7 @@ export function checkTemplateConsistency(args: {
   if (known.detailViewType && known.detailViewType !== viewType) {
     return {
       level: 'error',
-      message: `Die Vorlage „${known.name}“ erzeugt den Inhaltstyp „${known.detailViewType}“, die Bibliothek erwartet aber „${viewType}“.`,
+      message: `Feld „Vorlage“: „${known.name}“ erzeugt den Inhaltstyp „${contentTypeTitle(known.detailViewType)}“, diese Bibliothek hat aber den Inhaltstyp „${typeTitle}“.`,
     }
   }
 
@@ -79,7 +82,7 @@ export function checkTemplateConsistency(args: {
   if (!validation.isValid) {
     return {
       level: 'warn',
-      message: `Experten-Vorlage „${known.name}“: Pflichtfelder für „${viewType}“ fehlen (${validation.missingRequired.join(', ')}) — Detailansichten können unvollständig bleiben.`,
+      message: `Experten-Vorlage „${known.name}“: Pflichtfelder für „${typeTitle}“ fehlen (${validation.missingRequired.join(', ')}) — Detailansichten können unvollständig bleiben.`,
     }
   }
 
@@ -90,5 +93,5 @@ export function checkTemplateConsistency(args: {
     }
   }
 
-  return { level: 'ok', message: `Vorlage „${known.name}“ passt zum Inhaltstyp „${viewType}“.` }
+  return { level: 'ok', message: `Vorlage „${known.name}“ passt zum Inhaltstyp „${typeTitle}“.` }
 }

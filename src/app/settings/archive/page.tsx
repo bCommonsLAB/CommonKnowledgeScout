@@ -46,8 +46,8 @@ export default function ArchiveSettingsPage() {
 
       <Separator />
 
-      {/* 2 — Inhaltstyp */}
-      <section className="space-y-3">
+      {/* 2 — Inhaltstyp (Sprungziel aus Erweitert · Verarbeitung) */}
+      <section id="inhaltstyp" className="space-y-3">
         <div>
           <h4 className="text-base font-semibold">2 · Inhaltstyp</h4>
           <p className="text-sm text-muted-foreground">

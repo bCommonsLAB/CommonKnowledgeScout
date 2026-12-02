@@ -26,15 +26,7 @@ import {
 } from '@ks/ui'
 import { useSecretaryServiceForm } from "./hooks/use-secretary-service-form"
 import { isBuiltinDefaultTemplateName } from "@/lib/templates/default-templates"
-import {
-  CORE_CONTENT_TYPES,
-  SPECIAL_CONTENT_TYPES,
-} from "@/components/settings/chat/content-type-section"
-
-// Anwender-Label je Inhaltstyp (fuer die Vorlagen-Anzeige)
-const TYPE_TITLES: Record<string, string> = Object.fromEntries(
-  [...CORE_CONTENT_TYPES, ...SPECIAL_CONTENT_TYPES].map(o => [o.value, o.title])
-)
+import { contentTypeTitle } from "@/lib/detail-view-types/content-type-catalog"
 
 export function SecretaryServiceForm() {
   const {
@@ -61,7 +53,7 @@ export function SecretaryServiceForm() {
               unter Erweitert — hier nur die verstaendliche Anzeige. */}
           {(() => {
             const currentTemplate = (form.watch('pdfTemplate') ?? '').trim()
-            const typeTitle = TYPE_TITLES[libraryViewType] ?? libraryViewType
+            const typeTitle = contentTypeTitle(libraryViewType)
             const effectiveLabel =
               currentTemplate === ''
                 ? `Automatisch: Standard für „${typeTitle}“`

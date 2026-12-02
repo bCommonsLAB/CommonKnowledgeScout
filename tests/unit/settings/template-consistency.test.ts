@@ -30,7 +30,11 @@ describe('checkTemplateConsistency', () => {
   it('detailViewType-Mismatch → error (harte Inkonsistenz)', () => {
     const result = checkTemplateConsistency({ templateName: 'session-spezial', viewType: 'book', knownTemplates })
     expect(result.level).toBe('error')
-    expect(result.message).toContain('session')
+    expect(result.message).toContain('session-spezial')
+    // Anzeigenamen statt Rohwerte, Feld benannt
+    expect(result.message).toContain('Feld „Vorlage“')
+    expect(result.message).toContain('„Event & Sessions“')
+    expect(result.message).toContain('„Bücher & Dokumente“')
   })
 
   it('fehlende Pflichtfelder → warn', () => {
