@@ -64,3 +64,33 @@ export interface SprachmodellAenderung {
   strengths?: string
   isActive?: boolean
 }
+
+/** Stellen der Library-Konfiguration, an denen eine Modell-ID aus der Liste gespeichert wird. */
+export type ModellFeld = 'transformation' | 'chat'
+
+/**
+ * Wie ein gespeicherter Wert zur Liste steht: `aktiv` = waehlbar; `abgeschaltet` =
+ * steht in der Liste, ist aber aus; `fehlt` = steht nicht in der Liste;
+ * `ungueltig` = kein Text gespeichert.
+ */
+export type ModellVerwendungStatus = 'aktiv' | 'abgeschaltet' | 'fehlt' | 'ungueltig'
+
+/** Eine Library, die an einem Feld ein Modell eingestellt hat (nur fuer den Admin). */
+export interface ModellVerwendung {
+  libraryId: string
+  /** null = die Library traegt keinen Namen. */
+  label: string | null
+  /** null = am Dokument steht keine E-Mail. */
+  ownerEmail: string | null
+  feld: ModellFeld
+  /** Anzeigename des Feldes, z. B. „Transformation". */
+  feldName: string
+  /** Wo die Einstellung in der App liegt (Text, ohne Library-Auswahl in der Adresse). */
+  einstellung: string
+  wert: string
+  status: ModellVerwendungStatus
+}
+
+export interface ModellVerwendungAntwort {
+  verwendungen: ModellVerwendung[]
+}

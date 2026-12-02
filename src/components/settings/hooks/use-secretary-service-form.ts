@@ -29,6 +29,7 @@ import {
   checkTemplateConsistency,
   type KnownTemplateMeta,
 } from "@/lib/templates/template-consistency"
+import { decideTemplateSave, isTemplateChanged } from "@/lib/templates/template-save-decision"
 
 // Schema, Lesen und Schreiben liegen im reinen Modell (testbar ohne React);
 // das Schema und der Werte-Typ bleiben hier re-exportiert.
@@ -77,6 +78,8 @@ export function useSecretaryServiceForm() {
   }, [activeLibrary, form])
 
   const currentPdfTemplate = form.watch('pdfTemplate')
+  // Geladener Stand der Vorlage (reset setzt defaultValues) — Bezug fuer „geaendert?"
+  const loadedTemplate = form.formState.defaultValues?.pdfTemplate
   // useCustomConfig beobachten, um Verbindungsfelder bedingt anzuzeigen
   const isCustomConfig = form.watch('useCustomConfig') ?? false
   const currentApiUrl = form.watch('apiUrl')
@@ -162,23 +165,23 @@ export function useSecretaryServiceForm() {
   }, [activeLibraryId])
 
   async function onSubmit(data: SecretaryServiceFormValues) {
-    // F11: Konsistenz Inhaltstyp ↔ Vorlage VOR dem Speichern pruefen —
-    // das Datenmodell darf nicht inkonsistent persistiert werden.
-    const consistency = checkTemplateConsistency({
-      templateName: data.pdfTemplate,
-      viewType: libraryViewType,
-      knownTemplates: templatesMeta,
+    // F11: Konsistenz Inhaltstyp ↔ Vorlage VOR dem Speichern pruefen. Gesperrt
+    // wird nur, wenn der Nutzer die Vorlage auf einen unpassenden Wert AENDERT;
+    // eine schon gespeicherte Unstimmigkeit sperrt die uebrigen Felder nicht.
+    const decision = decideTemplateSave({
+      consistency: checkTemplateConsistency({
+        templateName: data.pdfTemplate,
+        viewType: libraryViewType,
+        knownTemplates: templatesMeta,
+      }),
+      templateChanged: isTemplateChanged(loadedTemplate, data.pdfTemplate),
     })
-    if (consistency.level === 'error') {
-      toast({
-        title: 'Vorlage passt nicht zum Inhaltstyp',
-        description: consistency.message,
-        variant: 'destructive',
-      })
+    if (decision.action === 'block') {
+      toast({ title: decision.title, description: decision.message, variant: 'destructive' })
       return
     }
-    if (consistency.level === 'warn') {
-      toast({ title: 'Hinweis zur Vorlage', description: consistency.message })
+    if (decision.action === 'save-with-warning') {
+      toast({ title: decision.title, description: decision.message })
     }
 
     setIsLoading(true)
@@ -266,6 +269,7 @@ export function useSecretaryServiceForm() {
     hasMongoTemplates,
     templatesMeta,
     libraryViewType,
+    loadedTemplate,
     isCustomConfig,
     hasCustomApiUrl,
     onSubmit,
