@@ -44,6 +44,7 @@ export function registerDokumentUebersetzenTool(server: McpServer): void {
         `(${SUPPORTED_LOCALES.join(', ')}), sonst die der Library (Einstellungen → Uebersetzungen); die Sprache des ` +
         'Dokuments selbst entfaellt. Setzt den Eintrag auf „published" wie der Knopf in der Galerie. ' +
         'Nach einer Textaenderung `erzwingen: true`, sonst kann eine vorhandene Uebersetzung stehen bleiben. ' +
+        'Hand-Korrekturen (uebersetzung_korrigieren, Reiter „Uebersetzungen" im Archiv) bleiben dabei stehen. ' +
         'Kostet Sprachmodell-Aufrufe (einer je Dokument und Sprache). Stapel via sourceIds (bis 30), Fehler je ' +
         'Zeile. Ergebnis mit job_status je Job. Nur Owner und Moderation, nur nach Bestaetigung durch den Menschen.',
       inputSchema: {

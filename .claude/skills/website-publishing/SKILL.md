@@ -223,7 +223,9 @@ Erweiterung in den Einstellungen aus- und einschalten.
    `zielsprachen` (en, de, it, fr, es), sonst die der Library (Einstellungen →
    Übersetzungen). Nach jeder Textänderung an einer Seite erneut, mit
    `erzwingen: true`. Stand mit `job_status`; danach die Seite in der anderen
-   Sprache ansehen.
+   Sprache ansehen. Eine falsche Wendung korrigierst du mit
+   `uebersetzungen_lesen` (Zeile finden) und `uebersetzung_korrigieren`
+   (ab 2.108.0); die Korrektur bleibt beim Neu-Übersetzen stehen.
 6. **Zurücknehmen.** `dokument_depublizieren` entfernt nur den Eintrag;
    Datei und Twin bleiben.
 
