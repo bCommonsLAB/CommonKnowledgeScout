@@ -64,6 +64,20 @@ export function languageReminder(targetLanguage: TargetLanguage | undefined, uiL
 - Write "answer", "suggestedQuestions" and "shortTitle" in ${name} (ISO 639-1: ${code}) — even if earlier answers in this conversation were written in another language.`
 }
 
+/**
+ * Dasselbe fuer die Themenuebersicht (Befund 03.12.2026): Die Anweisung stand nur in
+ * der System-Message, danach kamen rund 100.000 Token Quellen in anderer Sprache —
+ * das Modell schrieb die Gliederung deutsch, gespeichert wurde sie unter dem
+ * Cache-Schluessel der verlangten Sprache (en) und so weiter ausgeliefert.
+ * Sprachaufloesung wie `languageInstruction`, damit beide Stellen dasselbe sagen.
+ */
+export function tocLanguageReminder(targetLanguage: TargetLanguage | undefined, uiLocale?: string): string {
+  const code = promptSprache(targetLanguage, uiLocale)
+  const name = PROMPT_LANGUAGE_NAMES[code]
+  return `Language (binding, overrides the language of the sources):
+- Write "title", "tagline", "intro" and every topic "title", "summary" and question "text" in ${name} (ISO 639-1: ${code}) — even if the sources are written in another language.`
+}
+
 /** Ein Paar des Verlaufs; `targetLanguage` = Sprache, in der die Antwort verlangt war. */
 export interface VerlaufsPaar {
   question: string
