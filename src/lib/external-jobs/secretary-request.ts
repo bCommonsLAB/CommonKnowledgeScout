@@ -13,6 +13,7 @@ import { getSecretaryConfig } from '@/lib/env'
 import { FileLogger } from '@/lib/debug/logger'
 import { buildAudioSecretaryRequest } from './secretary-request-audio'
 import type { AudioJobContext } from './audio-context'
+import { jobKorrelationsHeader } from './job-korrelation'
 
 export interface SecretaryRequestConfig {
   url: string
@@ -29,10 +30,12 @@ export interface SecretaryRequestOptions {
   /** Library-spezifischer API-Key (überschreibt ENV-Variable SECRETARY_SERVICE_API_KEY) */
   overrideApiKey?: string
   /**
-   * Aufgeloester Kontext fuer Audio-Jobs (P3a): prompt, keywords, Sprecher-Modus.
+   * Aufgeloester Kontext fuer Audio-Jobs (P3a): prompt, keywords, Sprachen.
    * Quelle: `resolveAudioJobContext(job, library)` im Start-Pfad.
    */
   audioContext?: AudioJobContext
+  /** Kopfzeilen der Start-Anfrage; reicht Worker-Kennungen an den Secretary durch. */
+  startKopfzeilen?: { get(name: string): string | null }
 }
 
 /**
@@ -77,7 +80,10 @@ export function prepareSecretaryRequest(
     offline,
   })
 
+  // Welle K1: Library, Job und Quelldatei an JEDEM Extraktions-Aufruf (PDF, Office,
+  // Audio, Video). Korrelation zuerst, Auth danach — sie kann Auth nicht ueberschreiben.
   const headers: Record<string, string> = {
+    ...jobKorrelationsHeader(job, { startKopfzeilen: options?.startKopfzeilen }),
     'x-worker': 'true',
     'Authorization': `Bearer ${apiKey}`,
     'X-Secretary-Api-Key': apiKey,
@@ -88,7 +94,7 @@ export function prepareSecretaryRequest(
 
   const normalizedBaseUrl = baseUrl.replace(/\/$/, '')
 
-  // --- Audio (eigenes Modul: Kontext + Sprecher-Endpunkt, P3a) ---
+  // --- Audio (eigenes Modul: Kontext, P3a) ---
   if (job.job_type === 'audio') {
     const audio = buildAudioSecretaryRequest({
       job, file, callbackUrl, secret, offline, normalizedBaseUrl,
@@ -112,6 +118,11 @@ export function prepareSecretaryRequest(
     formData.append('file', file)
     formData.append('target_language', targetLanguage)
     formData.append('source_language', sourceLanguage)
+    // Wie bei Audio: nichts nachtraeglich uebersetzen. Ohne den Schalter uebersetzt
+    // der Secretary das Transkript in target_language, sobald die erkannte Sprache
+    // abweicht — ein Aufruf eines Sprachmodells, den hier niemand bestellt hat
+    // (Befund K2). Die Video-Route nimmt `translate` seit Welle K3 an.
+    formData.append('translate', 'false')
     // Secretary uses `useCache` (see existing Next proxy routes)
     formData.append('useCache', String(useCache))
     if (!offline) {

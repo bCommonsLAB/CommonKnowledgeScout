@@ -6,6 +6,7 @@ import { ANSWER_LENGTH_ZOD_ENUM, ANSWER_LENGTH_DEFAULT } from '@/lib/chat/consta
 import { callLlmText } from '@/lib/chat/common/llm'
 import { getSecretaryConfig } from '@/lib/env'
 import { explorerGate } from '@ks/module-explorer'
+import { waehleChatModell } from '@/lib/llm-models/chat-ausweich'
 
 const bodySchema = z.object({
   systemPrompt: z.string().optional(),
@@ -67,6 +68,9 @@ export async function POST(
     if (!llmModel) {
       return NextResponse.json({ error: 'LLM-Modell ist erforderlich' }, { status: 400 })
     }
+    // Ausweich-Modell (01.12.2026): Ein in der Liste abgeschaltetes Modell — etwa das Chat-Modell der
+    // Library-Konfig — wird durch die Vorgabe ersetzt, geloggt in `waehleChatModell`.
+    llmModel = (await waehleChatModell(llmModel)).modell
 
     const styleInstruction = answerLength === 'ausführlich'
       ? 'Schreibe eine strukturierte, ausführliche Antwort (ca. 250–600 Wörter).'

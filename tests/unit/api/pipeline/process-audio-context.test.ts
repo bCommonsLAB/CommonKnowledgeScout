@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * P3a: Der Unified-Pipeline-Endpunkt reicht die Audio-Kontext-Felder
- * (speakerMode, audioPrompt, audioKeywords) als correlation.options an den
+ * (audioPrompt, audioKeywords) als correlation.options an den
  * Job durch — nur fuer Audio-Quellen, nur was der Client explizit gesetzt hat.
  * Clerk, Repository, Library-Service, Event-Bus und Worker-Trigger sind gemockt.
  */
@@ -88,7 +88,7 @@ describe('POST /api/pipeline/process — Audio-Kontext (P3a)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('unerwarteter fetch-Aufruf') }))
   })
 
-  it('legt speakerMode, audioPrompt und audioKeywords als Job-Optionen ab', async () => {
+  it('legt audioPrompt und audioKeywords als Job-Optionen ab; speakerMode eines alten Clients nicht', async () => {
     const res = await post({
       libraryId: 'lib-1',
       item: audioItem(),
@@ -101,7 +101,7 @@ describe('POST /api/pipeline/process — Audio-Kontext (P3a)', () => {
     })
     expect(res.status).toBe(200)
     const options = optionsOfFirstJob()
-    expect(options.speakerMode).toBe(true)
+    expect(options).not.toHaveProperty('speakerMode')
     expect(options.audioPrompt).toBe('Journalistenschulung Armut, Diskussion')
     expect(options.audioKeywords).toEqual(['Caritas', 'Pastoralzentrum'])
     expect(options.targetLanguage).toBe('de')
@@ -123,19 +123,14 @@ describe('POST /api/pipeline/process — Audio-Kontext (P3a)', () => {
     expect(options).not.toHaveProperty('audioKeywords')
   })
 
-  it('speakerMode=false wird explizit abgelegt (Uebersteuerung der Library-Voreinstellung)', async () => {
-    await post({ libraryId: 'lib-1', item: audioItem(), config: { ...baseConfig, speakerMode: false } })
-    expect(optionsOfFirstJob().speakerMode).toBe(false)
-  })
-
   it('haengt die Audio-Optionen NICHT an Nicht-Audio-Jobs (PDF)', async () => {
     await post({
       libraryId: 'lib-1',
       item: { fileId: 'item-2', parentId: 'parent-1', name: 'folien.pdf', mimeType: 'application/pdf' },
-      config: { ...baseConfig, speakerMode: true, audioPrompt: 'x' },
+      config: { ...baseConfig, audioPrompt: 'x', audioKeywords: ['y'] },
     })
     const options = optionsOfFirstJob()
-    expect(options).not.toHaveProperty('speakerMode')
+    expect(options).not.toHaveProperty('audioKeywords')
     expect(options).not.toHaveProperty('audioPrompt')
   })
 
@@ -143,11 +138,11 @@ describe('POST /api/pipeline/process — Audio-Kontext (P3a)', () => {
     const res = await post({
       libraryId: 'lib-1',
       item: audioItem(),
-      config: { ...baseConfig, speakerMode: 'ja' },
+      config: { ...baseConfig, audioPrompt: 7 },
     })
     expect(res.status).toBe(400)
     const json = (await res.json()) as { error?: string }
-    expect(json.error).toContain('speakerMode')
+    expect(json.error).toContain('audioPrompt')
     expect(created).toHaveLength(0)
   })
 })

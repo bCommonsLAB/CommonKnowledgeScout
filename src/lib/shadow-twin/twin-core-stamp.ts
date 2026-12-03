@@ -19,6 +19,11 @@
  *   intern, `raw` ein lossless Backup — beide bleiben byte-identisch.
  * - Kurations-Felder (`twin_status`, `verified_by`, `verified_at`) gehoeren
  *   der Kuration (Contract §3.2) und werden hier NIE gesetzt.
+ * - `llm_model` (seit Werkzeugsatz 2.102.0, nur Transformation): das Modell,
+ *   das die Antwort des Secretary fuer diesen Lauf nennt. Kein Kern-Pflichtfeld
+ *   — aelterer Bestand traegt es nicht, und es wird nie geraten. Nennt der Lauf
+ *   keines, wird ein mitgebrachter Wert ENTFERNT: Er stammte aus einem frueheren
+ *   Lauf und wuerde das falsche Modell behaupten.
  */
 
 import type { ArtifactKind } from '@/lib/shadow-twin/artifact-types'
@@ -37,7 +42,17 @@ export interface TwinCoreStampContext {
   generatedBy: string
   /** Zeitstempel des Generierungsereignisses (Default: jetzt, ISO-8601). */
   generatedAt?: string
+  /**
+   * Nur `kind: 'transformation'`. Text = Modell laut Antwort des Secretary;
+   * `null` = es lief eine Transformation, die Antwort nennt kein Modell (ein
+   * mitgebrachtes `llm_model` wird entfernt); `undefined` = es lief keine
+   * (Uebernahme, erneutes Speichern) — das Feld bleibt, wie es ist.
+   */
+  llmModel?: string | null
 }
+
+/** Frontmatter-Feld fuer das Modell einer Transformation (flach, snake_case). */
+export const TWIN_LLM_MODEL_FIELD = 'llm_model'
 
 const STAMPABLE_KINDS: ReadonlySet<ArtifactKind> = new Set(['transcript', 'transformation'])
 
@@ -74,6 +89,10 @@ export function stampTwinCoreFrontmatter(markdown: string, ctx: TwinCoreStampCon
   if (ctx.kind === 'transformation') {
     if (isMissingValue(meta.template)) updates.template = ctx.templateName
     if (isMissingValue(meta.language)) updates.language = ctx.targetLanguage
+    if (ctx.llmModel !== undefined) {
+      // `null` laesst `patchFrontmatter` das Feld auslassen — kein leerer Wert, kein Platzhalter.
+      updates[TWIN_LLM_MODEL_FIELD] = typeof ctx.llmModel === 'string' && ctx.llmModel.trim() !== '' ? ctx.llmModel.trim() : null
+    }
   }
 
   return patchFrontmatter(markdown, updates)

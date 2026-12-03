@@ -20,7 +20,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { MAX_HTML_ZEICHEN } from '@/lib/web-source/seite-lesen'
 import { TRANSKRIPT_WEGE } from '@/lib/web-source/untertitel'
 import { webseiteErschliessen } from '@/lib/web-source/webseite-erschliessen'
-import { audioOptionenAusEingabe, bestimmeAudioWeg } from './erschliessen-wege'
+import { AUDIO_TRANSKRIPTION_HINWEIS, audioOptionenAusEingabe } from './erschliessen-wege'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { leseHtmlDatei } from './html-datei'
 import { ordnerSicherstellen } from './storage/pfad-helfer'
@@ -49,7 +49,8 @@ export function registerWebseiteTool(server: McpServer): void {
         'uebergeben, oder die gespeicherte Seite in die Library legen und als htmlDatei nennen (grosses HTML laeuft dann nicht durch den ' +
         'Kontext) — dieselbe Sammeldatei, nur laedt der Server die Seite nicht selbst. ' +
         'Interne Adressen werden nicht abgerufen. SCHREIBT; nur nach Bestaetigung.',
-      inputSchema: {
+      // Strikt: ein nicht mehr gefuehrter Parameter (z. B. sprecherErkennung) ist ein Schemafehler, kein stilles Weglassen.
+      inputSchema: z.object({
         libraryId: LIBRARY_ID,
         url: z.string().url().describe('Adresse der Artikelseite (http/https)'),
         dateiname: z.string().min(1).max(200).describe('Dateiname der Sammeldatei, endet auf .md; Medium und Cover heissen „<Basis> - Audio.mp3" / „<Basis> - Cover.jpg"'),
@@ -65,14 +66,14 @@ export function registerWebseiteTool(server: McpServer): void {
         rueckfall: z.boolean().optional().describe('nur mit transkript untertitel: true = ohne brauchbare Spur die Tonspur transkribieren; Vorgabe false = Fehler mit Grund, nichts geschrieben'),
         untertitelSprache: z.string().min(2).max(20).optional().describe('nur mit transkript untertitel: gewuenschte Sprache der von Hand gepflegten Spur (z. B. en); weglassen = Originalsprache des Videos'),
         medienEinbetten: z.boolean().optional().describe('false = Medium nur als Quelle transkribieren, OHNE Player und Video-Embed im Eintrag (nur Vorschaubild und Link zum Original, z. B. aus rechtlichen Gruenden); Default true'),
-        sprecherErkennung: z.boolean().optional().describe('Fuer die Tonspur (auch bei Videoseiten, das Medium kommt als Ton): true = Sprecher-Modell, false = ohne; weglassen = Library-Voreinstellung'),
         kontext: z.string().max(2000).optional().describe('Thema/Anlass als Freitext fuer die Transkription der Tonspur'),
         begriffe: z.array(z.string().min(1)).max(100).optional().describe('Namen und Fachwoerter fuer die Transkription der Tonspur'),
+        ohneSpeicher: z.boolean().optional().describe('true = die Tonspur NEU transkribieren, statt ein frueheres Ergebnis derselben Datei aus dem Speicher des Secretary zu nehmen (Messlaeufe); kostet die volle Transkription. Weglassen = Speicher benutzen'),
         begruendung: BEGRUENDUNG,
-      },
+      }).strict(),
       annotations: { readOnlyHint: false },
     },
-    async ({ libraryId, url, dateiname, ordner, ordnerId, elternAnlegen, html, htmlDatei, seitenModus, zielsprache, medienHolen, transkript, rueckfall, untertitelSprache, medienEinbetten, sprecherErkennung, kontext, begriffe, begruendung }) => {
+    async ({ libraryId, url, dateiname, ordner, ordnerId, elternAnlegen, html, htmlDatei, seitenModus, zielsprache, medienHolen, transkript, rueckfall, untertitelSprache, medienEinbetten, kontext, begriffe, ohneSpeicher, begruendung }) => {
       try {
         return await mitProtokoll({ werkzeug: 'webseite_erschliessen', libraryId, akteur: mcpUserEmail(), begruendung, pfad: ordner }, async () => {
           const userEmail = mcpUserEmail()
@@ -80,6 +81,7 @@ export function registerWebseiteTool(server: McpServer): void {
           const provider = await requireProvider(userEmail, libraryId)
           if (html && htmlDatei) throw new Error('Entweder html ODER htmlDatei angeben — nicht beides')
           if (transkript !== 'untertitel' && (rueckfall !== undefined || untertitelSprache !== undefined)) throw new Error('rueckfall und untertitelSprache gelten nur mit transkript "untertitel"')
+          if (ohneSpeicher === true && transkript === 'untertitel' && rueckfall !== true) throw new Error('ohneSpeicher gilt fuer die Transkription der Tonspur — mit transkript "untertitel" weglassen (oder rueckfall: true setzen)')
           if (elternAnlegen && !ordner) throw new Error('elternAnlegen braucht ordner (einen Pfad) — eine ordnerId gibt es nur fuer bestehende Ordner')
           if (elternAnlegen && ordnerId) throw new Error('Entweder ordner ODER ordnerId angeben — nicht beides')
           if (ordner) pruefeSchreibschutz(`${ordner}/${dateiname}`, 'anlegen')
@@ -87,20 +89,19 @@ export function registerWebseiteTool(server: McpServer): void {
             ? await ordnerSicherstellen(provider, ordner, true)
             : await resolveScope({ userEmail, libraryId, folderId: ordnerId, pfad: ordner })
           if (!folderId) throw new Error('ordner oder ordnerId ist erforderlich')
-          const audioContext = audioOptionenAusEingabe({ sprecherErkennung, kontext, begriffe })
+          const audioContext = audioOptionenAusEingabe({ kontext, begriffe })
           const ergebnis = await webseiteErschliessen({
             libraryId, userEmail, provider, url, folderId, dateiname,
             targetLanguage: zielsprache ?? 'de', audioContext, llmModel: standardLlmModell(library),
             medienHolen: medienHolen ?? true,
             medienEinbetten: medienEinbetten ?? true,
             transkript: transkript ?? 'tonspur', rueckfall: rueckfall === true, untertitelSprache,
-            seitenModus: seitenModus ?? 'artikel',
+            seitenModus: seitenModus ?? 'artikel', ohneSpeicher,
             seitenHtml: htmlDatei ? await leseHtmlDatei(provider, htmlDatei) : html,
           })
-          const weg = ergebnis.medium ? bestimmeAudioWeg(audioContext, library) : null
           return jsonResult({
             ...ergebnis,
-            ...(weg ? { transkription: weg } : {}),
+            ...(ergebnis.medium ? { transkription: AUDIO_TRANSKRIPTION_HINWEIS } : {}),
             naechsterSchritt: ergebnis.medium
               ? `job_status ${ergebnis.medium.jobId} abwarten (Transkript des Mediums), dann transformation_starten auf die Sammeldatei (Vorlage artikel-de), ingest bewusst setzen.`
               : ergebnis.untertitel

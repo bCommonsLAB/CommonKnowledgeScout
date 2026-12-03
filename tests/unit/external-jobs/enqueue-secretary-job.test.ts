@@ -42,6 +42,13 @@ describe('buildSourceTranscribeJob — Form der process-audio/video-Job-Routen',
       phases: { extract: true, template: true, ingest: true },
     })
   })
+
+  it('Welle K2: ohneSpeicher schaltet den Speicher des Secretary ab, sonst bleibt er an', () => {
+    expect(buildSourceTranscribeJob({ ...BASE, mediaType: 'audio' }).correlation.options).toMatchObject({ useCache: true })
+    expect(buildSourceTranscribeJob({ ...BASE, mediaType: 'audio', ohneSpeicher: false }).correlation.options).toMatchObject({ useCache: true })
+    expect(buildSourceTranscribeJob({ ...BASE, mediaType: 'audio', ohneSpeicher: true }).correlation.options).toMatchObject({ useCache: false })
+    expect(buildSourceTranscribeJob({ ...BASE, mediaType: 'video', ohneSpeicher: true }).correlation.options).toMatchObject({ useCache: false })
+  })
 })
 
 describe('buildTemplateOnTextJob — Form der process-text-Job-Route', () => {
@@ -61,15 +68,5 @@ describe('buildTemplateOnTextJob — Form der process-text-Job-Route', () => {
 
   it('leeres Template ist ein Fehler (kein stiller Transcript-only-Job)', () => {
     expect(() => buildTemplateOnTextJob({ ...BASE, template: '   ' })).toThrow(/template/)
-  })
-})
-
-describe('resolveSpeakerMode (Welle B)', () => {
-  it('Job-Option vor Standard; Library-Voreinstellung abgeschaltet (Owner 10.10.2026)', async () => {
-    const { resolveSpeakerMode } = await import('@/lib/external-jobs/audio-context')
-    const lib = { config: { transcriptionSpeakerMode: true } } as unknown as import('@/types/library').Library
-    expect(resolveSpeakerMode({ speakerMode: false }, lib)).toEqual({ speakerMode: false, speakerModeSource: 'job' })
-    expect(resolveSpeakerMode({}, lib)).toEqual({ speakerMode: false, speakerModeSource: 'default' })
-    expect(resolveSpeakerMode(undefined, undefined)).toEqual({ speakerMode: false, speakerModeSource: 'default' })
   })
 })

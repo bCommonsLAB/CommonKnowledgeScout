@@ -7,8 +7,8 @@
  *
  * Sprachen → Start-Argumente: keine = automatisch erkennen; eine = feste
  * Quellsprache; mehrere = gemischte Aufnahme (`audioLanguages`, Quellsprache
- * automatisch). Der Sprecher-Modus wird nicht mehr angeboten (Owner
- * 10.10.2026) und deshalb ausdruecklich als `false` gesendet.
+ * automatisch). Sprecher ordnet der Assistent im Reiter „Korrektur" zu;
+ * die Transkription kennt keinen Sprecher-Modus mehr.
  *
  * Beim Oeffnen des Sheets werden die Felder zurueckgesetzt; laedt die Library
  * asynchron nach, ziehen die Sprachen die Voreinstellung nach. Die Werte gehen
@@ -24,7 +24,6 @@ import type { ClientLibrary } from '@/types/library'
 export interface AudioContextStartArgs {
   audioPrompt?: string
   audioKeywords?: string[]
-  speakerMode?: boolean
   audioLanguages?: string[]
   /** Eine gewaehlte Sprache wird zur Quellsprache; sonst automatisch. */
   sourceLanguage?: string
@@ -76,7 +75,6 @@ export function useAudioContextOptions(args: {
     const trimmedPrompt = prompt.trim()
     const keywords = parseKeywordsText(keywordsText)
     return {
-      speakerMode: false,
       // Schluessel immer setzen: ueberschreibt eine evtl. veraltete Quellsprache des Dialogs (undefined = automatisch).
       sourceLanguage: sprachen.length === 1 ? sprachen[0] : undefined,
       ...(sprachen.length > 0 ? { audioLanguages: sprachen } : {}),

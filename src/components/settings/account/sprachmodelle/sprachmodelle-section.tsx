@@ -13,8 +13,10 @@ import { Button, Table, TableBody, TableHead, TableHeader, TableRow, TooltipProv
 import type { SprachmodellZeile } from "@/types/sprachmodell"
 import { ModellBearbeitenDialog } from "./modell-bearbeiten-dialog"
 import { ModellHinzufuegenDialog } from "./modell-hinzufuegen-dialog"
+import { ModellVerwendungSection } from "./modell-verwendung-section"
 import { ModellZeile } from "./modell-zeile"
 import { useSprachmodelle } from "./use-sprachmodelle"
+import { bestaetigungsText } from "./verwendung-warnung"
 
 function verschoben(modelle: SprachmodellZeile[], von: number, nach: number): string[] {
   const ids = modelle.map((m) => m.modelId)
@@ -24,10 +26,15 @@ function verschoben(modelle: SprachmodellZeile[], von: number, nach: number): st
 }
 
 export function SprachmodelleSection() {
-  const { daten, ladeFehler, beschaeftigt, hinzufuegen, aendern, ordnen, probe } = useSprachmodelle()
+  const { daten, ladeFehler, verwendungen, verwendungFehler, beschaeftigt, hinzufuegen, aendern, ordnen, loeschen, probe } = useSprachmodelle()
   const [hinzufuegenOffen, setHinzufuegenOffen] = useState(false)
   const [bearbeiten, setBearbeiten] = useState<SprachmodellZeile | null>(null)
   const modelle = daten?.modelle ?? []
+  // Vor Abschalten/Loeschen: nennt Libraries, die das Modell noch eingestellt haben (warnt, blockiert nicht).
+  const bestaetigt = (aktion: "loeschen" | "abschalten", modell: SprachmodellZeile): boolean => {
+    const text = bestaetigungsText(aktion, modell, verwendungen, verwendungFehler)
+    return text === null || window.confirm(text)
+  }
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -49,6 +56,17 @@ export function SprachmodelleSection() {
           <p className="text-sm text-destructive">OpenRouter-Katalog nicht erreichbar, Preise fehlen: {daten.katalogFehler}</p>
         )}
 
+        {daten?.abgeschaltet && daten.abgeschaltet.length > 0 && (
+          <p className="text-sm text-destructive" role="status" data-modelle-abgeschaltet>
+            Soeben abgeschaltet, weil OpenRouter sie nicht mehr anbietet: {daten.abgeschaltet.join(", ")}
+          </p>
+        )}
+        {daten?.letztesAktives && (
+          <p className="text-sm text-destructive" role="alert">
+            {daten.letztesAktives} wird von OpenRouter nicht mehr angeboten, ist aber das letzte aktive Modell. Bitte ein anderes proben und aktiv schalten.
+          </p>
+        )}
+
         {daten && (
           <div className="rounded-md border overflow-x-auto">
             <Table>
@@ -60,7 +78,7 @@ export function SprachmodelleSection() {
                   <TableHead className="hidden xl:table-cell">Kontext</TableHead>
                   <TableHead>Probe</TableHead>
                   <TableHead>Aktiv</TableHead>
-                  <TableHead><span className="sr-only">Bearbeiten</span></TableHead>
+                  <TableHead><span className="sr-only">Bearbeiten und löschen</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -75,8 +93,13 @@ export function SprachmodelleSection() {
                     onHoch={() => void ordnen(verschoben(modelle, index, index - 1))}
                     onRunter={() => void ordnen(verschoben(modelle, index, index + 1))}
                     onProbe={() => void probe(modell.modelId)}
-                    onSchalter={(aktiv) => void aendern(modell.modelId, { isActive: aktiv })}
+                    onSchalter={(aktiv) => {
+                      if (aktiv || bestaetigt("abschalten", modell)) void aendern(modell.modelId, { isActive: aktiv })
+                    }}
                     onBearbeiten={() => setBearbeiten(modell)}
+                    onLoeschen={() => {
+                      if (bestaetigt("loeschen", modell)) void loeschen(modell.modelId)
+                    }}
                   />
                 ))}
               </TableBody>
@@ -84,6 +107,8 @@ export function SprachmodelleSection() {
           </div>
         )}
         {beschaeftigt && <p className="text-xs text-muted-foreground">Arbeitet an {beschaeftigt}…</p>}
+
+        <ModellVerwendungSection verwendungen={verwendungen} fehler={verwendungFehler} />
       </div>
 
       <ModellHinzufuegenDialog

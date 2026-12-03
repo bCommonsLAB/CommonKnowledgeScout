@@ -17,6 +17,7 @@ import type {
   AccessPerspective,
 } from './chat-vocabulary'
 import type { DetailViewType } from './detail-view-type'
+import type { AntwortregelnEintrag } from './antwort-arten'
 
 /**
  * Generische Graph-Modus-Konfiguration pro Library
@@ -101,8 +102,11 @@ export interface LibraryChatConfig {
    * Benannte Regelsätze (Owner 09.11.2026): Name → Markdown-Text mit denselben
    * Platzhaltern. Eine Website-Story-Sektion wählt per Marker `rules=<name>`;
    * ohne Marker gilt `antwortregeln`. Name: klein, a-z, 0-9, `-`, `_`.
+   * Eintrag (01.12.2026): reiner Text ODER `{ text, label?, description? }` —
+   * nur mit `label` steht der Regelsatz Besuchern als „Art der Antwort" zur
+   * Wahl (`antwort-arten.ts`).
    */
-  antwortregelnVarianten?: Record<string, string>;
+  antwortregelnVarianten?: Record<string, AntwortregelnEintrag>;
 
   /** Link im Footer (z. B. Firmen-/Projektlink) */
   companyLink?: string;

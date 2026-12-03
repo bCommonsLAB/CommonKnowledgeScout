@@ -8,7 +8,7 @@
  * Job NICHT — der Fehler steht laut im Job-Trace und im Log, und das Transkript
  * gilt dann als „ohne Verlaesslichkeitswerte".
  *
- * Liefert der Secretary keine Segmente (alter Stand, Sprecher-Weg ohne Werte),
+ * Liefert der Secretary keine Segmente (alter Stand),
  * wird trotzdem gespeichert — mit leerer Liste bzw. `null`-Werten —, damit kein
  * Ergebnis eines frueheren Laufs neben dem neuen Transkript stehen bleibt.
  *

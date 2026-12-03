@@ -11,7 +11,7 @@
 import type { ReactNode } from 'react'
 
 import type { InstanceApi } from '@ks/api-client'
-import type { Character, SiteTheme, SocialContext, TargetLanguage } from '@ks/contracts'
+import type { Character, SiteTheme, SocialContext, TargetLanguage, AntwortregelnEintrag } from '@ks/contracts'
 
 /**
  * Was das Modul ueber den Betrachter wissen muss — mehr nicht.
@@ -81,6 +81,11 @@ export interface ExplorerLibraryPayload {
     character?: Character[]
     socialContext?: SocialContext
     genderInclusive?: boolean
+    /**
+     * Benannte Regelsaetze (01.12.2026): Die Fragen-Sektion liest daraus die Bezeichnungen fuer die
+     * Auswahl „Art der Antwort" (`antwortArtenAus`); die oeffentliche Route liefert `chat` als Ganzes.
+     */
+    antwortregelnVarianten?: Record<string, AntwortregelnEintrag>
     userPreferences?: {
       targetLanguage?: TargetLanguage
       character?: Character[]

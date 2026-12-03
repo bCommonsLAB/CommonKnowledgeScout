@@ -8,7 +8,7 @@
  * Transkription des Mediums starten. Fuer die Oberflaeche (Wizard-Quelle
  * „Webseite" im Standard-Wizard). Die Transformation ist ein eigener Schritt.
  *
- * Body: { url, folderId, dateiname, zielsprache?, medienHolen?, medienEinbetten?, sprecherErkennung?, kontext?, begriffe? }
+ * Body: { url, folderId, dateiname, zielsprache?, medienHolen?, medienEinbetten?, kontext?, begriffe? }
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -29,7 +29,6 @@ interface WebSourceRequest {
   zielsprache?: unknown
   medienHolen?: unknown
   medienEinbetten?: unknown
-  sprecherErkennung?: unknown
   kontext?: unknown
   begriffe?: unknown
 }
@@ -61,7 +60,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     // Typen prueft readAudioContextOptions zur Laufzeit (falscher Typ = 400), daher die Zuweisung als Request-Felder.
     const audioFelder = {
-      speakerMode: body.sprecherErkennung,
       audioPrompt: body.kontext,
       audioKeywords: body.begriffe,
     } as Parameters<typeof readAudioContextOptions>[0]

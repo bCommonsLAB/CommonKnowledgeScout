@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi } from 'vitest'
 import { parseAttrs } from '@ks/module-website'
-import { wolkenStoryline } from '../../../../packages/module-website/src/react/teppich-wolken-kraefte'
+import { wolkenAchse, wolkenStoryline } from '../../../../packages/module-website/src/react/teppich-wolken-kraefte'
 import { TeppichWolkenPhysik, type WolkenSchrittEingabe } from '../../../../packages/module-website/src/react/teppich-wolken-physik'
 
 const N = 120
@@ -81,6 +81,20 @@ describe('TeppichWolkenPhysik (elastisches Netz)', () => {
     expect(Math.abs(y[belege[0]] - ys[0])).toBeLessThan(40)
     expect(phys.titel).toBe(1)
     expect(gelandet).toHaveBeenCalledTimes(1)
+  })
+
+  // Owner 01.12.2026: auf dem Telefon steht die Achse bei einem Drittel — rechts bleibt Platz fuer die Titel.
+  it('schmale Flaeche: die Achse der Belege steht bei einem Drittel der Breite', () => {
+    expect(wolkenAchse(800)).toBe(400)
+    expect(wolkenAchse(390)).toBe(130)
+    const schmal = 390
+    const phys = new TeppichWolkenPhysik()
+    const x = new Float32Array(N), y = new Float32Array(N)
+    const kandidaten = [5, 30, 60, 90]
+    const belege = [90, 5, 60, 30]
+    let zeit = lauf(phys, x, y, { breite: schmal, kandidaten }, 0, 5000)
+    zeit = lauf(phys, x, y, { breite: schmal, phase: 'landet', kandidaten, belege }, zeit, zeit + 9000)
+    belege.forEach((i) => expect(Math.abs(x[i] - schmal / 3)).toBeLessThan(30))
   })
 
   it('nach der Antwort ist alles losgelassen: das Netz findet in die Wolke zurueck', () => {

@@ -52,6 +52,8 @@ import { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 import { dateFehlt, datumAusPfad } from './datum-aus-pfad'
 import { datumAusZeitstempel } from './datum-aus-datei'
 import { getMediaKind } from '@/lib/media-types'
+import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
+import { erfasseVerbrauchAusAntwort } from '@/lib/verbrauch/erschliessung-erfassen'
 import { applySlidesOption } from '@/lib/external-jobs/template-slides-option'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
@@ -718,6 +720,8 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
   } catch {}
 
   let metadataFromTemplate: Record<string, unknown> | null = null
+  // Modell der Transformation laut Secretary: undefined = in diesem Job lief keine, null = lief, nennt keines.
+  let transformLlmModel: string | null | undefined = undefined
   let picked: { templateContent: string; templateName: string; isPreferred: boolean } | null = null
   // Preferred Template aus Library-Config: secretaryService.template
   // Deklariere außerhalb des try-Blocks, damit es im catch-Block verfügbar ist
@@ -975,6 +979,7 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
 
     const tr = await runTemplateTransform({ ctx, extractedText: extractedText || '', templateContent: templateContentFinal, targetLanguage: lang, llmModel, context: sourceContext, secretaryUrlConfig })
     const rawMetaFromLlm = tr.meta as unknown as Record<string, unknown> | null
+    if (rawMetaFromLlm) transformLlmModel = tr.llmModel ?? null
 
     if (rawMetaFromLlm) {
       // ───────────────────────────────────────────────────────────────────
@@ -1963,6 +1968,8 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
       artifactKey, // Expliziter ArtifactKey für Transformation
       zipArchives: undefined, // Keine ZIP-Daten für Bild-Upload - Bilder wurden bereits in Phase 1 hochgeladen
       jobId,
+      // `llm_model` im Frontmatter: nur, was der Secretary fuer diesen Lauf genannt hat (K5-Nachtrag 2.102.0).
+      llmModel: transformLlmModel,
     })
     savedItemId = saved.savedItemId
     bufferLog(jobId, {
@@ -2141,6 +2148,8 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
           const response = await fetch(text2imageUrl, {
             method: 'POST',
             headers: {
+              // Welle K1: Library, Job und Quelldatei an die Metrik des Secretary.
+              ...jobKorrelationsHeader(job),
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${coverApiKey}`,
               'X-Secretary-Api-Key': coverApiKey,
@@ -2154,6 +2163,8 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
             }),
           })
           
+          // Welle K4: Verbrauch des Cover-Bilds je Job ablegen.
+          await erfasseVerbrauchAusAntwort(response, jobKorrelationsHeader(job), 'cover')
           if (!response.ok) {
             const errorText = await response.text()
             throw new Error(`Cover-Bild-Generierung fehlgeschlagen: HTTP ${response.status} - ${errorText}`)

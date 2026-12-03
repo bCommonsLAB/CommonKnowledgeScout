@@ -59,6 +59,23 @@ describe('Middleware: anonym lesbare Chat-Routen', () => {
     expect(chatAusnahme().test(`${lib}/teppich`)).toBe(true)
   })
 
+  it('laesst die Zahlen der Verbrauchsseite (verbrauch) ohne Konto durch (Befund 29.11.2026)', () => {
+    expect(chatAusnahme().test(`${lib}/verbrauch`)).toBe(true)
+    expect(chatAusnahme().test(`${lib}/verbrauch/x`)).toBe(false)
+  })
+
+  it('laesst die Kosten des Aufbauens (verbrauch/aufbauen) ohne Konto durch, nichts darunter (Welle K7)', () => {
+    expect(chatAusnahme().test(`${lib}/verbrauch/aufbauen`)).toBe(true)
+    expect(chatAusnahme().test(`${lib}/verbrauch/aufbauen/x`)).toBe(false)
+  })
+
+  it('laesst die Kosten des Aufbewahrens (verbrauch/aufbewahren) ohne Konto durch, nichts darunter (Welle K6)', () => {
+    expect(chatAusnahme().test(`${lib}/verbrauch/aufbewahren`)).toBe(true)
+    expect(chatAusnahme().test(`${lib}/verbrauch/aufbewahren/x`)).toBe(false)
+    // Belege und Schnappschuesse bleiben Admin-Routen; unter /api/chat gibt es sie nicht.
+    expect(chatAusnahme().test(`${lib}/verbrauch/belege`)).toBe(false)
+  })
+
   it('die bisherigen Lese-Routen bleiben offen', () => {
     for (const route of ['docs', 'facets', 'config', 'doc-meta', 'doc-by-slug', 'popular-questions']) {
       expect(chatAusnahme().test(`${lib}/${route}`)).toBe(true)
@@ -69,5 +86,29 @@ describe('Middleware: anonym lesbare Chat-Routen', () => {
     for (const route of ['docs/publish', 'docs/publish-bulk', 'docs/ids', 'docs/by-fileids/x', 'upsert-doc-meta', 'ingest', 'queries/admin/x']) {
       expect(chatAusnahme().test(`${lib}/${route}`)).toBe(false)
     }
+  })
+})
+
+/**
+ * Prompt-Info der Fragen-Sektion (Befund 01.12.2026): `queries/<id>/prompt` fehlte in der
+ * Ausnahme — anonyme Besucher bekamen 404, das Fenster zeigte „konnte nicht geladen werden".
+ * Nur GET; das Loeschen bleibt beim Log selbst.
+ */
+describe('Middleware: Prompt-Info ohne Konto lesbar', () => {
+  const treffer = quelle.match(/const isChatQueryPromptPath = (\/.+\/)\.test\(path\)/)
+  if (!treffer) throw new Error('isChatQueryPromptPath nicht in src/middleware.ts gefunden')
+  const ausdruck = new RegExp(treffer[1].slice(1, treffer[1].lastIndexOf('/')))
+  const lib = '/api/chat/67774136-d829-412b-8c78-7d0f2d3f4bcd'
+
+  it('laesst queries/<id>/prompt durch, aber keine anderen Unterpfade', () => {
+    expect(ausdruck.test(`${lib}/queries/q-1/prompt`)).toBe(true)
+    expect(ausdruck.test(`${lib}/queries/q-1/anderes`)).toBe(false)
+    expect(ausdruck.test(`${lib}/queries/admin`)).toBe(false)
+    expect(ausdruck.test(`${lib}/queries/q-1/prompt/mehr`)).toBe(false)
+  })
+
+  it('gilt nur fuer GET: der Pfad steht in der GET-Zeile, nicht bei DELETE', () => {
+    expect(quelle).toMatch(/req\.method === 'GET' && \(isChatApiPath \|\| isChatQueriesPath \|\| isChatQueryPromptPath\)/)
+    expect(quelle).toMatch(/req\.method === 'DELETE' && isChatQueriesPath\)/)
   })
 })

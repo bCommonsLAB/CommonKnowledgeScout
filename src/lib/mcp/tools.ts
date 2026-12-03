@@ -47,6 +47,7 @@ import { registerBatchNeustartTool } from './tools-batch-neustart'
 import { registerKonfigurationTools } from './tools-konfiguration'
 import { registerMessenTools } from './tools-messen'
 import { registerFragenLogTools } from './tools-fragen-log'
+import { registerVerbrauchTools } from './tools-verbrauch'
 import { registerSammeldateiTools } from './tools-sammeldatei'
 import { registerWebseiteTool } from './tools-webseite'
 import { registerSeiteLesenTool } from './tools-seite-lesen'
@@ -122,6 +123,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
   registerMessenTools(server)
   // Verwaltungssicht Fragen & Antworten: Cache verwerfen statt loeschen.
   registerFragenLogTools(server)
+  // Welle K1 (Kosten einer Library): Messwerte der Erschliessung aus dem Secretary lesen.
+  registerVerbrauchTools(server)
   // Welle E (Veranstaltungen): Einheiten bilden und Abhaengige finden.
   registerSammeldateiTools(server)
   registerWebseiteTool(server)

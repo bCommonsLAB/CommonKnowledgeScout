@@ -7,7 +7,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { DocCardMeta } from '@ks/contracts'
 import { parseWebsiteSections, eintragsBezeichnung } from '@ks/module-website'
-import { baueSeitenBericht, regelsatzBefunde } from '@/lib/mcp/website-seite'
+import { antwortArtWarnungen, baueSeitenBericht, regelsatzBefunde } from '@/lib/mcp/website-seite'
 
 const story = (attrs: string) => `<!-- section layout=story ${attrs} -->\n## Frag.\n<!-- questions -->\n- A?\n<!-- /section -->`
 
@@ -40,6 +40,15 @@ describe('seite_pruefen: kartenDarstellung und regelsatz', () => {
 
     const fehlt = baueSeitenBericht([home], new Map([['home', md]]), { starCountsPublic: false, bannerSortJeFileId: new Map(), regelsaetze: ['kurz'] })
     expect(fehlt.seiten[0].fehler.some((f) => f.includes('rules=einladung') && f.includes('vorhanden: kurz'))).toBe(true)
+  })
+
+  // 01.12.2026, Art der Antwort: Mit Auswahl startet jede Sektion mit der Zusammenfassung — rules= wirkt nicht.
+  it('warnt, wenn die Sektion rules= nennt, waehrend die Library Arten zur Wahl stellt', () => {
+    const sections = parseWebsiteSections('<!-- section layout=story rules=einladung -->\n## Frage\n<!-- /section -->')
+    expect(antwortArtWarnungen(sections, ['einladung'], ['einladung'])[0]).toMatch(/rules=einladung, das wirkt aber nicht.*Zusammenfassung/)
+    // Keine Auswahl in der Library (rules= gilt) oder unbekannter Name (das ist schon ein Fehler): keine Warnung.
+    expect(antwortArtWarnungen(sections, ['einladung'], [])).toEqual([])
+    expect(antwortArtWarnungen(sections, ['kurz'], ['kurz'])).toEqual([])
   })
 
   it('ohne Kontext (Tests ohne Library) keine Regelsatz-Pruefung; regelsatzBefunde direkt', () => {

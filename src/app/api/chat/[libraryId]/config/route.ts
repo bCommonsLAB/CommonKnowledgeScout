@@ -3,6 +3,7 @@ import { auth, currentUser } from '@clerk/nextjs/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getLocale } from '@ks/i18n'
 import { explorerGate } from '@ks/module-explorer'
+import { antwortArtenAus } from '@ks/contracts'
 
 export async function GET(
   request: NextRequest,
@@ -54,6 +55,9 @@ export async function GET(
         genderInclusive: ctx.chat.genderInclusive,
         userPreferences: ctx.chat.userPreferences,
       },
+      // Art der Antwort (01.12.2026): Regelsaetze MIT Bezeichnung fuer die Auswahl der Fragen-Sektion —
+      // nur Name, Bezeichnung und Erklaerung, nie der Regeltext.
+      antwortArten: antwortArtenAus(ctx.chat.antwortregelnVarianten),
       // Public-Publishing-Daten (inkl. Gallery- und Story-Texte, ohne API-Key)
       publicPublishing: ctx.library.config?.publicPublishing ? {
         slugName: ctx.library.config.publicPublishing.slugName,

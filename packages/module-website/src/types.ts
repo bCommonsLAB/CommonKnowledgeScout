@@ -101,8 +101,8 @@ export interface WebsiteSection {
    */
   filter?: Record<string, string[]>
   /**
-   * Nur `layout=story` (09.11.2026, SFSCON): Zitatmarken im Antworttext von Anfang an
-   * zeigen (`citations=visible`); Vorgabe ist N5 — verborgen bis „Quellen anzeigen".
+   * Nur `layout=story`: Zitatmarken im Antworttext. Vorgabe (Owner 01.12.2026): sichtbar —
+   * verborgen bis „Quellen anzeigen" fand niemand. Nur `citations=hidden` blendet sie anfangs aus.
    */
   citationsVisible?: boolean
   /**

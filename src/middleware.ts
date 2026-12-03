@@ -163,13 +163,25 @@ export default clerkMiddleware(async (auth, req) => {
   // der Startseite, das Belege-Blatt und die Galerie laden sie nach. Ohne diesen Eintrag
   // bekamen anonyme Besucher 404 und sahen keine Karten. Die Route verlangt selbst eine
   // öffentliche Library und blendet Entwürfe aus.
+  // `verbrauch` (Befund 29.11.2026): Die Verbrauchsseite ist für Besucher gedacht („Verbrauch ansehen"
+  // im Fuß jeder Antwort). Ohne diesen Eintrag bekamen anonyme Besucher 404 und die Seite zeigte einen
+  // JSON-Fehler. Die Route verlangt selbst eine öffentliche Library und liefert nur Zahlen, keine
+  // Fragetexte, Kennungen oder Personen.
+  // `verbrauch/aufbauen` (Welle K7): die Kosten des Aufbauens für dieselbe Seite — gleiche Regel, nur Zahlen
+  // je Schritt, keine Modelle, Job- oder Datei-Kennungen.
+  // `verbrauch/aufbewahren` (Welle K6): der Anteil dieser Library an den Monatskosten — gleiche Regel, nur
+  // Beträge dieser Library, keine Belege, keine Arbeit, nichts von anderen Libraries.
   if (!isPublic) {
     const path = req.nextUrl.pathname;
-    const isChatApiPath = /^\/api\/chat\/[^/]+\/(docs|docs\/by-fileids|facets|config|stats|doc-meta|chats|doc-by-slug|speaker-images|popular-questions|teppich)$/.test(path);
+    const isChatApiPath = /^\/api\/chat\/[^/]+\/(docs|docs\/by-fileids|facets|config|stats|doc-meta|chats|doc-by-slug|speaker-images|popular-questions|teppich|verbrauch|verbrauch\/aufbauen|verbrauch\/aufbewahren)$/.test(path);
     const isChatQueriesPath = /^\/api\/chat\/[^/]+\/queries(\/[^/]+)?$/.test(path);
+    // `queries/<id>/prompt` (Befund 01.12.2026): die Prompt-Info der Fragen-Sektion — nur lesen. Ohne
+    // diesen Eintrag bekamen anonyme Besucher 404 und das Fenster meldete einen Ladefehler. Die Route
+    // prueft selbst, dass das Log der Sitzung gehoert, und gibt keinen gespeicherten Text aus.
+    const isChatQueryPromptPath = /^\/api\/chat\/[^/]+\/queries\/[^/]+\/prompt$/.test(path);
     const isChatStreamPath = /^\/api\/chat\/[^/]+\/stream$/.test(path);
     if (
-      (req.method === 'GET' && (isChatApiPath || isChatQueriesPath)) || 
+      (req.method === 'GET' && (isChatApiPath || isChatQueriesPath || isChatQueryPromptPath)) || 
       (req.method === 'POST' && isChatStreamPath) ||
       (req.method === 'DELETE' && isChatQueriesPath)
     ) {
@@ -240,7 +252,7 @@ export default clerkMiddleware(async (auth, req) => {
   // Bearer-Key zulassen — Legacy-Env-Key ODER signierter Account-Key
   // (Stufe 2). Die Edge hat keinen Mongo-Zugriff, deshalb prueft sie bei
   // Account-Keys NUR die HMAC-Signatur (Secret = MCP_API_KEY); die Route
-  // bleibt die Autoritaet und prueft zusaetzlich Hash/Rotation gegen die
+  // bleibt die Autoritaet und prueft zusaetzlich Hash (Widerruf) gegen die
   // Datenbank. Ohne validen Key bleibt die Route die Clerk-maskierte 404.
   if (!isPublic) {
     const path = req.nextUrl.pathname;

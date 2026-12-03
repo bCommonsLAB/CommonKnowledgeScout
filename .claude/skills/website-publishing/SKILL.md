@@ -224,7 +224,7 @@ Erweiterung in den Einstellungen aus- und einschalten.
    Übersetzungen). Nach jeder Textänderung an einer Seite erneut, mit
    `erzwingen: true`. Stand mit `job_status`; danach die Seite in der anderen
    Sprache ansehen.
-5c. **Übersetzung prüfen und korrigieren** (ab 2.95.0). `uebersetzung_lesen`
+5c. **Übersetzung prüfen und korrigieren** (ab 2.108.0). `uebersetzung_lesen`
    mit `sprache` zeigt je Feld und Abschnitt Original und Übersetzung;
    `stand: ["ueberholt", "fehlt"]` nennt, was nach einer Textänderung Arbeit
    ist. Einzelne Stellen ändert `uebersetzung_korrigieren` (Kennung `zeile`

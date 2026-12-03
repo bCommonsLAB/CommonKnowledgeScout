@@ -114,6 +114,11 @@ export interface TemplateRunResult {
   statusText?: string
   /** Fehlermeldung */
   error?: string
+  /**
+   * Modell laut Antwort des Secretary; `null` = die Antwort nennt keines
+   * eindeutig. Nur bei Erfolg gesetzt (`template-response-model.ts`).
+   */
+  llmModel?: string | null
 }
 
 // --- Kapitelanalyse ---
@@ -141,6 +146,12 @@ export interface SaveMarkdownArgs {
   zipArchives?: Array<{ base64Data: string; fileName: string }>
   /** Optional: Job-ID für Logging */
   jobId?: string
+  /**
+   * Nur Transformation: Modell laut Antwort des Secretary fuer `llm_model` im
+   * Frontmatter. `null` = Lauf ohne genanntes Modell; `undefined` = in diesem
+   * Job lief keine Transformation — das Feld bleibt unangetastet.
+   */
+  llmModel?: string | null
 }
 
 export interface SaveMarkdownResult {

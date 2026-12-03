@@ -2,8 +2,9 @@
 
 > Eine Quelle für die Frage „was ist gemacht, und was ist geplant?".
 > Gepflegt von Hand bei jedem neuen Punkt.
-> Stand: 2026-11-29 (Durchsicht der halb fertigen Punkte gegen den Code und
-> Rückmeldung des Owners am 29.11.; volle Durchsicht mit Branches zuletzt 13.10.).
+> Stand: 2026-12-03 (Arbeit vom 29.11. bis 02.12. nachgetragen; halb fertige
+> Punkte am 29.11. gegen den Code und die Rückmeldung des Owners geprüft;
+> volle Durchsicht mit Branches zuletzt 13.10.).
 > Die ausführliche Landkarte mit Legende und Motiven aller Wellen liegt in
 > Peters Archiv (`24.09 KnowledgeScout/THEMEN.md`), der Verlauf je Vorhaben
 > mit allen „Neu dazugekommen"-Einträgen in
@@ -573,7 +574,10 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   [`prompt-inspektion-transformation`](plans/prompt-inspektion-transformation.plan.md)):
   Prompt-Protokoll je Transformation, Vorschau ohne Modellaufruf,
   Anzeige in der Datei-Vorschau, Brücken-Werkzeug. Nichts gebaut (am Code
-  geprüft 29.11.); I1 und I1b liegen im Secretary-Repo
+  geprüft 29.11.); I1 und I1b liegen im Secretary-Repo. Nicht zu verwechseln
+  mit der Prompt-Info an den Antworten der Fragen-Sektion (gebaut 01./02.12.,
+  siehe „Erledigt"): Die zeigt den Aufbau einer Chat-Anfrage, nicht den
+  Prompt einer Transformation
 - **Branches aufgeräumt** (13.10., Owner-Auftrag): 22 Remote-Branches
   gelöscht (überholte und solche, deren Inhalt vollständig in master liegt)
   und 221 lokale (168 in master, die überholten aus der Durchsicht, 47 aus
@@ -668,6 +672,43 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Fremder sieht auf `/explore/{slug}` deshalb Verwaltungs-Bedienelemente; der
   Server lehnt die Aktionen ab. Fuer das anonyme Embed ohne Wirkung. Beleg:
   `refactor/modularisierung/03-audit-embed-fetches.md`
+- Kosten einer Library (28./29.11.2026): Erstellen, Befragen, Datenhaltung.
+  Gemacht: Konzept in Figma;
+  K0 Aufbewahrung der Secretary-Metriken ein Jahr und K1 „Messbar machen“
+  (Kennungen an allen Aufrufen, Lese-Route, Werkzeug
+  `verbrauch_messwerte_lesen`) gemergt am 29.11.; K2 abgeschlossen (Preis je Einheit im Plan, Abschnitt 3.4; offen ein Lauf der Bildanalyse), dazu
+  Schalter `ohneSpeicher` (2.96.0) und Minutenpreis der Transkription im
+  Secretary. Bildanalyse seit Werkzeugsatz 2.97.0 über die Brücke startbar. K3 (Secretary: Block
+  `usage` in Antworten und Rückrufen, Kostenstatus „kostenlos“) und K4 (KS speichert den
+  Verbrauch je Job und Schritt in `erschliessung_verbrauch__<libraryId>`, Werkzeug
+  `erschliessung_verbrauch_lesen`, 2.98.0) gebaut am 29.11., gemergt und am 30.11. in der Test-Library abgenommen
+  (acht Läufe, KS und Secretary stimmen überein; offen Bildanalyse, Übersetzung, Cover,
+  Offline-Modus und der Preis der Sprechererkennung — der seit 30.11. gegenstandslos ist:
+  Route `audio/process-diarized` entfernt, Schalter `sprecherErkennung` aus der Brücke
+  genommen, Werkzeugsatz 2.99.0; Sprecher im Reiter „Korrektur"). K7 erster Teil gebaut am 30.11.: Admin-Sicht
+  „Kosten“ und die öffentliche Verbrauchsseite mit drei Reitern; Datenhaltung
+  fehlt dort noch. K5 gebaut am 30.11. (Werkzeugsatz 2.100.0): Werkzeug
+  `verbrauch_nachtragen` trägt die Metriken des Secretary als gemessen nach und
+  rechnet den Altbestand aus gemessenen Läufen hoch (`herkunft: hochgerechnet`,
+  in beiden Sichten mit „≈“ und gemessenem Anteil); nur Unit-Tests, gegen keine
+  echte Datenbank gelaufen, in keiner Library ausgeführt. Nachtrag 30.11.
+  (2.102.0): Transformation und Einbettung werden je Zeichen statt je Stück
+  geschätzt, die Transformation stempelt `llm_model` und die Hochrechnung
+  nimmt den Preis des Modells, wo er steht; Schalter `ohneQuelleAbziehen`
+  (Vorgabe aus, Owner-Entscheid offen); die öffentliche Seite nennt die Mengen
+  der geschätzten Teile. Nur Unit-Tests. K6 und der Rest von
+  K7 gebaut am 30.11.: Kostenbelege (Seite „Belege“, nur Plattform-Admin),
+  monatlicher Schnappschuss der Sammlungsgrößen (automatisch im Takt des
+  Jobs-Workers, dazu von Hand), Monatskosten nach belegtem Platz verteilt —
+  beim Lesen gerechnet, nicht gespeichert —, Gegenprobe für Sprachmodelle,
+  „Datenhaltung im Detail“ und öffentlich die Kachel „Aufbewahren“ mit „Ein
+  Jahr im Vergleich“; ohne Beleg oder Schnappschuss steht der Zustand da, nie
+  0. Der Entwurf der Seite „Speicher“ ist darin aufgegangen. Nur Unit-Tests,
+  gegen keine echte Datenbank gelaufen, nicht im Browser angesehen; die
+  Rechnung als Datei fehlt. Geplant: Abnahme von K5 und K6 an echten Daten,
+  die Annahmen aus K6 vom Owner bestätigen lassen (O7, O9), Rechnung als
+  Datei; Plan über KS und Secretary:
+  [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
   der stille Sprach-Rückfall A1 aus `docs/refactor/shadow-twin-deterministic/`
 - Erfassung (reserviert für Vorhaben 3): ADR 0003, Welle 3-VI, Alt-Endpunkte, Roadmap Plan 2a
@@ -706,10 +747,11 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
 - Sprecher-Erkennung weiter ausbauen (Owner 29.11.: ausgiebig versucht, wird
   nicht weiterverfolgt). Der Plan liegt unter
   [`plans/archiv/audio-namensraum-und-diarisierung_c4f81a37.plan.md`](plans/archiv/audio-namensraum-und-diarisierung_c4f81a37.plan.md).
-  Was gebaut ist, bleibt im Code (Schalter `speakerMode` im Dialog und in der
-  Brücke, Endpunkt `audio/process-diarized`); nicht gebaut werden die
-  Voreinstellung je Library, Stimmproben und der Namensraum-Umzug
-  `realtime` → `audio`
+  Am 30.11. auch der gebaute Teil ausgebaut (Werkzeugsatz 2.99.0): Route
+  `audio/process-diarized` im Secretary entfernt, `speakerMode`,
+  `transcriptionSpeakerMode` und `sprecherErkennung` entfallen. Sprecher
+  ordnet der Mensch im Reiter „Korrektur" zu; Sprecherlisten, Segmente und
+  Anzeige bleiben. Nicht gebaut wird der Namensraum-Umzug `realtime` → `audio`
 
 ## Erledigt (Kurzliste, Details in der Landkarte)
 
@@ -748,10 +790,46 @@ Durchreichen der Video-Anmeldung in KnowledgeScout ist gebaut) · **Reiter
 laufender Feinschliff bis 29.11.) · **Teppich der Dokumente** auf der
 Startseite (T0b–T4).
 
-Gebaut 29.11. (Brücke 2.95.0): **Übersetzungen über die Brücke ansehen und
+Gebaut 29.11. (Brücke 2.108.0, gemergt nach 2.107.0): **Übersetzungen über die Brücke ansehen und
 gezielt korrigieren** (`uebersetzung_lesen`, `uebersetzung_korrigieren`;
 derselbe Dienst wie der Reiter „Übersetzungen" im Archiv, für Dokumente und
 Seiten der Website). Live-Abnahme nach dem Deploy offen.
+
+Gebaut und gemergt vom 29.11. bis 02.12. (#520–#547; Abnahme durch Nutzung
+nicht vermerkt, außer wo genannt):
+
+- **Kosten einer Library** K0–K7 (Werkzeugsatz 2.95.0–2.103.0, 2.107.0);
+  Stand und Rest im Vorrat unter „Kosten einer Library".
+- **Art der Antwort** (2.104.0–2.106.0): ein benannter Regelsatz kann eine
+  Bezeichnung und eine Erklärung für Besucher tragen
+  (`config.chat.antwortregelnVarianten`, Typen in `@ks/contracts`
+  `antwort-arten.ts`); die Fragen-Sektion zeigt sie als Reiter am Anfang der
+  Antwort, die Antwort ohne Regelsatz heißt „Zusammenfassung" und ist
+  vorausgewählt; `frage_stellen` nimmt `regelsatz`. Regel in
+  `contracts/chat-contracts.md` und `contracts/website-landingpage.md`.
+- **Prompt-Info an jeder Antwort** (01./02.12.): ein i-Symbol unter den
+  Reitern zeigt, wie die Anfrage an das Sprachmodell aufgebaut ist. Seit
+  02.12. als Rekonstruktion aus den Einstellungen der Antwort
+  (`prompt-rekonstruktion.ts`): Anweisung, Frage, Vorgaben und Regeltext im
+  Wortlaut, Gespräch und Quellen nur benannt; auch für anonyme Besucher.
+- **Sprachmodelle**: Ausweich-Modell, wenn das gewählte abgeschaltet ist oder
+  beim Anbieter ausfällt (auch in den Frage-Routen ohne Stream);
+  Katalog-Abgleich mit dem Anbieter beim Öffnen der Verwaltung,
+  abgeschaltete Modelle löschbar; unbekannte Modelle in Libraries werden
+  markiert und für den Admin über alle Libraries gelistet; Modell als Spalte
+  auf der Verbrauchsseite und als Label in der Einstellungszeile.
+- **Zugang zur Brücke**: mehrere benannte Schlüssel je Konto, einzeln
+  widerrufbar (höchstens 10); Adresse und Header für den Claude-Konnektor in
+  Web und Mobil auf der Konto-Seite. Die offene Kante aus ADR 0008 bleibt:
+  jeder Schlüssel trägt die vollen Rechte seines Besitzers.
+- **Rechtszeile** auf allen öffentlichen Library-Seiten (Impressum,
+  Datenschutz, Nutzungsbedingungen, KI-Hinweis; je Library nicht
+  abschaltbar), Rechtstexte in DE, EN, IT neu.
+- **Fragen-Sektion und Teppich**: Einstellungszeile immer sichtbar,
+  Belegnummern standardmäßig sichtbar (`citations=hidden` blendet aus),
+  Belegmarken des Teppichs hinter dem Text abgesoftet.
+- **Verarbeitungsseite**: speichert trotz einer alten Unstimmigkeit zwischen
+  Vorlage und Inhaltstyp und nennt Feld und Ausweg.
 
 Noch nicht im Betrieb geprüft (Owner 29.11.): `familie_uebergeben`
 (Wunschliste 8) mit zwei Libraries; die Befunde der Wunschlisten 5 und 6 im

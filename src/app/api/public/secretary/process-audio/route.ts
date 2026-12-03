@@ -33,6 +33,7 @@ import {
   assertTestimonialWriteAccess,
 } from '@/lib/public/testimonial-write-access'
 import { getSecretaryConfig } from '@/lib/env'
+import { korrelationsHeader } from '@/lib/secretary/korrelation'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -131,7 +132,8 @@ export async function POST(req: NextRequest) {
       method: 'POST',
       body: serviceFormData,
       headers: (() => {
-        const h: Record<string, string> = { Accept: 'application/json' }
+        // Welle K1: Library und Zieldatei an die Metrik des Secretary (Kennungen, kein Inhalt).
+        const h: Record<string, string> = { ...korrelationsHeader({ libraryId, sourceItemId: eventFileId }), Accept: 'application/json' }
         if (apiKey) {
           h['Authorization'] = `Bearer ${apiKey}`
           h['X-Secretary-Api-Key'] = apiKey

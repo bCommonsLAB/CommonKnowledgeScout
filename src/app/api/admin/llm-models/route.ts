@@ -6,6 +6,8 @@
  * POST  `{ modelId }` legt ein Modell aus dem Katalog an (abgeschaltet).
  * PATCH `{ modelId, name?, strengths?, isActive? }` aendert einen Eintrag;
  *       aktiv nur nach erfolgreicher Probe (`./probe`).
+ * DELETE `{ modelId }` entfernt einen abgeschalteten Eintrag.
+ * Der Abgleich mit dem Katalog beim Oeffnen der Seite liegt unter `./abgleich`.
  * Nur fuer E-Mails aus `KS_ADMIN_EMAIL`. Die Liste gilt fuer alle Libraries.
  *
  * @route /api/admin/llm-models
@@ -16,7 +18,7 @@ import { z } from 'zod'
 import { fehlerAntwort, leseJson } from '@/lib/admin/fehler-antwort'
 import { pruefeKsAdmin } from '@/lib/admin/require-ks-admin'
 import { SprachmodellFehler } from '@/lib/llm-models/regeln'
-import { aendere, fuegeHinzu, ladeListe } from '@/lib/llm-models/verwaltung'
+import { aendere, fuegeHinzu, ladeListe, loesche } from '@/lib/llm-models/verwaltung'
 
 const SCOPE = 'admin-llm-models'
 
@@ -65,5 +67,18 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     return NextResponse.json(await ladeListe())
   } catch (error) {
     return fehlerAntwort(SCOPE, 'Modell aendern', error)
+  }
+}
+
+export async function DELETE(request: Request): Promise<NextResponse> {
+  try {
+    const admin = await pruefeKsAdmin()
+    if (!admin.ok) return admin.antwort
+    const { modelId } = pruefe(NEU, await leseJson(request))
+    await loesche(modelId)
+    console.warn(`[${SCOPE}] "${modelId}" geloescht von ${admin.email}`)
+    return NextResponse.json(await ladeListe())
+  } catch (error) {
+    return fehlerAntwort(SCOPE, 'Modell loeschen', error)
   }
 }

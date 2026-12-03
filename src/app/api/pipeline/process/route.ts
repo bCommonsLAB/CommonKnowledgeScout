@@ -105,7 +105,7 @@ async function createJobForItem(args: {
       targetLanguage: config.targetLanguage,
       // Quellsprache für Transkription (Whisper) – nur setzen wenn explizit angegeben
       ...(config.sourceLanguage ? { sourceLanguage: config.sourceLanguage } : {}),
-      // Audio-Kontext (P3a): Sprecher-Modus, Thema, Begriffe — nur, was der
+      // Audio-Kontext (P3a): Thema, Begriffe, Sprachen — nur, was der
       // Client explizit gesetzt hat; der Rest entscheidet `resolveAudioJobContext`.
       ...(mediaKind === 'audio' ? audioContextOptions : {}),
       // Office-spezifische Optionen (Secretary /api/office/process)

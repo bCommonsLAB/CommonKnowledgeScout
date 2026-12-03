@@ -93,8 +93,6 @@ export interface ClientLibrary {
     scanExcludeGlobs?: string[];
     /** E1: Bekannte Namen fuer die Extraktion (kein Secret). */
     extractionKnownNames?: string[];
-    /** P3a: Sprecher-Erkennung als Voreinstellung fuer Audio-Transkriptionen (kein Secret). */
-    transcriptionSpeakerMode?: boolean;
     /** Moegliche Sprachen der Aufnahmen (ISO 639-1) als Voreinstellung fuer Audio-Transkriptionen (kein Secret). */
     transcriptionLanguages?: string[];
     /** P6: Voreinstellung „Anhaenge als Text in die Suche" (kein Secret). */

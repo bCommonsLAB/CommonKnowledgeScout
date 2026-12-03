@@ -19,6 +19,7 @@ import { getSecretaryConfig } from '@/lib/env'
 import { fetchWithTimeout } from '@/lib/utils/fetch-with-timeout'
 import { parseMediaMetadata, type MediaMetadata } from './media-metadata'
 import { sichererAbruf } from './sicherer-abruf'
+import { korrelationsHeader, type SecretaryKorrelation } from '@/lib/secretary/korrelation'
 
 export interface ResolvedMedia {
   directUrl: string
@@ -74,11 +75,15 @@ export function mimeFuer(ext: string, istAudio: boolean, fallback: string): stri
   return base
 }
 
-/** Basis-Adresse und Kopfzeilen des Secretary; wirft ohne SECRETARY_SERVICE_URL. */
-export function secretaryHeaders(): { baseUrl: string; headers: Record<string, string> } {
+/**
+ * Basis-Adresse und Kopfzeilen des Secretary; wirft ohne SECRETARY_SERVICE_URL.
+ * `korrelation` (Welle K1): Library und Job fuer die Metrik des Secretary — zuerst
+ * gesetzt, damit sie die Auth-Kopfzeilen nicht ueberschreiben kann.
+ */
+export function secretaryHeaders(korrelation?: SecretaryKorrelation): { baseUrl: string; headers: Record<string, string> } {
   const { baseUrl, apiKey } = getSecretaryConfig()
   if (!baseUrl) throw new Error('SECRETARY_SERVICE_URL fehlt — Medien koennen nicht aufgeloest werden')
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const headers: Record<string, string> = { ...korrelationsHeader(korrelation), 'Content-Type': 'application/json' }
   if (apiKey) {
     headers['Authorization'] = `Bearer ${apiKey}`
     headers['X-Secretary-Api-Key'] = apiKey
@@ -100,8 +105,8 @@ export function medienAnfrageBody(url: string, cookies: string | null | undefine
 }
 
 /** Fragt den Secretary (yt-dlp) nach der direkten Medienadresse einer Seite; `cookies` = Video-Anmeldung der Person. */
-export async function resolveMediaViaSecretary(pageUrl: string, cookies: string | null = null): Promise<ResolvedMedia> {
-  const { baseUrl, headers } = secretaryHeaders()
+export async function resolveMediaViaSecretary(pageUrl: string, cookies: string | null = null, korrelation?: SecretaryKorrelation): Promise<ResolvedMedia> {
+  const { baseUrl, headers } = secretaryHeaders(korrelation)
   const res = await fetchWithTimeout(`${baseUrl}/media/resolve`, { method: 'POST', headers, body: medienAnfrageBody(pageUrl, cookies), timeoutMs: 60_000 })
   if (!res.ok) throw await secretaryFehler(res, 'media/resolve')
   const payload = (await res.json().catch(() => null)) as { status?: string; data?: Record<string, unknown> } | null
@@ -130,8 +135,8 @@ export async function resolveMediaViaSecretary(pageUrl: string, cookies: string 
 }
 
 /** Laesst den Secretary laden (Streams) und nimmt die Datei entgegen. */
-export async function downloadMediaViaSecretary(pageUrl: string, maxBytes = DEFAULT_MAX_BYTES, cookies: string | null = null): Promise<DownloadedMedia & { duration: number | null; istAudio: boolean }> {
-  const { baseUrl, headers } = secretaryHeaders()
+export async function downloadMediaViaSecretary(pageUrl: string, maxBytes = DEFAULT_MAX_BYTES, cookies: string | null = null, korrelation?: SecretaryKorrelation): Promise<DownloadedMedia & { duration: number | null; istAudio: boolean }> {
+  const { baseUrl, headers } = secretaryHeaders(korrelation)
   const res = await fetchWithTimeout(`${baseUrl}/media/download`, { method: 'POST', headers, body: medienAnfrageBody(pageUrl, cookies), timeoutMs: 15 * 60_000 })
   if (!res.ok) throw await secretaryFehler(res, 'media/download')
   const ext = (res.headers.get('x-media-ext') ?? '').toLowerCase() || 'bin'

@@ -26,6 +26,9 @@ import { LlmModelSelector } from '@/components/shared/llm-model-selector'
 import { useSecretaryServiceForm } from "./hooks/use-secretary-service-form"
 import { getDefaultTemplateNameForViewType } from "@/lib/templates/default-templates"
 import { checkTemplateConsistency } from "@/lib/templates/template-consistency"
+import { decideTemplateSave, isTemplateChanged } from "@/lib/templates/template-save-decision"
+import { contentTypeTitle } from "@/lib/detail-view-types/content-type-catalog"
+import { LibraryContentTypeLine, TemplateConsistencyHint } from "./template-consistency-hint"
 
 export function SecretaryAdvancedForm() {
   const {
@@ -39,6 +42,7 @@ export function SecretaryAdvancedForm() {
     hasMongoTemplates,
     templatesMeta,
     libraryViewType,
+    loadedTemplate,
     isCustomConfig,
     hasCustomApiUrl,
     onSubmit,
@@ -50,6 +54,11 @@ export function SecretaryAdvancedForm() {
     templateName: watchedTemplate,
     viewType: libraryViewType,
     knownTemplates: templatesMeta,
+  })
+  // Dieselbe Entscheidung wie beim Speichern: sperrt nur eine GEAENDERTE Vorlage
+  const saveDecision = decideTemplateSave({
+    consistency,
+    templateChanged: isTemplateChanged(loadedTemplate, watchedTemplate),
   })
 
   if (!activeLibrary) {
@@ -73,6 +82,7 @@ export function SecretaryAdvancedForm() {
               Experten-Sache und werden beim Speichern geprüft.
             </p>
           </div>
+          <LibraryContentTypeLine viewType={libraryViewType} />
 
           <FormField
             control={form.control}
@@ -97,7 +107,7 @@ export function SecretaryAdvancedForm() {
                         disabled={isLoadingTemplates && !hasMongoTemplates}
                       >
                         <option value="">
-                          {`Automatisch — Standard für „${libraryViewType}“ (empfohlen)`}
+                          {`Automatisch — Standard für „${contentTypeTitle(libraryViewType)}“ (empfohlen)`}
                         </option>
                         {mergedTemplateNames.map((name) => {
                           const meta = templatesMeta.find(
@@ -108,7 +118,7 @@ export function SecretaryAdvancedForm() {
                             : meta?.detailViewType
                             ? meta.detailViewType === libraryViewType
                               ? ' ✓'
-                              : ` — Typ: ${meta.detailViewType}`
+                              : ` — Typ: ${contentTypeTitle(meta.detailViewType)}`
                             : ''
                           return (
                             <option key={name} value={name}>{`${name}${suffix}`}</option>
@@ -151,18 +161,8 @@ export function SecretaryAdvancedForm() {
             )}
           />
 
-          {/* Live-Konsistenz-Hinweis (F11) */}
-          <p
-            className={
-              consistency.level === 'error'
-                ? 'text-sm text-destructive'
-                : consistency.level === 'warn'
-                ? 'text-sm text-amber-600 dark:text-amber-400'
-                : 'text-sm text-muted-foreground'
-            }
-          >
-            {consistency.message}
-          </p>
+          {/* Live-Konsistenz-Hinweis (F11) mit Auswegen */}
+          <TemplateConsistencyHint consistency={consistency} decision={saveDecision} />
         </div>
 
         {/* ===== Transkription & Modellwahl ===== */}

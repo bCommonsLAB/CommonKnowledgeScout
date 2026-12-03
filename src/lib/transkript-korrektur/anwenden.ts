@@ -50,7 +50,7 @@ export interface KorrekturAnwendungErgebnis {
   speakerNames: string[]
 }
 
-/** Praefix eines Sprecher-Labels im Body (so schreibt `extract-audio-text.ts` die Absaetze). */
+/** Praefix eines Sprecher-Labels im Body (ein Absatz je Sprecherwechsel, auch in aelteren Transkripten mit Anbieter-Labels). */
 export function sprecherPraefix(label: string): string {
   return `**${label}:**`
 }

@@ -39,7 +39,6 @@ import { bufferLog, drainBufferedLogs } from '@/lib/external-jobs-log-buffer';
 import { bumpWatchdog, clearWatchdog } from '@/lib/external-jobs-watchdog';
 // Modularisierte Orchestrator-Module
 import { readContext } from '@/lib/external-jobs/context'
-import { applySpeakersFrontmatter, extractSpeakerTranscript, readAudioSpeakersFromCallback } from '@/lib/external-jobs/audio-speakers'
 import { authorizeCallback, hasInternalTokenBypass } from '@/lib/external-jobs/auth'
 import { readPhasesAndPolicies } from '@/lib/external-jobs/policies'
 import { handleProgressIfAny } from '@/lib/external-jobs/progress'
@@ -52,6 +51,7 @@ import { setJobCompleted } from '@/lib/external-jobs/complete'
 import { handleJobError, handleJobErrorWithDetails } from '@/lib/external-jobs/error-handler'
 import { runTemplatePhase } from '@/lib/external-jobs/phase-template'
 import { runIngestPhase } from '@/lib/external-jobs/phase-ingest'
+import { erfasseVerbrauch } from '@/lib/verbrauch/erschliessung-erfassen'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 // parseSecretaryMarkdownStrict ungenutzt entfernt
 
@@ -234,6 +234,19 @@ export async function POST(
     // entfernt
     const phase = (typeof body?.phase === 'string' && body.phase) || (typeof (body?.data as { phase?: unknown })?.phase === 'string' && (body!.data as { phase: string }).phase) || undefined;
     const hasError = !!(body as { error?: unknown })?.error;
+    // Welle K4: Verbrauch der Extraktion aus dem Abschluss- bzw. Fehler-Rueckruf des
+    // Secretary ablegen. Fehlt der Block `usage`, entsteht ein Eintrag „ohne Angabe" —
+    // kein Schaetzwert. Interne Rueckrufe zaehlen nur MIT Block: Das ist der
+    // Offline-Modus, der die Antwort des Secretary an diese Route weiterreicht
+    // (offline-callback.ts); die eigenen Phasen tragen keinen Verbrauch.
+    const traegtUsage = (body as { usage?: unknown } | undefined)?.usage != null
+    if ((!internalBypass || traegtUsage) && (phase === 'completed' || phase === 'error' || hasError)) {
+      await erfasseVerbrauch(
+        { libraryId: job.libraryId, jobId, sourceItemId: job.correlation?.source?.itemId ?? null },
+        body,
+        'extraktion',
+      )
+    }
     // WICHTIG: Bei Mistral OCR wird pages_archive_url verwendet, nicht images_archive_url
     // Beide URLs sollten als finales Payload erkannt werden
     // NEU: Asynchroner Webhook sendet mistral_ocr_raw_url und mistral_ocr_raw_metadata (keine vollständigen Daten)
@@ -476,9 +489,6 @@ export async function POST(
       if (!(job.job_type === 'audio' || job.job_type === 'video')) return undefined
       const data = body?.data as Record<string, unknown> | undefined
       if (!data) return undefined
-      // P3a: Sprecher-Segmente (audio/process-diarized) → ein Absatz je Sprecherwechsel.
-      const speakerTranscript = extractSpeakerTranscript(body)
-      if (speakerTranscript) return speakerTranscript.text
       const directText = typeof data['text'] === 'string' ? String(data['text']) : undefined
       const transcriptionText =
         typeof transcriptionTextRaw === 'string' ? transcriptionTextRaw : undefined
@@ -738,8 +748,7 @@ export async function POST(
             
             // Speichere Markdown OHNE Frontmatter (reines Transcript)
             // Frontmatter wird erst bei Template-Phase hinzugefügt
-            // Ausnahme P3a: die Sprecherliste (`speakers`) ueberlebt den Strip als flaches Feld.
-            const cleanText = applySpeakersFrontmatter(stripAllFrontmatter(extractedText), readAudioSpeakersFromCallback(body))
+            const cleanText = stripAllFrontmatter(extractedText)
             
             // Sammle ZIP-Daten für direkten Upload (wenn persistToFilesystem=false)
             // WICHTIG: Bilder müssen hier gesammelt werden, damit sie mit dem Transcript in MongoDB gespeichert werden

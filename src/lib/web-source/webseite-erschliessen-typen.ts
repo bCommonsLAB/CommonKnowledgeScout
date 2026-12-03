@@ -19,7 +19,7 @@ export interface WebseiteErschliessenInput {
   /** Dateiname der Sammeldatei, endet auf .md. */
   dateiname: string
   targetLanguage: string
-  /** Typgepruefte Audio-Optionen (Sprechererkennung, Kontext, Begriffe) wie bei quelle_erschliessen. */
+  /** Typgepruefte Audio-Optionen (Kontext, Begriffe) wie bei quelle_erschliessen. */
   audioContext: Record<string, unknown>
   llmModel?: string
   /** false = Seite nur lesen und Sammeldatei anlegen, kein Medium holen. */
@@ -30,8 +30,12 @@ export interface WebseiteErschliessenInput {
   seitenHtml?: string
   /** `struktur` = Seite woertlich mit Listen, Tabellen und Links statt Artikeltext. Default `artikel`. */
   seitenModus?: SeitenModus
+  /** External-Job, in dessen Lauf die Seite erschlossen wird (Playlist-Stapel): geht als Kennung an den Secretary. */
+  jobId?: string
   /** Welle K3: Stapel-Zugehoerigkeit, die der Transkriptions-Job erbt. */
   batch?: { batchId: string; batchName?: string }
+  /** Welle K2: Tonspur neu transkribieren statt aus dem Speicher des Secretary (`useCache: false`). */
+  ohneSpeicher?: boolean
   /** Welle C3: Video-Anmeldung (cookies.txt); weggelassen = vom Konto der Person laden, null = ohne. */
   videoCookies?: string | null
   /**

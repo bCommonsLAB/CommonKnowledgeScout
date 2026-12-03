@@ -72,23 +72,42 @@ describe('WebsiteStorySektion mit Gastgeber', () => {
     const { container } = render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={g} navigation={appNavigation()} />)
     expect(screen.getByPlaceholderText('Deine Frage …')).toBeTruthy()
     expect(screen.getByText('Was ist das?')).toBeTruthy()
-    expect(container.querySelector('[data-story-perspektive-knopf]')).toBeNull()
+    expect(container.querySelector('[data-story-einstellungen]')).toBeNull()
     await waitFor(() => expect(abrufe.some((p) => p.startsWith('/api/chat/lib/docs?'))).toBe(true))
   })
 
-  // Owner 24.11.2026: der Knopf steht dezent in der Fragebox — auch vor der ersten Antwort —, und der
-  // Dialog bekommt die Antwortlaenge der Sektion zur Wahl (die Box hat dafuer keine eigene Auswahl mehr).
-  it('mit Dialog-Slot: Knopf „Antworten anpassen" steht in der Fragebox und reicht die Antwortlaenge an den Dialog', () => {
+  // Owner 01.12.2026: die Einstellungen stehen immer da, auf jeder Breite — als Zeile unter der
+  // Fragebox, auch vor der ersten Antwort. Sie ersetzt das Regler-Symbol in der Box (24.11.2026);
+  // der Dialog bekommt die Antwortlaenge der Sektion zur Wahl.
+  it('mit Dialog-Slot: die Einstellungszeile steht unter der Fragebox und reicht die Antwortlaenge an den Dialog', () => {
     const { g } = gastgeber({
       perspektiveDialog: ({ offen, antwortLaenge }) => (offen ? <div data-testid="dialog">Laenge {antwortLaenge.wert}</div> : null),
     })
     const { container } = render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={g} navigation={appNavigation()} />)
-    const knopf = container.querySelector('[data-story-eingabe-inline] [data-story-perspektive-knopf]')
-    expect(knopf).not.toBeNull()
-    expect(container.querySelectorAll('[data-story-perspektive-knopf]')).toHaveLength(1)
+    const zeilen = container.querySelectorAll('[data-story-einstellungen]')
+    expect(zeilen).toHaveLength(1)
+    expect(zeilen[0].getAttribute('data-story-einstellungen')).toBe('seite')
+    expect(zeilen[0].querySelector('[data-perspektive-labels]')).not.toBeNull()
+    // Owner 01.12.2026: das Sprachmodell steht als letztes Label in der Zeile.
+    const labels = [...zeilen[0].querySelectorAll('[data-perspektive-labels] > span')]
+    expect(labels[labels.length - 1].textContent).toBe('m')
     expect(screen.queryByText('chat.input.answerLength')).toBeNull()
-    fireEvent.click(knopf as Element)
+    fireEvent.click(zeilen[0])
     expect(screen.getByTestId('dialog').textContent).toBe('Laenge mittel')
+    // In der Seite bleibt die Zeile auch bei offenem Dialog stehen (kein Springen der Seite).
+    expect(container.querySelectorAll('[data-story-einstellungen]')).toHaveLength(1)
+  })
+
+  it('die Einstellungszeile bleibt stehen: waehrend gerechnet wird und an der fertigen Antwort', () => {
+    const { g } = gastgeber({ perspektiveDialog: () => null })
+    zustand.laeuft = true
+    const rechnet = render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={g} navigation={appNavigation()} />)
+    expect(rechnet.container.querySelectorAll('[data-story-einstellungen]')).toHaveLength(1)
+    rechnet.unmount()
+    zustand.laeuft = false
+    zustand.nachrichten = paar(1)
+    const fertig = render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={g} navigation={appNavigation()} />)
+    expect(fertig.container.querySelectorAll('[data-story-einstellungen]')).toHaveLength(1)
   })
 
   // Owner 28.11.2026: das Regler-Symbol wird kaum gefunden — am Ende der Antwort steht der Dialog beschriftet.

@@ -15,7 +15,7 @@ import { useEffect, useMemo } from 'react'
 import { useUser } from '@clerk/nextjs'
 import { useLlmModels } from '@ks/api-client'
 import { useTranslation } from '@ks/i18n/react'
-import { PerspektiveDialog, sprachenSortiert, type AntwortLaengeWahl, type PerspektivWahl } from '@ks/module-story/react'
+import { PerspektiveDialog, sprachenSortiert, type AntwortArtWahl, type AntwortLaengeWahl, type PerspektivWahl } from '@ks/module-story/react'
 import { saveStoryContextToLocalStorage, useStoryContext } from '@/hooks/use-story-context'
 
 export interface PerspektiveDialogAppProps {
@@ -27,9 +27,11 @@ export interface PerspektiveDialogAppProps {
   darstellung?: 'dialog' | 'blatt'
   /** Antwortlaenge im Dialog zur Wahl stellen (Fragen-Sektion der Startseite). */
   antwortLaenge?: AntwortLaengeWahl
+  /** Art der Antwort im Dialog zur Wahl stellen (Fragen-Sektion der Startseite, 01.12.2026). */
+  antwortArt?: AntwortArtWahl
 }
 
-export function PerspektiveDialogApp({ open, onOpenChange, onProfil, darstellung, antwortLaenge }: PerspektiveDialogAppProps) {
+export function PerspektiveDialogApp({ open, onOpenChange, onProfil, darstellung, antwortLaenge, antwortArt }: PerspektiveDialogAppProps) {
   const { locale } = useTranslation()
   const { isSignedIn } = useUser()
   const ctx = useStoryContext()
@@ -72,6 +74,7 @@ export function PerspektiveDialogApp({ open, onOpenChange, onProfil, darstellung
       modellwahl={{ modelle: modelle.data ?? [], laedt: modelle.isLoading }}
       darstellung={darstellung}
       antwortLaenge={antwortLaenge}
+      antwortArt={antwortArt}
     />
   )
 }

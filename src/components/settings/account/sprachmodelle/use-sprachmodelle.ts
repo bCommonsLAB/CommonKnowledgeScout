@@ -9,10 +9,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
 import { toast } from "@ks/ui"
-import type { KatalogEintrag, ModellProbe, SprachmodellAenderung, SprachmodellListe } from "@/types/sprachmodell"
+import type { KatalogEintrag, ModellProbe, ModellVerwendungAntwort, SprachmodellAenderung, SprachmodellListe } from "@/types/sprachmodell"
 
 const BASE = "/api/admin/llm-models"
 const LISTE_KEY = ["sprachmodelle-admin"]
+const VERWENDUNG_KEY = ["sprachmodelle-admin", "verwendung"]
 
 async function lesen<T>(antwort: Response): Promise<T> {
   if (!antwort.ok) {
@@ -38,7 +39,27 @@ export async function sucheImKatalog(frage: string): Promise<KatalogEintrag[]> {
 
 export function useSprachmodelle() {
   const queryClient = useQueryClient()
-  const liste = useQuery({ queryKey: LISTE_KEY, queryFn: async () => lesen<SprachmodellListe>(await fetch(BASE)), retry: false })
+  // Beim Oeffnen: Abgleich mit dem OpenRouter-Katalog — was dort fehlt, wird abgeschaltet (01.12.2026).
+  const liste = useQuery({
+    queryKey: LISTE_KEY,
+    queryFn: async () => {
+      const daten = await lesen<SprachmodellListe>(await fetch(`${BASE}/abgleich`, { method: "POST" }))
+      if (daten.abgeschaltet?.length) {
+        await queryClient.invalidateQueries({ queryKey: ["ks-api-client", "llm-models"] })
+        await queryClient.invalidateQueries({ queryKey: VERWENDUNG_KEY })
+      }
+      return daten
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+  // Welche Libraries welches Modell eingestellt haben (alle Personen, nur Admin).
+  const verwendung = useQuery({
+    queryKey: VERWENDUNG_KEY,
+    queryFn: async () => lesen<ModellVerwendungAntwort>(await fetch(`${BASE}/verwendung`)),
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
   const [beschaeftigt, setBeschaeftigt] = useState<string | null>(null)
 
   /** Fuehrt eine Aktion aus, uebernimmt die neue Liste und meldet Fehler laut. */
@@ -49,6 +70,7 @@ export function useSprachmodelle() {
         const ergebnis = await aktion()
         queryClient.setQueryData(LISTE_KEY, neueListe(ergebnis))
         await queryClient.invalidateQueries({ queryKey: ["ks-api-client", "llm-models"] })
+        await queryClient.invalidateQueries({ queryKey: VERWENDUNG_KEY })
         return ergebnis
       } catch (error) {
         console.error("[useSprachmodelle] Aktion fehlgeschlagen:", kennung, error)
@@ -70,6 +92,9 @@ export function useSprachmodelle() {
   const ordnen = (modelIds: string[]) =>
     ausfuehren("reihenfolge", async () => lesen<SprachmodellListe>(await fetch(`${BASE}/reihenfolge`, json("PUT", { modelIds }))), (l) => l)
 
+  const loeschen = (modelId: string) =>
+    ausfuehren(modelId, async () => lesen<SprachmodellListe>(await fetch(BASE, json("DELETE", { modelId }))), (l) => l)
+
   const probe = async (modelId: string): Promise<ModellProbe | null> => {
     const ergebnis = await ausfuehren(
       modelId,
@@ -85,10 +110,13 @@ export function useSprachmodelle() {
   return {
     daten: liste.data ?? null,
     ladeFehler: liste.isError ? (liste.error instanceof Error ? liste.error.message : String(liste.error)) : null,
+    verwendungen: verwendung.data?.verwendungen ?? null,
+    verwendungFehler: verwendung.isError ? (verwendung.error instanceof Error ? verwendung.error.message : String(verwendung.error)) : null,
     beschaeftigt,
     hinzufuegen,
     aendern,
     ordnen,
+    loeschen,
     probe,
   }
 }

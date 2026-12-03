@@ -16,6 +16,7 @@
 import { fetchWithTimeout } from '@/lib/utils/fetch-with-timeout'
 import { parseMediaMetadata, type MediaMetadata } from './media-metadata'
 import { medienAnfrageBody, secretaryFehler, secretaryHeaders } from './media-resolve'
+import type { SecretaryKorrelation } from '@/lib/secretary/korrelation'
 
 /** Woher das Transkript eines Videos kommt. */
 export const TRANSKRIPT_WEGE = ['tonspur', 'untertitel'] as const
@@ -106,8 +107,8 @@ export function parseUntertitel(d: Record<string, unknown>): Untertitel {
 }
 
 /** Holt die Untertitel einer Videoseite; `sprache` = gewuenschte Sprache der gepflegten Spur (sonst Originalsprache). */
-export async function holeUntertitelViaSecretary(pageUrl: string, cookies: string | null = null, sprache?: string): Promise<Untertitel> {
-  const { baseUrl, headers } = secretaryHeaders()
+export async function holeUntertitelViaSecretary(pageUrl: string, cookies: string | null = null, sprache?: string, korrelation?: SecretaryKorrelation): Promise<Untertitel> {
+  const { baseUrl, headers } = secretaryHeaders(korrelation)
   const body = medienAnfrageBody(pageUrl, cookies, sprache && sprache.trim() ? { sprache: sprache.trim() } : {})
   const res = await fetchWithTimeout(`${baseUrl}/media/subtitles`, { method: 'POST', headers, body, timeoutMs: 90_000 })
   if (res.status === 404) throw new Error('Secretary media/subtitles: die Route gibt es dort nicht (HTTP 404) — der Secretary ist aelter als die Untertitel-Route')

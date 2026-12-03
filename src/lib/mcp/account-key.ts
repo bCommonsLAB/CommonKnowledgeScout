@@ -15,7 +15,7 @@
  * (Live-Befund beim Pilot-Smoke-Test). Die Middleware
  * prueft NUR die Signatur (Maske faellt fuer valide Keys); die Route ist die
  * Autoritaet und prueft ZUSAETZLICH den Hash gegen die Datenbank — so
- * invalidiert eine Rotation alte Keys trotz gueltiger Signatur.
+ * macht ein Widerruf einen Key trotz gueltiger Signatur ungueltig.
  *
  * Nur Web-APIs (crypto.subtle, TextEncoder, btoa) — kein Node-Import, damit
  * die Middleware das Modul laden kann.

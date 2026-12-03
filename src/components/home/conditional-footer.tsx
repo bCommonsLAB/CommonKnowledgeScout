@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { Footer } from './footer'
+import { LegalBar } from './legal-bar'
 
 interface ConditionalFooterProps {
   /**
@@ -17,10 +18,12 @@ interface ConditionalFooterProps {
 /**
  * Footer-Komponente, die nur auf bestimmten Seiten angezeigt wird.
  *
- * Wird NICHT angezeigt auf:
- * - /library/gallery/* (Gallery und Story-Modus)
+ * Statt der Fusszeile nur die schmale Rechtszeile (`LegalBar`) auf:
  * - /explore/* (Explore-Seiten mit Gallery-Komponente)
  * - `/` auf einem Host mit Root-Landingpage (rootLandingSlug gesetzt)
+ *
+ * Gar nichts auf:
+ * - /library/gallery/* (interne Gallery und Story-Modus)
  *
  * Wird angezeigt auf:
  * - Homepage (/) ohne Root-Landingpage
@@ -37,7 +40,16 @@ export function ConditionalFooter({ rootLandingSlug = null }: ConditionalFooterP
   // Landingpage — gleiche Entscheidung wie `hideAppChrome` im AppLayout.
   const isRootLandingPage = pathname === '/' && Boolean(rootLandingSlug)
 
-  if (isGalleryOrStoryMode || isRootLandingPage) {
+  // Oeffentliche Ansichten (Explore, Domain-Root): statt der grossen Fusszeile
+  // die schmale Rechtszeile — Impressum/Datenschutz/KI-Hinweis muessen dort
+  // immer erreichbar sein, unabhaengig von den Seiten der Library.
+  const isPublicLibraryView = pathname?.startsWith('/explore/') || isRootLandingPage
+  if (isPublicLibraryView) {
+    return <LegalBar />
+  }
+
+  // Interne Galerie (/library/gallery): Arbeitsflaeche angemeldeter Nutzer, keine Zeile.
+  if (isGalleryOrStoryMode) {
     return null
   }
 

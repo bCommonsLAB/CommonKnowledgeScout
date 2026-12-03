@@ -26,6 +26,9 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 | | `frage_log_lesen` | liest | `getQueryLogById` |
 | **2a Antworten verwalten** | `fragen_log` | liest | Verwaltungssicht wie der Reiter „Fragen & Antworten": `queries-verwaltung.ts` (Hash-Gruppen), `cache-aktualitaet.ts` (Hash gegen heutige Regeln, Facetten, Dokumentzahl) |
 | | `antworten_verwerfen` | schreibt | `verwerfeAntworten`: setzt `cacheInvalidatedAt`, löscht nichts; dieselbe Route wie der Knopf (`queries/invalidate`) |
+| **2b Verbrauch messen** | `verbrauch_messwerte_lesen` | liest | `secretary/metrics.ts` ruft `GET /api/metrics` des Secretary; Grundlage sind die Kennungen aus `secretary/korrelation.ts` (Library, Job, Quelldatei) an jedem Aufruf der Erschließung. Speichert nichts, schätzt nichts |
+| **2c Verbrauch lesen** | `erschliessung_verbrauch_lesen` | liest | `repositories/erschliessung-verbrauch-repo.ts`: was KnowledgeScout je Job und Schritt aus dem Block `usage` des Secretary abgelegt hat (`verbrauch/erschliessung-erfassen.ts`). Aufrufe ohne Block stehen als „ohne Angabe“ da. Seit 2.100.0 zeigt es hochgerechnete Einträge mit dem Block `hochrechnung` und nennt `summen` getrennt (gemessen, hochgerechnet, gemessener Anteil). Seit 2.103.0 nennt es die Energie in Wh als obere Grenze (`verbrauch/energie.ts`): `summe.energieWh`, in `summen` `gemessenEnergieWh`, `hochgerechnetEnergieWh`, `zusammenUngefaehrEnergieWh`, `energieUnvollstaendig` |
+| **2d Altbestand nachtragen** | `verbrauch_nachtragen` | schreibt (nur Owner, `vorschau` ist Vorgabe) | Modus `messwerte`: `verbrauch/nachtrag-messwerte-lauf.ts` blättert durch `GET /api/metrics` und legt Einträge mit Job-Kennung als `gemessen` ab (Schritt aus dem Prozessor, `nachtrag-messwerte.ts`). Modus `hochrechnen`: `verbrauch/hochrechnung-lauf.ts` bildet Preise je Einheit aus den gemessenen Läufen aller Libraries (`einheitspreise.ts`), zählt den Bestand ohne Dateiinhalte (`repositories/bestand-zaehlen.ts`) und schreibt Posten mit `herkunft: hochgerechnet` (`erschliessung-hochrechnung-repo.ts`). Ein neuer Lauf ersetzt die Schätzung des vorigen, nie Gemessenes; laufende Jobs werden nie geschätzt. Seit 2.103.0 trägt jeder Posten `energieWh` (Seiten und Sekunden aus der Menge, sonst Energie je Einheit aus derselben Stichprobe wie der Preis), die Antwort `schaetzungEnergieWh`. Seit 2.107.0 wird die Dauer einer Aufnahme ohne gespeicherte Dauer aus der Länge des Transkripts geschätzt (`verbrauch/aufnahmedauer.ts`: Zeichen mal `sekundenJeZeichen` der Stichprobe); der Posten trägt `mengeAus: "transkriptlaenge"`, die Antwort `bestand.dauerAusTranskript` und `sekundenJeZeichen`; geht es nicht, bleibt die Aufnahme je Dokument mit Grund in `rueckfall` |
 
 ## Regeln, die alle Werkzeuge einhalten
 
@@ -79,7 +82,16 @@ und `begriffe` (P3a) und nennt je Audio-Quelle den Weg, seine Herkunft
 (aufruf, library, standard) und den nächsten Schritt; `wege` zählt den Stapel.
 Beide Wege enden im Reiter „Korrektur" der KS-Oberfläche: einmal Sprecher und
 Namen bestätigen, einmal Hörfehler von Hand prüfen. `job_status` zeigt den
-Audio-Kontext am Job. P6 (`folienAlsTabelle`, `anhangInSuche`) gilt in
+Audio-Kontext am Job.
+
+**Nachtrag 30.11.2026 (2.99.0):** Den Weg mit Sprechererkennung gibt es nicht
+mehr; der Secretary hat die Route dafür entfernt. Der Parameter
+`sprecherErkennung` ist aus `quelle_erschliessen`, `webseite_erschliessen` und
+`playlist_erschliessen` gestrichen (ein Aufruf damit ist ein Schemafehler),
+`wege` sowie `weg` und `herkunft` in `transkription` entfallen. Audio läuft
+immer als Standard-Transkription mit `kontext` und `begriffe`; Sprecher
+werden im Reiter „Korrektur" zugeordnet. Transkripte mit Sprechern bleiben
+unverändert. P6 (`folienAlsTabelle`, `anhangInSuche`) gilt in
 `quelle_erschliessen` und `transformation_starten`; nur explizite Booleans
 landen im Job (`transform-optionen.ts`), fehlende Werte entscheidet sichtbar
 die Library-Voreinstellung.
@@ -401,7 +413,8 @@ drei Lücken, alle behoben:
 
 - **Videos kommen als Tonspur.** Der Secretary zieht bei Videos und Streams
   per ffmpeg nur den Ton heraus (`/api/media/download`, `nur_audio`). Damit
-  gelten `sprecherErkennung`, `kontext` und `begriffe` auch für Videoseiten.
+  gelten `kontext` und `begriffe` auch für Videoseiten (`sprecherErkennung`
+  gibt es seit 2.99.0 nicht mehr).
   Ist keine Tonspur extrahierbar, weist das Werkzeug diese Optionen ab, bevor
   es etwas schreibt.
 - **Kein Rest nach einem Abbruch.** Scheitert ein Aufruf nach dem Hochladen,
@@ -588,7 +601,7 @@ lief danach ins Leere.
 - Die Identität eines Dokuments bleibt die Storage-Id seiner Quelle. Die
   Adresse ist ein Name dafür, den ein Lauf nicht mehr austauscht.
 
-## Nachtrag 2.95.0 (29.11.2026): Übersetzungen ansehen und gezielt korrigieren
+## Nachtrag 2.108.0 (29.11.2026): Übersetzungen ansehen und gezielt korrigieren
 
 Der Reiter „Übersetzungen" im Archiv (Datei-Vorschau → Transformation) zeigt je
 Sprache Original und Übersetzung je Feld und Abschnitt und lässt sie von Hand

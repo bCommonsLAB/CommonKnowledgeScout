@@ -3,20 +3,14 @@
  * ausgegliedert, P3a).
  *
  * @description
- * Zwei Endpunkte mit je eigenem Vertrag (Plan audio-namensraum-und-diarisierung):
+ * Ein Endpunkt: `/audio/process`, mit `prompt`, `keywords` und `languages`.
+ * Den zweiten Weg mit Sprecher-Erkennung beim Anbieter gibt es nicht mehr
+ * (Secretary-Route entfernt, 30.11.2026); Sprecher ordnet der Assistent im
+ * Reiter „Korrektur" zu.
  *
- * | Modus      | Endpunkt                  | prompt/keywords |
- * |------------|---------------------------|-----------------|
- * | normal     | `/audio/process`          | ja              |
- * | Sprecher   | `/audio/process-diarized` | nein (Anbieter) |
- *
- * `languages` (moegliche Sprachen der Aufnahme) geht im normalen Weg als
- * JSON-Liste mit; ohne sie entscheidet das Modell je Stueck selbst und
- * uebersetzt gemischte Rede (Prueffall 09.10.2026).
- *
- * Im Sprecher-Modus wird ein vorhandener Kontext NICHT gesendet — der Anbieter
- * nimmt ihn fuer dieses Modell nicht an. Das wird protokolliert (kein stiller
- * Fallback); der Kontext wirkt dann erst im Korrektur-Schritt (P3b).
+ * `languages` (moegliche Sprachen der Aufnahme) geht als JSON-Liste mit; ohne
+ * sie entscheidet das Modell je Stueck selbst und uebersetzt gemischte Rede
+ * (Prueffall 09.10.2026).
  *
  * Template gehoert zur Transformations-Phase, nie in diesen Request
  * (siehe Begruendung in secretary-request.ts, Job ae632f5c 2026-04-30).
@@ -40,7 +34,6 @@ export interface AudioRequestArgs {
 }
 
 export const AUDIO_ENDPOINT_NORMAL = '/audio/process'
-export const AUDIO_ENDPOINT_DIARIZED = '/audio/process-diarized'
 
 function endpointFor(normalizedBaseUrl: string, path: string): string {
   return normalizedBaseUrl.endsWith('/api') ? `${normalizedBaseUrl}${path}` : `${normalizedBaseUrl}/api${path}`
@@ -55,17 +48,15 @@ export function buildAudioSecretaryRequest(args: AudioRequestArgs): { url: strin
   // Default: false – gecachte Fehler-Ergebnisse duerfen nicht stillschweigend wiederverwendet werden
   const useCache = typeof opts['useCache'] === 'boolean' ? opts['useCache'] : false
 
-  const speakerMode = audioContext?.speakerMode === true
-  const url = endpointFor(normalizedBaseUrl, speakerMode ? AUDIO_ENDPOINT_DIARIZED : AUDIO_ENDPOINT_NORMAL)
+  const url = endpointFor(normalizedBaseUrl, AUDIO_ENDPOINT_NORMAL)
 
   const formData = new FormData()
   formData.append('file', file)
-  // process-diarized kennt weder target_language noch template (Dienst-Doku audio.md).
-  if (!speakerMode) formData.append('target_language', targetLanguage)
+  formData.append('target_language', targetLanguage)
   // Das Transkript bildet das Original ab — Uebersetzen gehoert zur Transformation
   // (Owner 10.10.2026). Der Secretary wertet das Feld ab Auftrag F aus; bis dahin
   // schuetzt nur `languages` gemischte Stuecke vor der Uebersetzung.
-  if (!speakerMode) formData.append('translate', 'false')
+  formData.append('translate', 'false')
   formData.append('source_language', sourceLanguage)
   // Secretary uses `useCache` (see existing Next proxy routes)
   formData.append('useCache', String(useCache))
@@ -79,15 +70,6 @@ export function buildAudioSecretaryRequest(args: AudioRequestArgs): { url: strin
     FileLogger.warn('secretary-request', 'Audio ohne aufgeloesten Kontext — nur Datei und Sprachen gehen an den Secretary', {
       jobId: job.jobId,
     })
-  } else if (speakerMode) {
-    if (hasContext) {
-      FileLogger.warn('secretary-request', 'Sprecher-Modus: Kontext wird nicht gesendet (Anbieter nimmt fuer dieses Modell keinen Prompt an)', {
-        jobId: job.jobId,
-        droppedPrompt: Boolean(prompt),
-        droppedKeywords: keywords.length,
-        droppedLanguages: languages,
-      })
-    }
   } else {
     if (prompt) formData.append('prompt', prompt)
     // JSON-Liste statt Kommaliste: Namen mit Komma bleiben ein Begriff.
@@ -110,8 +92,6 @@ export function buildAudioSecretaryRequest(args: AudioRequestArgs): { url: strin
     targetLanguage,
     sourceLanguage,
     useCache: String(useCache),
-    speakerMode,
-    speakerModeSource: audioContext?.speakerModeSource ?? 'unresolved',
     contextSent,
     keywordCount: keywords.length,
     languages,

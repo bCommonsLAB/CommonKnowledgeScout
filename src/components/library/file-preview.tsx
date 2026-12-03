@@ -796,7 +796,6 @@ function PreviewContent({
           audioPrompt: args.audioPrompt,
           audioKeywords: args.audioKeywords,
           audioLanguages: args.audioLanguages,
-          speakerMode: args.speakerMode,
         })
 
         // Korrekturhinweis für Re-Open in localStorage speichern

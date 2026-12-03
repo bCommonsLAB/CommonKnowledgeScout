@@ -14,7 +14,8 @@
 
 import { loadLibraryChatContext, type LibraryChatContext } from '@/lib/chat/loader'
 import { parseFacetDefs, type FacetDef } from '@/lib/chat/dynamic-facets'
-import { loeseAntwortregelnAuf } from '@/lib/chat/antwortregeln'
+import { loeseAntwortregelnAuf, waehleAntwortregeln } from '@/lib/chat/antwortregeln'
+import type { AntwortregelnEintrag } from '@ks/contracts'
 import { facettenKontextFuerCache } from '@/lib/chat/quellen-kontext'
 import { getDefaultLlmModel } from '@/lib/db/llm-models-repo'
 import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
@@ -37,12 +38,29 @@ export interface FrageKontext {
   baseline: boolean
 }
 
+/**
+ * Welcher Regeltext fuer eine Frage ueber die Bruecke gilt (01.12.2026): `baseline` = keiner;
+ * `regelsatz` = der benannte Regelsatz der Library, wie `?rules=<name>` der Website (unbekannter Name
+ * wirft, kein Rueckfall); sonst `antwortregeln`. `baseline` und `regelsatz` zusammen sind ein Widerspruch.
+ */
+export function regeltextFuerFrage(
+  chat: { antwortregeln?: string; antwortregelnVarianten?: Record<string, AntwortregelnEintrag> },
+  wahl: { baseline: boolean; regelsatz?: string },
+): string | undefined {
+  const regelsatz = wahl.regelsatz?.trim()
+  if (wahl.baseline && regelsatz) throw new Error('baseline und regelsatz schliessen sich aus: baseline misst ohne Regeln')
+  if (wahl.baseline) return undefined
+  return waehleAntwortregeln(chat, regelsatz)
+}
+
 export async function baueFrageKontext(args: {
   libraryId: string
   userEmail: string
   baseline: boolean
   /** Weglassen = Standard-Modell der App. */
   model?: string
+  /** Benannter Regelsatz statt `antwortregeln` (wie `?rules=<name>` der Website). */
+  regelsatz?: string
 }): Promise<FrageKontext> {
   const ctx = await loadLibraryChatContext(args.userEmail, args.libraryId)
   if (!ctx) throw new Error(`Library ${args.libraryId} fuer ${args.userEmail} nicht gefunden`)
@@ -52,7 +70,7 @@ export async function baueFrageKontext(args: {
   const facetDefsFuerModell = args.baseline
     ? facetDefs.map((f) => { const ohne = { ...f }; delete ohne.werte; return ohne })
     : facetDefs
-  const chatConfig = args.baseline ? { ...ctx.chat, antwortregeln: undefined } : ctx.chat
+  const chatConfig = { ...ctx.chat, antwortregeln: regeltextFuerFrage(ctx.chat, { baseline: args.baseline, regelsatz: args.regelsatz }) }
   return {
     ctx,
     userEmail: args.userEmail,

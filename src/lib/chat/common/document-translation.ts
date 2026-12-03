@@ -154,7 +154,8 @@ export async function translateBookData(
   data: BookDetailData,
   targetLanguage: TargetLanguage,
   sourceLanguage: string | undefined,
-  apiKey?: string
+  apiKey?: string,
+  correlationHeaders?: Record<string, string>,
 ): Promise<BookDetailData> {
   const { baseUrl, apiKey: configApiKey } = getSecretaryConfig()
   const effectiveApiKey = apiKey || configApiKey
@@ -195,6 +196,7 @@ export async function translateBookData(
     sourceLanguage,
     useCache: true,
     apiKey: effectiveApiKey,
+    correlationHeaders,
   })
   
   if (!response.ok) {
@@ -272,7 +274,8 @@ export async function translateSessionData(
   data: SessionDetailData,
   targetLanguage: TargetLanguage,
   sourceLanguage: string | undefined,
-  apiKey?: string
+  apiKey?: string,
+  correlationHeaders?: Record<string, string>,
 ): Promise<SessionDetailData> {
   const { baseUrl, apiKey: configApiKey } = getSecretaryConfig()
   const effectiveApiKey = apiKey || configApiKey
@@ -306,6 +309,7 @@ export async function translateSessionData(
     sourceLanguage,
     useCache: true,
     apiKey: effectiveApiKey,
+    correlationHeaders,
   })
   
   if (!response.ok) {
@@ -439,7 +443,8 @@ export async function translateRefurbedDeviceData(
   data: RefurbedDeviceDetailData,
   targetLanguage: TargetLanguage,
   sourceLanguage: string | undefined,
-  apiKey?: string
+  apiKey?: string,
+  correlationHeaders?: Record<string, string>,
 ): Promise<RefurbedDeviceDetailData> {
   const { baseUrl, apiKey: configApiKey } = getSecretaryConfig()
   const effectiveApiKey = apiKey || configApiKey
@@ -472,6 +477,7 @@ export async function translateRefurbedDeviceData(
     sourceLanguage,
     useCache: true,
     apiKey: effectiveApiKey,
+    correlationHeaders,
   })
 
   if (!response.ok) {
@@ -668,6 +674,7 @@ export async function translateGenericData<T extends Record<string, unknown>>(
   targetLanguage: TargetLanguage,
   sourceLanguage: string | undefined,
   apiKey?: string,
+  correlationHeaders?: Record<string, string>,
 ): Promise<T> {
   const spec = getTranslatableFields(viewType)
   const textKeys = spec.text.map((f) => f.key)
@@ -732,6 +739,7 @@ export async function translateGenericData<T extends Record<string, unknown>>(
     sourceLanguage,
     useCache: true,
     apiKey: effectiveApiKey,
+    correlationHeaders,
   })
 
   if (!response.ok) {

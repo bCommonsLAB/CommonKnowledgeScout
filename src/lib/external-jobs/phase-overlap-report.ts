@@ -49,6 +49,8 @@ import { runLeveragePass } from './overlap-report-leverage'
 import type { ExternalJob } from '@/types/external-job'
 import type { DocCardMeta } from '@ks/contracts'
 import type { Library } from '@/types/library'
+import { jobKorrelation, jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
+import { mitVerbrauchsSchritt } from '@/lib/verbrauch/erschliessung-erfassen'
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
 /** Default/Hard-Cap der analysierten Massnahmen (Output-Token-Schutz). */
@@ -139,16 +141,17 @@ export async function runOverlapReportPhase(job: ExternalJob): Promise<OverlapRe
   const factorsByRef = new Map<string, AppliedFactors>()
   for (let offset = 0; offset < selected.length; offset += FACTORS_SLICE_SIZE) {
     const slice = selected.slice(offset, offset + FACTORS_SLICE_SIZE)
-    const { data } = await callLlmJson(
+    const { data } = await mitVerbrauchsSchritt('ueberschneidung', () => callLlmJson(
       {
         apiKey, model, temperature: 0.2, responseFormat: { type: 'json_object' },
+        korrelation: jobKorrelation(job),
         messages: buildOverlapFactorsMessages({
           catalogTable, sliceRefs: slice.map((e) => e.ref), similarityHints,
         }),
       },
       OverlapFactorsSchema,
       overlapFactorsSchemaJson,
-    )
+    ))
     for (const m of data.measures) {
       if (!fileIdByRef.has(m.ref)) continue // unbekannte ref -> unten als withoutFactor sichtbar
       factorsByRef.set(m.ref, {
@@ -252,7 +255,7 @@ async function runReportTemplateTransform(args: {
     attributes: { source: template.source, templateId: template.templateId },
   }).catch(() => {})
 
-  const resp = await callTemplateTransform({
+  const resp = await mitVerbrauchsSchritt('ueberschneidung', () => callTemplateTransform({
     url: `${baseUrl}/transformer/template`,
     text: `Kennzahlen:\n${args.statsText}\n\nErgebnis-Tabelle:\n\n${args.resultTable}`,
     targetLanguage: 'de',
@@ -262,7 +265,8 @@ async function runReportTemplateTransform(args: {
     apiKey,
     timeoutMs: Number(process.env.EXTERNAL_TEMPLATE_TIMEOUT_MS || process.env.EXTERNAL_REQUEST_TIMEOUT_MS || 600000),
     model: args.model,
-  })
+    correlationHeaders: jobKorrelationsHeader(args.job),
+  }))
   const data = (await resp.json()) as { data?: { structured_data?: unknown } }
   const structured = data?.data?.structured_data
   if (!structured || typeof structured !== 'object') {

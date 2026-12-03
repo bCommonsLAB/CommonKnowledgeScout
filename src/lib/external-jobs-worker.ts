@@ -26,6 +26,7 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import { FileLogger } from '@/lib/debug/logger';
 import { reaktionAufAntwort, reaktionAufFehler } from '@/lib/external-jobs/dispatch-reaktion';
 import { getJobsWorkerPoolId, getPublicAppUrl } from '@/lib/env'
+import { schnappschussBeiBedarf } from '@/lib/speicher/schnappschuss-automatik'
 
 type WorkerState = 'stopped' | 'running';
 
@@ -175,6 +176,9 @@ class ExternalJobsWorkerSingleton {
           });
         }
       }
+      // Welle K6: einmal im Monat die Groessen der Sammlungen festhalten. Gedrosselt
+      // (hoechstens stuendlich geprueft), idempotent je Monat, wirft nie.
+      void schnappschussBeiBedarf();
       const tickId = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
         ? (crypto as unknown as { randomUUID: () => string }).randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`

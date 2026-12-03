@@ -45,7 +45,6 @@ export interface PipelineStartArgs {
   audioPrompt?: string
   audioKeywords?: string[]
   audioLanguages?: string[]
-  speakerMode?: boolean
 }
 
 export interface ExistingArtifacts {

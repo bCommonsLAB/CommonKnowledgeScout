@@ -47,10 +47,10 @@ function meldung(error: unknown): string {
  */
 async function versucheUntertitel(input: WebseiteErschliessenInput, cookies: string | null): Promise<{ untertitel: Untertitel } | { grund: string }> {
   if (Object.keys(input.audioContext).length > 0 && input.rueckfall !== true) {
-    throw new Error('sprecherErkennung, kontext und begriffe gelten nur fuer die Transkription der Tonspur — mit transkript "untertitel" weglassen (oder rueckfall: true setzen). Nichts geschrieben.')
+    throw new Error('kontext und begriffe gelten nur fuer die Transkription der Tonspur — mit transkript "untertitel" weglassen (oder rueckfall: true setzen). Nichts geschrieben.')
   }
   try {
-    return { untertitel: await holeUntertitelViaSecretary(input.url, cookies, input.untertitelSprache) }
+    return { untertitel: await holeUntertitelViaSecretary(input.url, cookies, input.untertitelSprache, { libraryId: input.libraryId, jobId: input.jobId }) }
   } catch (error) {
     if (input.rueckfall === true) return { grund: meldung(error) }
     throw new Error(`Keine Untertitel: ${meldung(error)} — nichts geschrieben. Mit rueckfall: true wird stattdessen die Tonspur transkribiert.`)
@@ -77,7 +77,7 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
   let resolved: ResolvedMedia | { fehler: string } | null = null
   if (medienHolen && !untertitel) {
     try {
-      resolved = await resolveMediaViaSecretary(url, cookies)
+      resolved = await resolveMediaViaSecretary(url, cookies, { libraryId, jobId: input.jobId })
     } catch (error) {
       resolved = { fehler: meldung(error) }
     }
@@ -88,13 +88,13 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
 
   const medium = untertitel
     ? { grund: 'transkript: untertitel — kein Medium geladen' }
-    : medienHolen && resolved ? await holeMedium(seite, resolved, cookies) : { grund: 'medienHolen: false' }
+    : medienHolen && resolved ? await holeMedium(seite, resolved, cookies, { libraryId, jobId: input.jobId }) : { grund: 'medienHolen: false' }
   const cover = await holeCover(seite.imageUrl, url)
 
   const istVideo = 'datei' in medium && medium.datei.mimeType.startsWith('video/')
   if (istVideo && Object.keys(audioContext).length > 0) {
     throw new Error(
-      'Das Medium dieser Seite kam nur als Video (ohne extrahierbare Tonspur) — sprecherErkennung, kontext und begriffe ' +
+      'Das Medium dieser Seite kam nur als Video (ohne extrahierbare Tonspur) — kontext und begriffe ' +
         'gelten nur fuer Audio. Ohne diese Angaben erneut aufrufen. Nichts geschrieben.',
     )
   }
@@ -146,7 +146,7 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
         libraryId, userEmail,
         source: { itemId: mediumItemId, parentId: folderId, name: medienDatei, mimeType: medium.datei.mimeType },
         mediaType: istVideo ? 'video' : 'audio',
-        template: undefined, llmModel, targetLanguage, audioContext, ingest: false, batch: input.batch,
+        template: undefined, llmModel, targetLanguage, audioContext, ingest: false, batch: input.batch, ohneSpeicher: input.ohneSpeicher,
       })
       mediumErgebnis = { sourceId: mediumItemId, name: medienDatei, bytes: medium.datei.buffer.length, dauerSekunden: medium.dauer, weg: medium.weg, jobId }
     }

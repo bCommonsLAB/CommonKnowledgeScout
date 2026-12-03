@@ -24,6 +24,7 @@
 import type { LibraryChatContext } from '@/lib/chat/loader'
 import { embedTextRag } from '@/lib/secretary/client'
 import { korrelationsHeader, type SecretaryKorrelation } from '@/lib/secretary/korrelation'
+import { erfasseVerbrauch, kennungenAusKopfzeilen } from '@/lib/verbrauch/erschliessung-erfassen'
 import { getDefaultEmbeddings } from '@/lib/chat/config'
 
 /**
@@ -89,6 +90,8 @@ export async function embedDocumentWithSecretary(
   options?: {
     documentId?: string
     meta?: Record<string, unknown>
+    /** Welle K1: Library, Job und Dokument fuer die Metrik des Secretary. */
+    korrelation?: SecretaryKorrelation
   }
 ): Promise<{
   chunks: NormalizedChunk[]
@@ -111,7 +114,10 @@ export async function embedDocumentWithSecretary(
     embeddingModel: config.model,
     embedding_dimensions: config.dimensions,
     metadata: options?.meta || {},
+    correlationHeaders: korrelationsHeader(options?.korrelation),
   })
+  // Welle K4: Verbrauch der Einbettung je Job ablegen (nur mit Job-Kennung; Fragen tragen keine).
+  await erfasseVerbrauch(kennungenAusKopfzeilen(korrelationsHeader(options?.korrelation)), response, 'einbettung')
   
   if (response.status !== 'success' || !response.data) {
     throw new Error(`RAG Embedding fehlgeschlagen: ${response.error?.message || 'Unbekannter Fehler'}`)

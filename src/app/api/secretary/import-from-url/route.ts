@@ -2,6 +2,7 @@ import { getSecretaryConfig } from '@/lib/env'
 import { NextRequest, NextResponse } from 'next/server';
 import { callTemplateExtractFromUrl } from '@/lib/secretary/adapter';
 import { HttpError, NetworkError, TimeoutError } from '@/lib/utils/fetch-with-timeout';
+import { korrelationsHeader } from '@/lib/secretary/korrelation'
 import { getAuth, currentUser } from '@clerk/nextjs/server'
 
 /**
@@ -94,7 +95,9 @@ export async function POST(request: NextRequest) {
       useCache: use_cache ?? false,
       containerSelector: container_selector,
       apiKey,
-      timeoutMs: 300000 // 5 Minuten Timeout
+      timeoutMs: 300000, // 5 Minuten Timeout
+      // Welle K1: Library an die Metrik des Secretary (Kennung, kein Inhalt).
+      correlationHeaders: korrelationsHeader({ libraryId }),
     });
 
     const secretaryData = await secretaryResponse.json();

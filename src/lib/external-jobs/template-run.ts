@@ -26,7 +26,9 @@ import type { TemplateRunArgs, TemplateRunResult, Frontmatter } from '@/types/ex
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { callTemplateTransform } from '@/lib/secretary/adapter'
+import { modelFromTemplateResponse } from '@/lib/external-jobs/template-response-model'
 import { getSecretaryConfig } from '@/lib/env'
+import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { validateCompositeContextWindow } from '@/lib/external-jobs/composite-context-window'
 
 /**
@@ -286,7 +288,9 @@ export async function runTemplateTransform(args: TemplateRunArgs): Promise<Templ
       // LLM-Modell nur übergeben, wenn explizit gesetzt (Secretary Service verwendet sonst Default)
       model: llmModel,
       // Quelldatei-Kontext (Dateiname, Pfad, Datum etc.) für präzisere Metadaten-Extraktion
-      context: context || {}
+      context: context || {},
+      // Welle K1: Library, Job und Quelldatei an die Metrik des Secretary.
+      correlationHeaders: jobKorrelationsHeader(ctx.job),
     })
     
     const data: unknown = await resp.json().catch((parseError) => {
@@ -374,7 +378,8 @@ export async function runTemplateTransform(args: TemplateRunArgs): Promise<Templ
           // Trace-Logging darf die Pipeline nicht brechen
         }
         bufferLog(jobId, { phase: 'transform_meta', message: 'Metadaten via Template berechnet' })
-        return { meta: normalized }
+        // Modell nur, wenn die Antwort es nennt — nie das angefragte oder eingestellte (K5-Nachtrag 2.102.0).
+        return { meta: normalized, llmModel: modelFromTemplateResponse(data) }
       } else {
         // Secretary Service hat erfolgreich geantwortet, aber kein gültiges structured_data zurückgegeben
         //

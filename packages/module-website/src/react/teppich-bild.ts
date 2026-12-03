@@ -43,6 +43,11 @@ const KANDIDAT = 0.22
 const KANDIDAT_HINTEN = 0.14
 /** Deckkraft der Wolke hinter dem Text (Ruhe und stehende Antwort). */
 const HINTEN = 0.055
+/**
+ * Deckkraft der Belegmarken hinter dem Text (Owner 01.12.2026): deutlich blasser als die Marken im
+ * Text der Antwort, sonst liest man sie als Teil des Texts. Kraeftig sind sie nur in der Graph-Ansicht.
+ */
+const MARKE_HINTEN = 0.22
 /** Die Faeden der ersten Auswahl sind deutlich blasser als die der Belege. */
 const FADEN_KANDIDAT = 0.35
 
@@ -160,8 +165,8 @@ export function zeichneTeppich(cv: HTMLCanvasElement, stand: TeppichSzenenStand,
       ctx.globalAlpha = vorn ? 0.3 : 0.12
       zeichneFaden(ctx, b.belegIndex.map((i) => ({ x: b.x[i], y: b.y[i] })))
     }
-    // Die Belege als Marken wie im Text. Kraeftig in der Graph-Ansicht, zurueckhaltend hinter dem Text.
-    ctx.globalAlpha = vorn ? 1 : 0.55
+    // Die Belege als Marken wie im Text. Kraeftig in der Graph-Ansicht, abgesoftet hinter dem Text.
+    ctx.globalAlpha = vorn ? 1 : MARKE_HINTEN
     zeichneMarken(ctx, b.belegIndex.map((i, k) => ({ x: b.x[i], y: b.y[i], nummer: k + 1 })), s.akzent, s.schrift)
     ctx.fillStyle = s.farbe
     ctx.strokeStyle = s.farbe
