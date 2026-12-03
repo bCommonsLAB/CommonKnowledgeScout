@@ -60,5 +60,11 @@ file-preview.tsx (PreviewContent)
   `phase-translations` nach jedem Neu-Uebersetzen wieder eingesetzt; beim
   Neu-Einlesen bleiben sie erhalten. „ueberholt" wird aus dem Fingerabdruck des
   Originals (`translationSource`) abgeleitet, kein gespeicherter Status.
+  Story-Vorschau (03.12.2026): Sprachumschalter `story-preview-language-bar.tsx`
+  ueber der Vorschau; mit gewaehlter Sprache setzt `doc-translations/preview.ts`
+  die wirksamen Uebersetzungen ein (Fehlendes bleibt im Original und wird
+  genannt). „Korrigieren" springt per `TranslationFocus` in den Unter-Reiter und
+  oeffnet die Zeile. Bruecke: `uebersetzungen_lesen`, `uebersetzung_korrigieren`
+  (`src/lib/mcp/tools-uebersetzung-korrigieren.ts`), derselbe Dienst.
 - Reset-Verhalten: `PreviewContent` setzt `infoTab` bei `item.id`-Wechsel zurueck
   auf `"original"` — verschwindende Tabs bleiben so nicht „haengen".
