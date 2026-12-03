@@ -19,8 +19,8 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 | **3 Index nachziehen** | `index_aktualisieren` | schreibt | Pipeline-Route, nur Phase 3: `enqueue-ingest-job.ts`, Start-Route-Pfad `runIngestOnly`; Zaun `batch-zaun.ts` wie der Batch-Dialog |
 | | `index_entfernen` | schreibt | `depubliziereQuelle` (Stapel) |
 | | `dokument_felder_setzen` | schreibt | zusätzlich `patchChunkFelder`: Chunks tragen dieselben Felder wie das Meta-Dokument |
-| **1 Konfigurieren** | `konfiguration_lesen` | liest | `config.chat` je Bereich; Veröffentlichung wie `veroeffentlichung_lesen` |
-| | `konfiguration_setzen` | schreibt | `chat-config-validation.ts` — dasselbe Zod-Schema wie das Settings-Formular, inkl. Platzhalter-Querprüfung; nutzt auch die PATCH-Route |
+| **1 Konfigurieren** | `konfiguration_lesen` | liest | `config.chat` je Bereich; Veröffentlichung wie `veroeffentlichung_lesen`; seit 2.108.0 Bereich `modelle` (Transformation `secretaryService.llmModel`, Chat `chat.models.chat`, Stand zur KS-Liste aus `llm-models/modell-verwendung.ts`) |
+| | `konfiguration_setzen` | schreibt | `chat-config-validation.ts` — dasselbe Zod-Schema wie das Settings-Formular, inkl. Platzhalter-Querprüfung; nutzt auch die PATCH-Route. Seit 2.108.0 `modelle` (Owner 03.12.2026, `konfiguration-modelle.ts`): nur IDs aktiver Modelle der KS-Liste, `""` entfernt das Feld; übrige Felder von `secretaryService` (auch `apiKey`) und `chat.models` (Embeddings, Temperatur) bleiben; nur Owner |
 | **2 Messen** | `frage_stellen` | schreibt Query-Log | Stream-Route: `bruecke-frage.ts` (Filter, Retriever-Entscheidung, Regeln, Nachprüfung, Cache-Hash) |
 | | `golden_set_fahren` | schreibt (Job) | `golden-set/lauf.ts` — derselbe Kern wie `scripts/golden-set-run.ts`; Phase `phase-golden-set.ts` |
 | | `frage_log_lesen` | liest | `getQueryLogById` |

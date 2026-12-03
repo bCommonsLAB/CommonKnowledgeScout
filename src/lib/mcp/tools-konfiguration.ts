@@ -6,7 +6,9 @@
  * wie das Settings-Formular (`chat-config-validation.ts`, inkl.
  * Platzhalter-Querpruefung der Antwortregeln gegen die Facetten). Nur
  * Owner; nur genannte Bereiche aendern sich; Infrastruktur (Embeddings,
- * Vektor-Store) ist lesbar, nicht setzbar. Die Veroeffentlichung hat ihr
+ * Vektor-Store) ist lesbar, nicht setzbar. Sprachmodelle fuer Transformation
+ * und Chat setzt seit 03.12.2026 der Bereich `modelle` (nur aktive Modelle
+ * der KS-Liste, `konfiguration-modelle.ts`). Die Veroeffentlichung hat ihr
  * eigenes Werkzeug (veroeffentlichung_setzen) — hier nur lesbar.
  *
  * @module mcp
@@ -15,7 +17,7 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { LibraryService } from '@/lib/services/library-service'
-import type { LibraryChatConfig } from '@/types/library'
+import type { Library, LibraryChatConfig } from '@/types/library'
 import { formatiereChatKonfigurationFehler, validiereChatKonfiguration } from '@/lib/services/chat-config-validation'
 import { BEREICHE, chatSicht, wendeKonfigurationAn, CHAT_SETZBAR, GALERIE_SETZBAR } from './konfiguration-bereiche'
 import { REGELSATZ_NAME_RE } from '@/lib/chat/antwortregeln'
@@ -23,6 +25,16 @@ import { ANTWORT_ART_BESCHREIBUNG_MAX, ANTWORT_ART_LABEL_MAX } from '@ks/contrac
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { veroeffentlichungSicht } from './tools-website-veroeffentlichung'
+import { modelleSicht, wendeModelleAn } from './konfiguration-modelle'
+import { listeAlleModelle } from '@/lib/db/llm-models-admin-repo'
+import type { ListenModell } from '@/lib/llm-models/modell-verwendung'
+
+/** KS-Liste der Sprachmodelle (aktive und abgeschaltete) — nur ID und Stand. */
+async function modellListe(): Promise<ListenModell[]> {
+  return (await listeAlleModelle()).map((m) => ({ modelId: m.modelId, isActive: m.isActive }))
+}
+
+type SecretaryKonfig = NonNullable<Library['config']>['secretaryService']
 
 export function registerKonfigurationTools(server: McpServer): void {
   server.registerTool(
@@ -33,8 +45,9 @@ export function registerKonfigurationTools(server: McpServer): void {
         'Liest die Konfiguration einer Library je Bereich: facetten (gallery.facets, JSON-Form des ' +
         'Facetten-Editors inkl. Woerterbuch werte), antwortregeln ({ text, varianten, bezeichnungen }: Text mit Platzhaltern, benannte Regelsaetze { name: text } und deren Bezeichnungen fuer Besucher { name: { label, description? } }), chat ' +
         '(Platzhalter, Sprache, Charakter, Perspektive; Embeddings und Vektor-Store nur lesbar), galerie ' +
-        '(detailViewType, Sortierung, Gruppierung), veroeffentlichung (wie veroeffentlichung_lesen). ' +
-        'Ohne bereich alle fuenf. Liest nur.',
+        '(detailViewType, Sortierung, Gruppierung), veroeffentlichung (wie veroeffentlichung_lesen), modelle ' +
+        '({ transformation, chat } je { gespeichert, status: aktiv|abgeschaltet|fehlt|ungueltig|leer }, vorgaben, waehlbar: IDs der aktiven ' +
+        'Modelle der KS-Liste; transformation = secretaryService.llmModel, chat = chat.models.chat). Ohne bereich alle sechs. Liest nur.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         bereich: z.enum(BEREICHE).optional().describe('Ein Bereich; weglassen = alle'),
@@ -45,12 +58,14 @@ export function registerKonfigurationTools(server: McpServer): void {
       try {
         const library = await requireLibrary(mcpUserEmail(), libraryId)
         const chat = library.config?.chat
+        const liste = !bereich || bereich === 'modelle' ? await modellListe() : []
         const alle = {
           facetten: chatSicht(chat, 'facetten'),
           antwortregeln: chatSicht(chat, 'antwortregeln'),
           chat: chatSicht(chat, 'chat'),
           galerie: chatSicht(chat, 'galerie'),
           veroeffentlichung: veroeffentlichungSicht(library.config?.publicPublishing),
+          modelle: modelleSicht(library.config, liste),
         }
         return jsonResult(bereich ? { libraryId, bereich, [bereich]: alle[bereich] } : { libraryId, ...alle })
       } catch (error) {
@@ -71,7 +86,9 @@ export function registerKonfigurationTools(server: McpServer): void {
         '({ name: text }: benannte Regelsaetze, Teil-Update je Name, "" loescht; eine Website-Sektion waehlt mit rules=<name>; Story-Modus und frage_stellen nutzen weiter antwortregeln), bezeichnungen ' +
         '({ name: { label, description? } }: Bezeichnung fuer Besucher; nur Regelsaetze MIT Bezeichnung stehen in der Fragen-Sektion der Website als Art der Antwort zur Wahl, davor immer die Zusammenfassung = antwortregeln; label "" nimmt den Regelsatz aus der Auswahl; einsprachig je Library), chat ' +
         `(Teil-Update: ${[...CHAT_SETZBAR].join(', ')}), galerie (Teil-Update: ${[...GALERIE_SETZBAR].join(', ')}). ` +
-        'Embeddings, Vektor-Store und Modelle sind nicht setzbar; Veroeffentlichung ueber ' +
+        'modelle ({ transformation?, chat? }: Sprachmodell der Library fuer Transformation = secretaryService.llmModel bzw. Chat = ' +
+        'chat.models.chat; nur die ID eines AKTIVEN Modells der KS-Liste, sonst Abweisung mit den waehlbaren IDs; "" entfernt das Feld, ' +
+        'dann greift die Vorgabe; Antwort nennt vorher/nachher). Embeddings, Temperatur und Vektor-Store sind nicht setzbar; Veroeffentlichung ueber ' +
         'veroeffentlichung_setzen. Nach geaenderten Facetten tragen aeltere Chunks die neue Facette nicht — ' +
         'dann index_aktualisieren. Nur Owner. Nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
@@ -85,27 +102,40 @@ export function registerKonfigurationTools(server: McpServer): void {
         ).optional().describe('Bezeichnung fuer Besucher je Regelsatz { name: { label, description? } }; label "" nimmt ihn aus der Auswahl'),
         chat: z.record(z.unknown()).optional().describe('Teil-Update der Chat-Einstellungen'),
         galerie: z.record(z.unknown()).optional().describe('Teil-Update der Galerie-Einstellungen'),
+        modelle: z.object({
+          transformation: z.string().optional().describe('modelId eines aktiven Modells fuer Transformationen; "" entfernt'),
+          chat: z.string().optional().describe('modelId eines aktiven Modells fuer den Chat; "" entfernt'),
+        }).strict().optional().describe('Sprachmodelle der Library (aus konfiguration_lesen bereich modelle, waehlbar)'),
         begruendung: BEGRUENDUNG,
       },
       annotations: { readOnlyHint: false },
     },
-    async ({ libraryId, facetten, antwortregeln, varianten, bezeichnungen, chat, galerie, begruendung }) => {
+    async ({ libraryId, facetten, antwortregeln, varianten, bezeichnungen, chat, galerie, modelle, begruendung }) => {
       try {
         return await mitProtokoll({ werkzeug: 'konfiguration_setzen', libraryId, akteur: mcpUserEmail(), begruendung }, async () => {
-          if (facetten === undefined && antwortregeln === undefined && varianten === undefined && bezeichnungen === undefined && chat === undefined && galerie === undefined) {
-            throw new Error('facetten, antwortregeln, varianten, bezeichnungen, chat oder galerie ist Pflicht')
+          if (facetten === undefined && antwortregeln === undefined && varianten === undefined && bezeichnungen === undefined && chat === undefined && galerie === undefined && modelle === undefined) {
+            throw new Error('facetten, antwortregeln, varianten, bezeichnungen, chat, galerie oder modelle ist Pflicht')
           }
           const userEmail = mcpUserEmail()
           const service = LibraryService.getInstance()
           if (!(await service.isOwner(userEmail, libraryId))) throw new Error('Nur Owner koennen die Konfiguration aendern')
           const library = await requireLibrary(userEmail, libraryId)
           const altChat = library.config?.chat as Record<string, unknown> | undefined
-          const { chat: neuChat, geaendert } = wendeKonfigurationAn(altChat, { facetten, antwortregeln, varianten, bezeichnungen, chat, galerie })
+          const bereiche = wendeKonfigurationAn(altChat, { facetten, antwortregeln, varianten, bezeichnungen, chat, galerie })
+          // Modelle zuletzt, auf den neuen Chat-Stand; secretaryService nur mit geaendertem llmModel (apiKey bleibt)
+          const m = modelle ? wendeModelleAn({ ...library.config, chat: bereiche.chat }, modelle, await modellListe()) : undefined
+          const neuChat = m?.chat ?? bereiche.chat
+          const geaendert = [...bereiche.geaendert, ...(m?.geaendert ?? [])]
           const pruefung = validiereChatKonfiguration(neuChat)
           if (!pruefung.ok) throw new Error(formatiereChatKonfigurationFehler(pruefung.fehler))
-          if (geaendert.length === 0) return jsonResult({ geaendert: [], hinweis: 'Nichts geaendert' })
+          if (geaendert.length === 0) return jsonResult({ geaendert: [], modelle: m?.felder, hinweis: 'Nichts geaendert' })
           const ok = await service.updateLibrary(userEmail, {
-            ...library, config: { ...library.config, chat: neuChat as LibraryChatConfig },
+            ...library,
+            config: {
+              ...library.config,
+              chat: neuChat as LibraryChatConfig,
+              ...(m?.geaendert.includes('modelle.transformation') ? { secretaryService: m.secretaryService as SecretaryKonfig } : {}),
+            },
           })
           if (!ok) throw new Error('Library konnte nicht gespeichert werden')
           return jsonResult({
@@ -114,6 +144,7 @@ export function registerKonfigurationTools(server: McpServer): void {
             antwortregeln: geaendert.includes('antwortregeln') || geaendert.some((g) => g.startsWith('varianten.') || g.startsWith('bezeichnungen.')) ? chatSicht(neuChat, 'antwortregeln') : undefined,
             chat: geaendert.some((g) => g.startsWith('chat.')) ? chatSicht(neuChat, 'chat') : undefined,
             galerie: geaendert.some((g) => g.startsWith('galerie.')) ? chatSicht(neuChat, 'galerie') : undefined,
+            modelle: m?.felder,
             hinweis: geaendert.includes('facetten')
               ? 'Facetten geaendert: Meta-Dokumente und Chunks tragen eine neue Facette erst nach index_aktualisieren; der Facetten-Cache der App laeuft bis zu 5 Minuten nach.'
               : null,
