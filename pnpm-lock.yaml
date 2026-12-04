@@ -164,6 +164,9 @@ importers:
       date-fns:
         specifier: ^3.6.0
         version: 3.6.0
+      dotenv:
+        specifier: ^16.5.0
+        version: 16.5.0
       electron-updater:
         specifier: ^6.8.3
         version: 6.8.3
@@ -351,9 +354,6 @@ importers:
       cross-env:
         specifier: ^7.0.3
         version: 7.0.3
-      dotenv:
-        specifier: ^16.5.0
-        version: 16.5.0
       electron:
         specifier: ^40.6.1
         version: 40.6.1
