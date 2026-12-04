@@ -71,11 +71,11 @@ describe('isAnonymousExternalJobsRoute: alles andere braucht eine Session', () =
   })
 })
 
-// --- Teil 2: die echte Middleware mit gemocktem Clerk -----------------------
+// --- Teil 2: die echte Middleware mit gemockter Anmelde-Schicht -------------
 
 const h = vi.hoisted(() => ({ protect: vi.fn(), auth: vi.fn() }))
 
-vi.mock('@clerk/nextjs/server', () => {
+vi.mock('@/lib/auth/middleware', () => {
   type Handler = (auth: unknown, req: NextRequest) => Promise<unknown>
   return {
     clerkMiddleware: (handler: Handler) => handler,
