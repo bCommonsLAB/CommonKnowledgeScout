@@ -26,7 +26,7 @@ import { datumLang, fragenKostenStatus, kostenAnzeige } from '@/lib/verbrauch/oe
 import type { AufbewahrenAntwort } from '@/lib/verbrauch/oeffentlich-aufbewahren'
 import { aufbewahrenAnzeige, jahrVergleich } from '@/lib/verbrauch/oeffentlich-jahr'
 import { anteilProzent, kostenAnzeigeMitSchaetzung } from '@/lib/verbrauch/oeffentlich-schaetzung'
-import { useAufbauen, useAufbewahren, useVerbrauch } from './use-verbrauch'
+import { useAufbauen, useAufbewahren, useVerbrauch, type VerbrauchQuelle } from './use-verbrauch'
 import { AufbauenHinweise, VerbrauchLaden } from './verbrauch-hinweise'
 import { VerbrauchJahr } from './verbrauch-jahr'
 import { VerbrauchKachel } from './verbrauch-kachel'
@@ -44,12 +44,12 @@ const AUFBEWAHREN_HINWEIS: Record<AufbewahrenAntwort['zustand'], string> = {
   nichts_belegt: 'verbrauch.aufbewahrenNichtsBelegt',
 }
 
-export function VerbrauchUeberblick({ slug }: { slug: string }) {
+export function VerbrauchUeberblick({ quelle }: { quelle: VerbrauchQuelle }) {
   const { t, locale } = useTranslation()
   const monat = aktuellerMonat()
-  const { library, verbrauch } = useVerbrauch(slug, monat, 'all')
-  const { aufbauen } = useAufbauen(slug)
-  const { aufbewahren } = useAufbewahren(slug)
+  const { library, verbrauch } = useVerbrauch(quelle, monat, 'all')
+  const { aufbauen } = useAufbauen(quelle)
+  const { aufbewahren } = useAufbewahren(quelle)
   const fehler = library.error ?? aufbauen.error ?? verbrauch.error ?? aufbewahren.error
   const a = aufbauen.data
   const f = verbrauch.data

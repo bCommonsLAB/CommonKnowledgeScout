@@ -11,19 +11,19 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from '@ks/i18n/react'
 import { aktuellerMonat } from '@/lib/verbrauch/rechnen'
 import { energie, energieVergleich, euro, monatsName, monatVerschieben, zahl } from '@/lib/verbrauch/format'
-import { useVerbrauch, type VerbrauchSicht } from './use-verbrauch'
+import { useVerbrauch, type VerbrauchSicht, type VerbrauchQuelle } from './use-verbrauch'
 import { VerbrauchKachel } from './verbrauch-kachel'
 import { VerbrauchListe } from './verbrauch-liste'
 import { VerbrauchLaden } from './verbrauch-hinweise'
 
 const SICHTEN = ['all', 'session'] as const
 
-export function VerbrauchFragen({ slug }: { slug: string }) {
+export function VerbrauchFragen({ quelle }: { quelle: VerbrauchQuelle }) {
   const { t, locale } = useTranslation()
   const heute = aktuellerMonat()
   const [sicht, setSicht] = useQueryState('sicht', parseAsStringLiteral(SICHTEN).withDefault('all'))
   const [monat, setMonat] = useQueryState('monat', parseAsString.withDefault(heute))
-  const { library, verbrauch } = useVerbrauch(slug, monat, sicht)
+  const { library, verbrauch } = useVerbrauch(quelle, monat, sicht)
   const d = verbrauch.data
   const s = d?.summen
   const fehler = library.error ?? verbrauch.error
