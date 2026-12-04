@@ -30,7 +30,7 @@ export function useGalleryConfig(
 ) {
   const { t, locale } = useTranslation()
   const libraries = useLibraries()
-  // ADR 0013: Fassung der Oberflaechensprache; ohne Fassung die Grundfassung.
+  // ADR 0014: Fassung der Oberflaechensprache; ohne Fassung die Grundfassung.
   const roh = libraries.find((lib) => lib.id === libraryId)?.config?.publicPublishing?.gallery
   const configured = useMemo(() => pickLocalized(roh, locale), [roh, locale])
 

@@ -15,13 +15,13 @@
  * - src/lib/live-transcription: Der Live-Hook holt hier sein Ticket
  *
  * @dependencies
- * - @clerk/nextjs/server: Authentifizierung
+ * - @/lib/auth/server: Authentifizierung
  * - @/lib/secretary/realtime-ticket: Ticket-Bezug beim Secretary Service
  * - @/lib/secretary/realtime-rate-limit: Begrenzung der Ticket-Ausgabe
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth } from '@clerk/nextjs/server'
+import { getAuth } from '@/lib/auth/server'
 import { RealtimeTicketError, requestRealtimeTicket } from '@/lib/secretary/realtime-ticket'
 import { consumeRealtimeTicketQuota } from '@/lib/secretary/realtime-rate-limit'
 

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Fassungen der Veroeffentlichungs-Texte je Oberflaechensprache (ADR 0013).
+ * @fileoverview Fassungen der Veroeffentlichungs-Texte je Oberflaechensprache (ADR 0014).
  *
  * @description
  * Die Grundfassung bleibt in den bekannten Feldern (`publicName`,

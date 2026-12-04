@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth, currentUser } from '@clerk/nextjs/server'
+import { getAuth, currentUser } from '@/lib/auth/server'
 import { addIntegrationTestRunNote, getIntegrationTestRun, type StoredIntegrationTestRunNote } from '@/lib/integration-tests/run-store'
 
 interface PostBody {

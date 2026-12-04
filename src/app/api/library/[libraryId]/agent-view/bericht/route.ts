@@ -19,7 +19,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { ladeBericht, OrdnerNichtGefundenError, type VorhabenDokumentArt } from '@/lib/agent-view/bericht-laden'
 import { FileLogger } from '@/lib/debug/logger'
 import { LibraryService } from '@/lib/services/library-service'

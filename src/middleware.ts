@@ -4,7 +4,8 @@
  * @description
  * This middleware handles authentication, public route access, locale detection,
  * and dynamic route exceptions for the Common Knowledge Scout application.
- * It uses Clerk for authentication and provides locale cookie management.
+ * It uses the auth layer (`@/lib/auth`, Clerk or the local owner) and provides
+ * locale cookie management.
  * 
  * @module core
  * 
@@ -18,14 +19,15 @@
  * - All pages: Protected by authentication middleware
  * 
  * @dependencies
- * - @clerk/nextjs/server: Clerk authentication middleware
+ * - @/lib/auth/middleware: Anmelde-Schicht (Clerk-Middleware im Modus clerk, ohne Clerk im Modus lokal)
  * - @/lib/i18n: Locale detection and supported locales
  */
 
 import { verifyMcpAccountKey } from '@/lib/mcp/account-key';
 import { embedCorsHeaders } from '@/lib/embed/embed-cors';
 import { isAnonymousExternalJobsRoute } from '@/lib/external-jobs/anonymous-routes';
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+// Anmelde-Schicht (Welle O1): im Modus clerk Clerks Middleware, im Modus lokal ohne Clerk.
+import { clerkMiddleware, createRouteMatcher } from '@/lib/auth/middleware';
 import { NextResponse } from 'next/server';
 import { getLocale, SUPPORTED_LOCALES, type Locale } from '@ks/i18n';
 import { getDomainLibraryMap, resolveForeignExploreRedirect, isLandingRedirectCandidate } from '@ks/shell';
@@ -69,7 +71,7 @@ if (process.env.NODE_ENV === 'development') {
   ]);
 }
 
-// Verwende die offizielle Clerk-Middleware
+// Im Modus clerk die offizielle Clerk-Middleware; im Modus lokal derselbe Handler ohne Clerk
 export default clerkMiddleware(async (auth, req) => {
   // Embed (M5): Den Preflight fuer die oeffentlichen Lese-Routen beantworten,
   // BEVOR die Anmeldung geprueft wird — sonst endet OPTIONS in auth.protect()

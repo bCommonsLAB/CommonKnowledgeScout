@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useMemo } from 'react'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { useLlmModels } from '@ks/api-client'
 import { useTranslation } from '@ks/i18n/react'
 import { PerspektiveDialog, sprachenSortiert, type AntwortArtWahl, type AntwortLaengeWahl, type PerspektivWahl } from '@ks/module-story/react'

@@ -48,7 +48,7 @@ export async function GET(
     }
 
     const pub = library.config?.publicPublishing
-    // ADR 0013: Besucher-Texte in der Fassung der Oberflaechensprache
+    // ADR 0014: Besucher-Texte in der Fassung der Oberflaechensprache
     const texte = localizePublicTexts(pub, requestLocale(request))
 
     // Nur sichere Daten zurückgeben.

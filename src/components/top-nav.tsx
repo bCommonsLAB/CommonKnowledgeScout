@@ -28,7 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@ks/ui'
-import { SignInButton, UserButton, SignedIn, SignedOut } from "@clerk/nextjs"
+import { SignInButton, UserButton, SignedIn, SignedOut } from "@/lib/auth/client"
 import { LibrarySwitcher } from "@/components/library/library-switcher"
 import { useActiveLibrary, useLibraries } from "@ks/shell/react"
 import { jobMonitorPanelOpenAtom } from "@/atoms/job-monitor-panel-open-atom"
@@ -86,7 +86,7 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
   // Library im Atom über den Explore-Slug finden. Auf der anonymen Domain-Root
   // ist das Atom ggf. leer — dann greift der Übersetzungs-Default („Inhalte").
   const exploreSlug = isDomainRoot ? siteRootSlug : exploreSlugFromPath
-  // ADR 0013: Fassung der Oberflaechensprache (die Explorer-Route liefert sie schon
+  // ADR 0014: Fassung der Oberflaechensprache (die Explorer-Route liefert sie schon
   // aufgeloest; im eigenen Atom des Owners steht noch die Rohform mit `localized`).
   const galleryMenuLabel = pickLocalized(libraries.find(
     (lib) => lib.config?.publicPublishing?.slugName === exploreSlug,

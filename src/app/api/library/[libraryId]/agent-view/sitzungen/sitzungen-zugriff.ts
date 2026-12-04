@@ -12,7 +12,7 @@
  */
 
 import { NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { archivpflegeAktiv } from '@/lib/mcp/archivpflege'
 import { LibraryService } from '@/lib/services/library-service'
 

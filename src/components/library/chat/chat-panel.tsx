@@ -22,7 +22,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { ScrollArea } from '@ks/ui'
 import { chatReferencesAtom, galleryFiltersAtom } from '@ks/module-explorer/react'
 import type { ChatResponse } from '@/types/chat-response'

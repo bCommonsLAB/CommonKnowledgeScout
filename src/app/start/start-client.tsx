@@ -12,7 +12,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2, Plus } from "lucide-react"
-import { useUser } from "@clerk/nextjs"
+import { useUser } from "@/lib/auth/client"
 import { Button, Card } from '@ks/ui'
 import { useLibraries, useSetActiveLibraryId } from '@ks/shell/react'
 import { useStorage } from "@/contexts/storage-context"

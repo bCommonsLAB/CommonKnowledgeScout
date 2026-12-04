@@ -10,7 +10,7 @@ export interface MitredenTexte {
   text?: string
   buttonLabel?: string
   href?: string
-  /** Fassungen je Oberflächensprache (ADR 0013); `href` bleibt einsprachig */
+  /** Fassungen je Oberflächensprache (ADR 0014); `href` bleibt einsprachig */
   localized?: LocalizedTexts<LocalizedField<'mitreden'>>
 }
 
@@ -27,7 +27,7 @@ export interface MitredenBandProps {
  */
 export function MitredenBand({ texte: roh }: MitredenBandProps) {
   const { t, locale } = useTranslation()
-  // ADR 0013: Fassung der Oberflaechensprache; ohne Fassung die Grundfassung.
+  // ADR 0014: Fassung der Oberflaechensprache; ohne Fassung die Grundfassung.
   const texte = pickLocalized(roh, locale)
   const headline = texte?.headline?.trim()
   const href = texte?.href?.trim()

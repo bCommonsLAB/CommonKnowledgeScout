@@ -1,4 +1,4 @@
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { isLibraryOwner } from '@/lib/repositories/library-members-repo'

@@ -1,4 +1,4 @@
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
@@ -128,7 +128,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ lib
       visibleDefs.map((d) => ({ metaKey: d.metaKey, type: d.type, label: d.label })),
       facetSelections
     )
-    // ADR 0013: Bezeichnung der Facette und ihrer Werte in der Oberflaechensprache;
+    // ADR 0014: Bezeichnung der Facette und ihrer Werte in der Oberflaechensprache;
     // `value` bleibt der kanonische Filterwert (URL und Index unveraendert).
     const locale = requestLocale(_req)
     const rohFacetten = ctx.library.config?.chat?.gallery?.facets

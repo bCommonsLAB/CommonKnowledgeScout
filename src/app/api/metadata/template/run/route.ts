@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuth, currentUser } from '@clerk/nextjs/server';
+import { getAuth, currentUser } from '@/lib/auth/server';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import { LibraryService } from '@/lib/services/library-service';
 import { StorageFactory } from '@/lib/storage/storage-factory';

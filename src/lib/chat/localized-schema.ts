@@ -1,5 +1,5 @@
 /**
- * Zod-Schema fuer Fassungen je Oberflaechensprache (ADR 0013).
+ * Zod-Schema fuer Fassungen je Oberflaechensprache (ADR 0014).
  *
  * Zod strippt unbekannte Schluessel: ohne diesen Eintrag in den Schemata von
  * Chat-Konfiguration, Facetten, Woerterbuch und Regelsaetzen gingen die

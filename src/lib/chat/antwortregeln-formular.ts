@@ -19,7 +19,7 @@ export interface RegelsatzEintrag {
   label?: string
   /** Ein Satz Erklärung zur Bezeichnung. */
   description?: string
-  /** Fassungen je Oberflächensprache (ADR 0013); das Formular reicht sie unverändert durch. */
+  /** Fassungen je Oberflächensprache (ADR 0014); das Formular reicht sie unverändert durch. */
   localized?: LocalizedTexts<'label' | 'description'>
 }
 

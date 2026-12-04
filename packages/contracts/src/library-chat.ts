@@ -90,7 +90,7 @@ export interface LibraryChatConfig {
   /** Footer-Text unterhalb des Chats */
   footerText?: string;
 
-  /** Fassungen von placeholder, maxCharsWarningMessage, footerText je Oberflächensprache (ADR 0013) */
+  /** Fassungen von placeholder, maxCharsWarningMessage, footerText je Oberflächensprache (ADR 0014) */
   localized?: LocalizedTexts<LocalizedField<'chat'>>;
 
   /**
@@ -208,7 +208,7 @@ export interface LibraryChatConfig {
     facets?: Array<{
       metaKey: string;
       label?: string;
-      /** Fassungen der Bezeichnung je Oberflächensprache (ADR 0013) */
+      /** Fassungen der Bezeichnung je Oberflächensprache (ADR 0014) */
       localized?: LocalizedTexts<LocalizedField<'facet'>>;
       type?: 'string' | 'number' | 'boolean' | 'string[]' | 'date' | 'integer-range';
       multi?: boolean;
@@ -229,7 +229,7 @@ export interface LibraryChatConfig {
         label: string;
         bedeutung?: string;
         verboten?: string[];
-        /** Fassungen von label und bedeutung je Oberflächensprache (ADR 0013); `wert` bleibt gleich */
+        /** Fassungen von label und bedeutung je Oberflächensprache (ADR 0014); `wert` bleibt gleich */
         localized?: LocalizedTexts<LocalizedField<'facetValue'>>;
       }>;
     }>;

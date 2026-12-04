@@ -8,6 +8,11 @@
  *
  * Adresse: `ansicht=ueberblick|fragen|aufbauen`. Aeltere Links ohne `ansicht`,
  * aber mit `sicht` oder `monat`, oeffnen weiter die Fragen.
+ *
+ * Zwei Einstiege (`quelle`): die oeffentliche Seite `/explore/<slug>/verbrauch`
+ * und, fuer angemeldete Mitglieder, `/library/verbrauch` mit der aktiven
+ * Library — auch wenn sie nicht oeffentlich ist. Der Zurueck-Link fuehrt
+ * jeweils dorthin, woher man kommt: Galerie bzw. Archiv.
  */
 
 import Link from 'next/link'
@@ -15,7 +20,7 @@ import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from '@ks/i18n/react'
 import { reiterWaehlen, VERBRAUCH_REITER, type VerbrauchReiter } from '@/lib/verbrauch/oeffentlich-format'
-import { useVerbrauchLibrary } from './use-verbrauch'
+import { useVerbrauchLibrary, type VerbrauchQuelle } from './use-verbrauch'
 import { VerbrauchAufbauen } from './verbrauch-aufbauen'
 import { VerbrauchFragen } from './verbrauch-fragen'
 import { VerbrauchUeberblick } from './verbrauch-ueberblick'
@@ -26,19 +31,21 @@ const REITER_TEXT: Record<VerbrauchReiter, string> = {
   aufbauen: 'verbrauch.reiterAufbauen',
 }
 
-export function VerbrauchAnsicht({ slug }: { slug: string }) {
+export function VerbrauchAnsicht({ quelle }: { quelle: VerbrauchQuelle }) {
   const { t } = useTranslation()
   const [ansicht, setAnsicht] = useQueryState('ansicht', parseAsStringLiteral(VERBRAUCH_REITER))
   const [sicht] = useQueryState('sicht', parseAsString)
   const [monat] = useQueryState('monat', parseAsString)
   const reiter = reiterWaehlen(ansicht, sicht !== null || monat !== null)
-  const library = useVerbrauchLibrary(slug)
+  const library = useVerbrauchLibrary(quelle)
+  const zurueckHref = quelle.art === 'slug' ? `/explore/${quelle.slug}` : '/library'
+  const name = library.data?.label ?? (quelle.art === 'slug' ? quelle.slug : quelle.label)
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-8" data-verbrauch data-verbrauch-reiter={reiter}>
-      <Link href={`/explore/${slug}`} className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900">
+      <Link href={zurueckHref} className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {t('verbrauch.zurueck', { name: library.data?.label ?? slug })}
+        {t('verbrauch.zurueck', { name })}
       </Link>
       <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{t('verbrauch.archivTitel')}</h1>
       <p className="mt-3 max-w-2xl text-neutral-500">{t('verbrauch.archivIntro')}</p>
@@ -59,9 +66,9 @@ export function VerbrauchAnsicht({ slug }: { slug: string }) {
       </div>
 
       <div role="tabpanel">
-        {reiter === 'ueberblick' && <VerbrauchUeberblick slug={slug} />}
-        {reiter === 'fragen' && <VerbrauchFragen slug={slug} />}
-        {reiter === 'aufbauen' && <VerbrauchAufbauen slug={slug} />}
+        {reiter === 'ueberblick' && <VerbrauchUeberblick quelle={quelle} />}
+        {reiter === 'fragen' && <VerbrauchFragen quelle={quelle} />}
+        {reiter === 'aufbauen' && <VerbrauchAufbauen quelle={quelle} />}
       </div>
     </main>
   )

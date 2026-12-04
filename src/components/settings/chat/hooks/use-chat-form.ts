@@ -123,7 +123,7 @@ export const chatFormSchema = z.object({
     facets: z.array(z.object({
       metaKey: z.string().min(1),
       label: z.string().optional(),
-      /** ADR 0013: Fassungen der Bezeichnung — ohne Eintrag verwarf das Speichern sie still */
+      /** ADR 0014: Fassungen der Bezeichnung — ohne Eintrag verwarf das Speichern sie still */
       localized: localizedSchema(LOCALIZED_FIELDS.facet),
       type: z.enum(["string","number","boolean","string[]","date","integer-range"]).default("string"),
       multi: z.boolean().default(true),

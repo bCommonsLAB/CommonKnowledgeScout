@@ -1,5 +1,5 @@
 /**
- * @fileoverview Fassungen aller Besucher-Texte einer Library lesen und setzen (ADR 0013).
+ * @fileoverview Fassungen aller Besucher-Texte einer Library lesen und setzen (ADR 0014).
  *
  * @description
  * Grundlage des Bereichs „Sprachfassungen" in Einstellungen → Veröffentlichung:

@@ -89,7 +89,7 @@ export function registerKonfigurationTools(server: McpServer): void {
         `(Teil-Update: ${[...CHAT_SETZBAR].join(', ')}), galerie (Teil-Update: ${[...GALERIE_SETZBAR].join(', ')}). ` +
         'modelle ({ transformation?, chat? }: Sprachmodell der Library fuer Transformation = secretaryService.llmModel bzw. Chat = ' +
         'chat.models.chat; nur die ID eines AKTIVEN Modells der KS-Liste, sonst Abweisung mit den waehlbaren IDs; "" entfernt das Feld, ' +
-        'dann greift die Vorgabe; Antwort nennt vorher/nachher). Fassungen je Oberflaechensprache (ADR 0013; en, de, it, fr, es): ' +
+        'dann greift die Vorgabe; Antwort nennt vorher/nachher). Fassungen je Oberflaechensprache (ADR 0014; en, de, it, fr, es): ' +
         'chat.localized { fr: { placeholder, maxCharsWarningMessage, footerText } } ersetzt die Fassungen als Ganzes; in facetten je Facette ' +
         'localized { fr: { label } } und je Woerterbuch-Wert localized { fr: { label, bedeutung } } — wert und metaKey bleiben, Filter-Adressen ' +
         'und Index aendern sich nicht. Besucher sehen die Fassung ihrer Sprache, sonst den Grundtext. Embeddings, Temperatur und Vektor-Store sind nicht setzbar; Veroeffentlichung ueber ' +

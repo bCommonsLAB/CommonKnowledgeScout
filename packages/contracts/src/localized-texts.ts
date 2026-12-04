@@ -1,5 +1,5 @@
 /**
- * Library-Texte je Oberflaechensprache (ADR 0013).
+ * Library-Texte je Oberflaechensprache (ADR 0014).
  *
  * Jede Textgruppe, die ein Owner fuer Besucher einstellt (Galerie-Texte,
  * Story-Texte, Mitreden-Band, Chat-Texte, Facetten-Bezeichnungen, Woerterbuch-
@@ -10,7 +10,7 @@
  *   gallery: { headline: 'Discover…', localized: { fr: { headline: 'Découvrez…' } } }
  *
  * Regel der Ausspielung (bewusst, kein stiller Fallback, sondern der in
- * ADR 0013 festgelegte Vertrag): Hat die gewaehlte Sprache eine nicht-leere
+ * ADR 0014 festgelegte Vertrag): Hat die gewaehlte Sprache eine nicht-leere
  * Fassung eines Feldes, gilt sie; sonst die Grundfassung. Libraries ohne
  * `localized` laufen damit unveraendert.
  */

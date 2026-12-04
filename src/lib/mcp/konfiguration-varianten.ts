@@ -8,7 +8,7 @@
  * `varianten` bleibt `{ name: text }`, die Bezeichnungen fuer Besucher
  * („Art der Antwort" in der Fragen-Sektion) stehen daneben unter
  * `bezeichnungen`. Ein Text-Update laesst die Bezeichnung stehen, ein
- * Bezeichnungs-Update den Text. Fassungen je Oberflaechensprache (ADR 0013)
+ * Bezeichnungs-Update den Text. Fassungen je Oberflaechensprache (ADR 0014)
  * stehen als `localized` an der Bezeichnung und gehen bei beiden Updates mit.
  *
  * @module mcp
@@ -24,7 +24,7 @@ export interface BezeichnungEingabe {
   label: string
   /** Ein Satz Erklaerung; leer oder weggelassen = keine. */
   description?: string
-  /** ADR 0013: Fassungen je Sprache { fr: { label, description } }, feldweise; "" loescht eine Fassung. */
+  /** ADR 0014: Fassungen je Sprache { fr: { label, description } }, feldweise; "" loescht eine Fassung. */
   localized?: Fassungen
 }
 

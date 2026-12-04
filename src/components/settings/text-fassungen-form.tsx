@@ -1,5 +1,5 @@
 /**
- * @fileoverview Einstellungen → Veröffentlichung: „Sprachfassungen" (ADR 0013).
+ * @fileoverview Einstellungen → Veröffentlichung: „Sprachfassungen" (ADR 0014).
  *
  * @description
  * Alle Texte, die die Library Besuchern zeigt — Name, Galerie, Story, Mitreden,

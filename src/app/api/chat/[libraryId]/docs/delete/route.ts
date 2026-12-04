@@ -1,6 +1,6 @@
 import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { deleteVectorsByFileId, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'

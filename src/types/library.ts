@@ -333,7 +333,7 @@ export interface StorageConfig {
     publicName: string;
     /** Beschreibung für öffentliche Teaser */
     description: string;
-    /** Fassungen von publicName und description je Oberflächensprache (ADR 0013) */
+    /** Fassungen von publicName und description je Oberflächensprache (ADR 0014) */
     localized?: LocalizedTexts<LocalizedField<'publicPublishing'>>;
     /** Icon-Name aus Lucide oder URL für öffentliche Ansicht */
     icon?: string;
@@ -382,7 +382,7 @@ export interface StorageConfig {
       itemLabel?: string;
       /** Mehrzahl zu `itemLabel`, z. B. „Vorträge" / „Talks"; leer = heutige Texte. */
       itemLabelPlural?: string;
-      /** Fassungen je Oberflächensprache (ADR 0013); fehlt eine, gilt der Text oben. */
+      /** Fassungen je Oberflächensprache (ADR 0014); fehlt eine, gilt der Text oben. */
       localized?: LocalizedTexts<LocalizedField<'gallery'>>;
     };
     /** Story-Modus-spezifische Texte für die öffentliche Ansicht */
@@ -397,7 +397,7 @@ export interface StorageConfig {
       topicsTitle?: string;
       /** Erklärungstext zur Themenübersicht */
       topicsIntro?: string;
-      /** Fassungen je Oberflächensprache (ADR 0013) */
+      /** Fassungen je Oberflächensprache (ADR 0014) */
       localized?: LocalizedTexts<LocalizedField<'story'>>;
     };
     /**
@@ -410,7 +410,7 @@ export interface StorageConfig {
       text?: string;
       buttonLabel?: string;
       href?: string;
-      /** Fassungen je Oberflächensprache (ADR 0013); `href` bleibt einsprachig */
+      /** Fassungen je Oberflächensprache (ADR 0014); `href` bleibt einsprachig */
       localized?: LocalizedTexts<LocalizedField<'mitreden'>>;
     };
     /**

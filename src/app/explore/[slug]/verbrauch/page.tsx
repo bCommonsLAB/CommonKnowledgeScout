@@ -15,7 +15,7 @@ export default function VerbrauchPage() {
   const slug = typeof params?.slug === 'string' ? params.slug : ''
   return (
     <Suspense fallback={null}>
-      <VerbrauchAnsicht slug={slug} />
+      <VerbrauchAnsicht quelle={{ art: 'slug', slug }} />
     </Suspense>
   )
 }

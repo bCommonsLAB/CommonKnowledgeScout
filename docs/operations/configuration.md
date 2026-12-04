@@ -60,6 +60,7 @@ All language-model calls go through the Secretary Service; no model provider key
 
 | Variable | Required | Description |
 |---|---|---|
+| `KS_AUTH_MODE` | Yes | `clerk`: sign-in through Clerk (every server). `lokal`: no sign-in, whoever opens the desktop app is its owner (`lokal@knowledgescout.invalid`). There is no default: a missing or unknown value stops every request with an error. The Docker image sets `clerk`. |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes | Clerk publishable key |
 | `CLERK_SECRET_KEY` | Yes | Clerk secret key |
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | No | Path of the sign-in page |

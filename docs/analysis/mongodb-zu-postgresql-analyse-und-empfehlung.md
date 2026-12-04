@@ -8,6 +8,12 @@
 > Es ist eine Empfehlung, keine Entscheidung; die Entscheidung gehört in ein
 > ADR (`docs/adr/`) und ein eigenes Vorhaben in `docs/STAND.md`.
 >
+> **Entschieden am 04.12.2026:** Der Server zieht mit auf PostgreSQL um, die
+> Desktop-App nutzt dasselbe Schema mit PGlite —
+> [ADR 0013](../adr/0013-datenhaltung-postgresql.md), Plan
+> [`offline-desktop`](../plans/geplant/offline-desktop.plan.md). Die offenen
+> Entscheide in Abschnitt 11 bleiben offen.
+>
 > Betriebsseite (Installation, Backup, Wartung) für die Administration:
 > [`docs/handover/2026-09-30-postgresql-administrator.md`](../handover/2026-09-30-postgresql-administrator.md).
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { ExternalJobsWorker } from '@/lib/external-jobs-worker';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import { FileLogger } from '@/lib/debug/logger';

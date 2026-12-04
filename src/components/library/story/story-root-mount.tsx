@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { SAME_ORIGIN_API } from '@ks/api-client'
 import { useLibraries } from '@ks/shell/react'
@@ -57,7 +57,7 @@ export function StoryRootMount({ libraryId, filterAnzeige }: { libraryId: string
   // der Library stehen seit D10 im Kopf der Seite (StoryModeHeader).
   const kopf = useMemo(() => {
     const library = libraries.find((lib) => lib.id === libraryId)
-    // ADR 0013: Fassung der Oberflaechensprache
+    // ADR 0014: Fassung der Oberflaechensprache
     const story = pickLocalized(library?.config?.publicPublishing?.story, locale)
     return {
       themenTitel: story?.topicsTitle || undefined,

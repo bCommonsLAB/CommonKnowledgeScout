@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
   verwerfeAntworten: vi.fn(),
 }))
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/repositories/library-members-repo', () => ({ isModeratorOrOwner: h.isModeratorOrOwner }))
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: { getInstance: () => ({ getLibraryById: h.getLibraryById }) },

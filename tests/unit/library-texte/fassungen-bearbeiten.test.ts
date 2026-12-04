@@ -1,5 +1,5 @@
 /**
- * ADR 0013: Bereich „Sprachfassungen" — Sicht je Sprache und Schreibweg, der
+ * ADR 0014: Bereich „Sprachfassungen" — Sicht je Sprache und Schreibweg, der
  * nur Fassungen aendert, unbekannte Orte abweist und '' als Loeschen nimmt.
  */
 import { describe, expect, it } from 'vitest'

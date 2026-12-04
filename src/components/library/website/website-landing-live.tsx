@@ -100,7 +100,7 @@ export function WebsiteLandingLive({
   // kann das Atom leer sein — dann greift der Standard-Text „mehr Inhalte".
   const libraries = useLibraries()
   const publicPublishing = libraries.find((lib) => lib.id === libraryId)?.config?.publicPublishing
-  // ADR 0013: Galerie-Texte in der Fassung der Oberflaechensprache
+  // ADR 0014: Galerie-Texte in der Fassung der Oberflaechensprache
   const { locale } = useTranslation()
   const galleryTexte = React.useMemo(() => pickLocalized(publicPublishing?.gallery, locale), [publicPublishing?.gallery, locale])
   const moreLinkLabel = galleryTexte?.moreLinkLabel || "mehr Inhalte"

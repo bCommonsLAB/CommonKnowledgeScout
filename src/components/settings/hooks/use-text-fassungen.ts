@@ -1,5 +1,5 @@
 /**
- * @fileoverview Zustand des Bereichs „Sprachfassungen" (ADR 0013).
+ * @fileoverview Zustand des Bereichs „Sprachfassungen" (ADR 0014).
  *
  * Laedt je Sprache die Texte der Library (Ort, Grundtext, Fassung) ueber
  * `/api/libraries/[id]/text-fassungen` und speichert nur geaenderte Fassungen.

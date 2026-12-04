@@ -1,5 +1,5 @@
 /**
- * Library-Texte in der Oberflaechensprache des Besuchers (ADR 0013).
+ * Library-Texte in der Oberflaechensprache des Besuchers (ADR 0014).
  *
  * Die Routen, die Besuchern Library-Daten liefern (Explorer-Steckbrief,
  * Chat-Konfiguration, Facetten), waehlen hier die Fassung der Sprache aus

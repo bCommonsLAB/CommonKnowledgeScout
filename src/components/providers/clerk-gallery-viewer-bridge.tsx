@@ -22,7 +22,7 @@
  */
 
 import { useMemo, type ReactNode } from 'react'
-import { useAuth, useUser } from '@clerk/nextjs'
+import { useAuth, useUser } from '@/lib/auth/client'
 import { GalleryViewerProvider, type GalleryViewer } from '@ks/module-explorer/react'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { getPreferredUserDisplayName } from '@/lib/auth/user-display-name'

@@ -11,7 +11,7 @@
  * @module app/sign-in
  */
 
-import { SignIn } from "@clerk/nextjs";
+import { SignIn } from "@/lib/auth/client";
 import { SignInRedirectHandler } from "@/components/auth/sign-in-redirect";
 
 export default function SignInPage() {

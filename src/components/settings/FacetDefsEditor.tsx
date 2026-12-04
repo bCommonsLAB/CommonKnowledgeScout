@@ -211,7 +211,7 @@ export interface FacetDefUi {
   ingestKontext?: boolean
   /** Bedeutungs-Wörterbuch je Wert (nur string/string[]) */
   werte?: FacetWert[]
-  /** Fassungen der Bezeichnung je Oberflächensprache (ADR 0013); der Editor reicht sie durch */
+  /** Fassungen der Bezeichnung je Oberflächensprache (ADR 0014); der Editor reicht sie durch */
   localized?: LocalizedTexts<LocalizedField<'facet'>>
 }
 
@@ -346,7 +346,7 @@ export function FacetDefsEditor({ value, onChange, detailViewType }: FacetDefsEd
           ingestKontext: obj.ingestKontext === true ? true : undefined,
           // Wörterbuch strikt prüfen: ungültige Einträge brechen den Import mit Meldung ab.
           werte: Array.isArray(obj.werte) ? facetWerteSchema.parse(obj.werte) : undefined,
-          // ADR 0013: Fassungen der Bezeichnung, strikt geprüft wie das Wörterbuch
+          // ADR 0014: Fassungen der Bezeichnung, strikt geprüft wie das Wörterbuch
           localized: localizedSchema(LOCALIZED_FIELDS.facet).parse(obj.localized),
         }
       })

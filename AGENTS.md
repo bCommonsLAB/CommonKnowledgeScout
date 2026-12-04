@@ -268,7 +268,13 @@ Detail (warum, Symptome, Ausnahmen):
   macht die ZAHL der Sterne anonym lesbar (nie die Namen), `sort=stars` und
   `starred=<k>` laufen serverseitig; bewerten bleibt Mitgliedern vorbehalten;
   kein Tag/Feld „fokus" mehr. Plan `docs/plans/galerie-fokus-aus-sternen.plan.md`
-- Vorgeschlagen (gebaut 04.12.2026, Abnahme offen): `docs/adr/0013-library-texte-je-oberflaechensprache.md` —
+- Akzeptiert (2026-12-04, Umsetzung geplant): `docs/adr/0013-datenhaltung-postgresql.md` —
+  Datenhaltung in PostgreSQL statt MongoDB, auf dem Server (PostgreSQL 18) und in
+  der Desktop-App (PGlite); ein Schema, zwei Treiber, `src/lib/db/` als einziger
+  Einstieg; kein Dauer-Doppelbetrieb, MongoDB entfaellt mit P7. Plan
+  `docs/plans/geplant/offline-desktop.plan.md`, Wellen P0–P7 aus
+  `docs/analysis/mongodb-zu-postgresql-analyse-und-empfehlung.md`
+- Vorgeschlagen (gebaut 04.12.2026, Abnahme offen): `docs/adr/0014-library-texte-je-oberflaechensprache.md` —
   Library-Texte fuer Besucher (Galerie, Story, Mitreden, Name, Chat, Facetten,
   Woerterbuch, Antwortarten) behalten die Grundfassung; Fassungen je
   Oberflaechensprache liegen daneben in `localized`; die Besucher-Routen waehlen

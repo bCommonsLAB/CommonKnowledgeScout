@@ -29,7 +29,7 @@ export interface FacetWert {
   bedeutung?: string
   /** Formulierungen, die bei diesem Wert nicht in der Antwort stehen dürfen. */
   verboten?: string[]
-  /** Fassungen von label und bedeutung je Oberflächensprache (ADR 0013); `wert` bleibt gleich. */
+  /** Fassungen von label und bedeutung je Oberflächensprache (ADR 0014); `wert` bleibt gleich. */
   localized?: LocalizedTexts<LocalizedField<'facetValue'>>
 }
 

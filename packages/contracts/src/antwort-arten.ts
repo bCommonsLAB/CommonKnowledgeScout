@@ -7,7 +7,7 @@
  *
  * Form eines Eintrags, rückwärtskompatibel: reiner Text (wie bisher) ODER
  * `{ text, label?, description?, localized? }`. Bezeichnung und Erklärung
- * haben je Oberflächensprache eine Fassung in `localized` (ADR 0013); die
+ * haben je Oberflächensprache eine Fassung in `localized` (ADR 0014); die
  * Grundfassung entscheidet, ob ein Regelsatz zur Wahl steht. Pure Helper.
  */
 
@@ -21,7 +21,7 @@ export interface AntwortregelnVariante {
   label?: string
   /** Ein Satz Erklärung (Tooltip der Auswahl). */
   description?: string
-  /** Fassungen von Bezeichnung und Erklärung je Oberflächensprache (ADR 0013). */
+  /** Fassungen von Bezeichnung und Erklärung je Oberflächensprache (ADR 0014). */
   localized?: LocalizedTexts<'label' | 'description'>
 }
 

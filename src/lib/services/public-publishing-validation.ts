@@ -53,7 +53,7 @@ export interface PublicPublishingEingabe {
   starCountsPublic?: boolean
   /** Teppich der Dokumente hinter der Fragen-Sektion (T2); `undefined` = unveraendert. */
   carpetEnabled?: boolean
-  /** ADR 0013: Fassungen je Oberflaechensprache; `''` loescht eine Fassung, `undefined` = unveraendert. */
+  /** ADR 0014: Fassungen je Oberflaechensprache; `''` loescht eine Fassung, `undefined` = unveraendert. */
   fassungen?: FassungenEingabe
 }
 
@@ -117,7 +117,7 @@ function validiereTexte(gruppe: string, wert: unknown, keys: ReadonlyArray<strin
   if (wert === undefined || wert === null) return null
   if (typeof wert !== 'object' || Array.isArray(wert)) return `${gruppe} muss ein Objekt sein`
   for (const [key, text] of Object.entries(wert as Record<string, unknown>)) {
-    // ADR 0013: die Fassungen prueft validiereFassungen
+    // ADR 0014: die Fassungen prueft validiereFassungen
     if (key === 'localized') continue
     if (!keys.includes(key)) return `${gruppe}: unbekanntes Feld "${key}" (erlaubt: ${keys.join(', ')})`
     if (text !== undefined && typeof text !== 'string') return `${gruppe}.${key} muss ein Text sein`
@@ -162,7 +162,7 @@ export function mergePublicPublishing(
   neu: PublicPublishingEingabe,
   libraryLabel: string,
 ): PublicPublishing {
-  // ADR 0013: Der Text-Merge kennt nur die Grundfelder — die Fassungen traegt mergeFassungen weiter.
+  // ADR 0014: Der Text-Merge kennt nur die Grundfelder — die Fassungen traegt mergeFassungen weiter.
   return mergeFassungen(alt, {
     slugName: neu.slugName || alt?.slugName || '',
     publicName: neu.publicName || alt?.publicName || libraryLabel,

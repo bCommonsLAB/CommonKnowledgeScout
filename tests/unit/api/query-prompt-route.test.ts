@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 const h = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn(), ctx: vi.fn(), getQueryLogById: vi.fn() }))
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@ks/module-explorer', () => ({ explorerGate: () => null }))
 vi.mock('@/lib/chat/loader', () => ({ loadLibraryChatContext: h.ctx }))
 vi.mock('@/lib/db/queries-repo', () => ({ getQueryLogById: h.getQueryLogById }))

@@ -93,7 +93,7 @@ const chatConfigObjectSchema = z.object({
   maxChars: z.number().int().positive().max(4000).default(500),
   maxCharsWarningMessage: z.string().default('Deine Frage ist zu lang, bitte kürze sie.'),
   footerText: z.string().default(''),
-  // ADR 0013: Fassungen von placeholder, maxCharsWarningMessage, footerText je Oberflächensprache
+  // ADR 0014: Fassungen von placeholder, maxCharsWarningMessage, footerText je Oberflächensprache
   localized: localizedSchema(LOCALIZED_FIELDS.chat),
   // Plan story-status-modalitaet (m2): Antwortregeln mit Platzhaltern auf gallery.facets.
   // Die Platzhalter-Prüfung hängt am Gesamtobjekt (superRefine unten).
@@ -159,7 +159,7 @@ const chatConfigObjectSchema = z.object({
     facets: z.array(z.object({
       metaKey: z.string().min(1), // Top‑Level Feld in docMetaJson (gleichzeitig Query-Param-Name)
       label: z.string().min(1).optional(),
-      // ADR 0013: Fassungen der Bezeichnung je Oberflächensprache
+      // ADR 0014: Fassungen der Bezeichnung je Oberflächensprache
       localized: localizedSchema(LOCALIZED_FIELDS.facet),
       type: z.enum(['string','number','boolean','string[]','date','integer-range']).default('string'),
       multi: z.boolean().default(true),

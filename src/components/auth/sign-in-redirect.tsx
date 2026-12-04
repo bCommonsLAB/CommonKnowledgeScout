@@ -12,7 +12,7 @@
 
 import { useEffect } from "react"
 import { useRouter, usePathname } from "next/navigation"
-import { useUser } from "@clerk/nextjs"
+import { useUser } from "@/lib/auth/client"
 
 /**
  * Sign-In Redirect Handler Component

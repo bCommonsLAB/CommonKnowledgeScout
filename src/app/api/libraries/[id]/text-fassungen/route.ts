@@ -1,7 +1,7 @@
 /**
  * GET/PUT /api/libraries/[id]/text-fassungen?sprache=<locale>
  *
- * Fassungen aller Besucher-Texte einer Library je Oberflaechensprache (ADR 0013):
+ * Fassungen aller Besucher-Texte einer Library je Oberflaechensprache (ADR 0014):
  * GET liefert eine Zeile je Text (Ort, Grundtext, Fassung), PUT setzt nur
  * Fassungen ({ sprache, fassungen: { <ort>: text } }, '' loescht). Grundtexte
  * und alle anderen Einstellungen bleiben unberuehrt. Nur Owner.

@@ -18,7 +18,7 @@ vi.mock('@/lib/repositories/transcript-segments-repo', () => ({
   getTranscriptSegments: async () => ({ libraryId: 'lib-1', sourceId: 'src-1', segments: [{ start: 0, end: 3, text: 'Frau Mahler spricht.', minLogprob: -1.2 }] }),
   updateTranscriptSegmentTexts: segmentRepo.update,
 }))
-vi.mock('@clerk/nextjs/server', () => ({
+vi.mock('@/lib/auth/server', () => ({
   auth: async () => ({ userId: 'user-1' }),
   currentUser: async () => ({ emailAddresses: [{ emailAddress: 'peter@example.com' }] }),
 }))

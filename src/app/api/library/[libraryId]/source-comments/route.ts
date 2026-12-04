@@ -19,14 +19,14 @@
  * - POST: Neuer Kommentar { fileId, body }.
  *
  * @dependencies
- * - @clerk/nextjs/server
+ * - @/lib/auth/server
  * - @/lib/repositories/source-comments-repo
  * - @/lib/repositories/library-members-repo
  * - @/lib/auth/user-email
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import {
   createComment,
   getCommentCountsForLibrary,

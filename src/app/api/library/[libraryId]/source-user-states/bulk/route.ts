@@ -17,14 +17,14 @@
  *         `{ libraryId, favorites, notImportant }` (auf fileIds gefiltert)
  *
  * @dependencies
- * - @clerk/nextjs/server: Authentifizierung
+ * - @/lib/auth/server: Authentifizierung
  * - @/lib/repositories/source-user-states-repo: Persistenz
  * - @/lib/repositories/library-members-repo: Berechtigungs-Check
  * - @/lib/auth/user-email: E-Mail-Normalisierung
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { getOwnStates } from '@/lib/repositories/source-user-states-repo';
 import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo';
 import { getPreferredUserEmail } from '@/lib/auth/user-email';

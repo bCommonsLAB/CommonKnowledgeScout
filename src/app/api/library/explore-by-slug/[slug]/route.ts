@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import { localizePublicTexts, requestLocale } from '@/lib/public-texts/localize-library-texts'
 import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
@@ -45,7 +45,7 @@ export async function GET(
     }
 
     const pub = library.config?.publicPublishing
-    // ADR 0013: Besucher-Texte in der Fassung der Oberflaechensprache
+    // ADR 0014: Besucher-Texte in der Fassung der Oberflaechensprache
     const texte = localizePublicTexts(pub, requestLocale(request))
     const safeLibrary = {
       id: library.id,

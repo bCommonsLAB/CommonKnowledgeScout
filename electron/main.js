@@ -80,6 +80,16 @@ const { initDesktopStartup } = require('./desktop-startup');
 const { registerSetupIpc } = require('./setup-window-main');
 const startup = initDesktopStartup({ app, dev, env: process.env });
 
+// Anmelde-Modus (Welle O1, ADR 0013): Die Desktop-App meldet sich bis Welle O3
+// ueber Clerk an. Ohne KS_AUTH_MODE startet die Anmelde-Schicht nicht. Die
+// paketierte App setzt den Modus darum ausdruecklich, wenn weder Systemumgebung
+// noch <userData>/.env ihn nennen. In Development kommt er aus der .env im
+// Projektordner (fehlt er dort, scheitert die App laut).
+if (!dev && !process.env.KS_AUTH_MODE) {
+  process.env.KS_AUTH_MODE = 'clerk';
+  console.log('[Config] KS_AUTH_MODE=clerk gesetzt (Desktop-App bis Welle O3)');
+}
+
 // INTERNAL_TEST_TOKEN wird für Self-Callbacks im Offline-Modus benötigt
 // (SSE completed → postToSelfCallback → /api/external/jobs/{jobId}).
 // Falls nicht in .env vorhanden, generieren wir ein zufälliges Token.

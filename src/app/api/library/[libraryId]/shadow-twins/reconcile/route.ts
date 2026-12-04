@@ -15,7 +15,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { runLibrarySync, type LibrarySyncScope } from '@/lib/shadow-twin/sync-engine/run-library-sync'
 import type { SyncMode } from '@/lib/shadow-twin/sync-engine/report-types'
 import type { SyncPreset } from '@/lib/shadow-twin/sync-plan/allowed-ops'

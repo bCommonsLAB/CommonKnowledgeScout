@@ -152,7 +152,7 @@ export interface ClientLibrary {
       slugName: string;
       publicName: string;
       description: string;
-      /** Fassungen von publicName/description je Oberflächensprache (ADR 0013) */
+      /** Fassungen von publicName/description je Oberflächensprache (ADR 0014) */
       localized?: LocalizedTexts<LocalizedField<'publicPublishing'>>;
       icon?: string;
       isPublic: boolean;
@@ -184,12 +184,12 @@ export interface ClientLibrary {
          * Bezeichnung EINES Eintrags dieser Library in der Website-Story-Sektion
          * (Owner 09.11.2026), z. B. „Vortrag" / „Talk" — für Plakette, Knopf,
          * Spaltentitel, Verweis und Blatt-Titel statt des technischen „Quelle".
-         * Fassungen je Sprache in `localized` (ADR 0013); leer = heutige Texte.
+         * Fassungen je Sprache in `localized` (ADR 0014); leer = heutige Texte.
          */
         itemLabel?: string;
         /** Mehrzahl zu `itemLabel`, z. B. „Vorträge" / „Talks"; leer = heutige Texte. */
         itemLabelPlural?: string;
-        /** Fassungen je Oberflächensprache (ADR 0013) */
+        /** Fassungen je Oberflächensprache (ADR 0014) */
         localized?: LocalizedTexts<LocalizedField<'gallery'>>;
       };
       /** Story-Modus-spezifische Texte für die öffentliche Ansicht */
@@ -204,7 +204,7 @@ export interface ClientLibrary {
         topicsIntro?: string;
         /** Untertitel unter der Überschrift */
         subtitle?: string;
-        /** Fassungen je Oberflächensprache (ADR 0013) */
+        /** Fassungen je Oberflächensprache (ADR 0014) */
         localized?: LocalizedTexts<LocalizedField<'story'>>;
       };
       /**
@@ -217,7 +217,7 @@ export interface ClientLibrary {
         text?: string;
         buttonLabel?: string;
         href?: string;
-        /** Fassungen je Oberflächensprache (ADR 0013) */
+        /** Fassungen je Oberflächensprache (ADR 0014) */
         localized?: LocalizedTexts<LocalizedField<'mitreden'>>;
       };
       /** Website-Landingpage am Slug (siehe serverseitiges publicPublishing.siteEnabled) */

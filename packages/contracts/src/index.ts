@@ -152,6 +152,6 @@ export type { ChatProcessingStep, StoryFehlerCode } from './chat-processing'
 // 09.10.2026: die Story-Perspektive im Benutzerprofil (angemeldet, browseruebergreifend)
 export { alsProfilPerspektive, type ProfilPerspektiveDto } from './profil-perspektive'
 
-// ADR 0013: Library-Texte je Oberflaechensprache (Grundfassung + `localized`)
+// ADR 0014: Library-Texte je Oberflaechensprache (Grundfassung + `localized`)
 export type { LocalizedTexts, WithLocalized, LocalizedGroupName, LocalizedField } from './localized-texts'
 export { pickLocalized, pruefeLocalized, isSupportedLocale, LOCALIZED_FIELDS } from './localized-texts'

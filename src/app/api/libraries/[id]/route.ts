@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LibraryService } from '@/lib/services/library-service';
 import { formatiereChatKonfigurationFehler, mergeChatKonfiguration, validiereChatKonfiguration } from '@/lib/services/chat-config-validation';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { ClientLibrary, Library } from '@/types/library';
 import { LEGACY_STORAGE_FIELDS } from '@/lib/storage-connections/migration-plan';
 

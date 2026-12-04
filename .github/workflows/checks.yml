@@ -39,3 +39,38 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Run linter
         run: pnpm lint
+
+  # Datenhaltung PostgreSQL (ADR 0013, Welle P0): derselbe Rauchtest auf PGlite
+  # im Testprozess und auf PostgreSQL 18 mit pgvector. Image fest gepinnt
+  # (Owner-Entscheid E9: PostgreSQL 18, Wechsel erst nach erneuter Pruefung).
+  db-rauchtest:
+    runs-on: ubuntu-latest
+    name: Check PR - Datenbank (PGlite + PostgreSQL 18)
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg18-bookworm
+        env:
+          POSTGRES_PASSWORD: rauchtest
+          POSTGRES_DB: rauchtest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Rauchtest PGlite und PostgreSQL 18
+        env:
+          KS_TEST_POSTGRES_URL: postgres://postgres:rauchtest@localhost:5432/rauchtest
+        run: pnpm exec vitest run tests/unit/db

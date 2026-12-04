@@ -14,7 +14,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 // Clerk initialisiert in Node-Umgebung Netzwerk-Verbindungen, die den Test-Import haengen lassen.
 // Der Mock verhindert das — der Test prueft nur den Export-Vertrag, nicht Clerk-Funktionalitaet.
-vi.mock('@clerk/nextjs', () => ({
+vi.mock('@/lib/auth/client', () => ({
   useUser: () => ({ user: null, isLoaded: false, isSignedIn: false }),
   useAuth: () => ({ userId: null, isLoaded: false, isSignedIn: false }),
 }))

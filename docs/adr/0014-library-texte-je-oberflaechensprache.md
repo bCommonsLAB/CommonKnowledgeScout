@@ -1,4 +1,4 @@
-# ADR 0013 — Library-Texte je Oberflächensprache
+# ADR 0014 — Library-Texte je Oberflächensprache
 
 - **Status**: Vorgeschlagen (gebaut 04.12.2026, wartet auf Abnahme durch den Owner)
 - **Datum**: 2026-12-04

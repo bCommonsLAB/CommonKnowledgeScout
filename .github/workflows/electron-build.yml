@@ -111,6 +111,8 @@ jobs:
       # zur Laufzeit aus process.env (siehe electron/main.js).
       - name: Build Next.js
         env:
+          # Anmelde-Modus (Welle O1): Die Desktop-App laeuft bis O3 mit Clerk.
+          KS_AUTH_MODE: clerk
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
           NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up

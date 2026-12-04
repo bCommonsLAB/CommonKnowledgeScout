@@ -12,7 +12,7 @@
  * @module hooks
  */
 
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { useSessionHeaders } from '@ks/api-client'
 
 export function useClerkSessionHeaders(): Record<string, string> {

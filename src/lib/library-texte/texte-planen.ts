@@ -1,5 +1,5 @@
 /**
- * @fileoverview Alle Besucher-Texte einer Library fuer eine Zielsprache einsammeln (ADR 0013).
+ * @fileoverview Alle Besucher-Texte einer Library fuer eine Zielsprache einsammeln (ADR 0014).
  *
  * @description
  * Grundlage des Werkzeugs `bibliothek_texte_uebersetzen`: Arbeitet auf KOPIEN

@@ -18,7 +18,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { extractImageMetadata } from '@/lib/image/exif-metadata'
 import { planBasecolorCrop, type BasecolorCropPlan } from '@/lib/diva-texture/basecolor-crop'

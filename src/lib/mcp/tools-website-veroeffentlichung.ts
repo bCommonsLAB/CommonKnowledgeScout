@@ -47,7 +47,7 @@ export function veroeffentlichungSicht(pub: PublicPublishing | undefined) {
     slugName: slug,
     publicName: pub?.publicName ?? null,
     description: pub?.description ?? null,
-    // ADR 0013: Fassungen von publicName/description; die der Gruppen stehen in gallery/story/mitreden.localized
+    // ADR 0014: Fassungen von publicName/description; die der Gruppen stehen in gallery/story/mitreden.localized
     localized: pub?.localized ?? null,
     icon: pub?.icon ?? null,
     showOnHomepage: pub?.showOnHomepage ?? true,
@@ -114,7 +114,7 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
         'weiterhin nur Mitglieder. ' +
         'carpetEnabled: true legt hinter die Fragen-Sektion der Website (layout=story) den Teppich der Dokumente — jedes ' +
         'Dokument als Punkt an seinem festen Platz; die Plaetze rechnet teppich_berechnen. Vorgabe false. ' +
-        'fassungen (ADR 0013): Texte je Oberflaechensprache (en, de, it, fr, es) als { <sprache>: { publicName, description, ' +
+        'fassungen (ADR 0014): Texte je Oberflaechensprache (en, de, it, fr, es) als { <sprache>: { publicName, description, ' +
         'gallery: {…}, story: {…}, mitreden: { headline, text, buttonLabel } } } — dieselben Felder wie oben, href nicht; ' +
         'feldweise, "" loescht die Fassung eines Feldes (dann gilt der Grundtext). Besucher sehen die Fassung ihrer Sprache, ' +
         'sonst den Grundtext. Gelesen werden sie als localized der jeweiligen Gruppe. ' +

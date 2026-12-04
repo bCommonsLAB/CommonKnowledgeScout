@@ -23,7 +23,7 @@ export default function PublicPage() {
       <Suspense fallback={<div className="text-center text-muted-foreground">Lädt...</div>}>
         <TranslationsForm />
       </Suspense>
-      {/* Sprachfassungen der Besucher-Texte (ADR 0013). */}
+      {/* Sprachfassungen der Besucher-Texte (ADR 0014). */}
       <Separator />
       <TextFassungenForm />
     </div>

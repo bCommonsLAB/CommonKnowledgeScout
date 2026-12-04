@@ -46,7 +46,7 @@ vi.mock('@/lib/mongodb-service', () => ({
     find: (filter: Filter) => ({ toArray: async () => h.docs.filter((d) => passt(d, filter)) }),
   }),
 }))
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/auth/user-email', async (importActual) => ({ ...(await importActual<typeof import('@/lib/auth/user-email')>()), getPreferredUserEmail: h.getPreferredUserEmail }))
 vi.mock('@/lib/debug/logger', () => ({ FileLogger: { error: h.error, warn: h.warn, info: vi.fn(), debug: vi.fn() } }))
 vi.mock('@/lib/speicher/sammlungen-lesen', () => ({ leseSammlungen: h.leseSammlungen }))

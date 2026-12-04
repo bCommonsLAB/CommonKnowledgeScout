@@ -1,5 +1,5 @@
 /**
- * @fileoverview MCP-Werkzeug `bibliothek_texte_uebersetzen` (ADR 0013, 04.12.2026).
+ * @fileoverview MCP-Werkzeug `bibliothek_texte_uebersetzen` (ADR 0014, 04.12.2026).
  *
  * @description
  * Uebersetzt alle Texte, die eine Library Besuchern zeigt (Veroeffentlichung,
@@ -47,7 +47,7 @@ export function registerBibliothekTexteUebersetzenTool(server: McpServer): void 
       title: 'Alle Besucher-Texte einer Library uebersetzen (SCHREIBT, Sprachmodell)',
       description:
         'Uebersetzt in einem Zug alle Texte, die eine Library Besuchern zeigt, in die Oberflaechensprachen ' +
-        `(${SUPPORTED_LOCALES.join(', ')}) und speichert sie als Fassungen (ADR 0013): oeffentlicher Name und ` +
+        `(${SUPPORTED_LOCALES.join(', ')}) und speichert sie als Fassungen (ADR 0014): oeffentlicher Name und ` +
         'Beschreibung, Galerie-, Story- und Mitreden-Texte, Chat-Platzhalter/Hinweis/Fusszeile, Facetten-Namen, ' +
         'Woerterbuch-Werte (label, bedeutung) und Bezeichnungen der Regelsaetze. metaKey, wert, href und Regeltexte ' +
         'bleiben unveraendert. Zielsprachen: `zielsprachen`, sonst die der Library (Einstellungen → Uebersetzungen); ' +

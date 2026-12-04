@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getLocale } from '@ks/i18n'
 import { explorerGate } from '@ks/module-explorer'
@@ -40,7 +40,7 @@ export async function GET(
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
 
-    // ADR 0013: Besucher-Texte in der Fassung der Oberflaechensprache
+    // ADR 0014: Besucher-Texte in der Fassung der Oberflaechensprache
     const chatTexte = localizeChatTexts(ctx.chat, locale)
     const pub = ctx.library.config?.publicPublishing
     const pubTexte = localizePublicTexts(pub, locale)
