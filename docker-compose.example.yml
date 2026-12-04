@@ -16,6 +16,10 @@ services:
       - NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/
       - NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/
       
+      # PostgreSQL (ADR 0013): ab Welle P1 noetig, in P0 noch ungenutzt.
+      # Treiber folgt aus dem Format (postgres://… Server, pglite:<ordner> Desktop).
+      # - DATABASE_URL=postgres://knowledgescout:your_password@postgres:5432/knowledgescout
+
       # MongoDB Configuration
       - MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/database-name
       - MONGODB_DATABASE_NAME=common-knowledge-scout-prod
@@ -63,6 +67,24 @@ services:
       - AZURE_STORAGE_CONNECTION_STRING=DefaultEndpointsProtocol=https;AccountName=your_account;AccountKey=your_key;EndpointSuffix=core.windows.net
       - AZURE_STORAGE_CONTAINER_NAME=your_container_name
       
+  # PostgreSQL 18 mit pgvector (ADR 0013, Owner-Entscheid E9: Version fest gepinnt).
+  # Erweiterungen legt die erste Migration an (drizzle/0000_erweiterungen.sql);
+  # der Datenbank-Nutzer braucht dafuer das Recht CREATE EXTENSION.
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18-bookworm
+    restart: always
+    networks:
+      - dokploy-network
+    environment:
+      - POSTGRES_USER=knowledgescout
+      - POSTGRES_PASSWORD=your_password
+      - POSTGRES_DB=knowledgescout
+    volumes:
+      - postgres-daten:/var/lib/postgresql
+
+volumes:
+  postgres-daten:
+
 networks:
   dokploy-network:
     external: true

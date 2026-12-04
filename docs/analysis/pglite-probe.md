@@ -25,8 +25,8 @@ Fünf Bedingungen gehören in die Umsetzung (P0 und O3):
 2. **Eine PostgreSQL-Hauptversion für Server und Gerät.** PGlite 0.6 bringt
    PostgreSQL 19.0 mit, PGlite 0.5.17 PostgreSQL 18.7. Der Datenordner einer
    Hauptversion lässt sich mit einer anderen nicht öffnen; ein Update der App,
-   das die Hauptversion wechselt, braucht eine Datenübernahme. Welche Version,
-   ist ein neuer Entscheid vor P0 (Abschnitt 9).
+   das die Hauptversion wechselt, braucht eine Datenübernahme. **Entschieden
+   (E9, 05.12.2026): PostgreSQL 18**, PGlite 0.5.17 (Abschnitt 9.4).
 3. **Embedding-Dimension 1024 als `vector(1024)`** (Entscheid E6, Abschnitt 8).
    Bei 2048 Dimensionen (`halfvec`) dauert der Index-Aufbau in WebAssembly
    sieben- bis zwölfmal so lange (50.000 Zeilen: 584 s statt 46 s; 200.000
@@ -43,9 +43,13 @@ Fünf Bedingungen gehören in die Umsetzung (P0 und O3):
    2 GB je Instanz; dort scheitert die Abfrage, nicht die App (Abschnitte 4.6
    und 7).
 
-**Offen:** Der Vergleich gegen PostgreSQL 18 auf dem Server. Docker stand in
-dieser Sitzung nicht zur Verfügung; die Skripte sind dafür vorbereitet
-(Abschnitt 9).
+**Nachtrag P0 (05.12.2026):** Der Vergleich gegen PostgreSQL 18.7 ist
+nachgeholt (Abschnitt 9). Schema, Migration und Abfragen laufen dort
+unverändert und liefern dieselben Treffer; nativ ist alles Rechnen ein
+Vielfaches schneller. Zwei neue Befunde für den Server: Ein **paralleler**
+Aufbau des HNSW-Index verlor in der Messung Treffer (Trefferquote 0,55–0,73
+statt 0,96 seriell), und postgres.js kodiert JSON-Parameter anders als PGlite
+(nur über Drizzle abfragen).
 
 ## 2. Aufbau der Probe
 
@@ -288,15 +292,15 @@ Schema `drizzle-schema.mjs` mit `drizzle-orm` 0.45.4:
   und Teil-Index. Die Erweiterungen kommen aus einer eigenen Migration
   (`drizzle-kit generate --custom`), weil Drizzle sie nicht kennt.
 
-| Schritt | drizzle-orm/pglite | drizzle-orm/postgres-js über pglite-socket | PostgreSQL 18 |
+| Schritt | drizzle-orm/pglite | drizzle-orm/postgres-js über pglite-socket | PostgreSQL 18.7 (Nachtrag P0) |
 |---|---|---|---|
-| Migration (`migrate()`) | ok, 0,4 s | ok | offen |
-| Einfügen 400 Zeilen | ok, 15 s (Index steht schon) | **Fehler** „unnamed prepared statement does not exist“ | offen |
-| Vektorsuche halfvec2048 mit JSONB-Filter (`sql`-Vorlage) | ok, 31 ms | ok | offen |
-| Vektorsuche vector1024 (`cosineDistance`) | ok, 17 ms | ok | offen |
-| Facetten, JSONB-Update, Transaktion mit Rückrollen | ok | ok | offen |
-| `halfvec` lesen (2048 Werte zurück) | ok | ok | offen |
-| Aufschlag Drizzle gegenüber Treiber direkt | 55 ms gegenüber 49 ms (10 Zeilen) | 70 ms gegenüber 51 ms | offen |
+| Migration (`migrate()`) | ok, 0,4 s | ok | ok, 68 ms |
+| Einfügen 400 Zeilen | ok, 15 s (Index steht schon) | **Fehler** „unnamed prepared statement does not exist“ | ok, 0,9 s |
+| Vektorsuche halfvec2048 mit JSONB-Filter (`sql`-Vorlage) | ok, 31 ms | ok | ok, 4 ms, dieselben Treffer |
+| Vektorsuche vector1024 (`cosineDistance`) | ok, 17 ms | ok | ok, 2 ms, dieselben Treffer |
+| Facetten, JSONB-Update, Transaktion mit Rückrollen | ok | ok | ok, dieselben Werte |
+| `halfvec` lesen (2048 Werte zurück) | ok | ok | ok |
+| Aufschlag Drizzle gegenüber Treiber direkt | 55 ms gegenüber 49 ms (10 Zeilen) | 70 ms gegenüber 51 ms | 8 ms gegenüber 3 ms |
 
 - **Drizzle auf PGlite trägt alles, was die Probe braucht.** Der Aufschlag
   gegenüber dem Treiber ist klein.
@@ -397,23 +401,112 @@ Betrieb, den die App mit PGlite selbst regeln muss:
   verkürzten voyage-Embeddings einen Verlust unter einem Prozent. Bestehende
   Libraries müssen dafür neu eingebettet werden; das gehört in P7.
 
-## 9. Offen
+## 9. Nachtrag P0: PostgreSQL 18 und Hauptversion
 
-- **Vergleich gegen PostgreSQL 18.** Docker war in dieser Sitzung nicht
-  verfügbar. Die Skripte laufen unverändert gegen einen Server:
-  `DATABASE_URL=postgres://… node drizzle-probe.mjs` (Teil C) und
-  `DATABASE_URL=postgres://… node messen.mjs --treiber postgres --variante vector1024 --docs 5000`.
-  Erwartet wird, dass Schema und Abfragen gleich laufen und der Index-Aufbau
-  nativ deutlich schneller ist; das ist zu bestätigen.
-- **Hauptversion (Vorschlag: Entscheid E9 im Plan)**: PostgreSQL 18 wie in
-  ADR 0013 mit PGlite 0.5.x, oder Server und Gerät auf 19 mit PGlite 0.6.x.
-  Beide PGlite-Linien haben dieselben Erweiterungen und pgvector 0.8.7. Muss
-  vor P0 feststehen, weil CI und Docker-Image die Version festlegen.
+Nachgeholt am 05.12.2026 in Welle P0 (ADR 0013). Rohwerte:
+`ergebnisse/drizzle-postgres18.json`,
+`ergebnisse/messung-postgres-vector1024-5000x40.json`,
+`ergebnisse/abfragen-postgres-vector1024-5000x40-seriell.json`.
+
+### 9.1 Aufbau
+
+| | |
+|---|---|
+| Server | Docker-Image `pgvector/pgvector:pg18` (gleicher Stand wie `0.8.7-pg18-bookworm`), PostgreSQL 18.7, Voreinstellungen des Images (`shared_buffers` 128 MB, `max_parallel_maintenance_workers` 2), Shared Memory 2 GB |
+| Erweiterungen | pgvector 0.8.7, pg_trgm 1.6, unaccent 1.1, citext 1.8, btree_gin 1.3 (wie PGlite 0.5.17) |
+| Rechner | Linux-Container einer Cloud-Sitzung, 4 Kerne, 15 GB. **Nicht** der Windows-Rechner der PGlite-Messungen: Verhältnisse sind grob, nicht genau |
+| Skripte | unverändert bis auf eine Korrektur in `treiber.mjs` (Abschnitt 9.3) |
+
+### 9.2 Ergebnis: Schema und Abfragen gleich, Rechnen nativ schneller
+
+Drizzle (Teil C von `drizzle-probe.mjs`): alle Schritte ok, mit denselben
+Treffern und Werten wie auf PGlite (Spalte in Abschnitt 5).
+
+Messung `vector1024`, 5.000 Dokumente × 40 = 200.000 Zeilen:
+
+| | PGlite 0.6.1 (Abschnitt 4) | PostgreSQL 18.7 |
+|---|---|---|
+| Start bzw. Verbindung | 2,5 s | 35 ms |
+| Einfügen (Stapel zu 200) | 714 Zeilen/s | 3.485 Zeilen/s |
+| Platz ohne Index | 2.370 MB Ordner (davon rund 1 GB WAL) | 1.331 MB Datenbank |
+| HNSW-Index | 1.563 MB | 1.563 MB |
+| HNSW-Aufbau (`maintenance_work_mem` 1 GB) | 353 s | **45 s** mit 2 Workern, **104 s** seriell |
+| exakte Suche, kein Filter | 6,8 s | 0,7 s (2 Worker) |
+| exakte Suche, Region | 308 ms | 100–211 ms |
+| exakte Suche, Region + Thema | 44 ms | 15–156 ms |
+| HNSW, kein Filter | 15 ms, Trefferquote 0,92 | 5–6 ms, Trefferquote **0,55** (parallel gebaut) bzw. **0,96** (seriell) |
+| Planer bei Region | HNSW, 12 ms, 0,72 | HNSW, 10–13 ms, 0,71 |
+| Planer bei Region + Thema | exakt, 36 ms, 1,0 | exakt, 17–19 ms, 1,0 |
+| Facetten aus einer Zeile je Dokument | 27 ms | 24 ms |
+| Facetten aus `doc_chunks` | 2,8 s | 2,7 s |
+
+- **Ein Schema, zwei Treiber trägt.** Migration, Erweiterungen, Vektorsuche,
+  JSONB und Transaktionen laufen auf beiden gleich.
+- **Bedingung 4 aus Abschnitt 1 gilt auf dem Server genauso.** Mit
+  Region-Filter wählt auch PostgreSQL 18 den HNSW-Index und findet 71 % der
+  richtigen Treffer; Facetten aus `doc_chunks` dauern auch nativ 2,7 s.
+- Die exakte Suche ohne Filter ist auf dem Server mit 0,7 s noch tragbar,
+  auf dem Gerät mit 6,8 s nicht.
+
+### 9.3 Zwei neue Befunde für den Server
+
+**Paralleler HNSW-Aufbau verliert Treffer.** Bei gleichen Daten und
+`ef_search` 100 lag die Trefferquote ohne Filter nach einem Aufbau mit
+2 Workern bei 0,55 (zweiter Lauf: 0,73), nach einem seriellen Aufbau
+(`max_parallel_maintenance_workers = 0`) bei 0,96. PGlite baut immer seriell
+(0,92). Die Vektoren sind synthetisch und um 256 Zentren gebündelt; ob echte
+Embeddings genauso reagieren, ist nicht gemessen. Für P6: Den Index zunächst
+seriell bauen (rund doppelt so lange, 104 s statt 45 s bei 200.000 Zeilen)
+und die Trefferquote mit echten Embeddings am Golden-Set prüfen, bevor der
+parallele Aufbau zugelassen wird.
+
+**postgres.js kodiert JSON-Parameter noch einmal.** Ein String-Parameter an
+einer `json`/`jsonb`-Stelle (`$1::jsonb`) wird von postgres.js mit
+`JSON.stringify` serialisiert: Aus `{"region":…}` wird der JSON-String
+`"{\"region\":…}"`. PGlite tut das nicht. Der erste Messlauf hat so 200.000
+Zeilen mit Metadaten als String gespeichert; Filter und Facetten fanden
+nichts, ohne Fehler. Drizzle (`drizzle-orm/postgres-js`) schaltet diese
+Serialisierung ab, deshalb war Teil C nicht betroffen. `treiber.mjs` macht es
+jetzt genauso, die Messung oben ist der zweite Lauf. Regel für P1–P6:
+Abfragen nur über die Drizzle-Instanz aus `src/lib/db/postgres.ts`, nie über
+den rohen Client; die Repo-Tests laufen auf beiden Treibern.
+
+### 9.4 Hauptversion: entschieden (E9)
+
+Owner 05.12.2026: **PostgreSQL 18** auf dem Server, **PGlite 0.5.x
+(PostgreSQL 18.7)** auf dem Gerät, Versionen fest gepinnt. Grund: 19.0 ist
+erst seit 19.11.2026 draußen, ohne Fehlerbehebungs-Version. Umgesetzt in P0:
+
+| | Version |
+|---|---|
+| Server, CI, Compose-Beispiel | `pgvector/pgvector:0.8.7-pg18-bookworm` |
+| `@electric-sql/pglite` | 0.5.17 |
+| `@electric-sql/pglite-pgvector` | 0.0.18 |
+| `drizzle-orm` / `drizzle-kit` / `postgres` | 0.45.4 / 0.31.11 / 4.2.0 |
+
+`src/lib/db/pglite.ts` liest vor dem Öffnen `PG_VERSION` im Datenordner und
+meldet eine andere Hauptversion ausdrücklich (Abschnitt 7). Vor P7 und O3
+wird neu geprüft (19.x?); bis dahin ist ein Wechsel ohne Datenübernahme
+möglich, weil es weder Server-Daten in PostgreSQL noch Datenordner auf Geräten
+gibt.
+
+Die Messungen in Abschnitt 3–8 liefen mit PGlite 0.6.1 (PostgreSQL 19.0).
+Für 0.5.17 sind Erweiterungen und Versionen geprüft (Abschnitt 3); der
+Rauchtest in P0 läuft auf 0.5.17. Die Zeiten sind nicht nachgemessen; beide
+Linien haben dieselbe pgvector-Version.
+
+### 9.5 Weiter offen
+
+- **Trefferquote des HNSW-Index mit echten Embeddings**, seriell und parallel
+  gebaut (P6, Golden-Set).
 - **Brücke Hauptprozess → Worker** (`drizzle-orm/pg-proxy` oder eigene
-  Nachrichten): nicht geprüft.
+  Nachrichten): nicht geprüft (O3).
 - **`fsync` in PGlite einschalten** und was es beim Einfügen kostet.
 - **`VACUUM` nach Löschen einer ganzen Library**, mit Bereinigung des Index.
 - **asar und PGlite-Dateien** im gebauten Installer (O3).
+- **Einstellungen des Servers** (`shared_buffers`, `maintenance_work_mem`,
+  Shared Memory des Containers): gemessen wurde mit den Voreinstellungen des
+  Images; die Wahl liegt beim Betreiber.
 
 ## 10. Nachmessen
 

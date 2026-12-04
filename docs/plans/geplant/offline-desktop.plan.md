@@ -5,9 +5,12 @@ status: geplant
 todos:
   - id: o0-probe
     content: "O0 — Probe ohne Produktcode: PGlite in der Desktop-App mit pgvector (halfvec 2048 und vector 1024), pg_trgm, unaccent, citext, btree_gin; eine echte Library laden; Größe, Arbeitsspeicher, Suchzeit und Index-Aufbau messen; ein Drizzle-Schema auf beiden Treibern. Ergebnis: PGlite oder native PostgreSQL-Dateien im Installer."
-    status: pending
+    status: completed
   - id: o1-anmeldung
     content: "O1 — Anmeldung als eigene Schicht: src/lib/auth mit denselben Namen wie Clerk (auth, currentUser, getAuth, useUser, useAuth, Provider, Middleware); Modus KS_AUTH_MODE=clerk|lokal ausdrücklich, unbekannt = Fehler; Importe per Codemod umstellen, nach Bereichen in Commits; Modus lokal liefert einen festen lokalen Besitzer."
+    status: completed
+  - id: e9-hauptversion-pruefen
+    content: "Hauptversion vor P7 und O3 neu prüfen (19.x?): Gibt es eine Fehlerbehebungs-Version von PostgreSQL 19 und eine PGlite-Linie dazu (0.6.x), mit denselben Erweiterungen? Bis zur Datenübernahme (P7) und zum ersten lokalen Datenordner (O3) ist ein Wechsel ohne Datenübernahme möglich; danach nicht mehr."
     status: pending
   - id: o2-medienablage
     content: "O2 — Medienablage als eigene Schicht: Bilder und Medien, die heute nach Azure Blob gehen (14 Dateien), über eine Schnittstelle; zweite Umsetzung legt sie im Datenordner der App ab und liefert sie über eine Route aus."
@@ -28,9 +31,13 @@ todos:
 
 # Offline-Desktop: ohne Anmeldung, mit Datenbank auf dem Gerät
 
-Stand 04.12.2026. **E1 entschieden: Weg A** (Owner 04.12.2026, festgehalten in
-[ADR 0013](../../adr/0013-datenhaltung-postgresql.md)). Die übrigen Entscheide
-in Abschnitt 8 stehen beim Owner.
+Stand 05.12.2026. **E1 entschieden: Weg A** (Owner 04.12.2026, festgehalten in
+[ADR 0013](../../adr/0013-datenhaltung-postgresql.md)). **E9 entschieden:
+PostgreSQL 18** (Owner 05.12.2026). Erledigt: O0 (Probe,
+[`pglite-probe.md`](../../analysis/pglite-probe.md), Empfehlung PGlite), O1
+(Anmelde-Schicht `src/lib/auth`). P0 (Fundament `src/lib/db/`, Drizzle,
+Migrationen, CI-Dienst) liegt als PR vor. Die übrigen Entscheide in
+Abschnitt 8 stehen beim Owner.
 
 ## 1. Ziel
 
@@ -206,13 +213,21 @@ doppelte Pflege.
 | E6 | Embedding-Dimension (Entscheid 1 der Analyse) | 1024 für neue Libraries; entlastet den Desktop |
 | E7 | Bis O3: Soll die App schon jetzt ohne Einrichtungsfenster starten und die Server-Instanz zeigen, mit der lokalen Instanz nur nach Einrichtung unter Einstellungen? | ja, als kleiner Zwischenschritt |
 | E8 | Einordnung in `STAND.md`: eigenes Vorhaben, Umzug der Datenhaltung eingeschlossen | ja |
+| E9 | Hauptversion: PostgreSQL 18 (Server) mit PGlite 0.5.x, oder 19 mit PGlite 0.6.x? (Probe, Abschnitt 9) | **entschieden: 18** (Owner 05.12.2026): Server PostgreSQL 18 (Image `pgvector/pgvector:0.8.7-pg18-bookworm`), Gerät PGlite 0.5.17 (PostgreSQL 18.7) mit `@electric-sql/pglite-pgvector` 0.0.18, Versionen fest gepinnt. Grund: 19.0 ist erst seit 19.11.2026 draußen, ohne Fehlerbehebungs-Version. Vor P7 und O3 neu prüfen (Todo `e9-hauptversion-pruefen`); bis dahin ist ein Wechsel ohne Datenübernahme möglich. |
 
 ## 9. Risiken
 
 - **Grenzen von PGlite** (Arbeitsspeicher, Index-Aufbau, eine Verbindung):
   O0 misst sie vor jeder Produktarbeit; Ausweg siehe Abschnitt 5.
 - **Zwei Treiber, kleine Unterschiede**: Erweiterungen und Versionen müssen
-  auf beiden gleich sein; Tests laufen auf beiden.
+  auf beiden gleich sein; Tests laufen auf beiden. Gefunden in P0: postgres.js
+  kodiert einen String-Parameter an einer `jsonb`-Stelle noch einmal als
+  JSON-String, PGlite nicht. Drizzle schaltet das ab; Abfragen laufen deshalb
+  nur über die Drizzle-Instanz aus `src/lib/db/postgres.ts`, nie über den
+  rohen Client (Probe, Abschnitt 9).
+- **Hauptversion**: Ein Datenordner von PostgreSQL 18 lässt sich mit 19 nicht
+  öffnen. `src/lib/db/pglite.ts` prüft `PG_VERSION` und meldet einen Wechsel
+  laut; ein Wechsel nach O3 braucht eine Datenübernahme auf dem Gerät.
 - **Codemod über 229 Dateien**: mechanisch, aber groß. Bereichsweise Commits
   unter 1.000 Zeilen (Batch-Regel), eine PR.
 - **Installer-Größe**: PGlite mit pgvector und PostGIS vergrößert das Paket;

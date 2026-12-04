@@ -119,6 +119,10 @@ COPY --from=builder /app/node_modules ./node_modules
 # (Live-Befund 28.08.2026). Nicht entfernen, ohne die Route mit umzustellen.
 COPY --from=builder /app/extensions ./extensions
 
+# Migrationen der PostgreSQL-Datenhaltung (ADR 0013): migrationsOrdner() in
+# src/lib/db/postgres.ts liest sie zur LAUFZEIT aus process.cwd() + drizzle/.
+COPY --from=builder /app/drizzle ./drizzle
+
 # Optional: falls du eine .env.production hast
 # COPY .env.production .env
 
