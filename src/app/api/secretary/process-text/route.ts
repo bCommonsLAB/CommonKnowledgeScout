@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuth } from '@clerk/nextjs/server';
+import { getAuth } from '@/lib/auth/server';
 // env ungenutzt
 import { getSecretaryConfig } from '@/lib/env'
 import { korrelationsHeader } from '@/lib/secretary/korrelation'
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     if (templateName && !templateContent && libraryId && !isStandardTemplate) {
       try {
         const { loadTemplateFromMongoDB, serializeTemplateToMarkdown } = await import('@/lib/templates/template-service-mongodb');
-        const { currentUser } = await import('@clerk/nextjs/server');
+        const { currentUser } = await import('@/lib/auth/server');
         const user = await currentUser();
         const userEmail = user?.emailAddresses?.[0]?.emailAddress || '';
         

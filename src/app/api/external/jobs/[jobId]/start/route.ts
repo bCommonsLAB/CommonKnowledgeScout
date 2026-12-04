@@ -16,7 +16,7 @@
  * - src/lib/external-jobs-worker.ts: Worker calls this endpoint to start jobs
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/external-jobs-repository: Job repository
  * - @/lib/external-jobs/preprocess: Job preprocessing
  * - @/lib/external-jobs/auth: Internal authorization check
@@ -25,7 +25,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth, currentUser } from '@clerk/nextjs/server'
+import { getAuth, currentUser } from '@/lib/auth/server'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { resolveJobProvider } from '@/lib/external-jobs/provider'
 import { getPublicAppUrl, isElectronMode, getJobsWorkerPoolId } from '@/lib/env'

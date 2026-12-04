@@ -16,12 +16,12 @@
  * - src/components/library/breadcrumb.tsx: Favoriten-Dropdown
  *
  * @dependencies
- * - @clerk/nextjs/server: Authentifizierung
+ * - @/lib/auth/server: Authentifizierung
  * - @/lib/services/library-service: MongoDB-Zugriff
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import type { FavoriteEntry } from '@/types/library'
 

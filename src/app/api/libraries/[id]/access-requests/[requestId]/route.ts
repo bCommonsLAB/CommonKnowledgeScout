@@ -9,7 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { getAccessRequestById, updateAccessRequestStatus, deleteAccessRequest } from '@/lib/repositories/library-access-repo';
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 import { invalidateAccessCheckCache } from '@/lib/library-access/access-check-cache';

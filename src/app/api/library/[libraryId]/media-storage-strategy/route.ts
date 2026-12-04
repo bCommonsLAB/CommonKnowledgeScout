@@ -25,7 +25,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
 import { getMediaStorageStrategy } from '@/lib/shadow-twin/media-storage-strategy'

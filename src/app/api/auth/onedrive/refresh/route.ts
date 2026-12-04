@@ -10,7 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import { loadLibraryConnection } from '@/lib/storage-connections/library-storage'
 import { OneDriveTokenError, refreshOneDriveTokens } from '@/lib/storage-connections/onedrive-login'

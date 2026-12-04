@@ -16,7 +16,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth, currentUser } from '@clerk/nextjs/server'
+import { getAuth, currentUser } from '@/lib/auth/server'
 import crypto from 'crypto'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { ExternalJobsWorker } from '@/lib/external-jobs-worker'

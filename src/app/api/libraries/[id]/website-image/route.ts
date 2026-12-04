@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { BlobServiceClient } from '@azure/storage-blob';
 import { LibraryService } from '@/lib/services/library-service';
 

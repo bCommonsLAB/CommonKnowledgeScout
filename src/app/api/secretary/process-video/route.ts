@@ -16,12 +16,12 @@
  * - src/components/library: Library components call this endpoint
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/env: getSecretaryConfig() für Secretary Service URL und API-Key
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuth } from '@clerk/nextjs/server';
+import { getAuth } from '@/lib/auth/server';
 import { getSecretaryConfig } from '@/lib/env';
 
 export async function POST(request: NextRequest) {

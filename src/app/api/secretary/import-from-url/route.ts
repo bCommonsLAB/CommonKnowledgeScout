@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { callTemplateExtractFromUrl } from '@/lib/secretary/adapter';
 import { HttpError, NetworkError, TimeoutError } from '@/lib/utils/fetch-with-timeout';
 import { korrelationsHeader } from '@/lib/secretary/korrelation'
-import { getAuth, currentUser } from '@clerk/nextjs/server'
+import { getAuth, currentUser } from '@/lib/auth/server'
 
 /**
  * POST /api/secretary/import-from-url

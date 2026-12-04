@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuth } from '@clerk/nextjs/server';
-import { currentUser } from '@clerk/nextjs/server';
+import { getAuth } from '@/lib/auth/server';
+import { currentUser } from '@/lib/auth/server';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import { resolveSecretaryUrl, getSecretaryAuthHeaders, resolveLibrarySecretaryConfig, type SecretaryUrlConfig } from '@/lib/external-jobs/secretary-url';
 import { LibraryService } from '@/lib/services/library-service';

@@ -17,7 +17,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import JSZip from 'jszip'
 import { FileLogger } from '@/lib/debug/logger'
 import { createMcpAccountKey, McpKeyInputError } from '@/lib/mcp/account-key-service'

@@ -10,7 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { getMediaKind } from '@/lib/media-types'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
