@@ -4,6 +4,7 @@ import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getLocale } from '@ks/i18n'
 import { explorerGate } from '@ks/module-explorer'
 import { antwortArtenAus } from '@ks/contracts'
+import { localizeChatTexts, localizeFacetDefs, localizePublicTexts } from '@/lib/public-texts/localize-library-texts'
 
 export async function GET(
   request: NextRequest,
@@ -39,15 +40,20 @@ export async function GET(
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
 
+    // ADR 0013: Besucher-Texte in der Fassung der Oberflaechensprache
+    const chatTexte = localizeChatTexts(ctx.chat, locale)
+    const pub = ctx.library.config?.publicPublishing
+    const pubTexte = localizePublicTexts(pub, locale)
     const response = {
       library: { id: ctx.library.id, label: ctx.library.label },
       config: {
-        placeholder: ctx.chat.placeholder,
+        placeholder: chatTexte.placeholder,
         maxChars: ctx.chat.maxChars,
-        maxCharsWarningMessage: ctx.chat.maxCharsWarningMessage,
-        footerText: ctx.chat.footerText,
+        maxCharsWarningMessage: chatTexte.maxCharsWarningMessage,
+        footerText: chatTexte.footerText,
         companyLink: ctx.chat.companyLink,
-        gallery: ctx.chat.gallery, // Gallery-Config inkl. detailViewType hinzufügen
+        // Gallery-Config inkl. detailViewType; Facetten-Bezeichnungen in der Oberflaechensprache
+        gallery: ctx.chat.gallery ? { ...ctx.chat.gallery, facets: localizeFacetDefs(ctx.chat.gallery.facets, locale) } : undefined,
         targetLanguage: ctx.chat.targetLanguage,
         character: ctx.chat.character,
         accessPerspective: ctx.chat.accessPerspective,
@@ -57,18 +63,18 @@ export async function GET(
       },
       // Art der Antwort (01.12.2026): Regelsaetze MIT Bezeichnung fuer die Auswahl der Fragen-Sektion —
       // nur Name, Bezeichnung und Erklaerung, nie der Regeltext.
-      antwortArten: antwortArtenAus(ctx.chat.antwortregelnVarianten),
+      antwortArten: antwortArtenAus(ctx.chat.antwortregelnVarianten, locale),
       // Public-Publishing-Daten (inkl. Gallery- und Story-Texte, ohne API-Key)
-      publicPublishing: ctx.library.config?.publicPublishing ? {
-        slugName: ctx.library.config.publicPublishing.slugName,
-        publicName: ctx.library.config.publicPublishing.publicName,
-        description: ctx.library.config.publicPublishing.description,
-        icon: ctx.library.config.publicPublishing.icon,
-        isPublic: ctx.library.config.publicPublishing.isPublic,
-        gallery: ctx.library.config.publicPublishing.gallery,
-        story: ctx.library.config.publicPublishing.story,
+      publicPublishing: pub && pubTexte ? {
+        slugName: pub.slugName,
+        publicName: pubTexte.publicName,
+        description: pubTexte.description,
+        icon: pub.icon,
+        isPublic: pub.isPublic,
+        gallery: pubTexte.gallery,
+        story: pubTexte.story,
         // Teppich T2: Teppich der Dokumente hinter der Fragen-Sektion (Schalter, kein Secret); fehlend => false
-        carpetEnabled: ctx.library.config.publicPublishing.carpetEnabled === true,
+        carpetEnabled: pub.carpetEnabled === true,
         // API-Key nicht an Client senden
       } : undefined,
     }

@@ -268,6 +268,12 @@ Detail (warum, Symptome, Ausnahmen):
   macht die ZAHL der Sterne anonym lesbar (nie die Namen), `sort=stars` und
   `starred=<k>` laufen serverseitig; bewerten bleibt Mitgliedern vorbehalten;
   kein Tag/Feld „fokus" mehr. Plan `docs/plans/galerie-fokus-aus-sternen.plan.md`
+- Vorgeschlagen (gebaut 04.12.2026, Abnahme offen): `docs/adr/0013-library-texte-je-oberflaechensprache.md` —
+  Library-Texte fuer Besucher (Galerie, Story, Mitreden, Name, Chat, Facetten,
+  Woerterbuch, Antwortarten) behalten die Grundfassung; Fassungen je
+  Oberflaechensprache liegen daneben in `localized`; die Besucher-Routen waehlen
+  serverseitig nach Cookie/Accept-Language (`pickLocalized`), `metaKey`/`wert`
+  bleiben kanonisch
 
 ## Branching, Commits, PRs (Kurz)
 

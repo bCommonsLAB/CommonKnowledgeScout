@@ -34,6 +34,7 @@ import { useActiveLibrary, useLibraries } from "@ks/shell/react"
 import { jobMonitorPanelOpenAtom } from "@/atoms/job-monitor-panel-open-atom"
 import { LanguageSwitcher } from "@/components/shared/language-switcher"
 import { useTranslation } from "@ks/i18n/react"
+import { pickLocalized } from "@ks/contracts"
 import { useScrollVisibility } from "@/hooks/use-scroll-visibility"
 import { useUserRole } from "@/hooks/use-user-role"
 import { useSiteMenuItems } from "@/hooks/use-site-menu-items"
@@ -85,9 +86,11 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
   // Library im Atom über den Explore-Slug finden. Auf der anonymen Domain-Root
   // ist das Atom ggf. leer — dann greift der Übersetzungs-Default („Inhalte").
   const exploreSlug = isDomainRoot ? siteRootSlug : exploreSlugFromPath
-  const galleryMenuLabel = libraries.find(
+  // ADR 0013: Fassung der Oberflaechensprache (die Explorer-Route liefert sie schon
+  // aufgeloest; im eigenen Atom des Owners steht noch die Rohform mit `localized`).
+  const galleryMenuLabel = pickLocalized(libraries.find(
     (lib) => lib.config?.publicPublishing?.slugName === exploreSlug,
-  )?.config?.publicPublishing?.gallery?.menuLabel
+  )?.config?.publicPublishing?.gallery, locale)?.menuLabel
   const exploreContext = isDomainRoot
     ? { slug: siteRootSlug as string, siteEnabled: true, homeHref: '/', galleryMenuLabel }
     : exploreSlugFromPath && exploreSlugFromPath !== 'pilot'

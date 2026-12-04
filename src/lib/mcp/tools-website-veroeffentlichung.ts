@@ -19,6 +19,7 @@ import { SITE_THEME_SCHEMA } from '@ks/module-website'
 import {
   geaenderteFelder, mergePublicPublishing, validierePublicPublishing, type PublicPublishing,
 } from '@/lib/services/public-publishing-validation'
+import { FASSUNGEN_SCHEMA } from '@/lib/services/public-publishing-fassungen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 
@@ -26,7 +27,7 @@ const TEXT = z.string().max(2000)
 const GALLERY = z.object({
   headline: TEXT.optional(), subtitle: TEXT.optional(), description: TEXT.optional(),
   filterDescription: TEXT.optional(), menuLabel: z.string().max(60).optional(), moreLinkLabel: z.string().max(60).optional(),
-  // Bezeichnung der Eintraege (Owner 09.11.2026): Einzahl/Mehrzahl, einsprachig je Library; '' = heutige Texte.
+  // Bezeichnung der Eintraege (Owner 09.11.2026): Einzahl/Mehrzahl; '' = heutige Texte. Fassungen je Sprache: `fassungen`.
   itemLabel: z.string().max(40).optional(), itemLabelPlural: z.string().max(40).optional(),
 }).strict()
 const STORY = z.object({
@@ -46,6 +47,8 @@ export function veroeffentlichungSicht(pub: PublicPublishing | undefined) {
     slugName: slug,
     publicName: pub?.publicName ?? null,
     description: pub?.description ?? null,
+    // ADR 0013: Fassungen von publicName/description; die der Gruppen stehen in gallery/story/mitreden.localized
+    localized: pub?.localized ?? null,
     icon: pub?.icon ?? null,
     showOnHomepage: pub?.showOnHomepage ?? true,
     requiresAuth: pub?.requiresAuth === true,
@@ -111,6 +114,10 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
         'weiterhin nur Mitglieder. ' +
         'carpetEnabled: true legt hinter die Fragen-Sektion der Website (layout=story) den Teppich der Dokumente — jedes ' +
         'Dokument als Punkt an seinem festen Platz; die Plaetze rechnet teppich_berechnen. Vorgabe false. ' +
+        'fassungen (ADR 0013): Texte je Oberflaechensprache (en, de, it, fr, es) als { <sprache>: { publicName, description, ' +
+        'gallery: {…}, story: {…}, mitreden: { headline, text, buttonLabel } } } — dieselben Felder wie oben, href nicht; ' +
+        'feldweise, "" loescht die Fassung eines Feldes (dann gilt der Grundtext). Besucher sehen die Fassung ihrer Sprache, ' +
+        'sonst den Grundtext. Gelesen werden sie als localized der jeweiligen Gruppe. ' +
         'Nur Owner; kein API-Schluessel ueber die Bruecke. Nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
@@ -134,6 +141,8 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
         siteThemeLoeschen: z.boolean().optional().describe('true = Design-Profil loeschen, die Website rendert wieder die Vorlage'),
         starCountsPublic: z.boolean().optional().describe('true = Sterne-Zahl auch fuer Besucher sichtbar (Namen nie); sort=stars und starred=<k> oeffentlich'),
         carpetEnabled: z.boolean().optional().describe('true = Teppich der Dokumente hinter der Fragen-Sektion der Website; false oder fehlend = kein Hintergrund'),
+        fassungen: FASSUNGEN_SCHEMA.optional()
+          .describe('Fassungen je Sprache { fr: { publicName?, description?, gallery?, story?, mitreden? } }; "" loescht eine Fassung'),
         begruendung: BEGRUENDUNG,
       },
       annotations: { readOnlyHint: false },

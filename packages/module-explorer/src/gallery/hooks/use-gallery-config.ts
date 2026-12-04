@@ -7,6 +7,7 @@ import { useTranslation } from '@ks/i18n/react'
 // Alle unterstuetzten DetailViewTypes kommen aus der zentralen Registry —
 // hier stand frueher eine eigene Kopie der Liste (Galerie-Audit, Befund 3c).
 import type { DetailViewType } from '@ks/contracts'
+import { pickLocalized } from '@ks/contracts'
 
 /**
  * Hook für Gallery-Konfiguration.
@@ -27,9 +28,11 @@ export function useGalleryConfig(
   libraryId?: string,
   initialDetailViewType?: DetailViewType
 ) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   const libraries = useLibraries()
-  const configured = libraries.find((lib) => lib.id === libraryId)?.config?.publicPublishing?.gallery
+  // ADR 0013: Fassung der Oberflaechensprache; ohne Fassung die Grundfassung.
+  const roh = libraries.find((lib) => lib.id === libraryId)?.config?.publicPublishing?.gallery
+  const configured = useMemo(() => pickLocalized(roh, locale), [roh, locale])
 
   // Verwende initialDetailViewType direkt - kein State-Management mehr nötig
   const detailViewType = initialDetailViewType || 'book'

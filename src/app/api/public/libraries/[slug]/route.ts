@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { localizePublicTexts, requestLocale } from '@/lib/public-texts/localize-library-texts'
 import { LibraryService } from '@/lib/services/library-service';
 
 /**
@@ -47,22 +48,24 @@ export async function GET(
     }
 
     const pub = library.config?.publicPublishing
+    // ADR 0013: Besucher-Texte in der Fassung der Oberflaechensprache
+    const texte = localizePublicTexts(pub, requestLocale(request))
 
     // Nur sichere Daten zurückgeben.
     const safeLibrary = {
       id: library.id,
-      label: pub?.publicName || library.label,
+      label: texte?.publicName || library.label,
       slugName: pub?.slugName,
-      description: pub?.description,
+      description: texte?.description,
       icon: pub?.icon,
       requiresAuth: pub?.requiresAuth === true,
       siteEnabled: pub?.siteEnabled === true,
       // Website-Logo (Phase C2): oeffentliche URL, kein Secret
       logoUrl: pub?.logoUrl,
       // Galerie-Texte aus den Public-Settings (oeffentlicher Inhalt, keine Secrets)
-      gallery: pub?.gallery,
+      gallery: texte?.gallery,
       // G5: Mitreden-Band des gefuehrten Profils (oeffentlicher Inhalt)
-      mitreden: pub?.mitreden,
+      mitreden: texte?.mitreden,
       // Welle S2: Design-Profil der Landingpage (Farben/Schriften, kein Secret)
       siteTheme: pub?.siteTheme,
       // ADR 0012: ob Besucher die Sterne-Zahl sehen (Schalter, kein Secret)

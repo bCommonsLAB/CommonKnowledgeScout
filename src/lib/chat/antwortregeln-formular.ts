@@ -9,7 +9,7 @@
  */
 
 import * as z from 'zod'
-import { pruefeRegelsatzBezeichnung, regelsatzText, type AntwortregelnEintrag } from '@ks/contracts'
+import { pruefeRegelsatzBezeichnung, regelsatzText, type AntwortregelnEintrag, type LocalizedTexts } from '@ks/contracts'
 import { pruefeAntwortregeln, REGELSATZ_NAME_RE, type RegelFacette } from './antwortregeln'
 
 export interface RegelsatzEintrag {
@@ -19,6 +19,8 @@ export interface RegelsatzEintrag {
   label?: string
   /** Ein Satz Erklärung zur Bezeichnung. */
   description?: string
+  /** Fassungen je Oberflächensprache (ADR 0013); das Formular reicht sie unverändert durch. */
+  localized?: LocalizedTexts<'label' | 'description'>
 }
 
 /**
@@ -31,7 +33,7 @@ export function variantenAlsRecord(eintraege: ReadonlyArray<RegelsatzEintrag>): 
     const label = e.label?.trim()
     const description = e.description?.trim()
     if (!label && !description) return [e.name.trim(), e.text]
-    return [e.name.trim(), { text: e.text, ...(label ? { label } : {}), ...(description ? { description } : {}) }]
+    return [e.name.trim(), { text: e.text, ...(label ? { label } : {}), ...(description ? { description } : {}), ...(e.localized ? { localized: e.localized } : {}) }]
   }))
 }
 
@@ -42,6 +44,7 @@ export function variantenAlsListe(varianten: Record<string, AntwortregelnEintrag
     text: regelsatzText(eintrag),
     label: typeof eintrag === 'string' ? '' : eintrag.label ?? '',
     description: typeof eintrag === 'string' ? '' : eintrag.description ?? '',
+    ...(typeof eintrag !== 'string' && eintrag.localized ? { localized: eintrag.localized } : {}),
   }))
 }
 

@@ -22,6 +22,7 @@ import { formatiereChatKonfigurationFehler, validiereChatKonfiguration } from '@
 import { BEREICHE, chatSicht, wendeKonfigurationAn, CHAT_SETZBAR, GALERIE_SETZBAR } from './konfiguration-bereiche'
 import { REGELSATZ_NAME_RE } from '@/lib/chat/antwortregeln'
 import { ANTWORT_ART_BESCHREIBUNG_MAX, ANTWORT_ART_LABEL_MAX } from '@ks/contracts'
+import { SUPPORTED_LOCALES } from '@ks/i18n'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { veroeffentlichungSicht } from './tools-website-veroeffentlichung'
@@ -84,11 +85,14 @@ export function registerKonfigurationTools(server: McpServer): void {
         'string/string[]; Basis-Facetten bleiben erzwungen), antwortregeln (Text; Platzhalter ' +
         '{{facette:key}}/{{legende:key}} muessen auf Facetten zeigen, sonst Abweisung; "" loescht), varianten ' +
         '({ name: text }: benannte Regelsaetze, Teil-Update je Name, "" loescht; eine Website-Sektion waehlt mit rules=<name>; Story-Modus und frage_stellen nutzen weiter antwortregeln), bezeichnungen ' +
-        '({ name: { label, description? } }: Bezeichnung fuer Besucher; nur Regelsaetze MIT Bezeichnung stehen in der Fragen-Sektion der Website als Art der Antwort zur Wahl, davor immer die Zusammenfassung = antwortregeln; label "" nimmt den Regelsatz aus der Auswahl; einsprachig je Library), chat ' +
+        '({ name: { label, description? } }: Bezeichnung fuer Besucher; nur Regelsaetze MIT Bezeichnung stehen in der Fragen-Sektion der Website als Art der Antwort zur Wahl, davor immer die Zusammenfassung = antwortregeln; label "" nimmt den Regelsatz aus der Auswahl; localized { fr: { label, description } } = Fassungen je Oberflaechensprache, feldweise, "" loescht eine Fassung), chat ' +
         `(Teil-Update: ${[...CHAT_SETZBAR].join(', ')}), galerie (Teil-Update: ${[...GALERIE_SETZBAR].join(', ')}). ` +
         'modelle ({ transformation?, chat? }: Sprachmodell der Library fuer Transformation = secretaryService.llmModel bzw. Chat = ' +
         'chat.models.chat; nur die ID eines AKTIVEN Modells der KS-Liste, sonst Abweisung mit den waehlbaren IDs; "" entfernt das Feld, ' +
-        'dann greift die Vorgabe; Antwort nennt vorher/nachher). Embeddings, Temperatur und Vektor-Store sind nicht setzbar; Veroeffentlichung ueber ' +
+        'dann greift die Vorgabe; Antwort nennt vorher/nachher). Fassungen je Oberflaechensprache (ADR 0013; en, de, it, fr, es): ' +
+        'chat.localized { fr: { placeholder, maxCharsWarningMessage, footerText } } ersetzt die Fassungen als Ganzes; in facetten je Facette ' +
+        'localized { fr: { label } } und je Woerterbuch-Wert localized { fr: { label, bedeutung } } — wert und metaKey bleiben, Filter-Adressen ' +
+        'und Index aendern sich nicht. Besucher sehen die Fassung ihrer Sprache, sonst den Grundtext. Embeddings, Temperatur und Vektor-Store sind nicht setzbar; Veroeffentlichung ueber ' +
         'veroeffentlichung_setzen. Nach geaenderten Facetten tragen aeltere Chunks die neue Facette nicht — ' +
         'dann index_aktualisieren. Nur Owner. Nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
@@ -98,7 +102,14 @@ export function registerKonfigurationTools(server: McpServer): void {
         varianten: z.record(z.string().regex(REGELSATZ_NAME_RE, 'Name klein: a-z, 0-9, - und _'), z.string().max(20000)).optional().describe('Benannte Regelsaetze { name: text }; "" loescht den Regelsatz'),
         bezeichnungen: z.record(
           z.string().regex(REGELSATZ_NAME_RE, 'Name klein: a-z, 0-9, - und _'),
-          z.object({ label: z.string().max(ANTWORT_ART_LABEL_MAX), description: z.string().max(ANTWORT_ART_BESCHREIBUNG_MAX).optional() }),
+          z.object({
+            label: z.string().max(ANTWORT_ART_LABEL_MAX),
+            description: z.string().max(ANTWORT_ART_BESCHREIBUNG_MAX).optional(),
+            localized: z.record(z.enum(SUPPORTED_LOCALES), z.object({
+              label: z.string().max(ANTWORT_ART_LABEL_MAX).optional(),
+              description: z.string().max(ANTWORT_ART_BESCHREIBUNG_MAX).optional(),
+            }).strict()).optional(),
+          }),
         ).optional().describe('Bezeichnung fuer Besucher je Regelsatz { name: { label, description? } }; label "" nimmt ihn aus der Auswahl'),
         chat: z.record(z.unknown()).optional().describe('Teil-Update der Chat-Einstellungen'),
         galerie: z.record(z.unknown()).optional().describe('Teil-Update der Galerie-Einstellungen'),

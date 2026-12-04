@@ -39,6 +39,8 @@ import { useTranslation } from '@ks/i18n/react'
 import type { Library } from '@/types/library'
 import { getDefaultFacets, getDefaultEmbeddings } from '@/lib/chat/config'
 import { facetWerteSchema, pruefeWerteZuTyp } from '@/lib/chat/facet-werte'
+import { localizedSchema } from '@/lib/chat/localized-schema'
+import { LOCALIZED_FIELDS } from '@ks/contracts'
 import { pruefeAntwortregelnFormular, variantenAlsListe, variantenAlsRecord } from '@/lib/chat/antwortregeln-formular'
 import type { AntwortregelnEintrag } from '@ks/contracts'
 import { normalizeGalleryCardDensity } from '@ks/module-explorer/react'
@@ -53,7 +55,7 @@ export const chatFormSchema = z.object({
   /** Antwortregeln der Library (Markdown mit {{facette:…}} / {{legende:…}}); Platzhalter-Prüfung im superRefine unten */
   antwortregeln: z.string().optional(),
   /** Benannte Regelsätze (Owner 09.11.2026) als Liste fürs Formular; gespeichert als Record name → text */
-  antwortregelnVarianten: z.array(z.object({ name: z.string(), text: z.string(), label: z.string().optional(), description: z.string().optional() })).optional(),
+  antwortregelnVarianten: z.array(z.object({ name: z.string(), text: z.string(), label: z.string().optional(), description: z.string().optional(), localized: localizedSchema(LOCALIZED_FIELDS.answerRuleSet) })).optional(),
   companyLink: z.string().url().optional().or(z.literal("")).transform(v => v || undefined),
   embeddings: z.object({
     embeddingModel: z.string().optional(),
@@ -121,6 +123,8 @@ export const chatFormSchema = z.object({
     facets: z.array(z.object({
       metaKey: z.string().min(1),
       label: z.string().optional(),
+      /** ADR 0013: Fassungen der Bezeichnung — ohne Eintrag verwarf das Speichern sie still */
+      localized: localizedSchema(LOCALIZED_FIELDS.facet),
       type: z.enum(["string","number","boolean","string[]","date","integer-range"]).default("string"),
       multi: z.boolean().default(true),
       visible: z.boolean().default(true),

@@ -29,6 +29,8 @@ import { LibraryChatConfig } from '@/types/library'
 import { BASE_FACET_DEFS } from '@/lib/detail-view-types/base-fields'
 import { detailViewTypeSchema } from '@/lib/detail-view-types/registry'
 import { facetWerteSchema, pruefeWerteZuTyp } from './facet-werte'
+import { localizedSchema } from './localized-schema'
+import { LOCALIZED_FIELDS } from '@ks/contracts'
 import { pruefeAntwortregelnZuFacetten } from './antwortregeln'
 import {
   TARGET_LANGUAGE_ZOD_ENUM,
@@ -91,6 +93,8 @@ const chatConfigObjectSchema = z.object({
   maxChars: z.number().int().positive().max(4000).default(500),
   maxCharsWarningMessage: z.string().default('Deine Frage ist zu lang, bitte kürze sie.'),
   footerText: z.string().default(''),
+  // ADR 0013: Fassungen von placeholder, maxCharsWarningMessage, footerText je Oberflächensprache
+  localized: localizedSchema(LOCALIZED_FIELDS.chat),
   // Plan story-status-modalitaet (m2): Antwortregeln mit Platzhaltern auf gallery.facets.
   // Die Platzhalter-Prüfung hängt am Gesamtobjekt (superRefine unten).
   antwortregeln: z.string().optional(),
@@ -101,7 +105,7 @@ const chatConfigObjectSchema = z.object({
   // Schema verwirft Zod Bezeichnung und Erklärung beim Speichern still.
   antwortregelnVarianten: z.record(z.string(), z.union([
     z.string(),
-    z.object({ text: z.string(), label: z.string().optional(), description: z.string().optional() }),
+    z.object({ text: z.string(), label: z.string().optional(), description: z.string().optional(), localized: localizedSchema(LOCALIZED_FIELDS.answerRuleSet) }),
   ])).optional(),
   companyLink: z.string().url().optional(),
   vectorStore: z.object({
@@ -155,6 +159,8 @@ const chatConfigObjectSchema = z.object({
     facets: z.array(z.object({
       metaKey: z.string().min(1), // Top‑Level Feld in docMetaJson (gleichzeitig Query-Param-Name)
       label: z.string().min(1).optional(),
+      // ADR 0013: Fassungen der Bezeichnung je Oberflächensprache
+      localized: localizedSchema(LOCALIZED_FIELDS.facet),
       type: z.enum(['string','number','boolean','string[]','date','integer-range']).default('string'),
       multi: z.boolean().default(true),
       visible: z.boolean().default(true),

@@ -2,6 +2,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { useTranslation } from '@ks/i18n/react'
+import { pickLocalized, type LocalizedField, type LocalizedTexts } from '@ks/contracts'
 
 /** Texte des Bands aus `publicPublishing.mitreden` (Formular oder Brücke). */
 export interface MitredenTexte {
@@ -9,6 +10,8 @@ export interface MitredenTexte {
   text?: string
   buttonLabel?: string
   href?: string
+  /** Fassungen je Oberflächensprache (ADR 0013); `href` bleibt einsprachig */
+  localized?: LocalizedTexts<LocalizedField<'mitreden'>>
 }
 
 export interface MitredenBandProps {
@@ -22,8 +25,10 @@ export interface MitredenBandProps {
  * Baustein. Ohne Überschrift oder Ziel gibt es kein Band: nichts wird still
  * erfunden (no-silent-fallbacks).
  */
-export function MitredenBand({ texte }: MitredenBandProps) {
-  const { t } = useTranslation()
+export function MitredenBand({ texte: roh }: MitredenBandProps) {
+  const { t, locale } = useTranslation()
+  // ADR 0013: Fassung der Oberflaechensprache; ohne Fassung die Grundfassung.
+  const texte = pickLocalized(roh, locale)
   const headline = texte?.headline?.trim()
   const href = texte?.href?.trim()
   if (!headline || !href) return null

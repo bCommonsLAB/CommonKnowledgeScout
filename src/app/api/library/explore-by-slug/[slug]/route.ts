@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@clerk/nextjs/server'
 import { LibraryService } from '@/lib/services/library-service'
+import { localizePublicTexts, requestLocale } from '@/lib/public-texts/localize-library-texts'
 import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 
 export const runtime = 'nodejs'
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic'
  * Ermöglicht Draft-Test der Startseite, bevor `isPublic` aktiv ist.
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
@@ -44,11 +45,13 @@ export async function GET(
     }
 
     const pub = library.config?.publicPublishing
+    // ADR 0013: Besucher-Texte in der Fassung der Oberflaechensprache
+    const texte = localizePublicTexts(pub, requestLocale(request))
     const safeLibrary = {
       id: library.id,
-      label: pub?.publicName || library.label,
+      label: texte?.publicName || library.label,
       slugName: pub?.slugName || slug,
-      description: pub?.description,
+      description: texte?.description,
       icon: pub?.icon,
       requiresAuth: pub?.requiresAuth === true,
       isPublic: pub?.isPublic === true,
@@ -57,9 +60,9 @@ export async function GET(
       // Website-Logo (Phase C2): oeffentliche URL, kein Secret
       logoUrl: pub?.logoUrl,
       // Galerie-Texte aus den Public-Settings (oeffentlicher Inhalt, keine Secrets)
-      gallery: pub?.gallery,
+      gallery: texte?.gallery,
       // G5: Mitreden-Band des gefuehrten Profils (oeffentlicher Inhalt)
-      mitreden: pub?.mitreden,
+      mitreden: texte?.mitreden,
       // Welle S2: Design-Profil der Landingpage (Farben/Schriften, kein Secret)
       siteTheme: pub?.siteTheme,
       // ADR 0012: ob Besucher die Sterne-Zahl sehen (Schalter, kein Secret)
