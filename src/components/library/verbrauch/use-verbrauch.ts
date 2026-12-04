@@ -7,7 +7,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { SAME_ORIGIN_API, useSessionHeaders } from '@ks/api-client'
 import type { AufbauenAntwort } from '@/lib/verbrauch/oeffentlich-aufbauen'
 import type { AufbewahrenAntwort } from '@/lib/verbrauch/oeffentlich-aufbewahren'

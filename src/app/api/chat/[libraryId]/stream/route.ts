@@ -17,7 +17,7 @@
  * - src/components/library/chat: Chat components call this endpoint
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/chat/loader: Library chat context loading
  * - @/lib/chat/orchestrator: Chat orchestration
  * - @/lib/chat/common/question-analyzer: Question analysis
@@ -26,7 +26,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import * as z from 'zod'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getLocale } from '@ks/i18n'

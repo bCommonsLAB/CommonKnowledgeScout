@@ -26,6 +26,9 @@ export default defineConfig({
     // echte Performance-Regressions zu verstecken (>15s ist auch
     // dann noch ein klares Smell).
     testTimeout: 15000,
+    // Anmelde-Modus wie auf dem Server (Welle O1): ohne KS_AUTH_MODE wirft die
+    // Anmelde-Schicht laut. Tests fuer den Modus selbst setzen ihn mit vi.stubEnv.
+    env: { KS_AUTH_MODE: 'clerk' },
   },
 })
 

@@ -9,7 +9,7 @@
  * Embed uebernimmt `@ks/embed` diese Rolle (D6).
  */
 
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { SAME_ORIGIN_API } from '@ks/api-client'
 import { StoryChronik } from '@ks/module-story/react'
 import { useActiveChatId } from '@/components/library/chat/chat-panel/hooks/use-active-chat-id'

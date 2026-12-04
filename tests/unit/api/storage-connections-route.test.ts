@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
   auth: vi.fn(), currentUser: vi.fn(),
   list: vi.fn(), create: vi.fn(), update: vi.fn(), del: vi.fn(),
 }))
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/storage-connections/connection-service', () => ({
   listStorageConnectionSummaries: h.list, createStorageConnection: h.create,
   updateStorageConnection: h.update, deleteStorageConnection: h.del,

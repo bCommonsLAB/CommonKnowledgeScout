@@ -24,7 +24,7 @@ const h = vi.hoisted(() => ({
   tickNow: vi.fn(async () => undefined),
 }));
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }));
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }));
 vi.mock('@/lib/auth/user-email', async (importActual) => ({
   ...(await importActual<typeof import('@/lib/auth/user-email')>()),
   getPreferredUserEmail: h.getPreferredUserEmail,

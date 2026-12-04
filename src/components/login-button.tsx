@@ -1,6 +1,6 @@
 'use client';
 
-import { SignInButton } from "@clerk/nextjs";
+import { SignInButton } from "@/lib/auth/client";
 import { Button } from '@ks/ui'
 import { useTranslation } from "@ks/i18n/react";
 

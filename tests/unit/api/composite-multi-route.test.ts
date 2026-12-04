@@ -12,7 +12,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 // Clerk mocken
-vi.mock('@clerk/nextjs/server', () => ({
+vi.mock('@/lib/auth/server', () => ({
   auth: vi.fn(),
   currentUser: vi.fn(),
 }))
@@ -46,7 +46,7 @@ function makePostRequest(body: unknown): NextRequest {
  * Setzt Standard-Mocks für authentifizierte Requests mit valider Library.
  */
 async function setupAuthenticatedRequest(): Promise<{ providerMock: ReturnType<typeof makeProviderMock> }> {
-  const { auth, currentUser } = await import('@clerk/nextjs/server')
+  const { auth, currentUser } = await import('@/lib/auth/server')
   ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ userId: 'user-1' })
   ;(currentUser as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
     emailAddresses: [{ emailAddress: 'u@example.com' }],
@@ -87,7 +87,7 @@ describe('POST /api/library/[libraryId]/composite-multi', () => {
   })
 
   it('returns 401 when not authenticated', async () => {
-    const { auth } = await import('@clerk/nextjs/server')
+    const { auth } = await import('@/lib/auth/server')
     ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ userId: null })
 
     const { POST } = await import('@/app/api/library/[libraryId]/composite-multi/route')
@@ -98,7 +98,7 @@ describe('POST /api/library/[libraryId]/composite-multi', () => {
   })
 
   it('returns 404 when library is not found', async () => {
-    const { auth, currentUser } = await import('@clerk/nextjs/server')
+    const { auth, currentUser } = await import('@/lib/auth/server')
     ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ userId: 'user-1' })
     ;(currentUser as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       emailAddresses: [{ emailAddress: 'u@example.com' }],

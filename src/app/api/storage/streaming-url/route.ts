@@ -26,14 +26,14 @@
  *   als provider-agnostische Binary-URL fuer <img>, <audio>, etc.
  *
  * @dependencies
- * - @clerk/nextjs/server: Authentifizierung
+ * - @/lib/auth/server: Authentifizierung
  * - @/lib/storage/server-provider: getServerProvider
  * - @/lib/repositories/shadow-twin-repo: Mongo-Lookup-First
  * - @/lib/services/library-service + media-storage-strategy: Strategie-Auswertung
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { getRequestPublicOrigin } from '@/lib/http/request-public-origin'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { findBinaryFragmentInLibraryByLookupName, getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'

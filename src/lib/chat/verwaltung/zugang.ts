@@ -12,7 +12,7 @@
  * @module chat
  */
 
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { NextResponse } from 'next/server'
 import type { Library } from '@/types/library'
 import { LibraryService } from '@/lib/services/library-service'

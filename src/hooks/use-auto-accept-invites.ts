@@ -12,7 +12,7 @@
 "use client"
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { useStorage } from '@/contexts/storage-context'
 import { useSetActiveLibraryId } from '@ks/shell/react'
 import type { PendingInvite } from '@/app/api/user/accept-pending-invites/route'

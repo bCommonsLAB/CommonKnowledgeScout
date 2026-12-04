@@ -26,7 +26,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth, currentUser } from '@clerk/nextjs/server'
+import { getAuth, currentUser } from '@/lib/auth/server'
 import path from 'path'
 
 import { FileLogger } from '@/lib/debug/logger'

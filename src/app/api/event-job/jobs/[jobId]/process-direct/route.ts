@@ -3,7 +3,7 @@ import { EventJobRepository } from '@/lib/event-job-repository';
 import { JobStatus, JobResults, JobError } from '@/types/event-job';
 import { getSecretaryConfig } from '@/lib/env';
 import type { ProcessSessionSuccessData, ProcessSessionErrorData } from '@/lib/secretary/client';
-import { getAuth, currentUser } from '@clerk/nextjs/server';
+import { getAuth, currentUser } from '@/lib/auth/server';
 import { getServerProvider } from '@/lib/storage/server-provider';
 import { buildSessionPayload } from '@/lib/session/session-processor';
 

@@ -12,7 +12,7 @@
 
 import { useAtom } from 'jotai'
 import { useEffect, useMemo, useRef } from 'react'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import {
   type TargetLanguage,
   type Character,

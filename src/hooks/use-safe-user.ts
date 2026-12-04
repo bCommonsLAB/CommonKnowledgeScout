@@ -22,7 +22,7 @@
  * ```
  */
 
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/lib/auth/client";
 
 /**
  * Build-Zeit-sicherer Wrapper für useUser.

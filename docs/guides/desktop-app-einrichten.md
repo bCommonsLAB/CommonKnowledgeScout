@@ -58,6 +58,10 @@ oder `JOBS_WORKER_POOL_ID` (siehe [Konfiguration](../operations/configuration.md
 trägt man mit einem Texteditor in dieselbe Datei ein und startet die App neu. Werte
 aus den Umgebungsvariablen des Systems haben Vorrang vor der Datei.
 
+Den Anmelde-Modus `KS_AUTH_MODE` setzt die App selbst auf `clerk`, solange er weder
+in der Datei noch in der Systemumgebung steht. Den Modus `lokal` (ohne Anmeldung)
+schaltet erst eine spätere Version ein.
+
 ## Werte ändern
 
 **Hilfe → Einrichtung ändern…** öffnet dasselbe Fenster. Geheime Felder bleiben

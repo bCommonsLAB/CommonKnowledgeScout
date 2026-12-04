@@ -17,7 +17,7 @@
  * - src/components/library: Library components call this endpoint
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/external-jobs-repository: Job repository for job creation
  * - @/lib/secretary/client: Secretary Service client
  * - @/lib/processing/phase-policy: Policy configuration
@@ -25,7 +25,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuth, currentUser } from '@clerk/nextjs/server';
+import { getAuth, currentUser } from '@/lib/auth/server';
 import { FileLogger } from '@/lib/debug/logger';
 import crypto from 'crypto';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';

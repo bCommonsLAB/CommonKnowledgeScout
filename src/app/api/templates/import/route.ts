@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { importTemplateFromStorage, listTemplatesInStorage } from '@/lib/templates/template-import-export'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { TemplateIntegrityError } from '@/lib/templates/template-integrity'

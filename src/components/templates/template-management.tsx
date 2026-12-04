@@ -46,7 +46,7 @@ import { StructuredTemplateEditor } from "@/components/templates/structured-temp
 import { Loader2, Save, Eye, Play, FolderOpen, Info, Upload, Download } from "lucide-react"
 import { useAtom, useAtomValue } from "jotai"
 import { useActiveLibrary, useLibraryStatus } from '@ks/shell/react'
-import { useUser } from "@clerk/nextjs"
+import { useUser } from "@/lib/auth/client"
 import { 
   templatesAtom, 
   selectedTemplateNameAtom, 

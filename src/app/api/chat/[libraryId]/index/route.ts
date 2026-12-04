@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getVectorCollection, getVectorSearchIndexDefinition, getVectorCollectionName, getCollectionOnly, VECTOR_SEARCH_INDEX_NAME, clearVectorSearchIndexCache } from '@/lib/repositories/vector-repo'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'

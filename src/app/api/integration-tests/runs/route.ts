@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth, currentUser } from '@clerk/nextjs/server'
+import { getAuth, currentUser } from '@/lib/auth/server'
 import { listIntegrationTestRuns } from '@/lib/integration-tests/run-store'
 
 export async function GET(request: NextRequest) {

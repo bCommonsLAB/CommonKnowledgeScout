@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth, currentUser } from '@clerk/nextjs/server'
+import { getAuth, currentUser } from '@/lib/auth/server'
 import { integrationTestCases } from '@/lib/integration-tests/test-cases'
 import { validateExternalJobForTestCase } from '@/lib/integration-tests/validators'
 

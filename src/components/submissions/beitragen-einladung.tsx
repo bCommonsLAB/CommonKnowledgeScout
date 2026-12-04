@@ -11,7 +11,7 @@
 
 'use client'
 
-import { SignInButton, useUser } from '@clerk/nextjs'
+import { SignInButton, useUser } from '@/lib/auth/client'
 import { FilePlus2 } from 'lucide-react'
 import { Button } from '@ks/ui'
 import { useTranslation } from '@ks/i18n/react'

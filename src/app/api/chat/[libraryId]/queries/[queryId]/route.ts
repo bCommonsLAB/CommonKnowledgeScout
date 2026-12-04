@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { getQueryLogById, deleteQueryLog } from '@/lib/db/queries-repo'
 import { leseEintragFuerVerwaltung } from '@/lib/db/queries-verwaltung'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'

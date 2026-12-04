@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth, currentUser } from '@clerk/nextjs/server'
+import { getAuth, currentUser } from '@/lib/auth/server'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import type { IntegrationTestFileKind } from '@/lib/integration-tests/pdf-upload'
 

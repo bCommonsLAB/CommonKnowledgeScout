@@ -14,7 +14,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { LibraryService } from '@/lib/services/library-service';
 import { getAccessRequestByUserAndLibrary, hasUserAccess } from '@/lib/repositories/library-access-repo';
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo';

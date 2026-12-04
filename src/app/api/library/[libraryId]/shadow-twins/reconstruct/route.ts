@@ -13,7 +13,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { runLibrarySync } from '@/lib/shadow-twin/sync-engine/run-library-sync'
 import { FileLogger } from '@/lib/debug/logger'
 

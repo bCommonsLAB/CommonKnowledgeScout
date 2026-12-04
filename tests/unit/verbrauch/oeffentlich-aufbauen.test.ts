@@ -11,7 +11,7 @@ import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'
 import { aufbauenOeffentlich } from '@/lib/verbrauch/oeffentlich-aufbauen'
 
 const h = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn(), ctx: vi.fn(), lesen: vi.fn(), kurs: vi.fn() }))
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/chat/loader', () => ({ loadLibraryChatContext: h.ctx }))
 vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', () => ({ leseErschliessungVerbrauchFuerAuswertung: h.lesen }))
 vi.mock('@/lib/verbrauch/rechnen', async (original) => ({ ...(await original<typeof import('@/lib/verbrauch/rechnen')>()), usdEurKurs: h.kurs }))

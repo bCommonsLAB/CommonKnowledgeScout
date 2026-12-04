@@ -18,14 +18,14 @@
  *         `{ libraryId, counts, filteredToOwn }`
  *
  * @dependencies
- * - @clerk/nextjs/server: Authentifizierung
+ * - @/lib/auth/server: Authentifizierung
  * - @/lib/repositories/source-comments-repo: Aggregation
  * - @/lib/repositories/library-members-repo: Rollen-Check
  * - @/lib/auth/user-email: E-Mail-Normalisierung
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { getCommentCountsForLibrary } from '@/lib/repositories/source-comments-repo';
 import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo';
 import { getPreferredUserEmail } from '@/lib/auth/user-email';
