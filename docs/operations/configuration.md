@@ -112,4 +112,6 @@ The slots of `JOBS_WORKER_CONCURRENCY` are shared fairly between libraries. When
 | `VIMEO_ACCESS_TOKEN` | Access to Vimeo for video transcripts |
 | `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `MAILJET_FROM_EMAIL`, `MAILJET_FROM_NAME` | Sending e-mail, for example invitations |
 | `ELECTRON_MSAL_CLIENT_ID`, `ELECTRON_MSAL_TENANT_ID` | Desktop application only: sign-in for Microsoft Teams recordings |
+
+The desktop installer contains no secrets, only `NEXT_PUBLIC_*` values. On first start the desktop application asks for `CLERK_SECRET_KEY`, `MONGODB_URI`, `MONGODB_DATABASE_NAME` and `MONGODB_COLLECTION_NAME` and stores them in a `.env` in its user data folder; further variables from this page go into the same file. See [Desktop-App einrichten](https://github.com/bCommonsLAB/CommonKnowledgeScout/blob/master/docs/guides/desktop-app-einrichten.md).
 | `DEBUG_FILESYSTEM` | `true` enables debug logging of the local file system provider |

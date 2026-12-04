@@ -71,22 +71,14 @@ if (!dev) {
 const appPath = app.getAppPath();
 const PROD_PORT = 3000;
 
-// In Production: .env manuell laden, da Next.js die Datei relativ zu cwd sucht,
-// aber cwd in der paketierten App nicht das App-Verzeichnis ist.
-// Die .env liegt im asar.unpacked-Verzeichnis (via asarUnpack konfiguriert).
-if (!dev) {
-  const dotenvPaths = [
-    path.join(appPath + '.unpacked', '.env'),
-    path.join(appPath, '.env'),
-  ];
-  for (const envPath of dotenvPaths) {
-    if (fs.existsSync(envPath)) {
-      require('dotenv').config({ path: envPath });
-      console.log('.env geladen von:', envPath);
-      break;
-    }
-  }
-}
+// In Production: Konfiguration laden. Der Installer enthaelt KEINE Zugangsdaten
+// (Repo und Releases sind oeffentlich), nur electron/public.env mit NEXT_PUBLIC_*.
+// Clerk-Secret und MongoDB stehen in <userData>/.env; fehlen sie, oeffnet die App
+// beim Start das Einrichtungsfenster statt des Hauptfensters (electron/desktop-startup.js).
+// In Development liest Next.js wie gewohnt die .env im Projektordner.
+const { initDesktopStartup } = require('./desktop-startup');
+const { registerSetupIpc } = require('./setup-window-main');
+const startup = initDesktopStartup({ app, dev, env: process.env });
 
 // INTERNAL_TEST_TOKEN wird für Self-Callbacks im Offline-Modus benötigt
 // (SSE completed → postToSelfCallback → /api/external/jobs/{jobId}).
@@ -301,7 +293,10 @@ if (!dev) {
 
 // createHandler wird VOR app.ready initialisiert (wegen registerSchemesAsPrivileged).
 // Da next-electron-rsc ein ESM-Modul ist, muss es dynamisch importiert werden.
-const handlerPromise = import('next-electron-rsc').then(({ createHandler }) => {
+// Ohne vollstaendige Konfiguration wird Next.js gar nicht erst vorbereitet: prepare()
+// startet ueber instrumentation.ts den Jobs-Worker, der ohne MONGODB_URI nur Fehler
+// produzieren wuerde. Es erscheint dann nur das Einrichtungsfenster.
+const handlerPromise = !startup.canStartServer() ? null : import('next-electron-rsc').then(({ createHandler }) => {
   return createHandler({
     dev,
     dir: appPath,
@@ -313,6 +308,9 @@ const handlerPromise = import('next-electron-rsc').then(({ createHandler }) => {
 
 async function createWindow() {
   console.log('[Window] createWindow() gestartet');
+  if (!handlerPromise) {
+    throw new Error('createWindow ohne Next.js-Handler aufgerufen (Konfiguration unvollständig)');
+  }
   const { createInterceptor, localhostUrl } = await handlerPromise;
   appLocalhostUrl = localhostUrl;
   console.log('[Window] Handler bereit, localhostUrl:', localhostUrl);
@@ -477,6 +475,13 @@ async function createWindow() {
             openEnvConfigWindow(mainWindow);
           },
         },
+        // Nur paketiert: in Development kommt die Konfiguration aus der Projekt-.env
+        ...(startup.canEdit ? [{
+          label: 'Einrichtung ändern…',
+          click: () => {
+            startup.showSetupWindow('edit', mainWindow);
+          },
+        }] : []),
         { type: 'separator' },
         {
           label: 'Nach Updates suchen...',
@@ -645,6 +650,7 @@ app.on('ready', async () => {
         dev,
         electronVersion: process.versions.electron,
         nodeVersion: process.versions.node,
+        configPath: startup.configPath,
       },
       rows,
     };
@@ -740,6 +746,24 @@ app.on('ready', async () => {
     }
   });
 
+  if (startup.error) {
+    dialog.showErrorBox(
+      'Knowledge Scout kann nicht starten',
+      `${startup.error.message}\n\nDas Installationspaket ist unvollständig. Bitte die App neu installieren.`
+    );
+    app.quit();
+    return;
+  }
+
+  registerSetupIpc();
+
+  // Zugangsdaten fehlen: nur das Einrichtungsfenster, kein Hauptfenster.
+  // Schliessen beendet die App (window-all-closed); Speichern startet sie neu.
+  if (startup.needsSetup()) {
+    startup.showSetupWindow('missing', null);
+    return;
+  }
+
   await createWindow();
   initAutoUpdater();
 });
@@ -750,6 +774,7 @@ app.on('window-all-closed', () => {
 
 // macOS: Fenster neu erstellen wenn Dock-Icon geklickt wird
 app.on('activate', () => {
+  if (!startup.canStartServer()) return;
   if (BrowserWindow.getAllWindows().length === 0 && !mainWindow) {
     createWindow();
   }

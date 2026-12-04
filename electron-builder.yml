@@ -17,7 +17,6 @@ asarUnpack:
   - "node_modules/@img/**"
   - ".next/**"
   - "public/**"
-  - ".env"
 
 # Ueberschreibt "main" in package.json fuer die gepackte Electron-App
 # (im Source-package.json bleibt "main": "dist/server.js" fuer npm-Publishing)
@@ -27,6 +26,11 @@ extraMetadata:
 # Dateien die in die App gepackt werden.
 # node_modules (nur production deps) werden automatisch von electron-builder verwaltet.
 # KEIN standalone-Build noetig: next-electron-rsc nutzt require('next') direkt.
+#
+# KEINE .env und keine Zugangsdaten: Installer und Releases sind oeffentlich.
+# electron/public.env enthaelt nur NEXT_PUBLIC_*-Werte (erzeugt im Workflow
+# electron-build). Clerk-Secret und MongoDB fragt die App beim ersten Start ab
+# (electron/desktop-config.js). Waechter: scripts/check-electron-bundle-secrets.js
 files:
   - electron/main.js
   - electron/preload.js
@@ -34,10 +38,18 @@ files:
   - electron/env-config-window.html
   - electron/env-config-window.js
   - electron/env-viewer-preload.js
+  - electron/desktop-config.js
+  - electron/desktop-startup.js
+  - electron/env-file.js
+  - electron/setup-window-main.js
+  - electron/setup-logic.js
+  - electron/setup-window.html
+  - electron/setup-window.js
+  - electron/setup-preload.js
+  - electron/public.env
   - electron/msal-auth.js
   - electron/stream-relay.js
   - electron/stream-resolver.js
-  - ".env"
   - ".next/server/**/*"
   - ".next/static/**/*"
   - ".next/required-server-files.json"

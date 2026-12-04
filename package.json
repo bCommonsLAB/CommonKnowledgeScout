@@ -61,9 +61,9 @@
     "test:vector-search": "node --import tsx scripts/test-mongodb-vector-search.ts",
     "diva:preprocess": "node --import tsx scripts/preprocess-diva-textures.ts",
     "electron:dev": "electron electron/main.js",
-    "electron:build": "next build && node scripts/generate-required-server-files.js && electron-builder --config electron-builder.yml",
-    "electron:pack": "next build && node scripts/generate-required-server-files.js && electron-builder --config electron-builder.yml --dir",
-    "electron:publish": "next build && node scripts/generate-required-server-files.js && electron-builder --config electron-builder.yml --publish always"
+    "electron:build": "next build && node scripts/generate-required-server-files.js && node scripts/check-electron-bundle-secrets.js && electron-builder --config electron-builder.yml",
+    "electron:pack": "next build && node scripts/generate-required-server-files.js && node scripts/check-electron-bundle-secrets.js && electron-builder --config electron-builder.yml --dir",
+    "electron:publish": "next build && node scripts/generate-required-server-files.js && node scripts/check-electron-bundle-secrets.js && electron-builder --config electron-builder.yml --publish always"
   },
   "dependencies": {
     "@azure/msal-node": "^2.16.2",
