@@ -50,13 +50,25 @@ describe('verbrauchAuswerten', () => {
   })
 
   it('Zeilen tragen nur Zahlen — keine Person, keine Sitzung, Zeit auf die Minute', () => {
-    expect(a.eintraege[0]).toEqual({ zeit: '2026-11-10T20:12:00.000Z', modell: null, tokens: 81442, kostenEur: 0.029 * 0.9, energieWh: energieWh(81442), ausSpeicher: false, eigen: true })
-    expect(Object.keys(a.eintraege[3]).sort()).toEqual(['ausSpeicher', 'eigen', 'energieWh', 'kostenEur', 'modell', 'tokens', 'zeit'])
+    expect(a.eintraege[0]).toEqual({ zeit: '2026-11-10T20:12:00.000Z', modell: null, tokens: 81442, kostenEur: 0.029 * 0.9, energieWh: energieWh(81442), ausSpeicher: false, themenuebersicht: false, eigen: true })
+    expect(Object.keys(a.eintraege[3]).sort()).toEqual(['ausSpeicher', 'eigen', 'energieWh', 'kostenEur', 'modell', 'themenuebersicht', 'tokens', 'zeit'])
   })
 
   it('Speicher-Treffer: null Kosten, keine Energie; fehlender Preis bleibt null, nie 0', () => {
     expect(a.eintraege[2]).toMatchObject({ ausSpeicher: true, tokens: null, kostenEur: 0, energieWh: null })
     expect(a.eintraege[3].kostenEur).toBeNull()
+  })
+
+  it('Themenuebersicht zaehlt wie eine Frage und ist gekennzeichnet (Owner 04.12.2026)', () => {
+    const zeit = '2026-12-04T10:30:00.000Z'
+    const mit = verbrauchAuswerten([
+      { createdAt: zeit, tokenUsage: { totalTokens: 222141, cost: 0.96 }, cacheParams: { queryType: 'toc' } },
+      { createdAt: zeit, tokenUsage: { totalTokens: 1000, cost: 0.01 }, queryType: 'toc' },
+      { createdAt: zeit, tokenUsage: { totalTokens: 1000, cost: 0.01 }, cacheParams: { queryType: 'question' } },
+    ], alle)
+    expect(mit.eintraege.map((e) => e.themenuebersicht)).toEqual([true, true, false])
+    expect(mit.summen).toMatchObject({ fragen: 3, neuBerechnet: 3, tokens: 224141 })
+    expect(mit.summen.kostenEur).toBeCloseTo(0.98 * 0.9)
   })
 
   it('Meine Sitzung: nur die eigenen Fragen, in Summen und Liste', () => {
