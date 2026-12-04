@@ -81,40 +81,50 @@ jobs:
             require('fs').writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
 
-      # .env-Datei fuer die paketierte Electron-App generieren.
-      # Next.js backt NEXT_PUBLIC_* Variablen zur Build-Zeit ein, aber
-      # serverseitige Secrets (CLERK_SECRET_KEY, MONGODB_URI) werden
-      # erst zur Laufzeit aus .env geladen.
-      - name: Generate .env for Electron
+      # KEINE Zugangsdaten in den Installer. Repo und Releases sind oeffentlich;
+      # jeder kann Knowledge-Scout-Setup-*.exe laden und auspacken.
+      # In den Build und ins Paket gehen nur NEXT_PUBLIC_*-Werte (die stehen
+      # ohnehin in jedem Browser-Bundle). Clerk-Secret und MongoDB fragt die App
+      # beim ersten Start ab und legt sie im userData-Ordner der Installation ab
+      # (electron/desktop-config.js, docs/guides/desktop-app-einrichten.md).
+      # NICHT wieder einbauen: scripts/check-electron-bundle-secrets.js und
+      # tests/unit/electron/electron-build-ohne-geheimnisse.test.ts schlagen an.
+      - name: Generate electron/public.env (nur NEXT_PUBLIC_*)
         shell: bash
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
         run: |
-          echo "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}" > .env
-          echo "CLERK_SECRET_KEY=${{ secrets.CLERK_SECRET_KEY }}" >> .env
-          echo "NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in" >> .env
-          echo "NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up" >> .env
-          echo "NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/" >> .env
-          echo "NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/" >> .env
-          echo "MONGODB_URI=${{ secrets.MONGODB_URI }}" >> .env
-          echo "MONGODB_DATABASE_NAME=${{ secrets.MONGODB_DATABASE_NAME }}" >> .env
-          echo "MONGODB_COLLECTION_NAME=${{ secrets.MONGODB_COLLECTION_NAME }}" >> .env
-          echo ".env generiert mit $(wc -l < .env) Zeilen"
+          if [ -z "$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" ]; then
+            echo "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ist nicht gesetzt."
+            exit 1
+          fi
+          {
+            echo "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}"
+            echo "NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in"
+            echo "NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up"
+            echo "NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/"
+            echo "NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/"
+          } > electron/public.env
+          echo "electron/public.env generiert mit $(wc -l < electron/public.env) Zeilen"
 
-      # Next.js Build mit den gleichen ENV-Variablen wie im Docker-Build
+      # Next.js-Build nur mit NEXT_PUBLIC_*. Serverseitige Werte liest die App
+      # zur Laufzeit aus process.env (siehe electron/main.js).
       - name: Build Next.js
         env:
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
-          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
           NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
           NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
           NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL: /
           NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL: /
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
-          MONGODB_DATABASE_NAME: ${{ secrets.MONGODB_DATABASE_NAME }}
-          MONGODB_COLLECTION_NAME: ${{ secrets.MONGODB_COLLECTION_NAME }}
         run: pnpm build
 
       - name: Generate required-server-files.json
         run: node scripts/generate-required-server-files.js
+
+      # Waechter: bricht ab, wenn doch ein Clerk-Secret oder eine MongoDB-Adresse
+      # mit Zugangsdaten in den Dateien steht, die ins Paket gehen.
+      - name: Check bundle for secrets
+        run: node scripts/check-electron-bundle-secrets.js
 
       # Electron-App bauen und an bestehendes GitHub Release anhaengen.
       # GH_TOKEN wird von electron-builder fuer den Upload zu GitHub Releases verwendet.
