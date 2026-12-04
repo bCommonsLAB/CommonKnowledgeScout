@@ -37,6 +37,13 @@ export async function oeffneTreiber({ art, ordner }) {
     // Wichtig fuer den Teil-Index je Library (WHERE library_id = …): ein
     // generischer Plan eines vorbereiteten Statements kann ihn nicht nutzen.
     const sql = postgres(url, { max: 1, prepare: false, onnotice: (n) => hinweise.push(n.message) })
+    // postgres.js serialisiert einen String-Parameter an einer json/jsonb-Stelle
+    // noch einmal mit JSON.stringify: aus '{"region":…}' wird der JSON-String
+    // "{\"region\":…}". PGlite tut das nicht. Drizzle (drizzle-orm/postgres-js)
+    // schaltet das ab; der rohe Treiber hier macht es ihm nach (Nachtrag P0).
+    const durchreichen = (x) => x
+    sql.options.serializers['114'] = durchreichen
+    sql.options.serializers['3802'] = durchreichen
     await sql`SELECT 1`
     const startMs = performance.now() - t0
     return {
