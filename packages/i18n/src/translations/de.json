@@ -86,7 +86,8 @@
       "learnMore": "Mehr erfahren",
       "contentGenerated": "⚠️ Dieser Inhalt wurde mit KI formuliert.",
       "learnMoreAboutAI": "Mehr zu KI-generierten Inhalten erfahren"
-    }
+    },
+    "changeLanguage": "Sprache ändern"
   },
   "navigation": {
     "verbrauch": "Verbrauch",
@@ -1300,5 +1301,25 @@
       "umweltverbaende": "Umweltverbände",
       "sozial": "Sozialbereich"
     }
+  },
+  "jobMonitor": {
+    "title": "Secretary Jobs",
+    "liveStop": "Live-Updates anhalten",
+    "liveStart": "Live-Updates starten",
+    "hideAll": "Alle ausblenden",
+    "close": "Schließen",
+    "queued": "Wartend",
+    "running": "Laufend",
+    "completed": "Fertig",
+    "failed": "Fehlgeschlagen",
+    "workerRunning": "Worker läuft",
+    "workerStopped": "Worker gestoppt",
+    "all": "Alle",
+    "allBatches": "Alle Batches",
+    "filter": "Filtern",
+    "restartFiltered": "Neu starten (gefiltert)",
+    "noJobs": "Keine Jobs",
+    "loadOlder": "Ältere laden",
+    "inProgress": "Läuft…"
   }
 }

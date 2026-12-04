@@ -5,6 +5,7 @@ import { useSetAtom } from 'jotai';
 import { upsertJobStatusAtom, upsertJobInfoAtom, clearJobInfoAtom } from '@/atoms/job-status';
 import { jobMonitorPanelOpenAtom } from '@/atoms/job-monitor-panel-open-atom';
 import { useActiveLibraryId } from '@ks/shell/react'
+import { useTranslation } from '@ks/i18n/react'
 import { shadowTwinAnalysisTriggerAtom } from "@/atoms/shadow-twin-atom";
 import { cn } from "@/lib/utils";
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
@@ -97,6 +98,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export function JobMonitorPanel() {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [items, setItems] = useState<JobListItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -933,7 +935,7 @@ export function JobMonitorPanel() {
         <div className="h-full flex flex-col">
           <div className="px-4 py-3 border-b flex items-center justify-between">
             <div className="font-semibold flex items-center gap-2">
-              <span>Secretary Jobs</span>
+              <span>{t('jobMonitor.title')}</span>
               <JobWorkerInfoPopover
                 workerStatus={workerStatus}
                 workerFetchError={workerFetchError}
@@ -946,28 +948,28 @@ export function JobMonitorPanel() {
               <button
                 onClick={() => setLiveUpdates(v => !v)}
                 className="pointer-events-auto inline-flex items-center justify-center rounded p-1 hover:bg-muted"
-                aria-label={liveUpdates ? "Live-Updates anhalten" : "Live-Updates starten"}
-                title={liveUpdates ? "Live-Updates anhalten" : "Live-Updates starten"}
+                aria-label={liveUpdates ? t('jobMonitor.liveStop') : t('jobMonitor.liveStart')}
+                title={liveUpdates ? t('jobMonitor.liveStop') : t('jobMonitor.liveStart')}
               >
                 <RefreshCw className={cn("h-4 w-4", (isRefreshing || liveUpdates) && "animate-spin")} />
               </button>
               <button
                 onClick={hideAllJobs}
                 className="pointer-events-auto inline-flex items-center justify-center rounded p-1 hover:bg-muted"
-                aria-label="Alle ausblenden"
-                title="Alle ausblenden"
+                aria-label={t('jobMonitor.hideAll')}
+                title={t('jobMonitor.hideAll')}
               >
                 <Ban className="h-4 w-4" />
               </button>
             </div>
-            <Button size="sm" variant="ghost" onClick={handleToggle} aria-label="Schließen">×</Button>
+            <Button size="sm" variant="ghost" onClick={handleToggle} aria-label={t('jobMonitor.close')}>×</Button>
           </div>
           <JobWorkerHealthBanner issue={workerHealthIssue} />
           <div className="px-4 py-1 border-b text-xs text-muted-foreground flex items-center gap-4">
-            <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-blue-400" />Queued {serverCounts?.queued ?? queuedCount}</span>
-            <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-yellow-400" />Running {serverCounts?.running ?? runningCount}</span>
-            <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-green-500" />Completed {serverCounts?.completed ?? completedCount}</span>
-            <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-red-500" />Failed {serverCounts?.failed ?? failedCount}</span>
+            <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-blue-400" />{t('jobMonitor.queued')} {serverCounts?.queued ?? queuedCount}</span>
+            <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-yellow-400" />{t('jobMonitor.running')} {serverCounts?.running ?? runningCount}</span>
+            <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-green-500" />{t('jobMonitor.completed')} {serverCounts?.completed ?? completedCount}</span>
+            <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-red-500" />{t('jobMonitor.failed')} {serverCounts?.failed ?? failedCount}</span>
             {/* Workersteuerung entfernt: Worker läuft automatisch */}
             <span
               className="ml-auto inline-flex items-center gap-2"
@@ -985,7 +987,7 @@ export function JobMonitorPanel() {
               }
             >
               <span className={cn("inline-block h-2 w-2 rounded-full", (workerStatus?.state === 'running') ? 'bg-emerald-500' : 'bg-gray-400')} />
-              <span>{workerStatus?.state === 'running' ? 'Worker läuft' : 'Worker gestoppt'}</span>
+              <span>{workerStatus?.state === 'running' ? t('jobMonitor.workerRunning') : t('jobMonitor.workerStopped')}</span>
               {typeof workerStatus?.stats?.processed === 'number' && (
                 <span>• processed {workerStatus.stats.processed}</span>
               )}
@@ -996,19 +998,19 @@ export function JobMonitorPanel() {
           </div>
           <div className="px-4 py-2 border-b flex items-center gap-2">
             <select className="border rounded px-2 py-1 text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="all">Alle ({serverCounts?.total ?? (queuedCount + runningCount + completedCount + failedCount)})</option>
-              <option value="queued">Queued ({serverCounts?.queued ?? queuedCount})</option>
-              <option value="running">Running ({serverCounts?.running ?? runningCount})</option>
-              <option value="completed">Completed ({serverCounts?.completed ?? completedCount})</option>
-              <option value="failed">Failed ({serverCounts?.failed ?? failedCount})</option>
+              <option value="all">{t('jobMonitor.all')} ({serverCounts?.total ?? (queuedCount + runningCount + completedCount + failedCount)})</option>
+              <option value="queued">{t('jobMonitor.queued')} ({serverCounts?.queued ?? queuedCount})</option>
+              <option value="running">{t('jobMonitor.running')} ({serverCounts?.running ?? runningCount})</option>
+              <option value="completed">{t('jobMonitor.completed')} ({serverCounts?.completed ?? completedCount})</option>
+              <option value="failed">{t('jobMonitor.failed')} ({serverCounts?.failed ?? failedCount})</option>
             </select>
             <select className="border rounded px-2 py-1 text-sm flex-1" value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)}>
-              <option value="">Alle Batches</option>
+              <option value="">{t('jobMonitor.allBatches')}</option>
               {batchNames.map((name) => (
                 <option key={name} value={name}>{name}</option>
               ))}
             </select>
-            <Button size="sm" variant="outline" onClick={refreshNow}>Filtern</Button>
+            <Button size="sm" variant="outline" onClick={refreshNow}>{t('jobMonitor.filter')}</Button>
             <Button size="sm" onClick={async () => {
               try {
                 const payload: Record<string, string> = {};
@@ -1020,7 +1022,7 @@ export function JobMonitorPanel() {
               } catch (err) {
                 console.error('[JobMonitorPanel] Batch-Start fehlgeschlagen:', err);
               }
-            }}>Neu starten (gefiltert)</Button>
+            }}>{t('jobMonitor.restartFiltered')}</Button>
           </div>
           {/* Globale Trace-Anzeige entfernt; Traces erscheinen inline pro Job */}
           <ScrollArea
@@ -1079,7 +1081,7 @@ export function JobMonitorPanel() {
                     <Progress value={typeof item.lastProgress === 'number' ? Math.max(0, Math.min(100, item.lastProgress)) : 0} className="h-1" />
                     {item.status === 'running' && (
                       <div className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground">
-                        Läuft…
+                        {t('jobMonitor.inProgress')}
                       </div>
                     )}
                     {item.status === 'completed' && (
@@ -1107,12 +1109,12 @@ export function JobMonitorPanel() {
                 </li>
               ))}
               {items.length === 0 && (
-                <li className="text-sm text-muted-foreground py-6 text-center">Keine Jobs</li>
+                <li className="text-sm text-muted-foreground py-6 text-center">{t('jobMonitor.noJobs')}</li>
               )}
             </ul>
           </ScrollArea>
           <div className="p-3 border-t flex items-center justify-center">
-            <Button size="sm" variant="outline" onClick={loadMore} disabled={!hasMore}>Ältere laden</Button>
+            <Button size="sm" variant="outline" onClick={loadMore} disabled={!hasMore}>{t('jobMonitor.loadOlder')}</Button>
           </div>
         </div>
       </div>

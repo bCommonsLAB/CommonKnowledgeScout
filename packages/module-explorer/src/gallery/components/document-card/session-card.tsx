@@ -48,10 +48,14 @@ export function SessionCard({ doc, onClick, libraryId, onToggleFavorite }: Sessi
     : undefined
 
   return (
+    // Raster statt fester Hoehe (Befund 04.12.2026, Telefon fr): 16:9 ist die
+    // MINDEST-Hoehe (Platzhalter in derselben Zelle); bricht ein uebersetzter Titel
+    // um, waechst die Karte mit, statt die untere Zeile (Raum) zu ueberdecken.
     <article
-      className='group relative aspect-[16/9] overflow-hidden bg-muted rounded-lg shadow-md transition-all duration-300 hover:shadow-xl hover:scale-[1.02] cursor-pointer'
+      className='group relative grid overflow-hidden bg-muted rounded-lg shadow-md transition-all duration-300 hover:shadow-xl hover:scale-[1.02] cursor-pointer'
       onClick={onClick}
     >
+      <div aria-hidden className='col-start-1 row-start-1 aspect-[16/9]' />
       {/* Hintergrundbild: Thumbnail bevorzugt fuer bessere Performance */}
       {displayImageUrl ? (
         <Bild
@@ -71,7 +75,7 @@ export function SessionCard({ doc, onClick, libraryId, onToggleFavorite }: Sessi
       <div className='absolute inset-0 bg-gradient-to-b from-black/20 via-black/10 to-black/30' />
 
       {/* Content Container */}
-      <div className='relative h-full flex flex-col justify-between p-4'>
+      <div className='relative col-start-1 row-start-1 flex flex-col justify-between gap-3 p-4'>
         {/* OBEN: Titel + Sprecher-Namen */}
         <div className='pr-8'>
           <h3 className='text-lg font-semibold leading-tight text-white drop-shadow-lg line-clamp-2'>
@@ -87,8 +91,8 @@ export function SessionCard({ doc, onClick, libraryId, onToggleFavorite }: Sessi
         {/* UNTEN: Speaker-Icons + Datum/Track */}
         <div className='flex flex-col gap-1'>
           <SpeakerOrAuthorIcons doc={doc} compact />
-          <div className='flex items-end justify-between'>
-            <span className='text-xs text-white/80 drop-shadow-lg flex items-center gap-1'>
+          <div className='flex items-end justify-between gap-2'>
+            <span className='shrink-0 text-xs text-white/80 drop-shadow-lg flex items-center gap-1'>
               {formattedDate && (
                 <>
                   <Calendar className='w-3 h-3' />
@@ -97,7 +101,7 @@ export function SessionCard({ doc, onClick, libraryId, onToggleFavorite }: Sessi
               )}
             </span>
             {doc.track && (
-              <div className='flex items-center rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-sm bg-white/20 text-white'>
+              <div className='min-w-0 truncate rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-sm bg-white/20 text-white'>
                 {doc.trackLabel || doc.track}
               </div>
             )}

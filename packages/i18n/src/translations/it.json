@@ -85,7 +85,8 @@
       "learnMore": "Scopri di più",
       "contentGenerated": "⚠️ Questo contenuto è stato formulato con l'IA.",
       "learnMoreAboutAI": "Scopri di più sui contenuti generati dall'IA"
-    }
+    },
+    "changeLanguage": "Cambia lingua"
   },
   "navigation": {
     "verbrauch": "Consumo",
@@ -1253,5 +1254,25 @@
       "umweltverbaende": "Associazioni ambientaliste",
       "sozial": "Settore sociale"
     }
+  },
+  "jobMonitor": {
+    "title": "Job del Secretary",
+    "liveStop": "Sospendi aggiornamenti in tempo reale",
+    "liveStart": "Avvia aggiornamenti in tempo reale",
+    "hideAll": "Nascondi tutti",
+    "close": "Chiudi",
+    "queued": "In coda",
+    "running": "In corso",
+    "completed": "Completati",
+    "failed": "Falliti",
+    "workerRunning": "Worker attivo",
+    "workerStopped": "Worker fermo",
+    "all": "Tutti",
+    "allBatches": "Tutti i batch",
+    "filter": "Filtra",
+    "restartFiltered": "Riavvia (filtrati)",
+    "noJobs": "Nessun job",
+    "loadOlder": "Carica precedenti",
+    "inProgress": "In corso…"
   }
 }
