@@ -34,6 +34,23 @@ schreibt der Ingest in Phase 3 ein Verzeichnis in `docMetaJson`:
 Quelle: `src/lib/ingestion/medien-verzeichnis.ts` (reine Auswahlfunktion), Aufruf in
 `src/lib/chat/ingestion-service.ts` nach der Auflösung der festen Medienfelder.
 
+## Medienablage (Welle O2)
+
+„Azure" in diesem Contract heißt seit Welle O2 **Medienablage**
+(`src/lib/media/`). Welche Umsetzung gilt, entscheidet `KS_MEDIA_MODE`,
+ausdrücklich gesetzt (fehlend oder unbekannt = Fehler):
+
+- `azure` (Server): Azure Blob, Adressen sind Blob-URLs — unverändert.
+- `lokal` (Desktop offline): Ordner `KS_MEDIA_DIR` auf dem Gerät, Adressen sind
+  relative Pfade `/api/media/{library}/{bereich}/…`, unabhängig von Host und
+  Port. Die Route prüft die Leserechte der Library (wie `doc-meta`); der
+  Inbox-Bereich ist nie öffentlich.
+
+Die Regel oben bleibt: Frontmatter trägt Dateinamen. Adressen der Ablage
+entstehen erst in Phase 3 und stehen nur in `docMetaJson`. Neuer Code spricht
+die Ablage über `createMediaStore` / `resolveMediaConfig` an, nie direkt
+`@azure/storage-blob`, und fragt den Modus nicht selbst ab.
+
 ## 3 Phasen (kanonische Benennung)
 
 1. **Transkription** (Extract) – Quelldatei → maschinenlesbare Artefakte (PDF→Bilder+Text, Audio→Transkript-Markdown)

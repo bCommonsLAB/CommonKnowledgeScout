@@ -27,6 +27,8 @@ ENV MONGODB_COLLECTION_NAME=${MONGODB_COLLECTION_NAME:-dummy}
 # Anmelde-Modus (Welle O1, ADR 0013): Das Server-Image laeuft mit Clerk.
 # Ohne KS_AUTH_MODE startet die Anmelde-Schicht nicht (kein stiller Standard).
 ENV KS_AUTH_MODE=clerk
+# Medienablage (Welle O2): Das Server-Image legt Medien in Azure Blob ab.
+ENV KS_MEDIA_MODE=azure
 
 # Build-Zeit Flag setzen
 ENV NEXT_RUNTIME=build
@@ -97,6 +99,9 @@ ENV NEXT_RUNTIME=runtime
 # Anmelde-Modus (Welle O1, ADR 0013): Prod und Kundenserver laufen mit Clerk.
 # Ausdruecklich gesetzt; eine Umgebungsvariable im Deployment ueberschreibt ihn.
 ENV KS_AUTH_MODE=clerk
+# Medienablage (Welle O2): Prod und Kundenserver legen Medien in Azure Blob ab.
+# Ausdruecklich gesetzt; ohne KS_MEDIA_MODE scheitert jeder Medienzugriff laut.
+ENV KS_MEDIA_MODE=azure
 
 # pnpm installieren
 RUN corepack enable && corepack prepare pnpm@9.15.3 --activate

@@ -76,7 +76,9 @@ Storage access (Nextcloud app password, OneDrive client secret and tokens) belon
 |---|---|---|
 | `CREDENTIALS_ENCRYPTION_KEY` | Yes | 32-byte key, Base64 or hex, for AES-256-GCM encryption of stored credentials. Without it, creating or reading a storage connection fails. Generate one with `openssl rand -base64 32`. |
 | `MS_REDIRECT_URI` | OneDrive | Redirect URI of the OneDrive sign-in |
-| `AZURE_STORAGE_CONNECTION_STRING` | No | Azure Blob Storage for published images and media. A library can set its own values under Settings → Story. |
+| `KS_MEDIA_MODE` | Yes | Where images, PDFs and inbox files are stored. `azure`: Azure Blob, addresses are public blob URLs (every server). `lokal`: a folder on the device (`KS_MEDIA_DIR`), served through `GET /api/media/...` with the library's read rights; addresses are relative and do not depend on host or port. There is no default: a missing or unknown value stops every media access with an error. The Docker image sets `azure`. |
+| `KS_MEDIA_DIR` | With `lokal` | Absolute path of the media folder. Required when `KS_MEDIA_MODE=lokal`, ignored otherwise. |
+| `AZURE_STORAGE_CONNECTION_STRING` | No | Azure Blob Storage for published images and media (`KS_MEDIA_MODE=azure`). A library can set its own values under Settings → Story. |
 | `AZURE_STORAGE_CONTAINER_NAME` | No | Container name for the above |
 
 ## MCP server

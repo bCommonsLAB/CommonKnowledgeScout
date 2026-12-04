@@ -145,6 +145,19 @@ schreibt in den Datenordner und liefert über eine Route aus. Galerie-Bilder
 tragen dann keine Azure-Adresse, sondern einen Pfad der Ablage
 (`media-lifecycle.md` prüfen). Unabhängig vom Umzug.
 
+Gebaut (Welle O2): `src/lib/media/` mit `MediaStore`, `AzureMediaStore`,
+`LocalMediaStore`; Modus `KS_MEDIA_MODE` (`azure` | `lokal`, ausdrücklich),
+Ordner `KS_MEDIA_DIR`; Auslieferung `GET /api/media/{library}/…` mit den
+Leserechten der Library, Inbox nie öffentlich. Lokale Adressen sind relativ
+(`/api/media/…`). Server, CI, Vitest und Desktop stehen auf `azure`; O3 setzt
+`lokal` und den Ordner im Datenordner der App.
+
+Keine gemeinsame Desktop-Variable (geprüft in O2): Anmeldung, Medien und
+Datenbank sind getrennte Achsen, die O4 („mit Server verbinden“) einzeln
+umstellt; eine Sammelvariable wäre eine zweite Quelle mit Vorrangregeln. Das
+Gemeinsame ist der Start der App: `electron/main.js` setzt in O3 alle drei
+Werte an einer Stelle.
+
 ### P0–P6 — Umzug der Datenhaltung
 
 Wie in der Analyse, mit einer Zusatzregel: **Jedes Schema und jede Abfrage

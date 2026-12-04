@@ -28,7 +28,9 @@ export default defineConfig({
     testTimeout: 15000,
     // Anmelde-Modus wie auf dem Server (Welle O1): ohne KS_AUTH_MODE wirft die
     // Anmelde-Schicht laut. Tests fuer den Modus selbst setzen ihn mit vi.stubEnv.
-    env: { KS_AUTH_MODE: 'clerk' },
+    // Medienablage wie auf dem Server (Welle O2): azure. Tests fuer den Modus und
+    // die lokale Ablage setzen KS_MEDIA_MODE/KS_MEDIA_DIR mit vi.stubEnv.
+    env: { KS_AUTH_MODE: 'clerk', KS_MEDIA_MODE: 'azure' },
   },
 })
 
