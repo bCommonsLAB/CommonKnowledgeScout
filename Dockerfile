@@ -24,6 +24,10 @@ ENV MONGODB_URI=${MONGODB_URI:-mongodb://localhost:27017/dummy}
 ENV MONGODB_DATABASE_NAME=${MONGODB_DATABASE_NAME:-dummy}
 ENV MONGODB_COLLECTION_NAME=${MONGODB_COLLECTION_NAME:-dummy}
 
+# Anmelde-Modus (Welle O1, ADR 0013): Das Server-Image laeuft mit Clerk.
+# Ohne KS_AUTH_MODE startet die Anmelde-Schicht nicht (kein stiller Standard).
+ENV KS_AUTH_MODE=clerk
+
 # Build-Zeit Flag setzen
 ENV NEXT_RUNTIME=build
 
@@ -90,6 +94,9 @@ ENV MONGODB_COLLECTION_NAME=${MONGODB_COLLECTION_NAME}
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_RUNTIME=runtime
+# Anmelde-Modus (Welle O1, ADR 0013): Prod und Kundenserver laufen mit Clerk.
+# Ausdruecklich gesetzt; eine Umgebungsvariable im Deployment ueberschreibt ihn.
+ENV KS_AUTH_MODE=clerk
 
 # pnpm installieren
 RUN corepack enable && corepack prepare pnpm@9.15.3 --activate
