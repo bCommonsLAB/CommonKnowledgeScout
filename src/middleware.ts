@@ -191,6 +191,13 @@ export default clerkMiddleware(async (auth, req) => {
     }
   }
 
+  // Dynamische Ausnahme (Welle O2): GET /api/media/* liefert die lokale Medienablage aus.
+  // Bilder oeffentlicher Libraries sind wie Azure-Blob-URLs ohne Anmeldung lesbar; die
+  // Route prueft selbst (checkMediaAccess) und antwortet im Modus azure mit 404.
+  if (!isPublic && req.method === 'GET' && req.nextUrl.pathname.startsWith('/api/media/')) {
+    isPublic = true;
+  }
+
   // Dynamische Ausnahme: GET-Requests zu /api/libraries/[id]/access-check für anonyme Benutzer erlauben
   // Die API-Route prüft selbst, ob der Benutzer Zugriff hat
   if (!isPublic) {
