@@ -28,8 +28,9 @@ todos:
 
 # Offline-Desktop: ohne Anmeldung, mit Datenbank auf dem Gerät
 
-Stand 04.12.2026. Plan, noch nicht abgenommen; die Entscheide in Abschnitt 8
-stehen beim Owner.
+Stand 04.12.2026. **E1 entschieden: Weg A** (Owner 04.12.2026, festgehalten in
+[ADR 0013](../../adr/0013-datenhaltung-postgresql.md)). Die übrigen Entscheide
+in Abschnitt 8 stehen beim Owner.
 
 ## 1. Ziel
 
@@ -197,7 +198,7 @@ doppelte Pflege.
 
 | # | Frage | Empfehlung |
 |---|---|---|
-| E1 | Weg A (Server zieht mit um) oder B (nur Desktop auf PostgreSQL)? | A |
+| E1 | Weg A (Server zieht mit um) oder B (nur Desktop auf PostgreSQL)? | **entschieden: A** (Owner 04.12.2026, ADR 0013) |
 | E2 | Reicht Verarbeitung über den Secretary mit Netz, oder sollen Sprachmodelle lokal laufen (z. B. Ollama, eigenes Vorhaben)? | Netz reicht zunächst; lokale Modelle später |
 | E3 | Lokaler Besitzer fest (`lokal@knowledgescout.invalid`) oder Name/E-Mail beim ersten Start? | fest, änderbar unter Einstellungen |
 | E4 | „Verbunden“ heißt: (a) wie heute direkt Clerk und Datenbank des Servers, mit Zugangsdaten auf dem Gerät, oder (b) das Fenster zeigt die Server-Instanz, die Anmeldung läuft normal über Clerk? | (b) als Standard; (a) nur für den Owner |
