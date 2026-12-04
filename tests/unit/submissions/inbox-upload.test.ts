@@ -19,6 +19,7 @@ import { calculateImageHash } from '@/lib/services/azure-storage-service';
 
 class FakeInboxBlobStore implements InboxBlobStore {
   blobs = new Map<string, { buffer: Buffer; contentType: string }>();
+  readonly containerName = 'fake';
   isConfigured(): boolean {
     return true;
   }
@@ -27,6 +28,15 @@ class FakeInboxBlobStore implements InboxBlobStore {
   }
   async uploadBuffer(blobPath: string, data: Buffer, contentType: string): Promise<void> {
     this.blobs.set(blobPath, { buffer: Buffer.from(data), contentType });
+  }
+  async uploadFromFile(): Promise<void> {
+    throw new Error('fake: uploadFromFile wird von der Inbox nicht genutzt');
+  }
+  async exists(blobPath: string): Promise<boolean> {
+    return this.blobs.has(blobPath);
+  }
+  async *listFlat(): AsyncIterable<InboxBlobEntry> {
+    yield* [];
   }
   async downloadBuffer(blobPath: string): Promise<{ buffer: Buffer; contentType: string }> {
     const b = this.blobs.get(blobPath);

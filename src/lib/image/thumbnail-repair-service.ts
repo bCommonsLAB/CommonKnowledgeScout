@@ -22,7 +22,7 @@ import {
   THUMBNAIL_QUALITY,
 } from './thumbnail-generator'
 import { AzureStorageService, calculateImageHash } from '@/lib/services/azure-storage-service'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { FileLogger } from '@/lib/debug/logger'
 import { patchFrontmatter } from '@/lib/markdown/frontmatter-patch'
 import type { BinaryFragment } from '@/lib/shadow-twin/store/shadow-twin-store'
@@ -220,7 +220,7 @@ export async function* repairThumbnailsForLibrary(
   })
   
   // Azure Storage initialisieren — Library-Config gewinnt vor Prozess-ENV
-  const azureConfig = resolveAzureStorageConfig(libraryConfig)
+  const azureConfig = resolveMediaConfig(libraryConfig)
   if (!azureConfig) {
     throw new Error('Azure Storage nicht konfiguriert')
   }
@@ -636,7 +636,7 @@ export async function* regenerateAllThumbnails(
   const col = await getCollection(collectionName)
 
   // Azure Storage konfigurieren — Library-Config gewinnt vor Prozess-ENV
-  const azureConfig = resolveAzureStorageConfig(libraryConfig)
+  const azureConfig = resolveMediaConfig(libraryConfig)
   if (!azureConfig) {
     yield {
       current: 0,

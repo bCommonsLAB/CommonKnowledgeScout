@@ -1,7 +1,8 @@
 /**
  * @fileoverview Aufschluesselung EINER Library (Welle K6): was in der Vektor-Sammlung auf
  * Dokumente, Textbausteine und Embeddings entfaellt, wie viele Quelldateien
- * die Shadow Twins kennen und was im Blob-Speicher liegt.
+ * die Shadow Twins kennen und was im Blob-Speicher liegt (Medienablage, Welle O2:
+ * Azure oder Ordner auf dem Geraet).
  *
  * Anders als die Uebersicht liest das alle Dokumente der Library einmal durch
  * (`$bsonSize`) — deshalb nur auf Anforderung je Library, nie fuer alle.
@@ -11,9 +12,8 @@
  * statt; Dateien, die nie erschlossen wurden, kommen hier nicht vor.
  */
 
-import { BlobServiceClient } from '@azure/storage-blob'
 import type { Document } from 'mongodb'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { createMediaStore, resolveMediaConfig } from '@/lib/media/create-media-store'
 import { getCollection } from '@/lib/mongodb-service'
 import { getShadowTwinCollectionName } from '@/lib/repositories/shadow-twin-repo'
 import { sanitizeLibraryId } from '@/lib/services/azure-storage-service'
@@ -116,19 +116,20 @@ async function quellenLesen(libraryId: string): Promise<LibraryAufschluesselung[
 }
 
 async function blobLesen(library: Library): Promise<Pick<LibraryAufschluesselung, 'blob' | 'blobHinweis'>> {
-  const config = resolveAzureStorageConfig(library.config)
-  if (!config) return { blob: null, blobHinweis: 'Kein Blob-Speicher eingerichtet (weder an der Library noch am Server).' }
-  const container = BlobServiceClient.fromConnectionString(config.connectionString).getContainerClient(config.containerName)
+  if (!resolveMediaConfig(library.config)) {
+    return { blob: null, blobHinweis: 'Kein Blob-Speicher eingerichtet (weder an der Library noch am Server).' }
+  }
+  const store = createMediaStore(library.config)
   let dateien = 0
   let bytes = 0
   let abgeschnitten = false
-  for await (const blob of container.listBlobsFlat({ prefix: `${sanitizeLibraryId(library.id)}/` })) {
+  for await (const blob of store.listFlat(`${sanitizeLibraryId(library.id)}/`)) {
     if (dateien >= BLOB_MAX_DATEIEN) {
       abgeschnitten = true
       break
     }
     dateien += 1
-    bytes += blob.properties.contentLength ?? 0
+    bytes += blob.size
   }
   return { blob: { dateien, bytes, abgeschnitten }, blobHinweis: null }
 }
