@@ -10,7 +10,7 @@
 
 "use client"
 
-import { useUser } from "@clerk/nextjs"
+import { useUser } from "@/lib/auth/client"
 import { useLibraries } from '@ks/shell/react'
 
 export type UserRole = 'creator' | 'guest'

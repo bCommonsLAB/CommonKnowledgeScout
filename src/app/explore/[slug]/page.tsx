@@ -11,7 +11,7 @@
 
 import React from "react"
 import { useParams } from "next/navigation"
-import { useUser, SignInButton } from "@clerk/nextjs"
+import { useUser, SignInButton } from "@/lib/auth/client"
 import { Button } from '@ks/ui'
 import { Loader2 } from "lucide-react"
 import dynamic from "next/dynamic"

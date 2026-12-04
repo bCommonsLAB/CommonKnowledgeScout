@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { useUser, SignInButton, SignOutButton } from "@clerk/nextjs"
+import { useUser, SignInButton, SignOutButton } from "@/lib/auth/client"
 import {
   Button,
   Card,

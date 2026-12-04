@@ -28,7 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@ks/ui'
-import { SignInButton, UserButton, SignedIn, SignedOut } from "@clerk/nextjs"
+import { SignInButton, UserButton, SignedIn, SignedOut } from "@/lib/auth/client"
 import { LibrarySwitcher } from "@/components/library/library-switcher"
 import { useActiveLibrary, useLibraries } from "@ks/shell/react"
 import { jobMonitorPanelOpenAtom } from "@/atoms/job-monitor-panel-open-atom"

@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { SAME_ORIGIN_API } from '@ks/api-client'
 import { useLibraries } from '@ks/shell/react'
