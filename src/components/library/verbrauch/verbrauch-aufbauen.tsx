@@ -19,13 +19,13 @@ import { energieAnzeige } from '@/lib/verbrauch/oeffentlich-energie'
 import { WH_PRO_1000_TOKENS } from '@/lib/verbrauch/rechnen'
 import { gesamtMenge, schrittMenge } from '@/lib/verbrauch/oeffentlich-menge'
 import { kostenAnzeigeMitSchaetzung } from '@/lib/verbrauch/oeffentlich-schaetzung'
-import { useAufbauen } from './use-verbrauch'
+import { useAufbauen, type VerbrauchQuelle } from './use-verbrauch'
 import { AufbauenHinweise, VerbrauchLaden } from './verbrauch-hinweise'
 import { energieText, kostenText, mengeText } from './verbrauch-texte'
 
-export function VerbrauchAufbauen({ slug }: { slug: string }) {
+export function VerbrauchAufbauen({ quelle }: { quelle: VerbrauchQuelle }) {
   const { t, locale } = useTranslation()
-  const { library, aufbauen } = useAufbauen(slug)
+  const { library, aufbauen } = useAufbauen(quelle)
   const fehler = library.error ?? aufbauen.error
   const a = aufbauen.data
   if (fehler || !a) return <VerbrauchLaden fehler={fehler} laedt />

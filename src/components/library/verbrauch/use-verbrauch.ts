@@ -1,9 +1,10 @@
 'use client'
 
 /**
- * Daten der Verbrauchsseite: die Library zum Slug (oeffentliche Angaben) und
- * der Verbrauch eines Monats, gesamt oder fuer die eigene Sitzung, sowie die
- * Kosten des Aufbauens (Welle K7) und des Aufbewahrens (Welle K6).
+ * Daten der Verbrauchsseite: die Library (ueber das oeffentliche Kuerzel oder,
+ * angemeldet, ueber ihre Kennung) und der Verbrauch eines Monats, gesamt oder
+ * fuer die eigene Sitzung, sowie die Kosten des Aufbauens (Welle K7) und des
+ * Aufbewahrens (Welle K6).
  */
 
 import { useQuery } from '@tanstack/react-query'
@@ -32,19 +33,48 @@ export async function json<T>(res: Response): Promise<T> {
   return body
 }
 
-/** Die Library zum Slug (oeffentliche Angaben); von allen Reitern geteilt. */
-export function useVerbrauchLibrary(slug: string) {
+/** Oeffentliche Verbrauchsseite `/explore/<slug>/verbrauch`: die Library kommt ueber ihr Kuerzel. */
+interface VerbrauchPerSlug {
+  art: 'slug'
+  slug: string
+}
+
+/**
+ * Verbrauchsseite im Archiv `/library/verbrauch` (angemeldet): die aktive
+ * Library ist schon bekannt — auch eine, die nicht oeffentlich ist und daher
+ * kein Kuerzel hat (Owner 04.12.2026: „Verbrauch" fuer jede Library).
+ */
+interface VerbrauchPerLibrary {
+  art: 'library'
+  libraryId: string
+  label: string
+}
+
+/** Woher die Verbrauchsseite ihre Library kennt. */
+export type VerbrauchQuelle = VerbrauchPerSlug | VerbrauchPerLibrary
+
+interface VerbrauchLibrary {
+  id: string
+  label: string
+}
+
+/** Die Library der Verbrauchsseite; von allen Reitern geteilt. */
+export function useVerbrauchLibrary(quelle: VerbrauchQuelle) {
+  const schluessel = quelle.art === 'slug' ? quelle.slug : quelle.libraryId
   return useQuery({
-    queryKey: ['verbrauch', 'library', slug],
-    queryFn: async () => (await json<{ library: { id: string; label: string } }>(await SAME_ORIGIN_API.fetch(`/api/public/libraries/${encodeURIComponent(slug)}`, { cache: 'no-store' }))).library,
-    enabled: slug !== '',
+    queryKey: ['verbrauch', 'library', quelle.art, schluessel],
+    queryFn: async (): Promise<VerbrauchLibrary> => {
+      if (quelle.art === 'library') return { id: quelle.libraryId, label: quelle.label }
+      return (await json<{ library: VerbrauchLibrary }>(await SAME_ORIGIN_API.fetch(`/api/public/libraries/${encodeURIComponent(quelle.slug)}`, { cache: 'no-store' }))).library
+    },
+    enabled: schluessel !== '',
   })
 }
 
-export function useVerbrauch(slug: string, monat: string, sicht: VerbrauchSicht) {
+export function useVerbrauch(quelle: VerbrauchQuelle, monat: string, sicht: VerbrauchSicht) {
   const { isLoaded, isSignedIn } = useUser()
   const sessionHeaders = useSessionHeaders(isSignedIn === true)
-  const library = useVerbrauchLibrary(slug)
+  const library = useVerbrauchLibrary(quelle)
   const libraryId = library.data?.id
 
   const verbrauch = useQuery({
@@ -60,9 +90,9 @@ export function useVerbrauch(slug: string, monat: string, sicht: VerbrauchSicht)
 }
 
 /** Was das Aufbauen des Archivs gekostet hat — alle gemessenen Laeufe, nur Zahlen. */
-export function useAufbauen(slug: string) {
+export function useAufbauen(quelle: VerbrauchQuelle) {
   const { isLoaded, isSignedIn } = useUser()
-  const library = useVerbrauchLibrary(slug)
+  const library = useVerbrauchLibrary(quelle)
   const libraryId = library.data?.id
 
   const aufbauen = useQuery({
@@ -76,9 +106,9 @@ export function useAufbauen(slug: string) {
 }
 
 /** Was das Aufbewahren kostet: der Anteil dieser Library im laufenden Monat und die bekannten Monate des Jahres. */
-export function useAufbewahren(slug: string) {
+export function useAufbewahren(quelle: VerbrauchQuelle) {
   const { isLoaded, isSignedIn } = useUser()
-  const library = useVerbrauchLibrary(slug)
+  const library = useVerbrauchLibrary(quelle)
   const libraryId = library.data?.id
 
   const aufbewahren = useQuery({
