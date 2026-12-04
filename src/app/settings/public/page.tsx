@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import { Separator } from '@ks/ui'
 import { PublicForm } from "@/components/settings/public-form"
 import { TranslationsForm } from "@/components/settings/translations-form"
+import { TextFassungenForm } from "@/components/settings/text-fassungen-form"
 
 export default function PublicPage() {
   return (
@@ -22,6 +23,9 @@ export default function PublicPage() {
       <Suspense fallback={<div className="text-center text-muted-foreground">Lädt...</div>}>
         <TranslationsForm />
       </Suspense>
+      {/* Sprachfassungen der Besucher-Texte (ADR 0013). */}
+      <Separator />
+      <TextFassungenForm />
     </div>
   )
 }

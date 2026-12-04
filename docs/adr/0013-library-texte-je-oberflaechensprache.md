@@ -76,5 +76,10 @@ gespeicherten stehen.
   ohne Fassungen etwas ändert.
 - Die Galerie-Filter zeigen die Bezeichnung eines Wörterbuch-Werts (`label`)
   statt des rohen Werts — auch in der Grundsprache.
-- Offen: Bearbeiten der Fassungen im Formular und ein Werkzeug, das alle
-  Texte einer Library in einem Zug übersetzt (siehe `docs/STAND.md`).
+- Bearbeiten: ein eigener Bereich „Sprachfassungen" unter Einstellungen →
+  Veröffentlichung (Route `api/libraries/[id]/text-fassungen`) zeigt je
+  Sprache alle Texte mit Grundtext und Fassung; er ersetzt Fassungsfelder an
+  jedem einzelnen Formularfeld (Veröffentlichung, Facetten-Editor), die
+  dadurch unverändert bleiben und die Fassungen nur durchreichen.
+- Übersetzen in einem Zug: Brücke `bibliothek_texte_uebersetzen` (vorhandene
+  Fassungen bleiben ohne `ueberschreiben: true`, `probelauf` listet nur).
