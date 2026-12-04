@@ -20,7 +20,7 @@ const h = vi.hoisted(() => ({
   info: vi.fn(),
 }))
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/external-jobs-worker', () => ({
   ExternalJobsWorker: {
     start: h.start,

@@ -24,7 +24,7 @@ import type { ClientLibrary } from '@/types/library'
 const mockUseAuth = vi.fn()
 const mockUseStorage = vi.fn()
 
-vi.mock('@clerk/nextjs', () => ({
+vi.mock('@/lib/auth/client', () => ({
   useAuth: () => mockUseAuth(),
 }))
 

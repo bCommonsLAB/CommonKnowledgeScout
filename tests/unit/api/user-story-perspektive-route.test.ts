@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   setProfilPerspektive: vi.fn(),
 }))
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/repositories/user-story-perspektive-repo', () => ({
   getProfilPerspektive: h.getProfilPerspektive,
   setProfilPerspektive: h.setProfilPerspektive,

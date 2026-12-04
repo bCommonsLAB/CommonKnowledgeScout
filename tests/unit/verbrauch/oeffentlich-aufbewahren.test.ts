@@ -13,7 +13,7 @@ import { aufbewahrenAnzeige, balkenBreitenListe, etwaAnzeige, jahrVergleich } fr
 import type { DatenhaltungAnteil } from '@/types/admin-datenhaltung'
 
 const h = vi.hoisted(() => ({ logFehler: vi.fn(), auth: vi.fn(), currentUser: vi.fn(), ctx: vi.fn(), belege: vi.fn(), koepfe: vi.fn(), groessen: vi.fn(), fragen: vi.fn(), kurs: vi.fn(), monat: vi.fn() }))
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/chat/loader', () => ({ loadLibraryChatContext: h.ctx }))
 vi.mock('@/lib/debug/logger', () => ({ FileLogger: { error: h.logFehler, warn: vi.fn(), info: vi.fn(), debug: vi.fn() } }))
 vi.mock('@/lib/repositories/kostenbelege-repo', () => ({ listeBelegeImZeitraum: h.belege }))
