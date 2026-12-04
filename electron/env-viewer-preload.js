@@ -7,7 +7,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('envViewer', {
   /**
    * @param {{ revealAll?: boolean, revealKeys?: string[] }} opts
-   * @returns {Promise<{ meta: Record<string, string | boolean>, rows: unknown[] }>}
+   * @returns {Promise<{ meta: Record<string, string | boolean>, rows: unknown[] }>} meta.configPath: Konfigurationsdatei (leer in Development)
    */
   getRows: (opts) => ipcRenderer.invoke('env-config:get-rows', opts || {}),
 

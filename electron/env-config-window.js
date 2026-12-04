@@ -37,6 +37,7 @@
         : '',
       meta.electronVersion ? `Electron: ${meta.electronVersion}` : '',
       meta.nodeVersion ? `Node: ${meta.nodeVersion}` : '',
+      meta.configPath ? `Konfigurationsdatei: ${meta.configPath}` : '',
       '',
       '— Umgebungsvariablen —',
     ].filter(Boolean);
@@ -54,6 +55,7 @@
         : '',
       meta.electronVersion ? `Electron: ${meta.electronVersion}` : '',
       meta.nodeVersion ? `Node: ${meta.nodeVersion}` : '',
+      meta.configPath ? `Konfigurationsdatei: ${meta.configPath}` : '',
     ]
       .filter(Boolean)
       .join('\n');
