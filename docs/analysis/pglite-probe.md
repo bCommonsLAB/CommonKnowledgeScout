@@ -19,7 +19,8 @@ Fünf Bedingungen gehören in die Umsetzung (P0 und O3):
 1. **PGlite läuft in einem eigenen Thread** (`worker_thread` oder
    `utilityProcess`), nicht im Electron-Hauptprozess. Dort läuft auch der
    Next-Server, und PGlite hält ihn während jeder Abfrage an: beim Aufbau eines
-   Suchindex für 5.000 Zeilen 9,6 Sekunden, bei 200.000 Zeilen sechs Minuten.
+   Suchindex für 5.000 Zeilen 9,6 Sekunden, bei 200.000 Zeilen sechs Minuten
+   (mit `halfvec(2048)` 42 Minuten).
    Im Worker blieb der Hauptprozess frei (längste Pause 17 ms).
 2. **Eine PostgreSQL-Hauptversion für Server und Gerät.** PGlite 0.6 bringt
    PostgreSQL 19.0 mit, PGlite 0.5.17 PostgreSQL 18.7. Der Datenordner einer
@@ -28,8 +29,9 @@ Fünf Bedingungen gehören in die Umsetzung (P0 und O3):
    ist ein neuer Entscheid vor P0 (Abschnitt 9).
 3. **Embedding-Dimension 1024 als `vector(1024)`** (Entscheid E6, Abschnitt 8).
    Bei 2048 Dimensionen (`halfvec`) dauert der Index-Aufbau in WebAssembly
-   rund zwölfmal so lange (50.000 Zeilen: 584 s statt 46 s), bei gleichem
-   Platz.
+   sieben- bis zwölfmal so lange (50.000 Zeilen: 584 s statt 46 s; 200.000
+   Zeilen: 42 statt 6 Minuten), bei gleichem Platz und ähnlich schneller
+   Suche mit Index (21 statt 15 ms).
 4. **Die Suche wählt ihren Weg selbst.** Mit Filter verliert der HNSW-Index
    Treffer (Region-Filter: 72 % der richtigen Treffer); die exakte Suche über
    den GIN-Index ist dort genau und schnell genug. Facetten zählen aus einer
@@ -107,7 +109,7 @@ Prozesse). Absolute Zeiten sind deshalb eher zu hoch als zu niedrig.
 | 50.000 | vector1024 | 658 MB | 329 MB | 391 MB | 1.050 MB |
 | 50.000 | halfvec1024 | 414 MB | 197 MB | 130 MB | 546 MB |
 | 200.000 | vector1024 | 2.370 MB | 1.315 MB | 1.563 MB | 3.939 MB |
-| 200.000 | halfvec2048 | 2.370 MB | 1.315 MB | folgt | folgt |
+| 200.000 | halfvec2048 | 2.370 MB | 1.315 MB | 1.563 MB | 3.939 MB |
 
 - `halfvec(2048)` und `vector(1024)` brauchen gleich viel Platz: beide 4 KB je
   Vektor. Nur `halfvec(1024)` halbiert ihn.
@@ -147,19 +149,23 @@ gelöschten Zeilen überspringt PostgreSQL die Bereinigung des Index; wie lange
 |---|---|---|---|
 | 10.000 (64 MB) | **11 s** | 67 s | 136 s |
 | 50.000 (512 MB) | **46 s** | 263 s | 584 s |
-| 200.000 (1 GB) | **353 s** | – | folgt (Messung läuft) |
+| 200.000 (1 GB) | **353 s** | – | 2.550 s (42,5 min) |
 
 - Während des Aufbaus ist PGlite vollständig belegt; im selben Thread steht
-  alles andere still (Abschnitt 6).
-- `halfvec(2048)` braucht rund zwölfmal so lange wie `vector(1024)`.
+  alles andere still (Abschnitt 6). Bei `halfvec(2048)` mit 200.000 Zeilen
+  stand der Prozess die ganzen 42,5 Minuten.
+- `halfvec(2048)` braucht bei 10.000 und 50.000 Zeilen rund zwölfmal so lange
+  wie `vector(1024)`, bei 200.000 Zeilen siebenmal. Warum der Abstand mit der
+  Größe schrumpft, ist nicht untersucht; die Läufe liefen teils gleichzeitig
+  (Abschnitt 2).
   `halfvec` ist in WebAssembly sechsmal so langsam wie `vector` gleicher
   Dimension. Jeder Abstand rechnet die Halbwerte erst in Gleitkommazahlen um;
   native Builds nutzen dafür einen Prozessorbefehl (F16C), WebAssembly hat
   keinen.
 - Der Plan nannte als Beispiel „45 s statt 2 s für 10.000 Zeilen“. Gemessen:
   11 s mit `vector(1024)`, 136 s mit `halfvec(2048)`.
-- Beim Aufbau mit 200.000 Zeilen wuchs der WebAssembly-Speicher auf 1.055 MB,
-  der Prozess auf 1,3 GB. Nach einem Neustart sind es wieder 190 MB.
+- Beim Aufbau mit 200.000 Zeilen wuchs der WebAssembly-Speicher bei beiden
+  Varianten auf 1.055 MB, der Prozess auf 1,3 GB. Nach einem Neustart sind es wieder 190 MB.
 
 ### 4.4 Vektorsuche (Muster 4.3 der Analyse)
 
@@ -174,7 +180,14 @@ Median über fünf Fragen; „exakt“ heißt ohne Index (Trefferquote 1).
 | Region + Thema (≈ 1/100) | 44 ms | exakt, 24 ms, 1,0 | 92 ms, 0,68 |
 | keiner, nach Neustart | | HNSW, 28 ms (erste Abfrage 36 ms), 0,93 | |
 
-**200.000 Zeilen, halfvec2048**: exakt ohne Filter 7,4 s; mit HNSW folgt (Messung läuft).
+**200.000 Zeilen, halfvec2048**
+
+| Filter | exakt (ohne HNSW, Filter über GIN) | Wahl des Planers mit Index |
+|---|---|---|
+| keiner | 7,4 s | HNSW, **21 ms**, Trefferquote 0,92 |
+| Region (≈ 1/16) | 522 ms | HNSW, 16 ms, **Trefferquote 0,73** |
+| Region + Thema (≈ 1/100) | 62 ms | exakt, 63 ms, 1,0 |
+| keiner, nach Neustart | | HNSW, 23 ms (erste Abfrage 31 ms), 0,98 |
 
 **50.000 Zeilen, ohne Filter**: exakt 0,8 s (vector1024), 1,1 s
 (halfvec1024), 2,8 s (halfvec2048); mit HNSW 5, 6 und 13 ms, Trefferquote
@@ -199,7 +212,7 @@ Was daraus folgt:
 - **Mit Filter verliert HNSW Treffer.** Der Index sucht erst die nächsten
   Nachbarn und filtert danach. Beim Region-Filter (jede 16. Zeile) wählte der
   Planer bei 200.000 Zeilen den Index und fand nur 72 % der richtigen 20
-  Treffer. Die exakte Suche über den GIN-Index brauchte 308 ms und fand alle.
+  Treffer (`halfvec(2048)`: 73 %). Die exakte Suche über den GIN-Index brauchte 308 ms und fand alle.
   Das ergänzt Abschnitt 4.2 der Analyse: `iterative_scan = relaxed_order`
   sorgt dafür, dass die Suche 20 Treffer liefert (das tat sie immer), aber
   nicht, dass es die besten sind; und der Planer entscheidet nach Kosten,
@@ -255,8 +268,9 @@ Mit `grenze.mjs`: eine Sortierung, die alles im Speicher hält
   begrenzt; ein höherer Wert scheitert schon beim `SET`.
 - Index-Aufbau: Mit 200.000 Zeilen und `maintenance_work_mem` 1 GB belegte er
   1.055 MB; der Graph passte in den Speicher (keine Meldung von pgvector über
-  den Wechsel auf den Aufbau über die Festplatte). Gerechnet braucht der Graph
-  bei `vector(1024)` rund 4,5 KB je Zeile; mit 1,5 GB passen rund 330.000
+  den Wechsel auf den Aufbau über die Festplatte), bei beiden Varianten.
+  Gerechnet braucht der Graph bei `vector(1024)` und `halfvec(2048)` rund
+  4,5 KB je Zeile; mit 1,5 GB passen rund 330.000
   Zeilen. Darüber baut pgvector weiter, aber über die Festplatte und deutlich
   langsamer.
 - Die Suche selbst braucht wenig Speicher: Sie liest nur wenige Seiten des
@@ -326,7 +340,7 @@ und sucht. Gemessen, wie lange der Hauptprozess dabei stillsteht:
 | Erweiterungen | alle fünf vorhanden, pgvector als Paket | pgvector fehlt; selbst bauen je Betriebssystem |
 | Paketgröße | 27 MB, ein Paket für alle Systeme | je System: Windows 115 MB, Linux 60 MB, macOS (arm64) 353 MB (Version 19.0.0-beta.20) |
 | Verbindungen | eine; ein Thread rechnet | echte Verbindungen, mehrere Prozesse |
-| Index-Aufbau 200.000 × 1024 | 6 min | nicht gemessen; nativ mit SIMD um ein Vielfaches schneller |
+| Index-Aufbau 200.000 Zeilen | 6 min (`vector(1024)`), 42 min (`halfvec(2048)`) | nicht gemessen; nativ mit SIMD um ein Vielfaches schneller |
 | Arbeitsspeicher | höchstens 2 GiB je Instanz | ohne diese Grenze |
 | Betrieb | im Prozess, kein Dienst, Datenordner | eigener Serverprozess, Port, Start und Stopp verwalten |
 | Tests | im Testprozess, ohne Docker (Plan P0) | braucht laufenden Server |
@@ -364,14 +378,18 @@ Betrieb, den die App mit PGlite selbst regeln muss:
 | Platz je Vektor | 4 KB | 2 KB | 4 KB |
 | HNSW-Aufbau 10.000 Zeilen | 11 s | 67 s | 136 s |
 | HNSW-Aufbau 50.000 Zeilen | 46 s | 263 s | 584 s |
+| HNSW-Aufbau 200.000 Zeilen | 353 s | – | 2.550 s |
 | Nachtragen eines Dokuments | 0,3 s (bei 200.000) | – | 2,1 s (bei 50.000) |
 | exakte Suche 50.000 Zeilen | 0,8 s | 1,1 s | 2,8 s |
+| exakte Suche 200.000 Zeilen | 6,8 s | – | 7,4 s |
 | HNSW-Suche 50.000 Zeilen | 5 ms | 6 ms | 13 ms |
+| HNSW-Suche 200.000 Zeilen | 15 ms | – | 21 ms |
 | Schema | eine Spalte, ein Index, Drizzle-Typ vorhanden | eine Spalte, ein Index | Ausdrucks- und Teil-Index je Library, `customType` |
 
 - `halfvec(2048)` spart keinen Platz gegenüber `vector(1024)`, ist aber in
-  allem, was auf dem Gerät rechnet, langsamer: Index-Aufbau rund zwölfmal,
-  exakte Suche dreimal, Nachtragen mindestens sechsmal.
+  allem, was auf dem Gerät rechnet, langsamer: Index-Aufbau sieben- bis
+  zwölfmal, Nachtragen mindestens sechsmal, exakte Suche bis dreimal (bei
+  50.000 Zeilen; bei 200.000 kaum noch, weil dort das Lesen überwiegt).
 - `halfvec(1024)` halbiert den Platz, kostet aber den sechsfachen Index-Aufbau.
   Auf dem Gerät ist Rechenzeit knapper als Platz.
 - Nicht gemessen: die Suchqualität von 1024 gegenüber 2048 Dimensionen.
