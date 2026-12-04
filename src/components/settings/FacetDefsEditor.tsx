@@ -22,6 +22,8 @@ import { Trash2, Upload, Copy, Check, AlertTriangle, CheckCircle2, RotateCcw, Lo
 import { toast } from 'sonner'
 import { getRequiredFields, getOptionalFields, isValidDetailViewType } from '@/lib/detail-view-types'
 import { isBaseFacetField, BASE_FACET_DEFS } from '@/lib/detail-view-types/base-fields'
+import { localizedSchema } from '@/lib/chat/localized-schema'
+import { LOCALIZED_FIELDS, type LocalizedField, type LocalizedTexts } from '@ks/contracts'
 import { facetWerteSchema, WERTE_FAEHIGE_TYPEN, type FacetWert } from '@/lib/chat/facet-werte'
 import { FacetWerteDialog } from '@/components/settings/FacetWerteDialog'
 import { SORTIER_WAHLEN, ausSortierWahl, sortierWahlWert } from '@/lib/chat/facet-sortierung'
@@ -209,6 +211,8 @@ export interface FacetDefUi {
   ingestKontext?: boolean
   /** Bedeutungs-Wörterbuch je Wert (nur string/string[]) */
   werte?: FacetWert[]
+  /** Fassungen der Bezeichnung je Oberflächensprache (ADR 0014); der Editor reicht sie durch */
+  localized?: LocalizedTexts<LocalizedField<'facet'>>
 }
 
 export interface FacetDefsEditorProps {
@@ -342,6 +346,8 @@ export function FacetDefsEditor({ value, onChange, detailViewType }: FacetDefsEd
           ingestKontext: obj.ingestKontext === true ? true : undefined,
           // Wörterbuch strikt prüfen: ungültige Einträge brechen den Import mit Meldung ab.
           werte: Array.isArray(obj.werte) ? facetWerteSchema.parse(obj.werte) : undefined,
+          // ADR 0014: Fassungen der Bezeichnung, strikt geprüft wie das Wörterbuch
+          localized: localizedSchema(LOCALIZED_FIELDS.facet).parse(obj.localized),
         }
       })
       onChange(validated)

@@ -32,6 +32,8 @@ export type Bereich = (typeof BEREICHE)[number]
 export const CHAT_SETZBAR: ReadonlySet<string> = new Set([
   'placeholder', 'maxChars', 'maxCharsWarningMessage', 'footerText', 'companyLink',
   'targetLanguage', 'character', 'accessPerspective', 'socialContext', 'genderInclusive', 'tocSummaryField',
+  // ADR 0014: Fassungen von placeholder, maxCharsWarningMessage, footerText je Oberflaechensprache (ersetzt als Ganzes)
+  'localized',
 ])
 
 /** Schluessel von `config.chat.gallery`, die der Bereich `galerie` setzen darf (facets gehoeren zu `facetten`). */

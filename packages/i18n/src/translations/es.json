@@ -85,7 +85,8 @@
       "learnMore": "Saber más",
       "contentGenerated": "⚠️ Este contenido fue formulado con IA.",
       "learnMoreAboutAI": "Saber más sobre el contenido generado por IA"
-    }
+    },
+    "changeLanguage": "Cambiar idioma"
   },
   "navigation": {
     "verbrauch": "Consumo",
@@ -1253,5 +1254,25 @@
       "umweltverbaende": "Asociaciones ecologistas",
       "sozial": "Sector social"
     }
+  },
+  "jobMonitor": {
+    "title": "Tareas del Secretary",
+    "liveStop": "Pausar actualizaciones en directo",
+    "liveStart": "Iniciar actualizaciones en directo",
+    "hideAll": "Ocultar todas",
+    "close": "Cerrar",
+    "queued": "En cola",
+    "running": "En curso",
+    "completed": "Completadas",
+    "failed": "Fallidas",
+    "workerRunning": "Worker activo",
+    "workerStopped": "Worker detenido",
+    "all": "Todas",
+    "allBatches": "Todos los lotes",
+    "filter": "Filtrar",
+    "restartFiltered": "Reiniciar (filtradas)",
+    "noJobs": "No hay tareas",
+    "loadOlder": "Cargar anteriores",
+    "inProgress": "En curso…"
   }
 }

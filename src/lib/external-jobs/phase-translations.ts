@@ -33,6 +33,7 @@ import {
   translateRefurbedDeviceData,
   translateGenericData,
 } from '@/lib/chat/common/document-translation'
+import { translateWebsiteData } from '@/lib/website/website-translation'
 import { mapToBookDetail, mapToSessionDetail, mapToRefurbedDeviceDetail } from '@/lib/mappers/doc-meta-mappers'
 import { finalizeMachineTranslation, type FinalizedTranslation } from '@/lib/doc-translations/machine-result'
 import type { ExternalJob } from '@/types/external-job'
@@ -197,14 +198,24 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
       // Spezialisierte Translator (book, session, refurbedDevice) gehen hier nicht
       // hindurch - sie haben eigene Branches oben, weil sie Sub-Strukturen wie
       // chapters/slides oder spezielle Extraktoren brauchen.
-      const translated = await mitVerbrauchsSchritt('uebersetzung', () => translateGenericData(
-        docMetaJson as Record<string, unknown>,
-        viewType,
-        targetLocale as TargetLanguage,
-        sourceLocale,
-        library.config?.publicPublishing?.apiKey,
-        korrelation,
-      ))
+      // Website-Seiten (Befund 02.12.2026): Body abschnittsweise, die Sektions-Marker
+      // sieht das Modell nicht — sonst legte es gelegentlich Sektionen zusammen.
+      const translated = await mitVerbrauchsSchritt('uebersetzung', () => viewType === 'website'
+        ? translateWebsiteData(
+          docMetaJson as Record<string, unknown>,
+          targetLocale as TargetLanguage,
+          sourceLocale,
+          library.config?.publicPublishing?.apiKey,
+          korrelation,
+        )
+        : translateGenericData(
+          docMetaJson as Record<string, unknown>,
+          viewType,
+          targetLocale as TargetLanguage,
+          sourceLocale,
+          library.config?.publicPublishing?.apiKey,
+          korrelation,
+        ))
       ;({ gallery: llmGallery, detail: llmDetail } = splitByScope(
         translated as Record<string, unknown>,
         galleryFields,

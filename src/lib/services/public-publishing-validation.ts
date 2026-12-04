@@ -18,6 +18,7 @@
 import type { Library } from '@/types/library'
 import type { SiteTheme } from '@ks/contracts'
 import { validiereSiteTheme } from '@ks/module-website'
+import { mergeFassungen, validiereFassungen, type FassungenEingabe } from './public-publishing-fassungen'
 
 export type PublicPublishing = NonNullable<NonNullable<Library['config']>['publicPublishing']>
 export type GalleryTexte = NonNullable<PublicPublishing['gallery']>
@@ -52,6 +53,8 @@ export interface PublicPublishingEingabe {
   starCountsPublic?: boolean
   /** Teppich der Dokumente hinter der Fragen-Sektion (T2); `undefined` = unveraendert. */
   carpetEnabled?: boolean
+  /** ADR 0014: Fassungen je Oberflaechensprache; `''` loescht eine Fassung, `undefined` = unveraendert. */
+  fassungen?: FassungenEingabe
 }
 
 export const SLUG_RE = /^[a-z0-9-]+$/
@@ -71,6 +74,7 @@ export function validierePublicPublishing(p: {
   story?: unknown
   mitreden?: unknown
   siteTheme?: SiteTheme | null
+  localized?: unknown
 }): string | null {
   if (p.isPublic === true) {
     if (!p.slugName || p.slugName.length < 3) return 'Slug-Name ist erforderlich und muss mindestens 3 Zeichen lang sein'
@@ -96,6 +100,8 @@ export function validierePublicPublishing(p: {
   if (typeof href === 'string' && href.trim() !== '' && !MITREDEN_HREF_RE.test(href.trim())) {
     return 'mitreden.href muss mit "/" oder "https://" beginnen'
   }
+  const fassungFehler = validiereFassungen(p as PublicPublishing)
+  if (fassungFehler) return fassungFehler
   if (p.siteTheme) {
     try {
       validiereSiteTheme(p.siteTheme)
@@ -106,14 +112,13 @@ export function validierePublicPublishing(p: {
   return null
 }
 
-/**
- * Text-Gruppen (gallery, story): ein Objekt nur mit bekannten Schluesseln und
- * Text-Werten. Unbekannte Schluessel werden abgewiesen statt still verworfen.
- */
+/** Text-Gruppe: nur bekannte Schluessel mit Text-Werten; Unbekanntes wird abgewiesen, nicht verworfen. */
 function validiereTexte(gruppe: string, wert: unknown, keys: ReadonlyArray<string>): string | null {
   if (wert === undefined || wert === null) return null
   if (typeof wert !== 'object' || Array.isArray(wert)) return `${gruppe} muss ein Objekt sein`
   for (const [key, text] of Object.entries(wert as Record<string, unknown>)) {
+    // ADR 0014: die Fassungen prueft validiereFassungen
+    if (key === 'localized') continue
     if (!keys.includes(key)) return `${gruppe}: unbekanntes Feld "${key}" (erlaubt: ${keys.join(', ')})`
     if (text !== undefined && typeof text !== 'string') return `${gruppe}.${key} muss ein Text sein`
   }
@@ -151,16 +156,14 @@ export function mergeStoryTexte(alt: StoryTexte | undefined, neu: Partial<StoryT
   return mergeTexte(alt, neu, STORY_KEYS)
 }
 
-/**
- * Neuer Zustand aus altem Zustand und Eingabe. `apiKey` wird unveraendert
- * uebernommen (Route ueberschreibt ihn danach, wenn sie einen neuen bekam).
- */
+/** Neuer Zustand aus altem und Eingabe; `apiKey` bleibt (die Route ersetzt ihn, wenn sie einen neuen bekam). */
 export function mergePublicPublishing(
   alt: PublicPublishing | undefined,
   neu: PublicPublishingEingabe,
   libraryLabel: string,
 ): PublicPublishing {
-  return {
+  // ADR 0014: Der Text-Merge kennt nur die Grundfelder — die Fassungen traegt mergeFassungen weiter.
+  return mergeFassungen(alt, {
     slugName: neu.slugName || alt?.slugName || '',
     publicName: neu.publicName || alt?.publicName || libraryLabel,
     description: neu.description || alt?.description || '',
@@ -177,13 +180,12 @@ export function mergePublicPublishing(
     siteEnabled: neu.siteEnabled !== undefined ? neu.siteEnabled : alt?.siteEnabled === true,
     // S2: `null` loescht das Profil (zurueck zur Vorlage); gueltige Profile werden normalisiert.
     siteTheme: neu.siteTheme === undefined ? alt?.siteTheme : (neu.siteTheme === null ? undefined : validiereSiteTheme(neu.siteTheme)),
-    // ADR 0012: `undefined` bleibt `undefined` (Leser pruefen `=== true`), sonst
-    // meldete `geaenderteFelder` bei jeder Bestands-Library ohne das Feld eine
-    // Aenderung von null auf false.
+    // ADR 0012: `undefined` bleibt `undefined` (Leser pruefen `=== true`), sonst meldete
+    // `geaenderteFelder` bei jeder Bestands-Library eine Aenderung von null auf false.
     starCountsPublic: neu.starCountsPublic !== undefined ? neu.starCountsPublic : alt?.starCountsPublic,
     // Teppich T2: wie starCountsPublic — `undefined` bleibt `undefined`, Leser pruefen `=== true`.
     carpetEnabled: neu.carpetEnabled !== undefined ? neu.carpetEnabled : alt?.carpetEnabled,
-  }
+  }, neu.fassungen)
 }
 
 /** Welche Felder sich zwischen zwei Zustaenden unterscheiden (flach, gallery und story als Ganzes). */
@@ -191,7 +193,7 @@ export function geaenderteFelder(alt: PublicPublishing | undefined, neu: PublicP
   const keys: Array<keyof PublicPublishing> = [
     'slugName', 'publicName', 'description', 'icon', 'isPublic', 'showOnHomepage',
     'requiresAuth', 'backgroundImageUrl', 'logoUrl', 'gallery', 'story', 'mitreden', 'siteEnabled', 'siteTheme',
-    'starCountsPublic', 'carpetEnabled',
+    'starCountsPublic', 'carpetEnabled', 'localized',
   ]
   return keys.filter((key) => JSON.stringify(alt?.[key] ?? null) !== JSON.stringify(neu[key] ?? null))
 }

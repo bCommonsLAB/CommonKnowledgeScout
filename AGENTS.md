@@ -274,6 +274,12 @@ Detail (warum, Symptome, Ausnahmen):
   Einstieg; kein Dauer-Doppelbetrieb, MongoDB entfaellt mit P7. Plan
   `docs/plans/geplant/offline-desktop.plan.md`, Wellen P0–P7 aus
   `docs/analysis/mongodb-zu-postgresql-analyse-und-empfehlung.md`
+- Vorgeschlagen (gebaut 04.12.2026, Abnahme offen): `docs/adr/0014-library-texte-je-oberflaechensprache.md` —
+  Library-Texte fuer Besucher (Galerie, Story, Mitreden, Name, Chat, Facetten,
+  Woerterbuch, Antwortarten) behalten die Grundfassung; Fassungen je
+  Oberflaechensprache liegen daneben in `localized`; die Besucher-Routen waehlen
+  serverseitig nach Cookie/Accept-Language (`pickLocalized`), `metaKey`/`wert`
+  bleiben kanonisch
 
 ## Branching, Commits, PRs (Kurz)
 
