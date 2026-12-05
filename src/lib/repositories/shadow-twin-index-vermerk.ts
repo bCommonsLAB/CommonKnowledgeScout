@@ -20,11 +20,12 @@ export interface IndexVermerk {
   sprache: string
 }
 
-export async function findeIndexVermerke(libraryId: string): Promise<IndexVermerk[]> {
+/** `sourceIds`: nur diese Quellen (Nachzug einzelner Dokumente); weglassen = ganze Library. */
+export async function findeIndexVermerke(libraryId: string, sourceIds?: string[]): Promise<IndexVermerk[]> {
   const col = await getShadowTwinCollection(libraryId)
   return col
     .aggregate<IndexVermerk>([
-      { $match: { libraryId } },
+      { $match: sourceIds ? { libraryId, sourceId: { $in: sourceIds } } : { libraryId } },
       { $project: { _id: 0, sourceId: 1, sourceName: 1, tpl: { $objectToArray: { $ifNull: ['$artifacts.transformation', {}] } } } },
       { $unwind: '$tpl' },
       { $project: { sourceId: 1, sourceName: 1, vorlage: '$tpl.k', lang: { $objectToArray: '$tpl.v' } } },

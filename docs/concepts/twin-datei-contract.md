@@ -263,10 +263,14 @@ Regeln:
 - Einstellungen der Veröffentlichung für die ganze Library
   (`publicPublishing`) stehen in `.knowledgescout/library.json`.
 
-**Stand Stufe 1:** Die Instanz schreibt die Felder von Hand aus ihrer
-Datenbank; Publizieren und Ingest ziehen sie noch nicht selbst nach,
-`verzeichnis_pruefen` zeigt den Abstand. Gelesen werden sie ab Stufe 2
-(`bibliothek_aus_verzeichnis`). Übersetzungen eines Dokuments
+**Seit Stufe 2:** Ingest, Publizieren und Zurückziehen (Publish-Routen,
+`dokument_uebersetzen`) sowie das Herausnehmen aus dem Index
+(`dokument_depublizieren`, `index_entfernen`, Löschen in der Galerie) ziehen
+die Felder der betroffenen Dokumente selbst nach
+(`src/lib/library/verzeichnis-nachziehen.ts`). Scheitert das, bleibt die
+Änderung am Index gültig; die Antwort (`verzeichnis`) und das Log nennen den
+Grund, `verzeichnis_pruefen` zeigt den Abstand. Gelesen werden die Felder von
+`bibliothek_aus_verzeichnis`. Übersetzungen eines Dokuments
 (`docMetaJson.translations`) liegen weiterhin nur in der Datenbank.
 
 ### 3.3 Alles Weitere ist Template-Sache

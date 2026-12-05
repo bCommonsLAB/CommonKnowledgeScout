@@ -107,8 +107,7 @@ async function gleicheAb(
 
 /** Twins mit `indexed: true`, deren Quelle kein Meta-Dokument mehr hat. */
 async function nichtMehrImIndex(auftrag: VeroeffentlichungAuftrag, libraryKey: string): Promise<VeroeffentlichungZeile[]> {
-  const vermerke = (await findeIndexVermerke(auftrag.library.id))
-    .filter((v) => !auftrag.fileIds || auftrag.fileIds.includes(v.sourceId))
+  const vermerke = await findeIndexVermerke(auftrag.library.id, auftrag.fileIds)
   if (vermerke.length === 0) return []
   const sourceIds = [...new Set(vermerke.map((v) => v.sourceId))]
   const imIndex = new Set<string>()

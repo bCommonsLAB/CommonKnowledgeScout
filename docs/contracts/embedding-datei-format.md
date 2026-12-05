@@ -181,10 +181,12 @@ Stimmt der Fingerabdruck nicht mit dem Twin im Ordner überein, ist der Satz
 - Voraussetzung: Die Twins liegen im Verzeichnis (`twins.exportOffen` ist
   `false`), siehe `shadow-twin-contracts` §4.
 
-**Stand Stufe 1:** Die Datei entsteht von Hand über die Werkzeuge, nicht
-selbsttätig nach jedem Ingest; `verzeichnis_pruefen` zeigt den Abstand. Das
-Aufbauen des Index **aus** den Dateien kommt mit Stufe 2
-(`bibliothek_aus_verzeichnis`).
+**Seit Stufe 2:** Der Ingest schreibt die Datei des Dokuments selbst
+(`src/lib/library/verzeichnis-nachziehen.ts`, derselbe Weg wie
+`verzeichnis_schreiben`). Scheitert das, bleibt der Ingest gültig; das
+Ergebnis (`verzeichnis`) und das Log nennen den Grund, `verzeichnis_pruefen`
+zeigt den Abstand. Das Aufbauen des Index **aus** den Dateien macht
+`bibliothek_aus_verzeichnis`.
 
 ## §8 Neue Formatversion
 

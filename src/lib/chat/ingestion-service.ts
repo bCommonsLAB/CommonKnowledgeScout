@@ -36,6 +36,7 @@ import { parseTwinRelativeImageRef } from '@ks/util'
 import { buildDocumentSlugFallback } from '@ks/util'
 import { tryDecodeRelativePathFromFileId } from '@/utils/decode-storage-file-id'
 import { INGEST_META_SOURCE_FILE_NAME_KEY } from '@/lib/ingestion/ingest-meta-keys'
+import { zieheVerzeichnisNach, type VerzeichnisNachzug } from '@/lib/library/verzeichnis-nachziehen'
 import * as fs from 'fs/promises'
 
 /**
@@ -125,6 +126,8 @@ export class IngestionService {
     imageErrors?: Array<{ slideIndex: number; imageUrl: string; error: string }>
     /** Welle J2: Folienbilder, die ueber Twin-/Quellen-Fragmente aufgeloest wurden bzw. ohne Treffer blieben. */
     slideImages?: { resolved: number; unresolved: string[] }
+    /** ADR 0015: Embedding-Datei und Frontmatter im Twin-Ordner nachgezogen? */
+    verzeichnis?: VerzeichnisNachzug
   }> {
     const repo = new ExternalJobsRepository()
     const retrieverCtx = await getRetrieverContext(userEmail, libraryId)
@@ -1845,7 +1848,15 @@ export class IngestionService {
       
       FileLogger.info('ingestion', 'Upsert abgeschlossen', { fileId, chunks: chunksUpserted, vectors: vectors.length, imageErrors: imageErrors?.length ?? 0 })
       if (jobId) bufferLog(jobId, { phase: 'ingest_completed', message: `Upsert abgeschlossen: ${chunksUpserted} Chunks (${vectors.length} Vektoren)` })
-      return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages }
+      // ADR 0015: Embedding-Datei und Veroeffentlichungsstand im Twin-Ordner nachziehen. Wirft nicht; der Grund steht im Ergebnis.
+      const verzeichnis = await zieheVerzeichnisNach({ library: retrieverCtx.ctx.library, userEmail, fileIds: [fileId], anlass: 'ingest', provider })
+      if (jobId) {
+        bufferLog(jobId, {
+          phase: 'verzeichnis_nachgezogen',
+          message: verzeichnis.nachgezogen ? `Verzeichnis nachgezogen (offen: ${verzeichnis.offen})` : `Verzeichnis nicht nachgezogen: ${verzeichnis.grund}`,
+        })
+      }
+      return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages, verzeichnis }
     } catch (err) {
       FileLogger.warn('ingestion', 'Doc‑Meta finales Update fehlgeschlagen', { fileId, err: String(err) })
       if (jobId) {
