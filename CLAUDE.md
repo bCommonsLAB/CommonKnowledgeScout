@@ -47,7 +47,7 @@ Bereich bereits getroffen sind (`docs/adr/`); Status **Aktiv** heißt bindend,
 | `src/lib/library-access/**`, `src/app/api/libraries/*/members/**`, `.../invites/**` | — | — | 0005, **0011 (Akzeptiert)** |
 | `src/lib/graph/**`, `src/app/api/library/*/doc-relations/**` | — | — | 0009 |
 | `packages/module-story/**`, `src/components/library/story/**` | welle-3-iii-galerie-chat-contracts, chat-contracts | `contracts-ui` | 0007, 0008 |
-| `src/lib/db/**`, `src/lib/mongodb-service.ts`, `src/lib/repositories/**`, `electron/**` | no-silent-fallbacks; Analyse [`mongodb-zu-postgresql`](docs/analysis/mongodb-zu-postgresql-analyse-und-empfehlung.md), Pläne [`offline-desktop`](docs/plans/geplant/offline-desktop.plan.md), [`datenort-je-library`](docs/plans/geplant/datenort-je-library.plan.md) | — | 0008, **0013 (Akzeptiert)**, 0015 (Vorgeschlagen) |
+| `src/lib/db/**`, `src/lib/mongodb-service.ts`, `src/lib/repositories/**`, `electron/**` | no-silent-fallbacks; Analyse [`mongodb-zu-postgresql`](docs/analysis/mongodb-zu-postgresql-analyse-und-empfehlung.md), Pläne [`offline-desktop`](docs/plans/geplant/offline-desktop.plan.md), [`library-lebenszyklus`](docs/plans/geplant/library-lebenszyklus.plan.md) | — | 0008, **0013 (Akzeptiert)**, 0015 (Vorgeschlagen) |
 | `packages/contracts/src/localized-texts.ts`, `src/lib/public-texts/**`, `src/lib/services/public-publishing-*`, `src/lib/chat/localized-schema.ts` | no-silent-fallbacks | — | **0014 (Vorgeschlagen)** |
 | `pnpm-workspace.yaml`, `packages/**`, `apps/**`, `next.config.js` | — | — | 0007, 0008 |
 | `docs/refactor/**`, `docs/plans/**`, `scripts/welle-pre-merge-check.sh` | refactor-batch-strategy, refactor-naming-konvention, cloud-agent-cost-strategy | — | — |

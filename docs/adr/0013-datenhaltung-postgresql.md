@@ -58,8 +58,9 @@
 
 ## Nachtrag 05.12.2026
 
-[ADR 0015](0015-datenort-je-library.md) (vorgeschlagen) ändert zwei Punkte:
-MongoDB bleibt als zweite Familie dauerhaft unterstützt, und der Datenort wird
-je Library gewählt; P7 entfällt als Pflicht-Umzug. Innerhalb der SQL-Familie
+[ADR 0015](0015-datei-ist-die-wahrheit.md) (vorgeschlagen) ändert zwei Punkte:
+Die Datei im Library-Ordner ist die Wahrheit, jede Instanz leitet ihre
+Datenbank daraus ab; der Server bleibt auf MongoDB, und P7 entfällt als
+Pflicht-Datenübernahme (ein späterer Wechsel wäre ein Neuaufbau aus dem Ordner). Innerhalb der SQL-Familie
 gilt diese Entscheidung weiter. Bis ADR 0015 angenommen ist, beginnt keine
 Welle P1.

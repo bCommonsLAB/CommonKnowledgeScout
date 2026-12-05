@@ -39,13 +39,14 @@ PostgreSQL 18** (Owner 05.12.2026). Erledigt: O0 (Probe,
 Migrationen, CI-Dienst) liegt als PR vor. Die übrigen Entscheide in
 Abschnitt 8 stehen beim Owner.
 
-**Erweiterung 05.12.2026 (Vorschlag):** MongoDB bleibt, und der Datenort wird
-je Library gewählt — Register zentral, Inhalte beim Anwender, perspektivisch
-Abgleich über das Dateisystem. Analyse und neue Wellenfolge (D0–D4, P1–P6 als
-zweite Familie neben Mongo, S1/S2) in
-[`datenort-je-library.plan.md`](datenort-je-library.plan.md), Entscheid in
-[ADR 0015](../../adr/0015-datenort-je-library.md). Wo dieser Plan von „Umzug“
-und P7 spricht, gilt bis zur Abnahme die Erweiterung als Richtung.
+**Erweiterung 05.12.2026 (Vorschlag):** Die Datei ist die Wahrheit. Jede
+Instanz (Server mit MongoDB, Desktop mit PGlite) hat ihre eigene Datenbank als
+abgeleiteten Index und baut sie aus dem Library-Ordner, ohne Sprachmodell;
+Abgleich nur über das Dateisystem. Lebenszyklus als Anwendungsfälle und
+Stufen in [`library-lebenszyklus.plan.md`](library-lebenszyklus.plan.md),
+Entscheid in [ADR 0015](../../adr/0015-datei-ist-die-wahrheit.md). Wo dieser
+Plan von „Umzug“ und P7 spricht, gilt bis zur Abnahme die Erweiterung als
+Richtung: Der Desktop braucht P1–P6 (Stufe 3), der Server bleibt auf MongoDB.
 
 ## 1. Ziel
 
@@ -226,7 +227,7 @@ doppelte Pflege.
 
 | # | Frage | Empfehlung |
 |---|---|---|
-| E1 | Weg A (Server zieht mit um) oder B (nur Desktop auf PostgreSQL)? | **entschieden: A** (Owner 04.12.2026, ADR 0013); **erweitert 05.12.2026**: beide Familien dauerhaft, Datenort je Library (ADR 0015, vorgeschlagen) |
+| E1 | Weg A (Server zieht mit um) oder B (nur Desktop auf PostgreSQL)? | **entschieden: A** (Owner 04.12.2026, ADR 0013); **erweitert 05.12.2026**: Server bleibt auf MongoDB, Datenbank je Instanz aus dem Ordner abgeleitet (ADR 0015, vorgeschlagen) |
 | E2 | Reicht Verarbeitung über den Secretary mit Netz, oder sollen Sprachmodelle lokal laufen (z. B. Ollama, eigenes Vorhaben)? | Netz reicht zunächst; lokale Modelle später |
 | E3 | Lokaler Besitzer fest (`lokal@knowledgescout.invalid`) oder Name/E-Mail beim ersten Start? | fest, änderbar unter Einstellungen |
 | E4 | „Verbunden“ heißt: (a) wie heute direkt Clerk und Datenbank des Servers, mit Zugangsdaten auf dem Gerät, oder (b) das Fenster zeigt die Server-Instanz, die Anmeldung läuft normal über Clerk? | (b) als Standard; (a) nur für den Owner |
