@@ -323,15 +323,21 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
    Sammeldateien), Checkliste `docs/guides/probe-bibliothek-aus-verzeichnis.md`.
    **Geplant:** Souveränitäts-Probe
    in CI (E21; braucht eine Datenbank mit Vektorsuche im CI, die es heute
-   nicht gibt). **Reste:** Übersetzungen (`docMetaJson.translations`) und
-   Kapitel-Vektoren kommen beim Aufbau nicht mit; die Library muss in der
+   nicht gibt). **Reste aus Stufe 2 — gebaut 05.12.2026 (Brücke 2.113):**
+   Übersetzungen liegen als `uebersetzungen.json` im Twin-Ordner (Contract
+   `uebersetzungen-datei-format`; der Ingest behält sie jetzt, Entscheid A1),
+   Kapitel-Vektoren in der Embedding-Datei (`kapitel-<chapterId>`, B1),
+   Website- und Wizard-Bilder als Kopie unter `.knowledgescout/medien/`
+   (`library-datei-format` §8, C1; Schritt `medien` lädt sie in die eigene
+   Ablage und schreibt die Adressen in der Datenbank um). Alle drei zieht
+   der Ingest selbst nach, `verzeichnis_pruefen` zeigt sie, der Bestand
+   kommt mit `verzeichnis_schreiben`. **Reste:** Twin-Dateien und Texte der
+   Abschnitte behalten die Medien-Adressen des Originals; Wizard-Bilder kommen
+   erst mit dem Ingest in den Ordner (ADR 0004). Die Library muss in der
    Instanz schon angelegt sein (`bibliothek_anlegen`; eine fremde
    `library.json` im Ordner bleibt dabei stehen); teilen sich mehrere
    Instanzen einen Ordner, führt nur die zuletzt übernehmende die Datei, die
-   anderen sehen `fremd` (`library-datei-format` §6); Website-Bilder und
-   Bilder aus dem Erfassungs-Wizard liegen nur in Azure bzw. der
-   Medienablage, nicht im Ordner (Befund 05.12.; Plan §4 „Medien“ ist damit
-   nur für Twin-Bilder und die Medien der Sammeldateien erfüllt). Cover und
+   anderen sehen `fremd` (`library-datei-format` §6). Cover und
    Anhänge einer Sammeldatei baut der Aufbau aus dem Ordner neu
    (`_media_files`, `_source_files`; Probe 05.12.: 33 von 33 Cover, 31 von
    31 Anhänge wie im Original); Sterne und Kommentare zeigen im Ziel auf die Quelle, deren Pfad die

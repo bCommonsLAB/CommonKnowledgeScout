@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const stub = vi.hoisted(() => ({
   listeTwinFamilien: vi.fn(), ladeIndexStaende: vi.fn(), vermerkeAufbau: vi.fn(), deleteVectorsByFileId: vi.fn(),
-  upsertMarkdown: vi.fn(), befundeDokument: vi.fn(), teppich: vi.fn(), quellen: vi.fn(), medien: vi.fn(), patchDocMetaJson: vi.fn(),
+  upsertMarkdown: vi.fn(), befundeDokument: vi.fn(), teppich: vi.fn(), quellen: vi.fn(), medien: vi.fn(), patchDocMetaJson: vi.fn(), medienAdressen: vi.fn(),
 }))
 vi.mock('@/lib/library/aufbau-quellen', () => ({ vermerkeQuellenAusTwin: stub.quellen, medienAusSammeldatei: stub.medien }))
 vi.mock('@/lib/repositories/twin-familien-seite', () => ({ listeTwinFamilien: stub.listeTwinFamilien }))
@@ -16,6 +16,8 @@ vi.mock('@/lib/chat/ingestion-service', () => ({ IngestionService: { upsertMarkd
 vi.mock('@/lib/external-jobs/teppich-auffrischung', () => ({ fordereTeppichAuffrischungNachArbeit: stub.teppich }))
 vi.mock('@/lib/library/aufbau-dokument', () => ({ befundeDokument: stub.befundeDokument }))
 vi.mock('@/lib/repositories/doc-translation-overrides-repo', () => ({ patchDocMetaJson: stub.patchDocMetaJson }))
+vi.mock('@/lib/library/medien/ordner', () => ({ listeMedienImOrdner: async () => new Map() }))
+vi.mock('@/lib/library/aufbau-medien', () => ({ erstelleUmschreiber: () => ({}), setzeMedienAdressen: stub.medienAdressen }))
 vi.mock('@/lib/library/embedding-bestand', () => ({
   embeddingModellDerLibrary: () => ({ anbieter: 'voyage', modell: 'm', dimension: 2, dateiName: 'emb-voyage-m.bin' }),
 }))
@@ -36,6 +38,7 @@ describe('baueIndexAusVerzeichnis', () => {
     stub.quellen.mockResolvedValue(2)
     stub.medien.mockResolvedValue(null)
     stub.patchDocMetaJson.mockResolvedValue(true)
+    stub.medienAdressen.mockResolvedValue({ umgeschrieben: 0 })
     stub.befundeDokument.mockImplementation(async ({ doc }: { doc: { sourceId: string } }) => {
       if (doc.sourceId === 'a') return { stand: 'aufzubauen', plan }
       if (doc.sourceId === 'b') return { stand: 'herauszunehmen', grund: 'indexed: false' }

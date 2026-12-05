@@ -26,6 +26,8 @@ import { befundeDokument, type AufbauBefund, type AufbauStand } from './aufbau-d
 import { medienAusSammeldatei, vermerkeQuellenAusTwin } from './aufbau-quellen'
 import { setzeUebersetzungen, uebersetzungenZeile, type AufbauUebersetzungenZeile } from './aufbau-uebersetzungen'
 import { embeddingModellDerLibrary, type EmbeddingModell } from './embedding-bestand'
+import { erstelleUmschreiber, setzeMedienAdressen, type MedienUmschreiber, type MedienUmschreibung } from './aufbau-medien'
+import { listeMedienImOrdner } from './medien/ordner'
 
 export interface AufbauZeile {
   sourceId: string
@@ -44,6 +46,8 @@ export interface AufbauZeile {
   medienAusSammeldatei?: number
   /** `uebersetzungen.json` im Twin-Ordner: vorhanden | uebernommen | keine-datei | anderer-twin | unlesbar. */
   uebersetzungen?: AufbauUebersetzungenZeile
+  /** Nur im Schreiblauf: Medien-Adressen im Meta-Dokument (umgeschrieben, ohneKopie, nichtHochgeladen). */
+  medien?: MedienUmschreibung
   fehler?: string
 }
 
@@ -67,7 +71,7 @@ export interface AufbauIndexAuftrag {
   anzahl: number
 }
 
-async function schreibe(auftrag: AufbauIndexAuftrag, libraryKey: string, zeile: AufbauZeile, befund: AufbauBefund, doc: { sourceId: string; sourceName: string; parentId: string }): Promise<void> {
+async function schreibe(auftrag: AufbauIndexAuftrag, libraryKey: string, umschreiber: MedienUmschreiber, zeile: AufbauZeile, befund: AufbauBefund, doc: { sourceId: string; sourceName: string; parentId: string }): Promise<void> {
   if (befund.stand === 'herauszunehmen') {
     await deleteVectorsByFileId(libraryKey, doc.sourceId)
     zeile.aktion = 'herausgenommen'
@@ -93,6 +97,8 @@ async function schreibe(auftrag: AufbauIndexAuftrag, libraryKey: string, zeile: 
   )
   // Uebersetzungen aus der Datei — vor dem Vermerk, sonst gaelte ein halber Aufbau als aktuell.
   zeile.uebersetzungen = await setzeUebersetzungen(libraryKey, doc.sourceId, plan.uebersetzungen)
+  // Adressen auf Medien einer anderen Library (Kopie im Ordner, Schritt medien) auf die eigene Ablage.
+  zeile.medien = await setzeMedienAdressen(libraryKey, doc.sourceId, umschreiber)
   await vermerkeAufbau(libraryKey, doc.sourceId, { verzeichnisAufbau: plan.dateiStand, upsertedAt: plan.indexedAt })
   zeile.aktion = 'aufgebaut'
   zeile.chunks = ergebnis.chunksUpserted
@@ -106,6 +112,7 @@ export async function baueIndexAusVerzeichnis(auftrag: AufbauIndexAuftrag): Prom
   const seite = await listeTwinFamilien({ libraryId: library.id, sourceIds: auftrag.sourceIds, ab: auftrag.ab, anzahl: auftrag.anzahl })
   const staende = await ladeIndexStaende(libraryKey, seite.familien.map((f) => f.sourceId))
   const elternCache = new Map<string, StorageItem[]>()
+  const umschreiber = auftrag.schreiben ? erstelleUmschreiber(library.id, await listeMedienImOrdner(auftrag.provider)) : null
   const zaehler = Object.fromEntries(
     (['aktuell', 'aufzubauen', 'herauszunehmen', 'nicht-im-index', 'ohne-vermerk', 'nicht-eindeutig', 'embedding-fehlt', 'embedding-veraltet', 'datei-fehlt', 'fehler'] as const)
       .map((s) => [s, 0]),
@@ -123,7 +130,7 @@ export async function baueIndexAusVerzeichnis(auftrag: AufbauIndexAuftrag): Prom
       const befund = await befundeDokument({ doc, eltern, provider: auftrag.provider, modell, indexStand: staende.get(doc.sourceId) })
       Object.assign(zeile, { stand: befund.stand }, befund.grund ? { grund: befund.grund } : {},
         befund.plan ? { vorlage: befund.plan.vorlage, sprache: befund.plan.sprache, uebersetzungen: uebersetzungenZeile(befund.plan.uebersetzungen, false) } : {})
-      if (auftrag.schreiben) await schreibe(auftrag, libraryKey, zeile, befund, doc)
+      if (umschreiber) await schreibe(auftrag, libraryKey, umschreiber, zeile, befund, doc)
     } catch (error) {
       // Ein Dokument darf den Lauf nicht abbrechen; der Grund steht in der Zeile.
       zeile.fehler = error instanceof Error ? error.message : String(error)

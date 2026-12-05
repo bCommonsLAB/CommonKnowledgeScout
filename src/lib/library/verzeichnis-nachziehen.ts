@@ -30,12 +30,12 @@ import { INDEX_SEITE_MAX, fahreIndexSchritte, type IndexErgebnis } from './verze
 export type NachzugAnlass = 'ingest' | 'publizieren' | 'index-entfernt' | 'uebersetzt'
 
 /** Welche Index-Schritte ein Anlass faehrt. */
-export function schritteFuer(anlass: NachzugAnlass): { embeddings: boolean; veroeffentlichung: boolean; uebersetzungen: boolean } {
+export function schritteFuer(anlass: NachzugAnlass): { embeddings: boolean; veroeffentlichung: boolean; uebersetzungen: boolean; medien: boolean } {
   switch (anlass) {
-    case 'ingest': return { embeddings: true, veroeffentlichung: true, uebersetzungen: true }
-    case 'publizieren': return { embeddings: false, veroeffentlichung: true, uebersetzungen: false }
-    case 'index-entfernt': return { embeddings: false, veroeffentlichung: true, uebersetzungen: false }
-    case 'uebersetzt': return { embeddings: false, veroeffentlichung: false, uebersetzungen: true }
+    case 'ingest': return { embeddings: true, veroeffentlichung: true, uebersetzungen: true, medien: true }
+    case 'publizieren': return { embeddings: false, veroeffentlichung: true, uebersetzungen: false, medien: false }
+    case 'index-entfernt': return { embeddings: false, veroeffentlichung: true, uebersetzungen: false, medien: false }
+    case 'uebersetzt': return { embeddings: false, veroeffentlichung: false, uebersetzungen: true, medien: false }
   }
 }
 
@@ -47,6 +47,8 @@ export interface NachzugZeile {
   veroeffentlichung?: { stand: string; geschrieben: boolean; grund?: string }
   /** `uebersetzungen.json` (Ingest, Uebersetzen): Stand vor dem Schreiben und was geschah. */
   uebersetzungen?: { stand: string; aktion?: string; grund?: string }
+  /** Kopien der verwiesenen Medien (Ingest): Stand vor dem Ablegen, abgelegte Zahl, fehlende Medien. */
+  medien?: { stand: string; abgelegt?: number; mediumFehlt?: string[]; grund?: string }
 }
 
 export type VerzeichnisNachzug =
@@ -69,6 +71,12 @@ function zeilenAus(fileIds: string[], ergebnis: IndexErgebnis): NachzugZeile[] {
   for (const z of ergebnis.uebersetzungen?.zeilen ?? []) {
     const zeile = je.get(z.fileId) ?? { fileId: z.fileId }
     zeile.uebersetzungen = { stand: z.stand, ...(z.aktion ? { aktion: z.aktion } : {}), ...(z.grund ? { grund: z.grund } : {}) }
+    je.set(z.fileId, zeile)
+  }
+  for (const z of ergebnis.medien?.zeilen ?? []) {
+    if (z.fileId === null) continue // Einstellungen: nur im Lauf ueber die ganze Library
+    const zeile = je.get(z.fileId) ?? { fileId: z.fileId }
+    zeile.medien = { stand: z.stand, ...(z.abgelegt ? { abgelegt: z.abgelegt } : {}), ...(z.mediumFehlt ? { mediumFehlt: z.mediumFehlt } : {}), ...(z.grund ? { grund: z.grund } : {}) }
     je.set(z.fileId, zeile)
   }
   return [...je.values()]
@@ -112,7 +120,8 @@ export async function zieheVerzeichnisNach(args: {
       z.embedding?.stand === 'fehler' || z.embedding?.stand === 'nicht-belegbar'
       || z.veroeffentlichung?.stand === 'fehler' || z.veroeffentlichung?.stand === 'datei-fehlt'
       || (z.veroeffentlichung?.stand === 'abweichend' && !z.veroeffentlichung.geschrieben)
-      || z.uebersetzungen?.stand === 'fehler' || z.uebersetzungen?.stand === 'nicht-zuordenbar' || z.uebersetzungen?.stand === 'nur-datei')
+      || z.uebersetzungen?.stand === 'fehler' || z.uebersetzungen?.stand === 'nicht-zuordenbar' || z.uebersetzungen?.stand === 'nur-datei'
+      || z.medien?.stand === 'fehler' || z.medien?.stand === 'medium-fehlt' || z.medien?.stand === 'nicht-zuordenbar')
     if (offen.length > 0) {
       FileLogger.warn('verzeichnis-nachziehen', 'Verzeichnis nur teilweise nachgezogen', { libraryId: library.id, anlass, offen })
     }

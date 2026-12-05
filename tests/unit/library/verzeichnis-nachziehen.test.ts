@@ -30,7 +30,7 @@ describe('zieheVerzeichnisNach', () => {
     })
     const ergebnis = await zieheVerzeichnisNach({ library: library(), userEmail: 'o@x', fileIds: ['a'], anlass: 'ingest' })
     expect(stub.fahreIndexSchritte).toHaveBeenCalledWith(expect.objectContaining({
-      schreiben: true, schritte: { embeddings: true, veroeffentlichung: true, uebersetzungen: true }, auswahl: { fileIds: ['a'], anzahl: 1 },
+      schreiben: true, schritte: { embeddings: true, veroeffentlichung: true, uebersetzungen: true, medien: true }, auswahl: { fileIds: ['a'], anzahl: 1 },
     }))
     expect(ergebnis).toEqual({
       nachgezogen: true, anlass: 'ingest', offen: 0,
@@ -43,7 +43,7 @@ describe('zieheVerzeichnisNach', () => {
       veroeffentlichung: { zeilen: [{ fileId: 'a', stand: 'abweichend', uebersprungen: 'skipped_legacy_sidecar', grund: 'Alt-Form' }] },
     })
     const ergebnis = await zieheVerzeichnisNach({ library: library(), userEmail: 'o@x', fileIds: ['a', 'a'], anlass: 'publizieren' })
-    expect(stub.fahreIndexSchritte.mock.calls[0][0].schritte).toEqual({ embeddings: false, veroeffentlichung: true, uebersetzungen: false })
+    expect(stub.fahreIndexSchritte.mock.calls[0][0].schritte).toEqual({ embeddings: false, veroeffentlichung: true, uebersetzungen: false, medien: false })
     expect(ergebnis).toMatchObject({ nachgezogen: true, offen: 1 })
     expect(stub.warn).toHaveBeenCalled()
   })
@@ -53,7 +53,7 @@ describe('zieheVerzeichnisNach', () => {
       uebersetzungen: { zeilen: [{ fileId: 'a', stand: 'nicht-zuordenbar', grund: 'kein Twin-Ordner' }] },
     })
     const ergebnis = await zieheVerzeichnisNach({ library: library(), userEmail: 'o@x', fileIds: ['a'], anlass: 'uebersetzt' })
-    expect(stub.fahreIndexSchritte.mock.calls[0][0].schritte).toEqual({ embeddings: false, veroeffentlichung: false, uebersetzungen: true })
+    expect(stub.fahreIndexSchritte.mock.calls[0][0].schritte).toEqual({ embeddings: false, veroeffentlichung: false, uebersetzungen: true, medien: false })
     expect(ergebnis).toMatchObject({
       nachgezogen: true, offen: 1,
       zeilen: [{ fileId: 'a', uebersetzungen: { stand: 'nicht-zuordenbar', grund: 'kein Twin-Ordner' } }],

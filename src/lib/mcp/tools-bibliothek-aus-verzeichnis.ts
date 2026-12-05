@@ -30,6 +30,11 @@ export function registerBibliothekAusVerzeichnisTools(server: McpServer): void {
         'geheimnisseBehalten, geheimnisseOhnePlatz, verbindungenAus (eigene Verbindung ohne Geheimnis ausgeschaltet), vektorSammlung (Index-Sammlung bleibt die der Instanz), ' +
         'vektorSammlungDerDatei (andere Sammlung in der Datei, sonst null), fremdeKennung; beim Schreiben ' +
         'uebernimmt die Library die Datei ausdruecklich: library.json traegt danach ihre Kennung, libraryDatei.fremdeUebernommen nennt die alte). ' +
+        'medien = Kopien unter .knowledgescout/medien/ (Website-Bilder, Bilder mit Bereich wie aus dem Erfassungs-Wizard) in die Medienablage dieser ' +
+        'Instanz unter der eigenen Library (zeilen je pfad: vorhanden | hochzuladen | hochgeladen | fehler), danach Adressen in den Einstellungen ' +
+        'auf die eigene Ablage umschreiben und library.json fortschreiben (einstellungen.umgeschrieben, ohneKopie = Adressen einer anderen Library ' +
+        'ohne Kopie im Ordner, nichtHochgeladen). Der Schritt index schreibt danach die Adressen im Meta-Dokument jedes aufgebauten Dokuments um ' +
+        '(Zeile medien); Twin-Dateien bleiben unveraendert. ' +
         'vorlagen = templates/ in die Datenbank (wie verzeichnis_schreiben vorlagen: "nachziehen"; ueberschreiben: Datei gewinnt auch gegen juengere Datenbank). ' +
         'twins = Twin-Dateien neben den Quellen in die Datenbank (Sync-Engine, Preset import, schreibt nie in den Speicher; folderId | pfad fuer einen Teilbaum). ' +
         'index = je Twin-Familie: die Transformation mit indexed: true im Frontmatter kommt mit den Vektoren aus emb-<anbieter>-<modell>.bin ' +
@@ -41,7 +46,7 @@ export function registerBibliothekAusVerzeichnisTools(server: McpServer): void {
         'schreiben: false (Vorgabe) liest nur; schreiben: true nur Owner, mit begruendung.',
       inputSchema: {
         libraryId: LIBRARY_ID,
-        schritte: z.array(z.enum(AUFBAU_SCHRITTE)).min(1).describe('Welche Schritte; laufen immer in der Reihenfolge einstellungen, vorlagen, twins, index'),
+        schritte: z.array(z.enum(AUFBAU_SCHRITTE)).min(1).describe('Welche Schritte; laufen immer in der Reihenfolge einstellungen, medien, vorlagen, twins, index'),
         schreiben: z.boolean().optional().describe('true = in die Datenbank dieser Instanz schreiben. Vorgabe false (nur pruefen)'),
         ueberschreiben: z.boolean().optional().describe('Nur vorlagen: Datei gewinnt auch, wo die Datenbank juenger ist'),
         folderId: FOLDER_ID,

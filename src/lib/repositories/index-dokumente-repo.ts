@@ -148,3 +148,12 @@ export async function ladeIndexUebersetzungen(libraryKey: string, fileId: string
   if (!zeile) return null
   return (zeile.docMetaJson ?? {}) as Record<string, unknown>
 }
+
+/** Setzt Felder auf oberster Ebene des Meta-Dokuments (z. B. umgeschriebene Adressen); false = kein Meta-Dokument. */
+export async function setzeMetaFelder(libraryKey: string, fileId: string, set: Record<string, unknown>): Promise<boolean> {
+  if (Object.keys(set).length === 0) throw new Error('setzeMetaFelder: nichts zu setzen')
+  if ('_id' in set || 'kind' in set || 'fileId' in set) throw new Error('setzeMetaFelder: _id, kind und fileId bleiben')
+  const col = await getCollectionOnly(libraryKey)
+  const res = await col.updateOne({ _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>, { $set: set })
+  return res.matchedCount > 0
+}
