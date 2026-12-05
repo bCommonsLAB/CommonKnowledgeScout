@@ -93,6 +93,8 @@ export class ExternalJobsRepository {
         col.createIndex({ userEmail: 1, updatedAt: -1 }, { name: 'user_updatedAt_desc' }),
         // Worker-Claim / Zähler pro Pool
         col.createIndex({ status: 1, workerPoolId: 1, updatedAt: 1 }, { name: 'status_pool_updatedAt' }),
+        // Neustart-Erkennung: laufende Jobs je haltendem Prozess (verwaiste-jobs.ts)
+        col.createIndex({ status: 1, workerId: 1 }, { name: 'status_workerId' }),
       ]);
     } catch {
       // Fehler ignorieren (Indizes könnten bereits existieren)
@@ -205,12 +207,15 @@ export class ExternalJobsRepository {
   /**
    * Setzt die Start-Sperre atomar (siehe `external-jobs/start-lock.ts`). `held` heisst: ein
    * anderer Aufruf hat den Job bereits — der Aufrufer antwortet 409 und tut nichts.
+   * `ausfuehrenderProzess` (Kennung des Prozesses, in dem die Route arbeitet) wird zur
+   * `workerId` des Jobs: Er, nicht der dispatchende Worker, haelt ab jetzt die Arbeit.
    */
-  async acquireStartLock(jobId: string, lock: StartLock): Promise<'acquired' | 'held'> {
+  async acquireStartLock(jobId: string, lock: StartLock, ausfuehrenderProzess: string): Promise<'acquired' | 'held'> {
     const col = await this.getCollection();
+    const now = new Date();
     const res = await col.updateOne(
       startLockFreiFilter(jobId),
-      { $set: { startLock: lock, status: 'running', updatedAt: new Date() } }
+      { $set: { startLock: lock, status: 'running', updatedAt: now, workerId: ausfuehrenderProzess, claimedAt: now } }
     );
     return res.modifiedCount === 1 ? 'acquired' : 'held';
   }
@@ -708,7 +713,7 @@ export class ExternalJobsRepository {
    * die, die am laengsten wartet; innerhalb der Library der aelteste wartende Job.
    * Eine Library allein bekommt alle Plaetze. Nur eigener Worker-Pool.
    */
-  async claimNextQueuedJob(): Promise<ExternalJob | null> {
+  async claimNextQueuedJob(workerId: string): Promise<ExternalJob | null> {
     const col = await this.getCollection();
     const now = new Date();
     const pool = currentWorkerPoolMongoMatch();
@@ -724,9 +729,10 @@ export class ExternalJobsRepository {
     }
     // Phase 2: Guarded Update — Filter muss Pool enthalten, sonst könnte ein anderer Pool den Job übernehmen.
     // Hat ein paralleler Claim den Job schon genommen, bleibt es wie bisher bei `null`.
+    // `workerId` + `claimedAt`: welcher Prozess haelt den Job (Neustart-Erkennung, verwaiste-jobs.ts).
     const upd = await col.updateOne(
       { jobId: candidate.jobId, status: 'queued', ...pool },
-      { $set: { status: 'running', updatedAt: now } }
+      { $set: { status: 'running', updatedAt: now, workerId, claimedAt: now } }
     );
     if (upd.modifiedCount === 1) {
       const doc = await col.findOne({ jobId: candidate.jobId });

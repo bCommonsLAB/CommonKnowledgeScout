@@ -98,8 +98,14 @@ The MCP server is available at `/api/mcp/mcp` (Streamable HTTP). Without configu
 | `JOBS_WORKER_INTERVAL_MS` | No | Polling interval (default `2000`) |
 | `JOBS_WORKER_CONCURRENCY` | No | Number of jobs that run at the same time (default `3`) |
 | `JOBS_WORKER_POOL_ID` | No | Set a different ID per instance when several instances share one MongoDB, so each worker claims only its own jobs |
+| `JOBS_WORKER_REAPER_MAX_AGE_MS` | No | A `running` job without any update for this long is set to `failed` (default `1800000`, 30 minutes) |
+| `JOBS_WORKER_HEARTBEAT_INTERVAL_MS` | No | How often each process writes its heartbeat to `worker_heartbeats` (default `10000`) |
+| `JOBS_WORKER_HEARTBEAT_DEAD_AFTER_MS` | No | A process without a heartbeat for this long counts as dead (default `60000`; must be at least twice the interval) |
+| `JOBS_WORKER_RESTART_MAX_REQUEUES` | No | How often a job whose process died is put back in the queue before it fails (default `2`; `0` fails it at once) |
 
 The slots of `JOBS_WORKER_CONCURRENCY` are shared fairly between libraries. When a slot becomes free, it goes to the library with the fewest running jobs; on a tie, to the library whose oldest queued job has waited longest. A library working alone gets all slots. Running jobs are never interrupted, so a library that queues work later waits only for the next running job to finish, not for another library's whole batch.
+
+After a restart, jobs whose process died are found within about a minute instead of after 30 minutes: every job stores the process that holds it, and every process writes a heartbeat. Only job types that are safe to repeat are put back in the queue; the others wait for the 30-minute reaper. Details: [job-worker-neustart.md](../architecture/job-worker-neustart.md).
 
 ## Capture
 
