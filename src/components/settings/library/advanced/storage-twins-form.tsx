@@ -58,8 +58,6 @@ export function StorageTwinsForm() {
             <ShadowTwinConfigSection
               activeLibraryId={activeLibraryId}
               activeLibrary={activeLibrary}
-              shadowTwinPersistToFilesystem={twin.flags.persistToFilesystem}
-              setShadowTwinPersistToFilesystem={twin.setPersistToFilesystem}
               shadowTwinAllowFilesystemFallback={twin.flags.allowFilesystemFallback}
               setShadowTwinAllowFilesystemFallback={twin.setAllowFilesystemFallback}
               azureConfigured={twin.azureConfigured}

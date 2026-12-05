@@ -2,12 +2,12 @@
  * @fileoverview MCP-Werkzeuge `vorlage_lesen` und `vorlage_schreiben` — eine Vorlage als Text.
  *
  * @description
- * Vorlagen leben je Library in MongoDB. `vorlagen_auflisten` zeigt nur
- * Feldnamen; wer die Form sehen oder aendern wollte, musste eine Datei in
- * `templates/` finden (oft die einer anderen Library) und sie ueber
- * `vorlage_uebernehmen` einspielen. Hier geht beides direkt: lesen als
- * Markdown (Frontmatter-Felder, Body, Systemprompt, creation-Block), schreiben
- * aus demselben Markdown.
+ * ADR 0015: Die Datei `templates/<name>.md` ist die Wahrheit einer Vorlage,
+ * MongoDB ist daraus abgeleitet. `vorlage_lesen` gibt den abgeleiteten Stand
+ * als Markdown aus (Frontmatter-Felder, Body, Systemprompt, creation-Block);
+ * `vorlage_schreiben` schreibt aus demselben Markdown erst die Datei, dann die
+ * Datenbank. Eine ausserhalb geaenderte, noch nicht nachgezogene Datei wird
+ * nicht ersetzt (Fehler mit dem naechsten Schritt).
  *
  * Geschrieben wird nur, was der Vorlagen-Parser fehlerfrei liest und dessen
  * Facetten-Platzhalter (`<<werte:…>>`, `<<legende:…>>`) im Schema der Library
@@ -26,7 +26,7 @@ import { parseTemplate } from '@/lib/templates/template-parser'
 import { listTemplatesFromMongoDB, serializeTemplateToMarkdown } from '@/lib/templates/template-service-mongodb'
 import type { TemplateDocument } from '@/lib/templates/template-types'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
-import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireOwner } from './tool-shared'
+import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireOwner, requireProvider } from './tool-shared'
 import { schreibeVorlage } from './vorlage-uebernahme'
 
 const NAME = z.string().min(1).max(120).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/, 'Name: Buchstaben, Ziffern, - _ . (ohne Leerzeichen, ohne .md)')
@@ -128,6 +128,7 @@ export function registerVorlageTextTools(server: McpServer): void {
           }
           const zielBestand = await eigeneVorlagen(libraryId, userEmail)
           const aktion = await schreibeVorlage({
+            provider: await requireProvider(userEmail, libraryId),
             inhalt: { name, metadata: template.metadata, systemprompt: template.systemprompt, markdownBody: template.markdownBody, creation: template.creation },
             zielLibraryId: libraryId, userEmail, ueberschreiben: ueberschreiben === true, zielBestand,
           })

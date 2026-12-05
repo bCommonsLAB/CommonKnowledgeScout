@@ -12,7 +12,7 @@
  */
 
 import type { ClientLibrary, Library } from '@/types/library'
-import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
+import { getShadowTwinConfig, twinBestandExportOffen } from '@/lib/shadow-twin/shadow-twin-config'
 
 /**
  * Library-Shape, das fuer Capability-Helper ausreichend ist.
@@ -25,9 +25,12 @@ import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 export type LibraryLike = Pick<ClientLibrary, 'config'> & { config?: ClientLibrary['config'] | null }
 
 /**
- * Liefert `true`, wenn Shadow-Twin-Daten dieser Library zusaetzlich auf
- * einem Filesystem-aehnlichen Provider persistiert werden
- * (`persistToFilesystem`, der Backup-Spiegel — Mongo ist immer primaer).
+ * Liefert `true`, wenn die Shadow-Twin-Dateien dieser Library im Ordner
+ * liegen. Seit ADR 0015 ist das die Regel (`persistToFilesystem` ist Pflicht).
+ * `false` gibt es nur noch fuer Bestand mit dem alten Schalter
+ * `persistToFilesystem: false`, dessen Twins noch nicht ins Verzeichnis
+ * geschrieben sind (`twinBestandExportOffen`) — dort darf die UI keine Datei
+ * im Ordner voraussetzen.
  *
  * Der Helper kapselt die Logik aus `file-preview.tsx:1134`. Aufrufer
  * muessen die Logik nicht mehr selbst inlinen.
@@ -41,6 +44,6 @@ export function isFilesystemBacked(library: Library | ClientLibrary | null | und
   if (!library) return false
   // getShadowTwinConfig kennt beide Library-Shapes. Cast nach Library, weil
   // Server-Library strenger typisiert ist; Runtime-Felder sind identisch.
-  const config = getShadowTwinConfig(library as Library)
-  return config.persistToFilesystem
+  if (twinBestandExportOffen(library as Library)) return false
+  return getShadowTwinConfig(library as Library).persistToFilesystem
 }

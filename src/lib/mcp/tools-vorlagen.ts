@@ -138,7 +138,8 @@ export function registerVorlagenTool(server: McpServer): void {
           ...(dateien instanceof Map
             ? { nurAlsDatei: [...dateien.keys()].filter((n) => !vorlagen.some((v) => v.name.toLowerCase() === n)) }
             : { dateienFehler: dateien.fehler }),
-          herkunft: 'Vorlagen leben je Library in MongoDB; eine Datei in templates/ wirkt erst nach vorlage_uebernehmen (datei).',
+          herkunft: 'Die Datei templates/<name>.md ist die Wahrheit einer Vorlage (ADR 0015), diese Liste zeigt den daraus abgeleiteten Stand. ' +
+            'Eine im Ordner geaenderte Datei wirkt erst nach dem Nachziehen (verzeichnis_schreiben vorlagen: "nachziehen").',
           hinweis: vorlagen.length === 0
             ? 'Diese Library hat KEINE Vorlagen — Transformationen koennen nur als "nur_transkript" laufen.'
             : 'Vorlage passend zum Dokument waehlen; passt keine, "nur_transkript" verwenden statt zu raten.',

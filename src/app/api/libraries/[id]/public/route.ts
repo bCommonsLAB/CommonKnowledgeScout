@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { LibraryService } from '@/lib/services/library-service';
 import { mergePublicPublishing, validierePublicPublishing } from '@/lib/services/public-publishing-validation';
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 /**
  * PUT /api/libraries/[id]/public
@@ -139,6 +140,7 @@ export async function PUT(
     return NextResponse.json({
       success: true,
       message: 'Public-Settings erfolgreich aktualisiert',
+      libraryDatei: await libraryDateiNachSpeichern(userEmail, libraryId),
     });
   } catch (error) {
     console.error('[API] Fehler beim Aktualisieren der Public-Settings:', error);

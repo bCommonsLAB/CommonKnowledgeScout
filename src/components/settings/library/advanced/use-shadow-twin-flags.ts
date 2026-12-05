@@ -11,6 +11,7 @@ import type { ClientLibrary } from "@/types/library"
 import { readShadowTwinFlags, type ShadowTwinFlags } from "./storage-twins-form-model"
 
 export function useShadowTwinFlags(activeLibrary: ClientLibrary | undefined) {
+  // Kein Schalter mehr (ADR 0015): gespeicherter Wert, unveraendert durchgereicht.
   const [persistToFilesystem, setPersistToFilesystem] = useState(true)
   const [allowFilesystemFallback, setAllowFilesystemFallback] = useState(true)
   const [azureConfigured, setAzureConfigured] = useState<boolean | null>(null)
@@ -50,12 +51,10 @@ export function useShadowTwinFlags(activeLibrary: ClientLibrary | undefined) {
   }, [activeLibrary?.id])
 
   const isDirty = useMemo(
-    () =>
-      persistToFilesystem !== snapshotRef.current.persistToFilesystem ||
-      allowFilesystemFallback !== snapshotRef.current.allowFilesystemFallback,
-    [persistToFilesystem, allowFilesystemFallback],
+    () => allowFilesystemFallback !== snapshotRef.current.allowFilesystemFallback,
+    [allowFilesystemFallback],
   )
 
   const flags: ShadowTwinFlags = { persistToFilesystem, allowFilesystemFallback }
-  return { flags, setPersistToFilesystem, setAllowFilesystemFallback, azureConfigured, isDirty }
+  return { flags, setAllowFilesystemFallback, azureConfigured, isDirty }
 }

@@ -1,0 +1,129 @@
+> Format der Library-Datei `.knowledgescout/library.json` (Versionsfeld, Felder, Lese-Regeln)
+>
+> **Gilt für:** `src/lib/library/library-datei*.ts`, `tests/unit/library/library-datei*.ts`
+
+# Contract: Library-Datei `.knowledgescout/library.json`
+
+[ADR 0015](../adr/0015-datei-ist-die-wahrheit.md): Die Datei ist die Wahrheit.
+Die Einstellungen einer Library liegen ohne Geheimnisse als Datei in ihrem
+Ordner (Plan `library-lebenszyklus`, E11). Dieses Dokument ist die
+veröffentlichte Beschreibung des Formats
+([Gegenprüfung S6](../analysis/souveraenitaet-gegenpruefung.md)): Eine fremde
+Software muss die Datei lesen können, ohne den Code von KnowledgeScout zu
+kennen.
+
+## §1 Ort und Kodierung
+
+- Pfad: `.knowledgescout/library.json`, im **Wurzelordner der Library**.
+- UTF-8, JSON (RFC 8259), eingerückt mit zwei Leerzeichen, Zeilenende am
+  Schluss. Die Reihenfolge der Schlüssel hat keine Bedeutung.
+- Der Ordner `.knowledgescout/` gehört KnowledgeScout. Weitere Dateien darin
+  (Embeddings-Verzeichnisse, Personen-Dateien) bekommen eigene Contracts.
+
+## §2 Aufbau (Formatversion 1)
+
+```json
+{
+  "format": "knowledgescout.library",
+  "formatVersion": 1,
+  "geschriebenAm": "2026-12-05T10:00:00.000Z",
+  "library": {
+    "id": "…",
+    "label": "Name der Library",
+    "icon": "…",
+    "isEnabled": true,
+    "transcription": "shadowTwin",
+    "config": { }
+  }
+}
+```
+
+| Feld | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| `format` | Text | ja | Immer `knowledgescout.library`. Anderer Wert: keine Library-Datei. |
+| `formatVersion` | ganze Zahl ≥ 1 | ja | Version dieses Contracts. |
+| `geschriebenAm` | ISO-8601-Zeitpunkt | ja | Wann die Datei geschrieben wurde. Zählt beim Vergleich zweier Fassungen nicht mit. |
+| `library.id` | Text | ja | Kennung der Library in der Instanz, die die Datei geschrieben hat. |
+| `library.label` | Text | ja | Name der Library. |
+| `library.icon` | Text | nein | Symbol. |
+| `library.isEnabled` | Wahrheitswert | ja | Library ist eingeschaltet. |
+| `library.transcription` | `shadowTwin` \| `db` | ja | Ablage der Transkripte. |
+| `library.config` | Objekt | ja | Einstellungen der Library, siehe §3. |
+
+## §3 `library.config`
+
+`config` ist die Konfiguration der Library, wie sie die Anwendung führt
+(`StorageConfig` in `src/types/library.ts`): Verarbeitung, Chat, Facetten,
+Galerie, Veröffentlichung, Texte je Sprache, Twin-Schalter, Scan-Ausschluss
+und weitere. Die Schlüssel sind dort beschrieben. Für Leser gilt:
+
+- **Unbekannte Schlüssel bleiben erhalten.** Wer die Datei liest und wieder
+  schreibt, gibt Schlüssel weiter, die er nicht kennt.
+- **Neue Schlüssel in `config` erhöhen die Formatversion nicht.** Die Version
+  steigt nur, wenn sich die Bedeutung eines Feldes aus §2 ändert, ein
+  Pflichtfeld dazukommt oder ein Feld entfällt.
+
+## §4 Was nicht in der Datei steht
+
+- **Geheimnisse.** Kein API-Schlüssel, kein Connection-String, kein Token,
+  kein Passwort. Bekannte Geheimnisse entfernt die Deny-List
+  (`src/lib/library/config-export.ts`); die Felder fehlen in der Datei ganz.
+  Dahinter liegt ein Sicherheitsnetz: Trägt ein Feld, dessen Name auf
+  `apiKey`, `secret`, `password`, `passwort`, `connectionString` oder `token`
+  endet, einen Text, wird die Datei **nicht geschrieben** und der Fehler
+  nennt das Feld. Ein neues Geheimnis kann so nicht unbemerkt in einen
+  geteilten Ordner gelangen.
+- **Angaben der Instanz.** Speicherart, Pfad, Speicher-Verbindung,
+  Lesezeichen (sie tragen Storage-Ids), Mitglieder, Sterne, Chats. Derselbe
+  Ordner kann in einer Instanz über OneDrive und in einer anderen als lokaler
+  Ordner eingebunden sein.
+
+Wer eine Library aus der Datei aufbaut, muss Geheimnisse und die Verbindungen
+`secretaryService` / `ingestionStorage` in der neuen Instanz neu eintragen.
+
+## §5 Lesen (kein stiller Fallback)
+
+`leseLibraryDateiText` weist ab, statt zu raten:
+
+- kein gültiges JSON, `format` weicht ab, `library` fehlt, ein Pflichtfeld
+  fehlt oder hat den falschen Typ → Fehler `LibraryDateiFehler`;
+- `formatVersion` **größer** als die der Anwendung → Fehler mit dem Hinweis,
+  die Anwendung zu aktualisieren. Eine neuere Datei wird nie mit den Regeln
+  einer älteren Version gedeutet;
+- Datei fehlt → `leseLibraryDatei` liefert `null`. Das ist ein benannter
+  Zustand (`fehlt`), kein Anlass für Ersatzwerte.
+
+Ein Fehler des Speichers (nicht verbunden, kein Zugriff) ist kein Befund über
+die Datei und wird durchgereicht.
+
+## §6 Schreiben
+
+- Geschrieben wird aus dem Stand der Library in der Instanz, **nach jedem
+  Speichern der Einstellungen** (`libraryDateiNachSpeichern`): Formular,
+  Veröffentlichung, Texte je Sprache, Brücken-Werkzeuge, Anlegen, Import.
+- Gleicher Inhalt wird nicht neu geschrieben (kein Versions-Rauschen im
+  geteilten Ordner).
+- Scheitert das Schreiben, bleibt das Speichern der Einstellungen gültig. Die
+  Antwort nennt es (`libraryDatei.geschrieben: false` mit Grund; bei
+  `PUT`/`PATCH /api/libraries/[id]` der Kopf `X-KS-Library-Datei:
+  nicht-geschrieben`), und es steht im Log. `pruefeLibraryDatei` zeigt den
+  Abstand danach als `fehlt` oder `veraltet` mit den abweichenden Bereichen.
+- Eine vorhandene, nicht lesbare Datei wird beim Schreiben ersetzt; das
+  Ergebnis nennt den Grund in `ersetztUnlesbar`.
+- Von Hand: Brücken-Werkzeuge `verzeichnis_pruefen` (Stand) und
+  `verzeichnis_schreiben` mit `libraryDatei: true`; für den Bestand aller
+  Libraries `scripts/verzeichnis-bestand.ts` (Vorgabe: nur prüfen).
+
+**Stand Stufe 1:** Die Instanz schreibt die Datei aus ihrer Datenbank. Das
+Aufbauen einer Library **aus** der Datei (`bibliothek_aus_verzeichnis`) kommt
+mit Stufe 2; bis dahin wird eine von Hand geänderte Datei beim nächsten
+Speichern überschrieben, und `pruefeLibraryDatei` meldet sie vorher als
+`veraltet`.
+
+## §7 Neue Formatversion
+
+1. `LIBRARY_DATEI_VERSION` in `library-datei-format.ts` erhöhen.
+2. `leseLibraryDateiText` liest weiterhin **alle** älteren Versionen und hebt
+   sie beim Lesen an; ein Test je alter Version belegt das.
+3. Diesen Contract um den Abschnitt der neuen Version ergänzen. Die
+   Beschreibung alter Versionen bleibt stehen.

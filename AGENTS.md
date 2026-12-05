@@ -280,7 +280,7 @@ Detail (warum, Symptome, Ausnahmen):
   Oberflaechensprache liegen daneben in `localized`; die Besucher-Routen waehlen
   serverseitig nach Cookie/Accept-Language (`pickLocalized`), `metaKey`/`wert`
   bleiben kanonisch
-- Akzeptiert (05.12.2026, Umsetzung geplant): `docs/adr/0015-datei-ist-die-wahrheit.md` —
+- Akzeptiert (05.12.2026, Stufe 1 erste Welle gebaut): `docs/adr/0015-datei-ist-die-wahrheit.md` —
   aendert ADR 0013: Die Datei im Library-Ordner ist die Wahrheit; jede Instanz
   (Server mit MongoDB, Desktop mit PGlite) baut ihre Datenbank daraus ohne
   Sprachmodell auf; Abgleich nur ueber das Dateisystem; Raeume Me, We

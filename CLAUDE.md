@@ -40,6 +40,7 @@ Bereich bereits getroffen sind (`docs/adr/`); Status **Aktiv** heißt bindend,
 | `src/app/page.tsx`, `src/app/layout.tsx`, `src/lib/root-landing.ts` | website-landingpage | `contracts-ui` | 0008 |
 | `packages/module-website/**`, `src/lib/website/**`, `src/components/library/website/**` | website-landingpage; Paketgrenze in `tests/unit/packages/module-website/paket-schnitt.test.ts` (kein `next/*`, kein Clerk, kein `@/`, keine Adresszeile); Plan [`startseite-als-embed`](docs/plans/startseite-als-embed.plan.md) | `contracts-ui` | 0007, 0008 |
 | `src/types/library.ts`, `src/lib/services/library-service.ts`, `src/components/settings/library/**` | library-config-field | `checklisten-erweiterung` | — |
+| `src/lib/library/library-datei*`, `src/lib/library/config-export.ts`, `src/lib/library/verzeichnis-bestand.ts`, `src/lib/library/twin-bestand-export.ts`, `scripts/verzeichnis-bestand.ts` | library-datei-format, no-silent-fallbacks; Plan [`library-lebenszyklus`](docs/plans/geplant/library-lebenszyklus.plan.md) | — | **0015 (Akzeptiert)** |
 | `**/detail-view*.tsx`, `**/registry.ts`, `**/doc-meta-mappers.ts`, `**/validation.ts` | detail-view-type-checklist | `checklisten-erweiterung` | 0010 |
 | `src/lib/events/**`, `src/app/api/event-job/**`, `src/components/event-monitor/**` | — | — | **0001 (Aktiv)** |
 | `src/lib/gallery/**`, `src/app/api/library/*/favorites/**` | welle-3-iii-galerie-chat-contracts | `contracts-ui` | **0002 (Aktiv)** |

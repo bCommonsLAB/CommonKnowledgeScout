@@ -238,7 +238,7 @@ export function ensureContractFields(metadata: TemplateMetadataSchema): Template
  * bei harten Fehlern (Aufrufer mappen das auf HTTP 422). Gibt die
  * angereicherten Metadaten zurueck.
  */
-function enforceTemplateContract(
+export function enforceTemplateContract(
   metadata: TemplateMetadataSchema,
   templateName: string,
 ): TemplateMetadataSchema {
