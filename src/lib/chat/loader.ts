@@ -30,6 +30,7 @@ import { normalizeChatConfig } from '@/lib/chat/config'
 import { computeDocMetaCollectionName } from '@/lib/repositories/doc-meta-repo'
 import { hasUserAccess } from '@/lib/repositories/library-access-repo'
 import { isModeratorOrOwner, isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 export interface LibraryChatContext {
   library: Library
@@ -221,6 +222,7 @@ async function migrateLibraryConfig(library: Library, userEmail?: string): Promi
   if (effectiveEmail) {
     const libService = LibraryService.getInstance()
     await libService.updateLibrary(effectiveEmail, migratedLibrary)
+    await libraryDateiNachSpeichern(effectiveEmail, library.id)
     console.log('[migrateLibraryConfig] Migration abgeschlossen für Library:', library.id, {
       collectionName,
       dimensions,

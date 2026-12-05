@@ -26,6 +26,7 @@ import type { TargetLanguage } from '@/lib/chat/constants'
 import { inStuecken, planeLibraryTexte } from '@/lib/library-texte/texte-planen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 /** Texte je Sprachmodell-Aufruf; darueber wird geteilt. */
 const STUECK = 60
@@ -122,6 +123,7 @@ export function registerBibliothekTexteUebersetzenTool(server: McpServer): void 
           if (!ok) throw new Error('Library konnte nicht gespeichert werden')
           return jsonResult({
             gespeichert: true,
+            libraryDatei: await libraryDateiNachSpeichern(userEmail, libraryId),
             sprachen: ergebnisse,
             hinweis: 'Fassungen lesen: veroeffentlichung_lesen (localized je Gruppe) und konfiguration_lesen (chat, facetten, antwortregeln). ' +
               'Der Facetten-Cache der App laeuft bis zu 5 Minuten nach.',

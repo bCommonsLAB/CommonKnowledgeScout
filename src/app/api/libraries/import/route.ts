@@ -12,6 +12,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import { prepareImportedLibraryConfig } from '@/lib/library/config-export'
 import { v4 as uuidv4 } from 'uuid'
 import type { Library, StorageConfig } from '@/types/library'
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 async function getUserEmail(): Promise<string | null> {
   const { userId } = await auth()
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest) {
         success: true,
         library: newLibrary,
         message: 'Bibliothek erfolgreich importiert',
+        libraryDatei: await libraryDateiNachSpeichern(userEmail, newLibrary.id),
       })
     } else {
       return NextResponse.json(

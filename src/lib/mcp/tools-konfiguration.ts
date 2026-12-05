@@ -29,6 +29,7 @@ import { veroeffentlichungSicht } from './tools-website-veroeffentlichung'
 import { modelleSicht, wendeModelleAn } from './konfiguration-modelle'
 import { listeAlleModelle } from '@/lib/db/llm-models-admin-repo'
 import type { ListenModell } from '@/lib/llm-models/modell-verwendung'
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 /** KS-Liste der Sprachmodelle (aktive und abgeschaltete) — nur ID und Stand. */
 async function modellListe(): Promise<ListenModell[]> {
@@ -151,6 +152,7 @@ export function registerKonfigurationTools(server: McpServer): void {
           if (!ok) throw new Error('Library konnte nicht gespeichert werden')
           return jsonResult({
             geaendert,
+            libraryDatei: await libraryDateiNachSpeichern(userEmail, libraryId),
             facetten: geaendert.includes('facetten') ? chatSicht(neuChat, 'facetten') : undefined,
             antwortregeln: geaendert.includes('antwortregeln') || geaendert.some((g) => g.startsWith('varianten.') || g.startsWith('bezeichnungen.')) ? chatSicht(neuChat, 'antwortregeln') : undefined,
             chat: geaendert.some((g) => g.startsWith('chat.')) ? chatSicht(neuChat, 'chat') : undefined,

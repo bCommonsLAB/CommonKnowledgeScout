@@ -23,6 +23,7 @@ import { bestimmeSlugs, pruefeSlug } from '@/lib/library-adresse/slug'
 import { LibraryService } from '@/lib/services/library-service'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 export function registerAdresseTools(server: McpServer): void {
   server.registerTool(
@@ -80,6 +81,7 @@ export function registerAdresseTools(server: McpServer): void {
           return jsonResult({
             slug: neu,
             geaendert: true,
+            libraryDatei: await libraryDateiNachSpeichern(userEmail, libraryId),
             vorher: vorher ? { slug: wirksamVorher, herkunft: vorher.herkunft } : null,
             frueher,
             verdraengt,

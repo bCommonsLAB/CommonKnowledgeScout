@@ -22,6 +22,7 @@ import {
 import { FASSUNGEN_SCHEMA } from '@/lib/services/public-publishing-fassungen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 const TEXT = z.string().max(2000)
 const GALLERY = z.object({
@@ -179,6 +180,7 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
             if (!ok) throw new Error('Library konnte nicht gespeichert werden')
             return jsonResult({
               geaendert,
+              libraryDatei: await libraryDateiNachSpeichern(userEmail, libraryId),
               veroeffentlichung: veroeffentlichungSicht(neu),
               hinweis: neu.isPublic && !alt?.isPublic
                 ? 'Die Library ist jetzt OEFFENTLICH: Galerie und Dokumente sind anonym lesbar.'

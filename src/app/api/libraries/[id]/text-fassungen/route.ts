@@ -14,6 +14,7 @@ import { SUPPORTED_LOCALES } from '@ks/i18n'
 import { LibraryService } from '@/lib/services/library-service'
 import { FileLogger } from '@/lib/debug/logger'
 import { fassungenSicht, wendeFassungenAn } from '@/lib/library-texte/fassungen-bearbeiten'
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 const SPRACHE = z.enum(SUPPORTED_LOCALES)
 const PUT_BODY = z.object({ sprache: SPRACHE, fassungen: z.record(z.string(), z.string().max(4000)) }).strict()
@@ -74,6 +75,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         },
       })
       if (!ok) return NextResponse.json({ error: 'Library konnte nicht gespeichert werden' }, { status: 500 })
+      await libraryDateiNachSpeichern(ctx.userEmail, ctx.library.id)
     }
     const nachher = { ...ctx.library, config: { ...ctx.library.config, publicPublishing: ergebnis.publicPublishing, chat: ergebnis.chat } }
     return NextResponse.json({ geaendert: ergebnis.geaendert, zeilen: fassungenSicht(nachher, body.data.sprache) })
