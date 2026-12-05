@@ -4,7 +4,7 @@ overview: "Lebenszyklus einer Library als Anwendungsfälle, die Entwicklung dage
 status: geplant
 todos:
   - id: d0-entscheide
-    content: "D0 — Owner-Entscheide E10–E15, ADR 0015 (Datei ist die Wahrheit) annehmen."
+    content: "D0 — Owner-Entscheide E10–E17, ADR 0015 (Datei ist die Wahrheit) annehmen."
     status: pending
   - id: stufe-1-verzeichnis-vollstaendig
     content: "Stufe 1 — Verzeichnis vollständig: alles, was eine Instanz zum Aufbau braucht, liegt als Datei im Library-Ordner (Library-Datei, Vorlagen, Twins, Medien, Embeddings, Veröffentlichungsstand). Server, MongoDB."
@@ -20,6 +20,9 @@ todos:
     status: pending
   - id: stufe-5-we-space
     content: "Stufe 5 — We-Space: mehrere Desktops an einem geteilten Ordner; Urheberschaft, Dateien je Person, Konflikte sichtbar."
+    status: pending
+  - id: a-anmeldung-speicher
+    content: "A1–A3 — Anmeldung über den Speicher statt Clerk (Microsoft, dann Nextcloud-Login-Flow), Library-Liste aus erreichbaren Ordnern; nur nach E17 und eigenem ADR."
     status: pending
   - id: stufe-6-smartphone
     content: "Stufe 6 — Smartphone als Oberfläche einer Desktop-Instanz im eigenen Netz (gekoppelt, nicht anonym)."
@@ -76,7 +79,9 @@ Ordner aufbaut (oder nicht mehr). Der Ordner bleibt derselbe.
 | UC10 | Me+Us | Claude bedient beide Instanzen über je eine Brücke: lokal arbeiten, im Web nachziehen lassen | Brücke nur zur Web-Instanz | Brücke zur Desktop-Instanz | 4 |
 | UC11 | We | Freunde mit eigener Desktop-App bauen die Library aus dem geteilten Ordner auf und arbeiten mit; ihre Ergebnisse kommen über den Ordner zurück | — | Urheberschaft je Datei, persönliche Daten als Dateien je Person, Konflikte sichtbar | 5 |
 | UC12 | Me↔We↔Us | Raum wechseln: Ordner teilen oder entziehen, Web-Instanz aufbauen oder entfernen | — | ergibt sich aus UC6, UC9, UC11 | 2–5 |
-| UC13 | Me | Smartphone als Oberfläche der Desktop-Instanz im eigenen Netz | — | Kopplung Telefon ↔ Desktop, Zugriff im lokalen Netz | 6 |
+| UC13 | Me | Smartphone als Oberfläche der Desktop-Instanz im eigenen Netz (Desktop eingeschaltet, gleiches LAN) | — | Kopplung Telefon ↔ Desktop, Zugriff im lokalen Netz; Ausbaustufe, darf aber nicht verbaut werden (Abschnitt 5a) | 6 |
+| UC14 | Us | Instanz wechseln (anderer Server, MongoDB → PostgreSQL): Library aus dem Ordner aufbauen **und** die Instanzdaten (Mitglieder, Sterne, Chats, Fragen) bewusst exportieren und importieren | — | Instanz-Sicherung als Datei, Import | 1, 2 |
+| UC15 | alle | Anmelden mit dem Speicher-Konto (OneDrive, Nextcloud) statt mit Clerk; danach erscheinen die Libraries, deren Ordner dieses Konto erreicht; mehrere Speicher-Konten gleichzeitig | — | Anmeldung über den Speicher (Abschnitt 6a) | A1–A3 |
 
 **Zu UC5, zwei Hürden:** Im Raum Us bleiben es zwei Schritte (Mitglied in
 der Web-Instanz, Freigabe des Ordners); Stufe 0+ prüft beide zusammen und
@@ -96,7 +101,8 @@ man Mitglied sein müsste.
 | **Embeddings** | nur in der Datenbank | **neu**: eine Datei je Dokument neben dem Twin (E10) |
 | Veröffentlichungsstand (welche Dokumente im Index, welche öffentlich, Website-Seiten) | nur in der Datenbank | in Frontmatter bzw. `library.json` |
 | Sterne, Kommentare | nur in der Datenbank | im Raum We als Datei je Person (E13); sonst je Instanz |
-| Chats, Fragen, Verbrauch, Jobs, Mitglieder | je Instanz | bleiben je Instanz, reisen nicht |
+| Mitglieder, Sterne, Kommentare, Chats, Fragen, Verbrauch | je Instanz | bleiben zur Laufzeit je Instanz; **bewusster Export** als Instanz-Sicherung je Library und Import in eine neue Instanz (UC14, E16) |
+| Jobs, Sitzungen, Caches | je Instanz | reisen nicht (vergänglich) |
 
 ## 5. Stufen und was sie erreichen
 
@@ -110,6 +116,26 @@ man Mitglied sein müsste.
 | **4** Brücke zur Desktop-Instanz | MCP der Desktop-App (lokaler Schlüssel) | UC10 | — |
 | **5** We-Space | Urheberschaft je Datei (ADR 0011 `erstellt_von`), Dateien je Person, Konflikte anzeigen | UC11, UC12 | PGlite je Person |
 | **6** Smartphone | Desktop-Instanz im lokalen Netz erreichbar, Telefon gekoppelt | UC13 | — |
+| **A1–A3** Anmeldung über den Speicher | parallel zu Stufe 1–3 möglich, Abschnitt 6a | UC15, UC5 mit einer Hürde | — |
+
+Zu UC14: Stufe 1 bekommt das Werkzeug `instanzdaten_exportieren` (je
+Library, als JSONL), Stufe 2 das Gegenstück `instanzdaten_importieren`.
+Beides läuft bewusst, nicht zur Laufzeit. Weil Chats und Fragen
+personenbezogen sind, landet der Export **nicht** selbstverständlich im
+geteilten Ordner (E16).
+
+### 5a. Smartphone nicht verbauen
+
+Was ab jetzt gilt, damit UC13 später ohne Umbau geht:
+
+- Adressen bleiben relativ, unabhängig von Host und Port (seit O2 für Medien).
+- Die Auth-Schicht (`src/lib/auth`, `KS_AUTH_MODE`) bekommt später einen
+  Modus „gekoppeltes Gerät“; nichts im Code darf annehmen, dass im lokalen
+  Modus nur `localhost` anfragt.
+- Die Desktop-App lauscht vorerst nur auf `localhost`. Freigabe ins LAN ist
+  ein Schalter mit Kopplung (QR-Code, Geräte-Schlüssel), nie offen.
+- Offener Punkt für Stufe 6: Im LAN gibt es kein anerkanntes Zertifikat;
+  Mikrofon (Diktat) und manche Browser-Funktionen verlangen HTTPS.
 
 Stufe 1 und 2 laufen **auf dem heutigen Server mit MongoDB** und bringen
 sofort Nutzen (Wiederherstellung, Web-Instanz aus dem Ordner). Sie sind die
@@ -122,12 +148,50 @@ eigentliche Probe für den Leitsatz, bevor eine Zeile SQL geschrieben wird.
   Umsetzungen; Vertragstests laufen gegen beide.
 - Weil die Datenbank nur abgeleitet ist, kostet ein späterer Wechsel des
   Servers auf PostgreSQL **keine Datenübernahme**: Libraries werden aus dem
-  Ordner neu aufgebaut (Stufe 2). Was dabei verloren ginge, sind nur die
-  Daten je Instanz (Chats, Fragen, Verbrauch, Mitglieder, Sterne) — diese
-  bräuchten eine kleine Übernahme oder bleiben bewusst zurück. → E12
+  Ordner neu aufgebaut (Stufe 2). Die Daten je Instanz (Mitglieder,
+  Sterne, Chats, Fragen) gehen über den bewussten Export und Import mit
+  (UC14). → E12
 - Das ist die Stelle, an der sich die Komplexität halbieren lässt: Ist der
   Server auch auf PostgreSQL, gibt es nur noch eine Familie. Ob und wann,
   entscheidet der Owner nach Stufe 3.
+
+## 6a. Anmeldung über den Speicher statt Clerk (Vorschlag)
+
+**Idee (Owner 05.12.2026):** Jede Library braucht ohnehin einen Speicher.
+Also meldet man sich beim Speicher an (Microsoft-Konto für OneDrive,
+Nextcloud-Konto), und die Instanz zeigt die Libraries, deren Ordner dieses
+Konto erreicht. Mehrere Speicher-Konten gleichzeitig sind möglich. Clerk
+entfällt.
+
+**Was das vereinfacht:**
+
+- Ein externer Dienst weniger, keine Clerk-Kosten, kein Clerk-Ausfall.
+- Heute zwei Anmeldungen (Clerk, danach OneDrive verbinden), künftig eine:
+  Die Anmeldung liefert zugleich den Zugang zum Speicher.
+- **UC5 verliert eine Hürde:** Wer den Ordner geteilt bekommt, sieht die
+  Library. Die Freigabe im Speicher *ist* die Mitgliedschaft; die Instanz
+  ergänzt nur die Rolle (lesen, mitgestalten).
+- Das passt zum Leitsatz: Auch der Zugang kommt vom Dateisystem.
+
+**Was es kostet und wo es hakt:**
+
+| Punkt | Bewertung |
+|---|---|
+| Umfang im Code | klein: Clerk steckt seit O1 hinter `src/lib/auth` (5 Dateien) plus eine Route; ein dritter Modus neben `clerk` und `lokal` |
+| Sitzungen | die Instanz führt sie selbst (signiertes Cookie); Sicherheit (CSRF, Ablauf, Abmelden) wird eigene Verantwortung |
+| OneDrive | Microsoft-Anmeldung liefert Identität (OpenID Connect) und Zugang — passt |
+| Nextcloud | heute App-Passwort; nötig wird der Nextcloud-Login-Flow (v2), der App-Passwort und Kontonamen liefert. Identität ist dann „Konto auf Server“, nicht unbedingt eine E-Mail |
+| Eine Person, zwei Speicher | zwei Identitäten; die Instanz muss sie zu einem Konto verknüpfen (kleines eigenes Konten-Register) |
+| Nur-Lesende ohne Speicher-Konto | wer nur in einer nicht-öffentlichen Library lesen soll, braucht künftig ein Speicher-Konto; bei Nextcloud ein Konto auf diesem Server oder eine föderierte Freigabe |
+| Öffentliche Besucher | unverändert anonym (ADR 0008 Nachtrag a) |
+| Desktop (Me, We) | braucht keine Anmeldung: lokaler Besitzer (O1); Speicher-Anmeldung nur, um den Ordner zu erreichen |
+| ADR 0011 | ADR 0011 sagt: Co-Creators arbeiten mit dem Speicherzugang des Owners. Mit Speicher-Anmeldung arbeitet jede Person mit ihrem eigenen Zugang zum geteilten Ordner (Richtung von ADR 0005). Das ist eine Änderung an einer akzeptierten Entscheidung |
+| Bestand | bestehende Clerk-Konten über die E-Mail zuordnen; MCP-Schlüssel bleiben am Konto |
+
+**Wellen, falls angenommen:** A1 Anmeldung über Microsoft (Modus `speicher`,
+Sitzung, Konten-Register), A2 Nextcloud-Login-Flow und Verknüpfen mehrerer
+Speicher, A3 Library-Liste aus den erreichbaren Ordnern, Rollen je Library,
+Übernahme der Clerk-Konten, Clerk entfernen. → E17
 
 ## 7. Was gegenüber PR #562 (erste Fassung) entfällt
 
@@ -147,7 +211,9 @@ direktem Mongo-Zugriff hinter Repos), nötig vor Stufe 3.
 | E12 | Server später auf PostgreSQL (dann eine Familie), oder MongoDB dauerhaft? | nach Stufe 3 entscheiden; Wechsel kostet dann nur Neuaufbau |
 | E13 | Sterne und Kommentare im Raum We als Dateien je Person? | ja, `.knowledgescout/personen/<person>/…`; Chats und Fragen nicht |
 | E14 | Nachziehen von Hand (Brücke, Knopf) oder selbsttätig? | zuerst von Hand; selbsttätig später über die Fingerabdrücke |
-| E15 | Smartphone: über das lokale Netz an die Desktop-Instanz, mit Kopplung | ja, aber zuletzt; ohne Kopplung kein Zugriff |
+| E15 | Smartphone: über das lokale Netz an die Desktop-Instanz, mit Kopplung | ja, als Ausbaustufe; ab jetzt nicht verbauen (5a); ohne Kopplung kein Zugriff |
+| E16 | Wohin geht der Export der Instanzdaten? | in einen Ordner, den der Owner beim Export wählt; Standard **nicht** der geteilte Library-Ordner, weil Chats und Fragen personenbezogen sind; Sterne dürfen in den Library-Ordner (E13) |
+| E17 | Clerk ersetzen durch Anmeldung über den Speicher? Damit Änderung an ADR 0011 (eigener Speicherzugang je Person) | dafür; eigenes ADR 0016; Reihenfolge A1 (Microsoft) vor A2 (Nextcloud); Nur-Lesende ohne Speicher-Konto klären |
 
 E2 (Antworten brauchen ein Sprachmodell übers Netz) gilt weiter: Aufbauen
 geht ohne Sprachmodell, Fragen beantworten nicht.

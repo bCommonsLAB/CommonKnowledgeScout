@@ -21,9 +21,11 @@
   Embedding-Aufrufe.
 - **Abgleich nur über das Dateisystem.** Keine Instanz greift auf die
   Datenbank einer anderen zu.
-- **Daten je Instanz** (Konten, Mitglieder, Chats, Fragen, Verbrauch, Jobs)
-  reisen nicht. Sterne und Kommentare können im Raum We als Dateien je
-  Person reisen (Plan, E13).
+- **Daten je Instanz** (Mitglieder, Sterne, Kommentare, Chats, Fragen,
+  Verbrauch) leben zur Laufzeit nur in der Instanz. Sie lassen sich je Library
+  bewusst exportieren und in eine neue Instanz importieren (Plan, UC14, E16);
+  Jobs und Caches reisen nicht. Sterne und Kommentare können im Raum We als
+  Dateien je Person reisen (Plan, E13).
 - **Familien**: Der Server bleibt auf MongoDB, die Desktop-App nutzt PGlite.
   Innerhalb der SQL-Familie gilt ADR 0013 (ein Schema, zwei Treiber,
   `src/lib/db/`). Ein späterer Wechsel des Servers auf PostgreSQL ist ein
