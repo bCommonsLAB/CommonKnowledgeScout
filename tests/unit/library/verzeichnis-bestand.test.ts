@@ -55,9 +55,13 @@ describe('pruefeAuftrag', () => {
     expect(() => pruefeAuftrag({ ...ZIEL })).toThrow(/Nichts zu tun/)
   })
   it('laesst die Dokument-Auswahl nur mit einem Schritt am Index zu', () => {
-    expect(() => pruefeAuftrag({ ...ZIEL, libraryDatei: true, anzahl: 5 })).toThrow(/nur zusammen mit embeddings oder veroeffentlichung/)
+    expect(() => pruefeAuftrag({ ...ZIEL, libraryDatei: true, anzahl: 5 })).toThrow(/nur zusammen mit embeddings, veroeffentlichung oder altResteAufraeumen/)
     expect(() => pruefeAuftrag({ ...ZIEL, embeddings: true, ab: 'q1' })).not.toThrow()
     expect(() => pruefeAuftrag({ ...ZIEL, veroeffentlichung: true, fileIds: ['q1'] })).not.toThrow()
+  })
+  it('laesst Alt-Reste nur allein zu (eigene Seiten)', () => {
+    expect(() => pruefeAuftrag({ ...ZIEL, altResteAufraeumen: true, ab: 'q1' })).not.toThrow()
+    expect(() => pruefeAuftrag({ ...ZIEL, altResteAufraeumen: true, embeddings: true })).toThrow(/eigene Seiten/)
   })
   it('weist Vorlagen-Angaben ohne vorlagen ab', () => {
     expect(() => pruefeAuftrag({ ...ZIEL, libraryDatei: true, ueberschreiben: true })).toThrow(/nur zusammen mit vorlagen/)
