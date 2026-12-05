@@ -22,7 +22,7 @@ todos:
     content: "Stufe 5 — We-Space: mehrere Desktops an einem geteilten Ordner; Urheberschaft, Dateien je Person, Konflikte sichtbar."
     status: pending
   - id: a-anmeldung-speicher
-    content: "A1–A3 — Anmeldung über den Speicher statt Clerk (Microsoft, dann Nextcloud-Login-Flow), Library-Liste aus erreichbaren Ordnern; nur nach E17 und eigenem ADR."
+    content: "A1–A3 — Co-Creators über das eigene Speicher-Konto ausweisen (Clerk bleibt für Lesende und Kommentierende); Speicher-Verbindung je Person, Prüfstelle, Nextcloud-Login-Flow; nur nach E17 und eigenem ADR."
     status: pending
   - id: stufe-6-smartphone
     content: "Stufe 6 — Smartphone als Oberfläche einer Desktop-Instanz im eigenen Netz (gekoppelt, nicht anonym)."
@@ -81,7 +81,7 @@ Ordner aufbaut (oder nicht mehr). Der Ordner bleibt derselbe.
 | UC12 | Me↔We↔Us | Raum wechseln: Ordner teilen oder entziehen, Web-Instanz aufbauen oder entfernen | — | ergibt sich aus UC6, UC9, UC11 | 2–5 |
 | UC13 | Me | Smartphone als Oberfläche der Desktop-Instanz im eigenen Netz (Desktop eingeschaltet, gleiches LAN) | — | Kopplung Telefon ↔ Desktop, Zugriff im lokalen Netz; Ausbaustufe, darf aber nicht verbaut werden (Abschnitt 5a) | 6 |
 | UC14 | Us | Instanz wechseln (anderer Server, MongoDB → PostgreSQL): Library aus dem Ordner aufbauen **und** die Instanzdaten (Mitglieder, Sterne, Chats, Fragen) bewusst exportieren und importieren | — | Instanz-Sicherung als Datei, Import | 1, 2 |
-| UC15 | alle | Anmelden mit dem Speicher-Konto (OneDrive, Nextcloud) statt mit Clerk; danach erscheinen die Libraries, deren Ordner dieses Konto erreicht; mehrere Speicher-Konten gleichzeitig | — | Anmeldung über den Speicher (Abschnitt 6a) | A1–A3 |
+| UC15 | Us | Co-Creator weist sich über das eigene Speicher-Konto aus (OneDrive, Nextcloud): Ordnerfreigabe ist die Bedingung fürs Mitgestalten; Lesende und Kommentierende melden sich weiter über Clerk an | Clerk für alle, Co-Creators mit Zugang des Owners | Speicher-Verbindung je Person, Prüfstelle (Abschnitt 6a) | A1–A3 |
 
 **Zu UC5, zwei Hürden:** Im Raum Us bleiben es zwei Schritte (Mitglied in
 der Web-Instanz, Freigabe des Ordners); Stufe 0+ prüft beide zusammen und
@@ -116,7 +116,7 @@ man Mitglied sein müsste.
 | **4** Brücke zur Desktop-Instanz | MCP der Desktop-App (lokaler Schlüssel) | UC10 | — |
 | **5** We-Space | Urheberschaft je Datei (ADR 0011 `erstellt_von`), Dateien je Person, Konflikte anzeigen | UC11, UC12 | PGlite je Person |
 | **6** Smartphone | Desktop-Instanz im lokalen Netz erreichbar, Telefon gekoppelt | UC13 | — |
-| **A1–A3** Anmeldung über den Speicher | parallel zu Stufe 1–3 möglich, Abschnitt 6a | UC15, UC5 mit einer Hürde | — |
+| **A1–A3** Co-Creators über den Speicher | parallel zu Stufe 1–3 möglich, Abschnitt 6a | UC15, UC5 mit einer Hürde | — |
 
 Zu UC14: Stufe 1 bekommt das Werkzeug `instanzdaten_exportieren` (je
 Library, als JSONL), Stufe 2 das Gegenstück `instanzdaten_importieren`.
@@ -155,43 +155,47 @@ eigentliche Probe für den Leitsatz, bevor eine Zeile SQL geschrieben wird.
   Server auch auf PostgreSQL, gibt es nur noch eine Familie. Ob und wann,
   entscheidet der Owner nach Stufe 3.
 
-## 6a. Anmeldung über den Speicher statt Clerk (Vorschlag)
+## 6a. Co-Creators über den Speicher ausweisen (Vorschlag)
 
-**Idee (Owner 05.12.2026):** Jede Library braucht ohnehin einen Speicher.
-Also meldet man sich beim Speicher an (Microsoft-Konto für OneDrive,
-Nextcloud-Konto), und die Instanz zeigt die Libraries, deren Ordner dieses
-Konto erreicht. Mehrere Speicher-Konten gleichzeitig sind möglich. Clerk
-entfällt.
+**Owner 05.12.2026, erste Idee:** Anmeldung nur über den Speicher, Clerk
+entfällt. **Präzisiert am selben Tag:** Clerk bleibt für alle, die sich nur
+ausweisen müssen (Kommentieren, Sterne, nicht-öffentliche Library lesen) —
+einfach, viele Anbieter fertig eingebunden. **Co-Creators** weisen sich
+zusätzlich über den Speicher aus: Wer mitgestalten will, braucht ein eigenes
+Speicher-Konto, das den Library-Ordner erreicht.
 
-**Was das vereinfacht:**
+**Empfohlene Form:** Clerk bleibt der *einzige* Anmelde- und
+Sitzungsmechanismus. Das Speicher-Konto ist kein zweiter Login, sondern ein
+**Zugangsnachweis**, den die Person in ihrem Konto verbindet (wie heute eine
+OneDrive-Verbindung). Damit entfallen eigene Sitzungen, eigenes
+Konten-Register und das Verknüpfen mehrerer Identitäten — das bleibt bei
+Clerk.
 
-- Ein externer Dienst weniger, keine Clerk-Kosten, kein Clerk-Ausfall.
-- Heute zwei Anmeldungen (Clerk, danach OneDrive verbinden), künftig eine:
-  Die Anmeldung liefert zugleich den Zugang zum Speicher.
-- **UC5 verliert eine Hürde:** Wer den Ordner geteilt bekommt, sieht die
-  Library. Die Freigabe im Speicher *ist* die Mitgliedschaft; die Instanz
-  ergänzt nur die Rolle (lesen, mitgestalten).
-- Das passt zum Leitsatz: Auch der Zugang kommt vom Dateisystem.
+**Regel:** Rolle „mitgestalten“ = Einladung in der Instanz **und** eigenes
+Speicher-Konto, das den Ordner schreibend erreicht. Die Instanz prüft beides
+beim Annehmen der Einladung und bei jedem schreibenden Zugriff (Ergebnis
+kurz zwischengespeichert). Wird die Ordnerfreigabe entzogen, endet das
+Mitgestalten von selbst; Lesen und Kommentieren über Clerk bleiben.
 
-**Was es kostet und wo es hakt:**
+**Was das löst:** Die zwei Hürden aus UC5 laufen nicht mehr auseinander —
+die Ordnerfreigabe ist die maßgebliche, die Instanz prüft sie statt sie zu
+duplizieren. Und geschrieben wird mit dem Zugang der Person, nicht mit dem
+des Owners; die Urheberschaft im Speicher stimmt.
 
 | Punkt | Bewertung |
 |---|---|
-| Umfang im Code | klein: Clerk steckt seit O1 hinter `src/lib/auth` (5 Dateien) plus eine Route; ein dritter Modus neben `clerk` und `lokal` |
-| Sitzungen | die Instanz führt sie selbst (signiertes Cookie); Sicherheit (CSRF, Ablauf, Abmelden) wird eigene Verantwortung |
-| OneDrive | Microsoft-Anmeldung liefert Identität (OpenID Connect) und Zugang — passt |
-| Nextcloud | heute App-Passwort; nötig wird der Nextcloud-Login-Flow (v2), der App-Passwort und Kontonamen liefert. Identität ist dann „Konto auf Server“, nicht unbedingt eine E-Mail |
-| Eine Person, zwei Speicher | zwei Identitäten; die Instanz muss sie zu einem Konto verknüpfen (kleines eigenes Konten-Register) |
-| Nur-Lesende ohne Speicher-Konto | wer nur in einer nicht-öffentlichen Library lesen soll, braucht künftig ein Speicher-Konto; bei Nextcloud ein Konto auf diesem Server oder eine föderierte Freigabe |
-| Öffentliche Besucher | unverändert anonym (ADR 0008 Nachtrag a) |
-| Desktop (Me, We) | braucht keine Anmeldung: lokaler Besitzer (O1); Speicher-Anmeldung nur, um den Ordner zu erreichen |
-| ADR 0011 | ADR 0011 sagt: Co-Creators arbeiten mit dem Speicherzugang des Owners. Mit Speicher-Anmeldung arbeitet jede Person mit ihrem eigenen Zugang zum geteilten Ordner (Richtung von ADR 0005). Das ist eine Änderung an einer akzeptierten Entscheidung |
-| Bestand | bestehende Clerk-Konten über die E-Mail zuordnen; MCP-Schlüssel bleiben am Konto |
+| Umfang im Code | mittel: Speicher-Verbindung je Person (gibt es je Library schon), Prüfstelle „erreicht Ordner schreibend“ im Provider-Interface, Rollenprüfung (ADR 0011 sieht eine Prüfstelle ohnehin vor) |
+| OneDrive | eigene Microsoft-Anmeldung, Zugriff auf „Mit mir geteilt“ — passt |
+| Nextcloud | Co-Creator braucht ein Konto auf diesem Server (oder eine föderierte Freigabe); Verbinden über den Login-Flow v2 statt App-Passwort von Hand |
+| Lokaler Ordner (Server-Dateisystem) | keine Freigabe möglich → Co-Creators nur bei OneDrive/Nextcloud, oder weiter nach ADR 0011 mit dem Zugang des Owners |
+| Jobs im Hintergrund | laufen mit dem Zugang der Person, die sie auslöst (Refresh-Token nötig) |
+| Desktop (Me, We) | unberührt: kein Clerk, lokaler Besitzer (O1); im Raum We ist die Ordnerfreigabe ohnehin die einzige Hürde |
+| ADR 0011 | ändert „Co-Creators arbeiten mit dem Speicherzugang des Owners“ zu „mit eigenem Zugang“ (Richtung ADR 0005); Urheberschaft `erstellt_von` bleibt |
+| Bestand | bestehende Co-Creators werden aufgefordert, ihr Speicher-Konto zu verbinden; Übergangsfrist |
 
-**Wellen, falls angenommen:** A1 Anmeldung über Microsoft (Modus `speicher`,
-Sitzung, Konten-Register), A2 Nextcloud-Login-Flow und Verknüpfen mehrerer
-Speicher, A3 Library-Liste aus den erreichbaren Ordnern, Rollen je Library,
-Übernahme der Clerk-Konten, Clerk entfernen. → E17
+**Wellen, falls angenommen:** A1 Speicher-Verbindung je Person (OneDrive),
+Prüfstelle „Ordner erreichbar“; A2 Rolle „mitgestalten“ daran binden,
+Einladung prüft beides, Bestand überführen; A3 Nextcloud-Login-Flow. → E17
 
 ## 7. Was gegenüber PR #562 (erste Fassung) entfällt
 
@@ -213,7 +217,7 @@ direktem Mongo-Zugriff hinter Repos), nötig vor Stufe 3.
 | E14 | Nachziehen von Hand (Brücke, Knopf) oder selbsttätig? | zuerst von Hand; selbsttätig später über die Fingerabdrücke |
 | E15 | Smartphone: über das lokale Netz an die Desktop-Instanz, mit Kopplung | ja, als Ausbaustufe; ab jetzt nicht verbauen (5a); ohne Kopplung kein Zugriff |
 | E16 | Wohin geht der Export der Instanzdaten? | in einen Ordner, den der Owner beim Export wählt; Standard **nicht** der geteilte Library-Ordner, weil Chats und Fragen personenbezogen sind; Sterne dürfen in den Library-Ordner (E13) |
-| E17 | Clerk ersetzen durch Anmeldung über den Speicher? Damit Änderung an ADR 0011 (eigener Speicherzugang je Person) | dafür; eigenes ADR 0016; Reihenfolge A1 (Microsoft) vor A2 (Nextcloud); Nur-Lesende ohne Speicher-Konto klären |
+| E17 | Co-Creators über das eigene Speicher-Konto ausweisen, Clerk bleibt für alle anderen? Ändert ADR 0011 (eigener statt Owner-Zugang) | dafür, in der Form „Clerk als einziger Login, Speicher als Zugangsnachweis“; eigenes ADR 0016; Co-Creators bei rein lokalem Server-Ordner klären |
 
 E2 (Antworten brauchen ein Sprachmodell übers Netz) gilt weiter: Aufbauen
 geht ohne Sprachmodell, Fragen beantworten nicht.
