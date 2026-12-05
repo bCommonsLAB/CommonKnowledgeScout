@@ -14,7 +14,7 @@ todos:
     status: pending
   - id: o2-medienablage
     content: "O2 — Medienablage als eigene Schicht: Bilder und Medien, die heute nach Azure Blob gehen (14 Dateien), über eine Schnittstelle; zweite Umsetzung legt sie im Datenordner der App ab und liefert sie über eine Route aus."
-    status: pending
+    status: completed
   - id: p0-p6-postgres
     content: "P0–P6 — Umzug der Datenhaltung auf PostgreSQL nach docs/analysis/mongodb-zu-postgresql-analyse-und-empfehlung.md, mit einer Zusatzregel: jedes Schema und jede Abfrage läuft auf PostgreSQL 18 (Server) UND auf PGlite (Desktop); Tests laufen gegen PGlite im Testprozess."
     status: pending
@@ -38,6 +38,14 @@ PostgreSQL 18** (Owner 05.12.2026). Erledigt: O0 (Probe,
 (Anmelde-Schicht `src/lib/auth`). P0 (Fundament `src/lib/db/`, Drizzle,
 Migrationen, CI-Dienst) liegt als PR vor. Die übrigen Entscheide in
 Abschnitt 8 stehen beim Owner.
+
+**Erweiterung 05.12.2026 (angenommen):** Die Datei ist die Wahrheit. Jede
+Instanz (Server mit MongoDB, Desktop mit PGlite) hat ihre eigene Datenbank als
+abgeleiteten Index und baut sie aus dem Library-Ordner, ohne Sprachmodell;
+Abgleich nur über das Dateisystem. Lebenszyklus als Anwendungsfälle und
+Stufen in [`library-lebenszyklus.plan.md`](library-lebenszyklus.plan.md),
+Entscheid in [ADR 0015](../../adr/0015-datei-ist-die-wahrheit.md). Wo dieser
+Plan von „Umzug“ und P7 spricht, gilt die Erweiterung: Der Desktop braucht P1–P6 (Stufe 3), der Server bleibt auf MongoDB.
 
 ## 1. Ziel
 
@@ -218,7 +226,7 @@ doppelte Pflege.
 
 | # | Frage | Empfehlung |
 |---|---|---|
-| E1 | Weg A (Server zieht mit um) oder B (nur Desktop auf PostgreSQL)? | **entschieden: A** (Owner 04.12.2026, ADR 0013) |
+| E1 | Weg A (Server zieht mit um) oder B (nur Desktop auf PostgreSQL)? | **entschieden: A** (Owner 04.12.2026, ADR 0013); **erweitert 05.12.2026**: Server bleibt auf MongoDB, Datenbank je Instanz aus dem Ordner abgeleitet (ADR 0015, akzeptiert 05.12.2026) |
 | E2 | Reicht Verarbeitung über den Secretary mit Netz, oder sollen Sprachmodelle lokal laufen (z. B. Ollama, eigenes Vorhaben)? | Netz reicht zunächst; lokale Modelle später |
 | E3 | Lokaler Besitzer fest (`lokal@knowledgescout.invalid`) oder Name/E-Mail beim ersten Start? | fest, änderbar unter Einstellungen |
 | E4 | „Verbunden“ heißt: (a) wie heute direkt Clerk und Datenbank des Servers, mit Zugangsdaten auf dem Gerät, oder (b) das Fenster zeigt die Server-Instanz, die Anmeldung läuft normal über Clerk? | (b) als Standard; (a) nur für den Owner |
