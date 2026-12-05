@@ -321,9 +321,16 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
    in CI (E21; braucht eine Datenbank mit Vektorsuche im CI, die es heute
    nicht gibt). **Reste:** Übersetzungen (`docMetaJson.translations`) und
    Kapitel-Vektoren kommen beim Aufbau nicht mit; die Library muss in der
-   Instanz schon angelegt sein (`bibliothek_anlegen`); mehrere Instanzen an
-   einem Ordner schreiben `library.id` wechselweise (`library-datei-format`
-   §6); Sterne und Kommentare zeigen im Ziel auf die Quelle, deren Pfad die
+   Instanz schon angelegt sein (`bibliothek_anlegen`; eine fremde
+   `library.json` im Ordner bleibt dabei stehen); teilen sich mehrere
+   Instanzen einen Ordner, führt nur die zuletzt übernehmende die Datei, die
+   anderen sehen `fremd` (`library-datei-format` §6); Website-Bilder und
+   Bilder aus dem Erfassungs-Wizard liegen nur in Azure bzw. der
+   Medienablage, nicht im Ordner (Befund 05.12.; Plan §4 „Medien“ ist damit
+   nur für Twin-Bilder und die Medien der Sammeldateien erfüllt). Cover und
+   Anhänge einer Sammeldatei baut der Aufbau aus dem Ordner neu
+   (`_media_files`, `_source_files`; Probe 05.12.: 33 von 33 Cover, 31 von
+   31 Anhänge wie im Original); Sterne und Kommentare zeigen im Ziel auf die Quelle, deren Pfad die
    Sicherung nannte — eine seither verschobene Datei ist `nicht-zuordenbar`.
 4. Unabhängig davon: **L1–L2** (Anmeldung selbst betrieben, E18) und
    **A1–A3** (ADR 0016). L vor A ist sinnvoll: Dann verbinden Co-Creators

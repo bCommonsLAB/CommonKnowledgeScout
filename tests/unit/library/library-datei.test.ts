@@ -12,7 +12,7 @@ import {
   libraryDateiInhaltGleich,
   serialisiereLibraryDatei,
 } from '@/lib/library/library-datei-format'
-import { LIBRARY_DATEI_PFAD, leseLibraryDatei, pruefeLibraryDatei, schreibeLibraryDatei } from '@/lib/library/library-datei'
+import { FremdeLibraryDatei, LIBRARY_DATEI_PFAD, leseLibraryDatei, pruefeLibraryDatei, schreibeLibraryDatei } from '@/lib/library/library-datei'
 import type { Library } from '@/types/library'
 import { speicherDouble } from './speicher-double'
 
@@ -116,6 +116,26 @@ describe('schreiben, lesen, pruefen im Ordner', () => {
     const ergebnis = await schreibeLibraryDatei(speicher, library())
     expect(ergebnis.aktion).toBe('aktualisiert')
     expect(ergebnis.ersetztUnlesbar).toMatch(/kein gueltiges JSON/)
+  })
+
+  it('ueberschreibt die Datei einer anderen Library nicht (neue Library auf bestehendem Ordner)', async () => {
+    const speicher = speicherDouble()
+    await schreibeLibraryDatei(speicher, library())
+    const neu = { ...library(), id: 'lib-neu', label: 'Leer' } as Library
+    expect(await pruefeLibraryDatei(speicher, neu)).toMatchObject({ stand: 'fremd', dateiKennung: 'lib-1' })
+    const vorher = speicher.schreibzugriffe
+    await expect(schreibeLibraryDatei(speicher, neu)).rejects.toThrow(FremdeLibraryDatei)
+    expect(speicher.schreibzugriffe).toBe(vorher)
+    expect((await leseLibraryDatei(speicher))?.datei.library.label).toBe('Beispiel')
+  })
+
+  it('uebernimmt die Datei einer anderen Library nur ausdruecklich', async () => {
+    const speicher = speicherDouble()
+    await schreibeLibraryDatei(speicher, library())
+    const neu = { ...library(), id: 'lib-neu' } as Library
+    const ergebnis = await schreibeLibraryDatei(speicher, neu, new Date(), { fremdeUebernehmen: true })
+    expect(ergebnis).toMatchObject({ aktion: 'aktualisiert', fremdeUebernommen: 'lib-1' })
+    expect((await pruefeLibraryDatei(speicher, neu)).stand).toBe('aktuell')
   })
 
   it('reicht einen Speicherfehler durch, statt ihn als Befund ueber die Datei auszugeben', async () => {

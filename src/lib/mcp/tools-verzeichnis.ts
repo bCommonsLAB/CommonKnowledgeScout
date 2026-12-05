@@ -40,7 +40,7 @@ export function registerVerzeichnisTools(server: McpServer): void {
       title: 'Library-Verzeichnis pruefen',
       description:
         'Zeigt, ob im Ordner der Library liegt, was dort die Wahrheit ist (ADR 0015): libraryDatei (.knowledgescout/library.json: ' +
-        'fehlt | aktuell | veraltet mit abweichend | unlesbar mit grund), vorlagen (je Vorlage Datei in templates/ gegen Datenbank: ' +
+        'fehlt | aktuell | veraltet mit abweichend | unlesbar mit grund | fremd mit dateiKennung = Datei einer anderen Library, wird nie ueberschrieben), vorlagen (je Vorlage Datei in templates/ gegen Datenbank: ' +
         'gleich | datei-fehlt | nur-datei | datei-neuer | datenbank-neuer | zeit-unbekannt; flowEntitaetenOhneDatei = Wizard-Ablaeufe, ' +
         'die nur in der Datenbank liegen) und twins.exportOffen (true = die Library fuehrte Twins bisher nur in der Datenbank). ' +
         'twinsPruefen: true faehrt zusaetzlich den check-Lauf der Sync-Engine (Preset export) ueber die GANZE Library — teuer, ' +

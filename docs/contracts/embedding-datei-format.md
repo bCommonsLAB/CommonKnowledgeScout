@@ -197,7 +197,13 @@ Stimmt der Fingerabdruck nicht mit dem Twin im Ordner überein, ist der Satz
 `verzeichnis_schreiben`). Scheitert das, bleibt der Ingest gültig; das
 Ergebnis (`verzeichnis`) und das Log nennen den Grund, `verzeichnis_pruefen`
 zeigt den Abstand. Das Aufbauen des Index **aus** den Dateien macht
-`bibliothek_aus_verzeichnis`.
+`bibliothek_aus_verzeichnis`. Bei einer Sammeldatei vermerkt es vorher die
+Quellen aus `_source_files` der Twin-Datei als `compositeSources`
+(`src/lib/library/aufbau-quellen.ts`), wie es sonst der Transformations-Job tut;
+daraus rechnet der Ingest Anhänge, Folienbilder und Cover der Quellen. Fehlt
+eine Quelle im Ordner, wird das Dokument nicht aufgebaut (Fehler in der Zeile).
+Trägt die Twin-Datei kein `_media_files` (Twins vor dem 07.11.2026), nimmt der
+Aufbau die Liste aus der Sammeldatei im Ordner; daraus kommt das Cover.
 
 ## §8 Neue Formatversion
 

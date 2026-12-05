@@ -29,7 +29,7 @@ import { pruefeVorlagen, zieheVorlagenNach, type VorlagenLaufZeile, type Vorlage
 import type { Library } from '@/types/library'
 import { baueIndexAusVerzeichnis, type AufbauIndexLauf } from './aufbau-index'
 import { einstellungenAusDatei, type EinstellungenUebernahme } from './einstellungen-aus-datei'
-import { leseLibraryDatei } from './library-datei'
+import { leseLibraryDatei, schreibeLibraryDatei, type LibraryDateiAktion } from './library-datei'
 import { INDEX_SEITE_VORGABE } from './verzeichnis-index'
 
 export const AUFBAU_SCHRITTE = ['einstellungen', 'vorlagen', 'twins', 'index'] as const
@@ -54,7 +54,8 @@ export type EinstellungenErgebnis =
   | { stand: 'fehlt'; grund: string }
   | { stand: 'unlesbar'; grund: string }
   | { stand: 'aktuell'; fremdeKennung: string | null }
-  | ({ stand: 'abweichend' | 'uebernommen' } & Omit<EinstellungenUebernahme, 'library'>)
+  | ({ stand: 'abweichend' } & Omit<EinstellungenUebernahme, 'library'>)
+  | ({ stand: 'uebernommen'; libraryDatei: { aktion: LibraryDateiAktion; fremdeUebernommen?: string } } & Omit<EinstellungenUebernahme, 'library'>)
 
 export interface AufbauErgebnis {
   schreiben: boolean
@@ -81,10 +82,12 @@ async function einstellungen(auftrag: AufbauAuftrag, library: Library, provider:
   if (!auftrag.schreiben) return { ergebnis: { stand: 'abweichend', ...bericht }, library }
   const service = LibraryService.getInstance()
   if (!(await service.updateLibrary(auftrag.userEmail, neu))) throw new Error('Einstellungen aus library.json nicht gespeichert')
-  // Die Datei wird hier NICHT zurueckgeschrieben: sie ist die Quelle dieses Schritts.
   const geladen = await service.getLibrary(auftrag.userEmail, auftrag.libraryId)
   if (!geladen) throw new Error(ZWINGEND_GELADEN)
-  return { ergebnis: { stand: 'uebernommen', ...bericht }, library: geladen }
+  // Ausdrueckliche Uebernahme: Ab jetzt fuehrt diese Library die Datei (ihre Kennung, ihr Stand).
+  // Ohne diesen Schritt wuerde jedes spaetere Speichern an der fremden Kennung scheitern.
+  const datei = await schreibeLibraryDatei(provider, geladen, new Date(), { fremdeUebernehmen: true })
+  return { ergebnis: { stand: 'uebernommen', ...bericht, libraryDatei: datei }, library: geladen }
 }
 
 /** Prueft (`schreiben: false`) oder baut die Library aus ihrem Ordner auf. */

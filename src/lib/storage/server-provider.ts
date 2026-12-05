@@ -28,6 +28,7 @@
  * - @/lib/storage/storage-factory: Storage provider factory
  * - @/lib/services/library-service: Library service for loading libraries
  * - @/lib/storage/library-identity: Identity-Marker fuer geteilte local-Libraries
+ * - @/lib/storage/folder-identity: Kennung aus Marker oder Library-Datei (ADR 0015)
  * - @/lib/env: Environment helpers for base URL
  */
 
@@ -36,11 +37,8 @@ import type { StorageProvider } from '@/lib/storage/types';
 import { LibraryService } from '@/lib/services/library-service';
 import { getSelfBaseUrl } from '../env'
 import { isCoCreatorOrOwner, getMember } from '@/lib/repositories/library-members-repo';
-import {
-  describeValidationFailure,
-  validateIdentityMarker,
-  writeIdentityMarker,
-} from '@/lib/storage/library-identity';
+import { describeValidationFailure } from '@/lib/storage/library-identity';
+import { ensureOwnerFolderIdentity, validateFolderIdentity } from '@/lib/storage/folder-identity';
 import { toFactoryLibrary } from '@/lib/storage-connections/library-storage';
 import type { Library } from '@/types/library';
 
@@ -151,9 +149,10 @@ async function resolveLocalPathAndEnsureMarker(args: {
     const libraryService = LibraryService.getInstance();
     const ownerEmail = (await libraryService.findOwnerEmailForLibraryId(lib.id)) ?? userEmail;
 
-    // Idempotent: Wenn Marker existiert und passt, passiert nichts; bei
-    // Mismatch wirft writeIdentityMarker mit klarem Fehlertext.
-    await writeIdentityMarker(lib.path, {
+    // Idempotent: Wenn Marker existiert und passt, passiert nichts; ein
+    // fremder Marker wirft mit klarem Fehlertext. Liegt die Library-Datei
+    // nach ADR 0015 im Ordner, traegt sie die Kennung (folder-identity.ts).
+    await ensureOwnerFolderIdentity(lib.path, {
       libraryId: lib.id,
       label: lib.label,
       ownerEmail,
@@ -172,7 +171,7 @@ async function resolveLocalPathAndEnsureMarker(args: {
     );
   }
 
-  const result = await validateIdentityMarker(override, lib.id);
+  const result = await validateFolderIdentity(override, lib.id);
   if (!result.ok) {
     // Hard-Fail laut Architektur-Entscheidung: keine Soft-Warnung.
     throw new Error(describeValidationFailure(result));
