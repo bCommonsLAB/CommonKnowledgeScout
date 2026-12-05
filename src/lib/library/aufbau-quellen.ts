@@ -20,6 +20,7 @@
 import { parseCompositeSourceEntry } from '@/lib/creation/composite-source-entry'
 import { parseCompositeSourceFilesFromMeta } from '@/lib/creation/composite-source-files-meta'
 import { findCompositeSourceItems } from '@/lib/creation/composite-source-path'
+import { medienlisteAusMeta } from '@/lib/ingestion/cover-aus-medienliste'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { merkeSammeldateiQuellen } from '@/lib/shadow-twin/sammeldatei-abhaengigkeit'
 import type { StorageProvider } from '@/lib/storage/types'
@@ -59,4 +60,21 @@ export async function vermerkeQuellenAusTwin(auftrag: QuellenAuftrag): Promise<n
     sourceName: auftrag.sourceName, parentId: auftrag.parentId, quellenIds,
   })
   return quellenIds.length
+}
+
+/**
+ * `_media_files` fuer den Ingest, wenn die Twin-Datei sie nicht traegt: aus der
+ * Sammeldatei im Ordner, wie es die Template-Phase seit 07.11.2026 tut. Aeltere
+ * Twins kennen das Cover sonst nicht (Befund der Probe 05.12.2026: 26 von 33
+ * Covern fehlten). `null` = nichts zu ergaenzen (Twin traegt die Liste, die
+ * Quelle ist keine Markdown-Datei oder nennt keine Medien).
+ */
+export async function medienAusSammeldatei(
+  auftrag: Pick<QuellenAuftrag, 'provider' | 'sourceId' | 'sourceName' | 'twinMarkdown'>,
+): Promise<string[] | null> {
+  if (medienlisteAusMeta(parseFrontmatter(auftrag.twinMarkdown).meta).length > 0) return null
+  if (!auftrag.sourceName.toLowerCase().endsWith('.md')) return null
+  const text = await (await auftrag.provider.getBinary(auftrag.sourceId)).blob.text()
+  const medien = medienlisteAusMeta(parseFrontmatter(text).meta)
+  return medien.length > 0 ? medien : null
 }

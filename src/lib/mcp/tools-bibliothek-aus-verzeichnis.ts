@@ -35,7 +35,7 @@ export function registerBibliothekAusVerzeichnisTools(server: McpServer): void {
         'index = je Twin-Familie: die Transformation mit indexed: true im Frontmatter kommt mit den Vektoren aus emb-<anbieter>-<modell>.bin ' +
         '(Modell der Library, kein Ausweichen) in den Index, samt publication_status/published_at/published_by und indexed_at; ' +
         'indexed: false nimmt ein Dokument heraus. Sammeldatei: die Quellen aus _source_files der Twin-Datei werden vorher vermerkt (Zeile quellen), ' +
-        'daraus kommen Anhaenge, Folien und Cover; fehlt eine Quelle im Ordner, wird das Dokument nicht aufgebaut. stand je Dokument: aktuell | aufzubauen | herauszunehmen | ohne-vermerk | nicht-eindeutig | ' +
+        'daraus kommen Anhaenge, Folien und Cover; fehlt eine Quelle im Ordner, wird das Dokument nicht aufgebaut; traegt die Twin-Datei kein _media_files, kommt es aus der Sammeldatei (Zeile medienAusSammeldatei, daraus das Cover). stand je Dokument: aktuell | aufzubauen | herauszunehmen | ohne-vermerk | nicht-eindeutig | ' +
         'embedding-fehlt | embedding-veraltet | datei-fehlt | fehler (mit grund); nicht-im-index zaehlt nur. Nachgezogen wird nur, was sich ' +
         'im Ordner geaendert hat. Seitenweise: fileIds oder ab/anzahl, weiterAb = naechste Seite. Twins vor dem Index aufbauen. ' +
         'schreiben: false (Vorgabe) liest nur; schreiben: true nur Owner, mit begruendung.',
