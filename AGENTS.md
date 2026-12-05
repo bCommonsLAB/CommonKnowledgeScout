@@ -280,6 +280,13 @@ Detail (warum, Symptome, Ausnahmen):
   Oberflaechensprache liegen daneben in `localized`; die Besucher-Routen waehlen
   serverseitig nach Cookie/Accept-Language (`pickLocalized`), `metaKey`/`wert`
   bleiben kanonisch
+- Vorgeschlagen (05.12.2026, Abnahme offen): `docs/adr/0015-datenort-je-library.md` —
+  aendert ADR 0013: MongoDB und PostgreSQL dauerhaft; Register (Konten,
+  Libraries, Mitglieder, Verbindungen) in der Datenbank der Instanz, Inhalte
+  einer Library an ihrem Datenort (`instanz`, eigene Verbindung, `geraet`);
+  kein Pflicht-Umzug P7; Abgleich ueber das Dateisystem als Perspektive.
+  Bis zur Abnahme beginnt keine Welle P1. Plan
+  `docs/plans/geplant/datenort-je-library.plan.md`
 
 ## Branching, Commits, PRs (Kurz)
 

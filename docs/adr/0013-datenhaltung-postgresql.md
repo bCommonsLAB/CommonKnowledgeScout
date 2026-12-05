@@ -55,3 +55,11 @@
 - Offen, im Plan bzw. in der Analyse: Embedding-Dimension (`halfvec` oder
   1024), Umstellungsfenster, Betriebsform des Servers, Einordnung in
   `STAND.md`.
+
+## Nachtrag 05.12.2026
+
+[ADR 0015](0015-datenort-je-library.md) (vorgeschlagen) ändert zwei Punkte:
+MongoDB bleibt als zweite Familie dauerhaft unterstützt, und der Datenort wird
+je Library gewählt; P7 entfällt als Pflicht-Umzug. Innerhalb der SQL-Familie
+gilt diese Entscheidung weiter. Bis ADR 0015 angenommen ist, beginnt keine
+Welle P1.
