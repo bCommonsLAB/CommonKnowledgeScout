@@ -115,8 +115,26 @@ nicht; `formatVersion` ist **größer** als die der Anwendung.
 - `bereiche` wird immer genannt; es gibt kein stilles „alles“.
 - Der Export liest nur. Er verändert weder die Datenbank noch die Library.
 
-**Stand Stufe 1:** Es gibt den Export. Das Gegenstück
-`instanzdaten_importieren` kommt mit Stufe 2.
+## §7a Lesen in eine andere Instanz (Stufe 2)
+
+Brücken-Werkzeug `instanzdaten_importieren` (nur Owner der Ziel- und der
+Quell-Library; `src/lib/library/instanzdaten-import.ts`). Vorgabe ist Prüfen.
+
+- Die Datei wird ganz gelesen und nach §6 geprüft; `bereiche` wird genannt
+  und muss im Kopf stehen.
+- **Nur Fehlendes wird eingefügt.** Vorhanden ist ein Datensatz, wenn sein
+  fachlicher Schlüssel in der Ziel-Library belegt ist: `mitglied` userEmail,
+  `zugangsanfrage` id, `stern` fileId + userEmail, `kommentar` fileId +
+  authorEmail + createdAt, `chat` chatId, `frage` queryId, `verbrauch`
+  jobId + schritt + herkunft. Nichts wird ersetzt oder aktualisiert; ein
+  zweiter Lauf fügt nichts doppelt ein. Die `_id` der fremden Instanz reist
+  nicht mit, `libraryId` wird die der Ziel-Library.
+- `fileId` in Sternen und Kommentaren wird über die `quelle`-Zeile (§4) in
+  der Ziel-Library neu aufgelöst. Ohne Zeile, ohne Pfad oder mit nicht
+  auflösbarem Pfad: `nicht-zuordenbar` mit Grund.
+- Nie übernommen: die Rolle `owner` (den Owner bestimmt die Instanz) und
+  offene Einladungen (sie tragen nach §5 kein Token mehr).
+- Kennungen in `frage` und `verbrauch` bleiben unverändert (Verlauf).
 
 ## §8 Neue Formatversion
 
