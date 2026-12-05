@@ -37,6 +37,7 @@ import { buildDocumentSlugFallback } from '@ks/util'
 import { tryDecodeRelativePathFromFileId } from '@/utils/decode-storage-file-id'
 import { INGEST_META_SOURCE_FILE_NAME_KEY } from '@/lib/ingestion/ingest-meta-keys'
 import { zieheVerzeichnisNach, type VerzeichnisNachzug } from '@/lib/library/verzeichnis-nachziehen'
+import type { VorberechneteEinbettung } from '@/lib/ingestion/vorberechnete-einbettung'
 import * as fs from 'fs/promises'
 
 /**
@@ -119,6 +120,11 @@ export class IngestionService {
     sourceParentId?: string,
     /** Transkripte der verbundenen Quellen — nur fuer den eingebetteten Text, nie fuer die Anzeige. */
     sourceAppendix?: SourceAppendix,
+    /**
+     * ADR 0015, Stufe 2: Abschnitte und Vektoren aus der Embedding-Datei — dann KEIN Embedding-Aufruf,
+     * und der Ordner wird nicht nachgezogen (der Aufbau liest aus dem Ordner, er schreibt nicht hinein).
+     */
+    vorberechnet?: VorberechneteEinbettung,
   ): Promise<{
     chunksUpserted: number
     docUpserted: boolean
@@ -1614,9 +1620,14 @@ export class IngestionService {
       })
       if (jobId) bufferLog(jobId, { phase: 'ingest_rag_start', message: `RAG Embedding gestartet: ${finalMarkdown.length} Zeichen (${metadataPrefix?.length || 0} Zeichen Metadaten-Präfix, ${sourceAppendix?.markdown.length || 0} Zeichen Anhang in ${sourceAppendix?.sections.length || 0} Kapiteln)` })
       
+      if (vorberechnet && vorberechnet.dimension !== retrieverCtx.dimension) {
+        throw new Error(`Embedding-Datei ${vorberechnet.herkunft} hat Dimension ${vorberechnet.dimension}, die Library ${retrieverCtx.dimension}`)
+      }
       let ragResult
       try {
-        ragResult = await embedDocumentWithSecretary(finalMarkdown, ctx, {
+        ragResult = vorberechnet
+          ? { chunks: vorberechnet.chunks, dimensions: vorberechnet.dimension, model: vorberechnet.modell }
+          : await embedDocumentWithSecretary(finalMarkdown, ctx, {
           documentId: fileId,
           meta: {
             fileName,
@@ -1677,7 +1688,11 @@ export class IngestionService {
         const { embedQuestionWithSecretary } = await import('@/lib/chat/rag-embeddings')
         
         const documentText = buildDocumentTextForEmbedding(docMetaJsonObj, mongoDoc, facetDefs)
-        if (documentText.trim().length > 0) {
+        if (vorberechnet) {
+          // Aus der Embedding-Datei; traegt sie keinen Dokument-Vektor, bleibt das Meta-Dokument ohne (wie im Original).
+          documentEmbedding = vorberechnet.dokumentVektor ?? undefined
+          FileLogger.info('ingestion', 'Dokument-Vektor aus der Embedding-Datei', { fileId, herkunft: vorberechnet.herkunft, vorhanden: !!documentEmbedding })
+        } else if (documentText.trim().length > 0) {
           FileLogger.info('ingestion', 'Erstelle Dokument-Embedding für globale Suche', { fileId, textLength: documentText.length })
           if (jobId) bufferLog(jobId, { phase: 'doc_embedding_start', message: 'Erstelle Dokument-Embedding für globale Suche' })
           
@@ -1849,6 +1864,8 @@ export class IngestionService {
       FileLogger.info('ingestion', 'Upsert abgeschlossen', { fileId, chunks: chunksUpserted, vectors: vectors.length, imageErrors: imageErrors?.length ?? 0 })
       if (jobId) bufferLog(jobId, { phase: 'ingest_completed', message: `Upsert abgeschlossen: ${chunksUpserted} Chunks (${vectors.length} Vektoren)` })
       // ADR 0015: Embedding-Datei und Veroeffentlichungsstand im Twin-Ordner nachziehen. Wirft nicht; der Grund steht im Ergebnis.
+      // Beim Aufbau aus dem Ordner (vorberechnet) nicht: Die Dateien sind dort die Quelle.
+      if (vorberechnet) return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages }
       const verzeichnis = await zieheVerzeichnisNach({ library: retrieverCtx.ctx.library, userEmail, fileIds: [fileId], anlass: 'ingest', provider })
       if (jobId) {
         bufferLog(jobId, {
