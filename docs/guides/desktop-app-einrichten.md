@@ -60,7 +60,9 @@ aus den Umgebungsvariablen des Systems haben Vorrang vor der Datei.
 
 Den Anmelde-Modus `KS_AUTH_MODE` setzt die App selbst auf `clerk`, solange er weder
 in der Datei noch in der Systemumgebung steht. Den Modus `lokal` (ohne Anmeldung)
-schaltet erst eine spätere Version ein.
+schaltet erst eine spätere Version ein. Ebenso die Medienablage `KS_MEDIA_MODE`: Die
+App setzt `azure` (Bilder und PDFs in Azure Blob wie auf dem Server); die Ablage im
+Datenordner (`lokal`) kommt mit derselben späteren Version.
 
 ## Werte ändern
 

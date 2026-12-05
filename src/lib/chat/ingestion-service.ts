@@ -30,7 +30,7 @@ import { buildMetaDocument } from '@/lib/ingestion/meta-document-builder'
 import { hashId } from '@/lib/utils/string-utils'
 import { AzureStorageService } from '@/lib/services/azure-storage-service'
 import { calculateImageHash } from '@/lib/services/azure-storage-service'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import { parseTwinRelativeImageRef } from '@ks/util'
 import { buildDocumentSlugFallback } from '@ks/util'
@@ -877,7 +877,7 @@ export class IngestionService {
           // (wichtig für public views ohne Storage-Provider/Session).
           try {
             if (storageProvider) {
-              const azureConfig = resolveAzureStorageConfig(libraryConfig)
+              const azureConfig = resolveMediaConfig(libraryConfig)
               const azureStorage = new AzureStorageService(libraryConfig)
               const scope: 'books' | 'sessions' = isSessionMode ? 'sessions' : 'books'
               const mediaFieldsToPromote = [
@@ -1070,7 +1070,7 @@ export class IngestionService {
           try {
             if (untertitelAnhangErlaubt(metaEffective)) {
               const untertitel = await ladeUntertitelAnhaenge(libraryId, await ladeQuellenTwins())
-              const azureConfigText = resolveAzureStorageConfig(libraryConfig)
+              const azureConfigText = resolveMediaConfig(libraryConfig)
               const veroeffentlicht: Array<{ url: string; name: string }> = []
               if (untertitel.length > 0) {
                 if (!azureConfigText) throw new Error('Azure Storage nicht konfiguriert — Untertitel nicht veroeffentlicht')
@@ -1239,7 +1239,7 @@ export class IngestionService {
                 : `${originalPdfFileName.replace(/\.[^/.]+$/, '')}.pdf`
               
               // Azure Storage Service für PDF-Upload
-              const azureConfig = resolveAzureStorageConfig(libraryConfig)
+              const azureConfig = resolveMediaConfig(libraryConfig)
               if (azureConfig) {
                 const azureStorageInstance = new AzureStorageService(libraryConfig)
                 

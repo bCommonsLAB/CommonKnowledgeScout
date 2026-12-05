@@ -250,8 +250,8 @@ export async function DELETE(request: NextRequest) {
       const item = await provider.getItemById(fileId)
       if (item && item.type === 'file' && item.metadata.mimeType === 'application/pdf') {
         // Prüfe ob Azure Storage konfiguriert ist
-        const { getAzureStorageConfig } = await import('@/lib/config/azure-storage')
-        const azureConfig = getAzureStorageConfig()
+        const { resolveMediaConfig } = await import('@/lib/media/create-media-store')
+        const azureConfig = resolveMediaConfig()
         if (azureConfig) {
           const { AzureStorageService } = await import('@/lib/services/azure-storage-service')
           const azureStorage = new AzureStorageService()

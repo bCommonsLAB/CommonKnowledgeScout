@@ -90,6 +90,16 @@ if (!dev && !process.env.KS_AUTH_MODE) {
   console.log('[Config] KS_AUTH_MODE=clerk gesetzt (Desktop-App bis Welle O3)');
 }
 
+// Medienablage (Welle O2): bis Welle O3 Azure Blob wie der Server. Ohne
+// KS_MEDIA_MODE scheitert jeder Medienzugriff laut; die paketierte App setzt
+// ihn deshalb wie den Anmelde-Modus, wenn ihn weder Systemumgebung noch
+// <userData>/.env nennen. Der Modus `lokal` (mit KS_MEDIA_DIR im Datenordner)
+// kommt mit Welle O3.
+if (!dev && !process.env.KS_MEDIA_MODE) {
+  process.env.KS_MEDIA_MODE = 'azure';
+  console.log('[Config] KS_MEDIA_MODE=azure gesetzt (Desktop-App bis Welle O3)');
+}
+
 // INTERNAL_TEST_TOKEN wird für Self-Callbacks im Offline-Modus benötigt
 // (SSE completed → postToSelfCallback → /api/external/jobs/{jobId}).
 // Falls nicht in .env vorhanden, generieren wir ein zufälliges Token.

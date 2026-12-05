@@ -20,7 +20,7 @@ vi.mock('@ks/i18n/react', () => ({
         'footer.learnMore': 'Learn more',
         'footer.privacy': 'Privacy',
         'footer.imprint': 'Imprint',
-        'footer.legalNotice': 'Legal Notice',
+        'footer.terms': 'Terms',
         'footer.about': 'About the Project',
         'footer.documentation': 'Documentation',
         'footer.projectInfo': `Project by ${params?.crystalDesign ?? ''} and ${params?.bcommonslab ?? ''}`,
@@ -42,8 +42,11 @@ describe('public home links', () => {
   it('renders footer without duplicate legal links', () => {
     render(<Footer />)
 
-    expect(screen.queryByText('Imprint')).toBeNull()
-    expect(screen.getAllByText('Legal Notice')).toHaveLength(1)
+    // Seit d0b3b3f (02.12.2026) traegt die grosse Fusszeile bewusst den Impressum-Link;
+    // die Nutzungsbedingungen stehen unter footer.terms. Jeder Rechtslink genau einmal.
+    expect(screen.getAllByText('Imprint')).toHaveLength(1)
+    expect(screen.getAllByText('Privacy')).toHaveLength(1)
+    expect(screen.getAllByText('Terms')).toHaveLength(1)
   })
 
   it('renders github cta with explicit label', () => {

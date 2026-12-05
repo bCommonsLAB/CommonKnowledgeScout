@@ -19,7 +19,11 @@ vi.mock('@ks/api-client', () => ({
   SAME_ORIGIN_API: { fetch: h.fetch },
   useSessionHeaders: () => ({}),
 }))
-vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ isLoaded: true, isSignedIn: true }) }))
+// Seit O1 laedt die Anmelde-Schicht (@/lib/auth/client) beide Hooks aus Clerk.
+vi.mock('@clerk/nextjs', () => ({
+  useUser: () => ({ isLoaded: true, isSignedIn: true }),
+  useAuth: () => ({ isLoaded: true, isSignedIn: true }),
+}))
 vi.mock('@ks/i18n/react', async () => {
   const { t } = await vi.importActual<typeof import('@ks/i18n')>('@ks/i18n')
   return { useTranslation: () => ({ locale: 'de', t: (key: string, params?: Record<string, string | number>) => t('de', key, params) }) }

@@ -39,7 +39,7 @@ import { getServerProvider } from '@/lib/storage/server-provider'
 import { findBinaryFragmentInLibraryByLookupName, getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import { matchBinaryFragmentByLookupName } from '@/lib/shadow-twin/binary-fragment-lookup'
 import { LibraryService } from '@/lib/services/library-service'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { getMediaStorageStrategy } from '@/lib/shadow-twin/media-storage-strategy'
 import { FileLogger } from '@/lib/debug/logger'
 
@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
 
     // ─── Strategie pruefen: ist Filesystem-Fallback ueberhaupt erlaubt? ────────
     const library = await LibraryService.getInstance().getLibraryById(libraryId)
-    const azureConfigured = resolveAzureStorageConfig(library?.config) !== null
+    const azureConfigured = resolveMediaConfig(library?.config) !== null
     const strategy = getMediaStorageStrategy(library, azureConfigured)
 
     if (lookupName && looksLikeImage(lookupName) && !strategy.allowFilesystemFallbackOnRead) {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { AzureStorageService, calculateImageHash } from '@/lib/services/azure-storage-service'
-import { getAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { LibraryService } from '@/lib/services/library-service'
 
 export const dynamic = 'force-dynamic'
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Azure Storage prüfen
-    const azureConfig = getAzureStorageConfig()
+    const azureConfig = resolveMediaConfig()
     if (!azureConfig) {
       return NextResponse.json(
         { error: 'Azure Storage nicht konfiguriert' },

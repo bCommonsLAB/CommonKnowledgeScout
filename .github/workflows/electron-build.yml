@@ -113,6 +113,8 @@ jobs:
         env:
           # Anmelde-Modus (Welle O1): Die Desktop-App laeuft bis O3 mit Clerk.
           KS_AUTH_MODE: clerk
+          # Medienablage (Welle O2): bis O3 Azure Blob wie der Server.
+          KS_MEDIA_MODE: azure
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
           NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
