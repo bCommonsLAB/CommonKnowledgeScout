@@ -26,7 +26,9 @@
   bewusst exportieren und in eine neue Instanz importieren (Plan, UC14, E16);
   Jobs und Caches reisen nicht. Sterne und Kommentare können im Raum We als
   Dateien je Person reisen (Plan, E13).
-- **Embeddings** liegen als Datei je Dokument und Modell im Ordner; der Kopf
+- **Embeddings** liegen als Datei je Dokument und Modell im Twin-Ordner der
+  Quelle, mit kurzem Namen aus Anbieter und Modell (ohne den Dateinamen der
+  Quelle); der Kopf
   nennt Anbieter, Modell und Dimension. Sätze verschiedener Modelle dürfen
   nebeneinander liegen; die Library wählt, welcher gilt (Plan, E19).
 - **Offline First in KnowledgeScout:** Lesen, Stöbern, Bearbeiten und

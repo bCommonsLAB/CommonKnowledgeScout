@@ -102,7 +102,7 @@ man Mitglied sein müsste.
 | Medien (Bilder, Seiten aus PDFs) | im Ordner bei `azure-with-fs-backup`, sonst nur Azure | Pflicht im Ordner; Azure ist nur Auslieferung (O2) |
 | Vorlagen | `/templates/*.md` mit Import/Export, Wahrheit ist MongoDB | Wahrheit wird die Datei |
 | Einstellungen der Library | JSON-Export ohne Geheimnisse (`config-export.ts`), nicht im Ordner | `.knowledgescout/library.json` im Ordner, ohne Geheimnisse |
-| **Embeddings** | nur in der Datenbank | **neu**: eine Datei je Dokument und Modell neben dem Twin, Kopf mit Anbieter, Modell, Dimension (E10, E19) |
+| **Embeddings** | nur in der Datenbank | **neu**: eine Datei je Dokument und Modell im Twin-Ordner, kurzer Name ohne Quelldateinamen, Kopf mit Anbieter, Modell, Dimension (E10, E19) |
 | Veröffentlichungsstand (welche Dokumente im Index, welche öffentlich, Website-Seiten) | nur in der Datenbank | in Frontmatter bzw. `library.json` |
 | Sterne, Kommentare | nur in der Datenbank | im Raum We als Datei je Person (E13); sonst je Instanz |
 | Mitglieder, Sterne, Kommentare, Chats, Fragen, Verbrauch | je Instanz | bleiben zur Laufzeit je Instanz; **bewusster Export** als Instanz-Sicherung je Library und Import in eine neue Instanz (UC14, E16) |
@@ -230,11 +230,21 @@ eigene Entwicklung und wird in einer eigenen Sitzung behandelt.
 
 ### Format der Embedding-Dateien (zu E10, E19)
 
-- Eine Datei je Dokument **und Modell**, neben dem Twin, z. B.
-  `<twin>.emb.<anbieter>-<modell>.bin`.
-- Kopf (lesbar, versioniert): Formatversion, Anbieter, Modell, Dimension,
-  Zahlentyp (z. B. float16), Fingerabdruck des Twins, Liste der
-  Abschnitt-IDs; danach die Vektoren.
+- Eine Datei je Dokument **und Modell**, abgelegt **im Twin-Ordner** der
+  Quelle (`_<Quelldatei>/`). Der Name trägt **nicht** den Dateinamen der
+  Quelle oder des Twins — der ist oft schon zu lang, und der Ordner ordnet
+  die Datei bereits zu. Name nur aus Anbieter und Modell:
+  `emb-<anbieter>-<modell>.bin`, z. B. `emb-voyage-voyage-3-large.bin`.
+  Anbieter und Modell werden dafür kurz geschrieben (Kleinbuchstaben,
+  Ziffern, Bindestrich; feste Höchstlänge); die vollständigen Angaben stehen
+  im Kopf.
+- Kopf (lesbar, versioniert): Formatversion, Anbieter, Modell (vollständig),
+  Dimension, Zahlentyp (z. B. float16), **welcher Twin eingebettet ist**
+  (Artefakt-Schlüssel: Art, Vorlage, Sprache), Fingerabdruck dieses Twins,
+  Liste der Abschnitt-IDs; danach die Vektoren.
+- Sollten je Quelle einmal mehrere Twins eingebettet werden (z. B. zwei
+  Sprachen), bekommt der Name ein kurzes Kürzel dahinter
+  (`emb-<anbieter>-<modell>-<sprache>.bin`), nie den Dateinamen.
 - Passt der Fingerabdruck nicht mehr zum Twin, ist der Satz veraltet; die
   Instanz meldet das und erzeugt ihn nur auf Anforderung neu.
 - Die Spezifikation kommt als Contract ins Repo (Gegenprüfung S6), damit
