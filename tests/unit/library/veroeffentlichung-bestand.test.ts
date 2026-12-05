@@ -1,0 +1,132 @@
+/**
+ * Veroeffentlichungsstand im Frontmatter der Twins (ADR 0015, Stufe 1):
+ * Soll-Felder aus dem Index, Abgleich pruefend und schreibend.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const stub = vi.hoisted(() => ({
+  listeIndexDokumente: vi.fn(), findeIndexVermerke: vi.fn(), getShadowTwinsBySourceIds: vi.fn(),
+  checkMirrorAndResolveTarget: vi.fn(), patch: vi.fn(),
+}))
+vi.mock('@/lib/repositories/index-dokumente-repo', () => ({ listeIndexDokumente: stub.listeIndexDokumente }))
+vi.mock('@/lib/repositories/shadow-twin-index-vermerk', () => ({ findeIndexVermerke: stub.findeIndexVermerke }))
+vi.mock('@/lib/repositories/shadow-twin-repo', () => ({ getShadowTwinsBySourceIds: stub.getShadowTwinsBySourceIds }))
+vi.mock('@/lib/repositories/vector-repo', () => ({ getVectorCollectionName: () => 'vektoren' }))
+vi.mock('@/lib/shadow-twin/curation-patch', () => ({ checkMirrorAndResolveTarget: stub.checkMirrorAndResolveTarget }))
+vi.mock('@/lib/shadow-twin/store/shadow-twin-service', () => ({
+  ShadowTwinService: class { patchArtifactFrontmatter = stub.patch },
+}))
+
+import { parseFrontmatter } from '@/lib/markdown/frontmatter'
+import { patchFrontmatter } from '@/lib/markdown/frontmatter-patch'
+import { gleicheVeroeffentlichungAb } from '@/lib/library/veroeffentlichung-bestand'
+import { abweichendeFelder, sollFelderImIndex, sollFelderNichtImIndex } from '@/lib/library/veroeffentlichung-felder'
+import type { ShadowTwinDocument } from '@/lib/repositories/shadow-twin-repo'
+import type { StorageProvider } from '@/lib/storage/types'
+import type { Library } from '@/types/library'
+
+const INGEST = '2026-03-01T00:00:00.000Z'
+const PUBLIZIERT = { status: 'published', publishedAt: '2026-03-02T08:00:00.000Z', publishedBy: 'owner@example.org' }
+
+function twinDoc(sourceId: string, markdown: string): ShadowTwinDocument {
+  const record = { markdown, createdAt: INGEST, updatedAt: INGEST }
+  return {
+    libraryId: 'lib-1', sourceId, sourceName: `${sourceId}.pdf`, parentId: 'eltern', userEmail: 'owner@example.org',
+    artifacts: { transformation: { 'session-de': { de: record } } }, createdAt: INGEST, updatedAt: INGEST,
+  }
+}
+const dok = (fileId: string, publication: Record<string, unknown> | null) =>
+  ({ fileId, fileName: `${fileId}.pdf`, upsertedAt: INGEST, vorlage: null, sprache: null, publication })
+const auftrag = (schreiben: boolean) => ({
+  library: { id: 'lib-1', config: {} } as unknown as Library, userEmail: 'owner@example.org',
+  provider: {} as StorageProvider, schreiben, anzahl: 10,
+})
+
+describe('Soll-Felder', () => {
+  it('bildet ab, was der Index fuehrt — ein fehlender Status wird nicht ergaenzt', () => {
+    expect(sollFelderImIndex({ upsertedAt: INGEST, publication: null })).toEqual({
+      indexed: true, indexed_at: INGEST, publication_status: null, published_at: null, published_by: null,
+    })
+    expect(sollFelderImIndex({ upsertedAt: INGEST, publication: PUBLIZIERT })).toMatchObject({
+      publication_status: 'published', published_at: PUBLIZIERT.publishedAt, published_by: 'owner@example.org',
+    })
+    expect(sollFelderImIndex({ upsertedAt: null, publication: { status: 'draft', publishedAt: null } })).toMatchObject({
+      indexed_at: null, publication_status: 'draft', published_at: null,
+    })
+  })
+
+  it('weist einen unbekannten Status ab', () => {
+    expect(() => sollFelderImIndex({ upsertedAt: INGEST, publication: { status: 'archiviert' } })).toThrow(/Unbekannter Veroeffentlichungs-Status/)
+  })
+
+  it('ueberlebt den Weg durch das Frontmatter und erkennt danach keinen Abstand', () => {
+    const soll = sollFelderImIndex({ upsertedAt: INGEST, publication: PUBLIZIERT })
+    const geschrieben = patchFrontmatter('---\ntitle: Vortrag\npublished_by: alt@example.org\n---\nText', soll)
+    const meta = parseFrontmatter(geschrieben).meta
+    expect(meta.title).toBe('Vortrag')
+    expect(abweichendeFelder(meta, soll)).toEqual([])
+    expect(abweichendeFelder({ title: 'Vortrag' }, soll)).toEqual(['indexed', 'indexed_at', 'publication_status', 'published_at', 'published_by'])
+    const entfernt = parseFrontmatter(patchFrontmatter(geschrieben, sollFelderNichtImIndex())).meta
+    expect(entfernt).toEqual({ title: 'Vortrag', indexed: false })
+  })
+})
+
+describe('gleicheVeroeffentlichungAb', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    stub.findeIndexVermerke.mockResolvedValue([])
+    stub.checkMirrorAndResolveTarget.mockResolvedValue({ mirror: 'twin_folder', shadowTwinFolderId: 'ordner-1', mirrorFile: null })
+    stub.listeIndexDokumente.mockResolvedValue({ dokumente: [dok('q1', PUBLIZIERT)], weiterAb: null })
+    stub.getShadowTwinsBySourceIds.mockResolvedValue(new Map([['q1', twinDoc('q1', '---\ntitle: A\n---\nText')]]))
+  })
+
+  it('nennt im Prueflauf die abweichenden Felder und schreibt nichts', async () => {
+    const lauf = await gleicheVeroeffentlichungAb(auftrag(false))
+    expect(lauf.zeilen[0]).toMatchObject({ stand: 'abweichend', imIndex: true })
+    expect(lauf.zeilen[0].abweichend).toContain('publication_status')
+    expect(stub.patch).not.toHaveBeenCalled()
+  })
+
+  it('schreibt die Felder ueber den Kurations-Weg in Datenbank und Twin-Ordner', async () => {
+    const lauf = await gleicheVeroeffentlichungAb(auftrag(true))
+    expect(lauf.zeilen[0]).toMatchObject({ stand: 'abweichend', geschrieben: 'twin_folder' })
+    expect(stub.patch).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'transformation', templateName: 'session-de', targetLanguage: 'de', shadowTwinFolderId: 'ordner-1', skipFilesystemMirror: false,
+      patches: { indexed: true, indexed_at: INGEST, publication_status: 'published', published_at: PUBLIZIERT.publishedAt, published_by: 'owner@example.org' },
+    }))
+  })
+
+  it('laesst gleichen Stand liegen', async () => {
+    const soll = sollFelderImIndex({ upsertedAt: INGEST, publication: PUBLIZIERT })
+    stub.getShadowTwinsBySourceIds.mockResolvedValue(new Map([['q1', twinDoc('q1', patchFrontmatter('---\ntitle: A\n---\nText', soll))]]))
+    const lauf = await gleicheVeroeffentlichungAb(auftrag(true))
+    expect(lauf.zaehler.gleich).toBe(1)
+    expect(stub.patch).not.toHaveBeenCalled()
+  })
+
+  it('ueberschreibt keine Twin-Datei, die von der Datenbank abweicht', async () => {
+    stub.checkMirrorAndResolveTarget.mockRejectedValue(new Error('Spiegel-Datei weicht vom MongoDB-Stand ab'))
+    const lauf = await gleicheVeroeffentlichungAb(auftrag(true))
+    expect(lauf.zeilen[0]).toMatchObject({ stand: 'fehler', grund: expect.stringMatching(/weicht/) })
+    expect(stub.patch).not.toHaveBeenCalled()
+  })
+
+  it('nimmt den Vermerk zurueck, wenn das Dokument nicht mehr im Index steht', async () => {
+    stub.listeIndexDokumente
+      .mockResolvedValueOnce({ dokumente: [], weiterAb: null }) // Seite der Dokumente im Index
+      .mockResolvedValueOnce({ dokumente: [], weiterAb: null }) // Gegenprobe der Vermerke
+    stub.findeIndexVermerke.mockResolvedValue([{ sourceId: 'q9', sourceName: 'q9.pdf', vorlage: 'session-de', sprache: 'de' }])
+    stub.getShadowTwinsBySourceIds.mockResolvedValue(new Map([['q9', twinDoc('q9', '---\nindexed: true\npublication_status: draft\n---\nText')]]))
+    const lauf = await gleicheVeroeffentlichungAb(auftrag(true))
+    expect(lauf.zeilen).toHaveLength(1)
+    expect(lauf.zeilen[0]).toMatchObject({ fileId: 'q9', imIndex: false, stand: 'abweichend', abweichend: ['indexed', 'publication_status'] })
+    expect(stub.patch).toHaveBeenCalledWith(expect.objectContaining({ patches: sollFelderNichtImIndex() }))
+  })
+
+  it('raet keinen Twin: ohne eindeutige Transformation bleibt die Zeile stehen', async () => {
+    stub.getShadowTwinsBySourceIds.mockResolvedValue(new Map())
+    const lauf = await gleicheVeroeffentlichungAb(auftrag(true))
+    expect(lauf.zeilen[0]).toMatchObject({ stand: 'nicht-zuordenbar' })
+    expect(lauf.zaehler['nicht-zuordenbar']).toBe(1)
+  })
+})

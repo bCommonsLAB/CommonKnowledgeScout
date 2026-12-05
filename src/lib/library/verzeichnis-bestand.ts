@@ -2,9 +2,11 @@
  * @fileoverview Stand und Schreiben des Library-Verzeichnisses in einem Zug (ADR 0015, Stufe 1).
  *
  * @description
- * Eine Bedienstelle fuer die drei Dinge, die seit Stufe 1 im Library-Ordner
- * liegen muessen: die Library-Datei `.knowledgescout/library.json`, die
- * Vorlagen unter `templates/` und die Twin-Dateien neben den Quellen.
+ * Eine Bedienstelle fuer das, was seit Stufe 1 im Library-Ordner liegen
+ * muss: die Library-Datei `.knowledgescout/library.json`, die Vorlagen unter
+ * `templates/`, die Twin-Dateien neben den Quellen und — zweite Welle — je
+ * Dokument im Index die Embedding-Datei im Twin-Ordner und der
+ * Veroeffentlichungsstand im Frontmatter des Twins (`verzeichnis-index.ts`).
  * Die MCP-Werkzeuge `verzeichnis_pruefen` / `verzeichnis_schreiben` und das
  * Skript `scripts/verzeichnis-bestand.ts` rufen dieselben zwei Funktionen.
  *
@@ -24,6 +26,7 @@ import {
   exportiereTwinBestand, pruefeTwinBestand, schliesseTwinBestandAb,
   type TwinBestandAbschluss, type TwinBestandExport, type TwinBestandStand,
 } from './twin-bestand-export'
+import { fahreIndexSchritte, hatIndexAuswahl, indexSchritteSauber, type IndexAuswahl, type IndexErgebnis } from './verzeichnis-index'
 
 interface Ziel {
   libraryId: string
@@ -53,12 +56,34 @@ export interface VerzeichnisStand {
     /** Nur mit `twinsPruefen`: frischer check-Lauf ueber die ganze Library. */
     pruefung: TwinBestandStand | null
   }
-  /** true = Library-Datei aktuell, Vorlagen gleich, kein Twin-Export offen. */
+  /** Nur mit `embeddingsPruefen`: Embedding-Dateien einer Seite von Dokumenten im Index. */
+  embeddings: IndexErgebnis['embeddings'] | null
+  /** Nur mit `veroeffentlichungPruefen`: Veroeffentlichungsstand im Frontmatter der Twins. */
+  veroeffentlichung: IndexErgebnis['veroeffentlichung'] | null
+  /**
+   * true = Library-Datei aktuell, Vorlagen gleich, kein Twin-Export offen und —
+   * soweit geprueft — Embedding-Dateien und Frontmatter ohne Abstand und ohne weitere Seite.
+   */
   vollstaendig: boolean
 }
 
-/** Liest nur. `twinsPruefen` faehrt den check-Lauf der Sync-Engine (teuer bei grossen Libraries). */
-export async function pruefeVerzeichnis(args: Ziel & { twinsPruefen?: boolean }): Promise<VerzeichnisStand> {
+export interface VerzeichnisPruefung extends Ziel, IndexAuswahl {
+  twinsPruefen?: boolean
+  embeddingsPruefen?: boolean
+  veroeffentlichungPruefen?: boolean
+}
+
+/**
+ * Liest nur. `twinsPruefen` faehrt den check-Lauf der Sync-Engine (teuer bei
+ * grossen Libraries); `embeddingsPruefen` / `veroeffentlichungPruefen` gehen
+ * seitenweise ueber die Dokumente im Index (`fileIds`, `ab`, `anzahl`).
+ */
+export async function pruefeVerzeichnis(args: VerzeichnisPruefung): Promise<VerzeichnisStand> {
+  const schritte = { embeddings: args.embeddingsPruefen === true, veroeffentlichung: args.veroeffentlichungPruefen === true }
+  const auswahl: IndexAuswahl = { fileIds: args.fileIds, ab: args.ab, anzahl: args.anzahl }
+  if (hatIndexAuswahl(auswahl) && !schritte.embeddings && !schritte.veroeffentlichung) {
+    throw new Error('fileIds, ab und anzahl gelten nur zusammen mit embeddingsPruefen oder veroeffentlichungPruefen')
+  }
   const { library, provider } = await lade(args)
   const libraryDatei = await pruefeLibraryDatei(provider, library)
   const vorlagen = await pruefeVorlagen({ provider, libraryId: args.libraryId, userEmail: args.userEmail })
@@ -66,18 +91,21 @@ export async function pruefeVerzeichnis(args: Ziel & { twinsPruefen?: boolean })
   const pruefung = args.twinsPruefen ? await pruefeTwinBestand(args) : null
   const exportOffen = twinBestandExportOffen(library)
   const twinsSauber = !exportOffen && (pruefung === null || (pruefung.offeneOperationen === 0 && pruefung.fehler === 0))
+  const index = await fahreIndexSchritte({ library, userEmail: args.userEmail, provider, schritte, auswahl, schreiben: false })
   return {
     libraryDatei,
     vorlagen: { zeilen: vorlagen.zeilen, abweichend, flowEntitaetenOhneDatei: vorlagen.flowEntitaetenOhneDatei },
     twins: { exportOffen, pruefung },
-    vollstaendig: libraryDatei.stand === 'aktuell' && abweichend === 0 && twinsSauber,
+    embeddings: index.embeddings ?? null,
+    veroeffentlichung: index.veroeffentlichung ?? null,
+    vollstaendig: libraryDatei.stand === 'aktuell' && abweichend === 0 && twinsSauber && indexSchritteSauber(index),
   }
 }
 
 export type VorlagenRichtung = 'exportieren' | 'nachziehen'
 export type TwinSchritt = 'exportieren' | 'abschliessen'
 
-export interface VerzeichnisAuftrag extends Ziel {
+export interface VerzeichnisAuftrag extends Ziel, IndexAuswahl {
   libraryDatei?: boolean
   /** exportieren: Datenbank → Datei (Bestand). nachziehen: Datei → Datenbank (E14). */
   vorlagen?: VorlagenRichtung
@@ -88,18 +116,28 @@ export interface VerzeichnisAuftrag extends Ziel {
   twins?: TwinSchritt
   /** Teilbaum fuer `twins: exportieren`; ein Teilbaum schliesst nichts ab. */
   scope?: LibrarySyncScope
+  /** Embedding-Dateien aus dem Index in die Twin-Ordner schreiben (kein Embedding-Aufruf). */
+  embeddings?: boolean
+  /** Veroeffentlichungsstand aus dem Index ins Frontmatter der Twins schreiben. */
+  veroeffentlichung?: boolean
 }
 
 export interface VerzeichnisErgebnis {
   libraryDatei?: { aktion: LibraryDateiAktion; pfad: string; ersetztUnlesbar?: string }
   vorlagen?: { richtung: VorlagenRichtung; zeilen: VorlagenLaufZeile[]; fehler: number; uebersprungen: number }
   twins?: { schritt: 'exportieren'; lauf: TwinBestandExport } | { schritt: 'abschliessen'; abschluss: TwinBestandAbschluss }
+  embeddings?: IndexErgebnis['embeddings']
+  veroeffentlichung?: IndexErgebnis['veroeffentlichung']
 }
 
 /** Wirft bei einem Auftrag, der nichts oder Widerspruechliches verlangt. */
 export function pruefeAuftrag(auftrag: VerzeichnisAuftrag): void {
-  if (!auftrag.libraryDatei && !auftrag.vorlagen && !auftrag.twins) {
-    throw new Error('Nichts zu tun: mindestens eines von libraryDatei, vorlagen, twins angeben')
+  const amIndex = auftrag.embeddings === true || auftrag.veroeffentlichung === true
+  if (!auftrag.libraryDatei && !auftrag.vorlagen && !auftrag.twins && !amIndex) {
+    throw new Error('Nichts zu tun: mindestens eines von libraryDatei, vorlagen, twins, embeddings, veroeffentlichung angeben')
+  }
+  if (!amIndex && hatIndexAuswahl(auftrag)) {
+    throw new Error('fileIds, ab und anzahl gelten nur zusammen mit embeddings oder veroeffentlichung')
   }
   if (!auftrag.vorlagen && (auftrag.vorlagenNamen || auftrag.ueberschreiben !== undefined)) {
     throw new Error('vorlagenNamen und ueberschreiben gelten nur zusammen mit vorlagen')
@@ -112,7 +150,8 @@ export function pruefeAuftrag(auftrag: VerzeichnisAuftrag): void {
 
 /**
  * Schreibt, was der Auftrag nennt, in fester Reihenfolge: Vorlagen, Twins,
- * zuletzt die Library-Datei (sie traegt dann den Stand nach dem Abschluss).
+ * Embedding-Dateien, Veroeffentlichungsstand, zuletzt die Library-Datei (sie
+ * traegt dann den Stand nach dem Abschluss).
  */
 export async function schreibeVerzeichnis(auftrag: VerzeichnisAuftrag): Promise<VerzeichnisErgebnis> {
   pruefeAuftrag(auftrag)
@@ -132,6 +171,15 @@ export async function schreibeVerzeichnis(auftrag: VerzeichnisAuftrag): Promise<
     ergebnis.twins = { schritt: 'exportieren', lauf: await exportiereTwinBestand({ ...ziel, scope: auftrag.scope }) }
   } else if (auftrag.twins === 'abschliessen') {
     ergebnis.twins = { schritt: 'abschliessen', abschluss: await schliesseTwinBestandAb(ziel) }
+  }
+  if (auftrag.embeddings || auftrag.veroeffentlichung) {
+    // Frisch laden: Embedding-Dateien setzen den abgeschlossenen Twin-Export voraus.
+    const { library, provider } = await lade(ziel)
+    Object.assign(ergebnis, await fahreIndexSchritte({
+      library, userEmail: auftrag.userEmail, provider, schreiben: true,
+      schritte: { embeddings: auftrag.embeddings === true, veroeffentlichung: auftrag.veroeffentlichung === true },
+      auswahl: { fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl },
+    }))
   }
   if (auftrag.libraryDatei) {
     // Frisch laden: der Twin-Abschluss kann die Library gerade geaendert haben.

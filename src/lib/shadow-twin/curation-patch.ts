@@ -120,8 +120,12 @@ function stringOrNull(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null
 }
 
-/** Spiegel lesen (Drift-Guard) und das Spiegel-Ziel des Writes bestimmen. */
-async function checkMirrorAndResolveTarget(args: {
+/**
+ * Spiegel lesen (Drift-Guard) und das Spiegel-Ziel des Writes bestimmen.
+ * Auch fuer den Veroeffentlichungsstand im Frontmatter
+ * (`library/veroeffentlichung-bestand.ts`) — ein Guard, kein zweiter.
+ */
+export async function checkMirrorAndResolveTarget(args: {
   provider: StorageProvider
   doc: ShadowTwinDocument
   artifact: CurationArtifactRef
