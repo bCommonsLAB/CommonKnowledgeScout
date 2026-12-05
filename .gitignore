@@ -65,3 +65,6 @@ docs/_chats/
 
 # Golden-Set-Läufe (Plan story-status-modalitaet, m0): Antworten einer echten Library, nicht ins Repo
 golden-set-laeufe/
+
+# Tests lokaler Modelle (scripts/lokal-modelle/): Stichproben mit Inhalten einer echten Library, nicht ins Repo
+lokal-modelle-laeufe/
