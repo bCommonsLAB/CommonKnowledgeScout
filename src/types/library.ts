@@ -36,6 +36,8 @@ import type {
   CaptureWizardsConfig,
   LibraryChatConfig,
   SiteTheme,
+  LocalizedTexts,
+  LocalizedField,
 } from '@ks/contracts';
 
 // Re-Export als G2-Fassade, damit die bestehenden Importeure von
@@ -331,6 +333,8 @@ export interface StorageConfig {
     publicName: string;
     /** Beschreibung für öffentliche Teaser */
     description: string;
+    /** Fassungen von publicName und description je Oberflächensprache (ADR 0014) */
+    localized?: LocalizedTexts<LocalizedField<'publicPublishing'>>;
     /** Icon-Name aus Lucide oder URL für öffentliche Ansicht */
     icon?: string;
     /** OpenAI API-Key für anonyme Anfragen (serverseitig, nie an Client gesendet) */
@@ -378,6 +382,8 @@ export interface StorageConfig {
       itemLabel?: string;
       /** Mehrzahl zu `itemLabel`, z. B. „Vorträge" / „Talks"; leer = heutige Texte. */
       itemLabelPlural?: string;
+      /** Fassungen je Oberflächensprache (ADR 0014); fehlt eine, gilt der Text oben. */
+      localized?: LocalizedTexts<LocalizedField<'gallery'>>;
     };
     /** Story-Modus-spezifische Texte für die öffentliche Ansicht */
     story?: {
@@ -391,6 +397,8 @@ export interface StorageConfig {
       topicsTitle?: string;
       /** Erklärungstext zur Themenübersicht */
       topicsIntro?: string;
+      /** Fassungen je Oberflächensprache (ADR 0014) */
+      localized?: LocalizedTexts<LocalizedField<'story'>>;
     };
     /**
      * Mitreden-Band im geführten Galerie-Profil (Plan galerie-buergeransicht, G5):
@@ -402,6 +410,8 @@ export interface StorageConfig {
       text?: string;
       buttonLabel?: string;
       href?: string;
+      /** Fassungen je Oberflächensprache (ADR 0014); `href` bleibt einsprachig */
+      localized?: LocalizedTexts<LocalizedField<'mitreden'>>;
     };
     /**
      * Website-Landingpage am Slug: Wenn `true`, zeigt `/explore/<slug>` die aus

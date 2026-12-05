@@ -1036,7 +1036,7 @@ export function GalleryRoot({
   const renderItemsView = () => {
     if (!libraryId) return <div className='text-sm text-muted-foreground'>Keine aktive Bibliothek.</div>
     if (error) return <div className='text-sm text-destructive'>{error}</div>
-    if (loading) return <div className='text-sm text-muted-foreground'>Lade Dokumente…</div>
+    if (loading) return <div className='text-sm text-muted-foreground'>{t('gallery.loading')}</div>
     if (docs.length === 0) {
       // „Im Fokus" ohne Treffer: der Server hat gefiltert, die Liste ist leer,
       // weil noch niemand einen Stern vergeben hat — das sagen, statt

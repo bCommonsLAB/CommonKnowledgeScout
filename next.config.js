@@ -12,7 +12,9 @@ const nextConfig = {
     IS_PACKAGE_BUILD: process.env.IS_PACKAGE_BUILD || 'false'
   },
   // Electron-Modul nicht in den Next.js Server-Bundle aufnehmen (wird zur Laufzeit bereitgestellt)
-  serverExternalPackages: ['electron'],
+  // PGlite (ADR 0013) laedt WebAssembly- und Datendateien relativ zu seinem Paket;
+  // gebuendelt faende es sie nicht. Erst ab P1 importiert App-Code src/lib/db/postgres.ts.
+  serverExternalPackages: ['electron', '@electric-sql/pglite', '@electric-sql/pglite-pgvector'],
   images: {
     // Für Kompatibilität: domains (veraltet, aber manchmal noch benötigt)
     domains: ['www.sfscon.it', 'ragtempproject.blob.core.windows.net'],

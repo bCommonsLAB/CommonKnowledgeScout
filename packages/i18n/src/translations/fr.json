@@ -85,7 +85,8 @@
       "learnMore": "En savoir plus",
       "contentGenerated": "⚠️ Ce contenu a été formulé avec l'IA.",
       "learnMoreAboutAI": "En savoir plus sur le contenu généré par l'IA"
-    }
+    },
+    "changeLanguage": "Changer de langue"
   },
   "navigation": {
     "verbrauch": "Consommation",
@@ -1253,5 +1254,25 @@
       "umweltverbaende": "Associations environnementales",
       "sozial": "Secteur social"
     }
+  },
+  "jobMonitor": {
+    "title": "Tâches du Secretary",
+    "liveStop": "Suspendre les mises à jour en direct",
+    "liveStart": "Lancer les mises à jour en direct",
+    "hideAll": "Tout masquer",
+    "close": "Fermer",
+    "queued": "En attente",
+    "running": "En cours",
+    "completed": "Terminées",
+    "failed": "Échouées",
+    "workerRunning": "Worker actif",
+    "workerStopped": "Worker arrêté",
+    "all": "Toutes",
+    "allBatches": "Tous les lots",
+    "filter": "Filtrer",
+    "restartFiltered": "Relancer (filtrées)",
+    "noJobs": "Aucune tâche",
+    "loadOlder": "Charger les plus anciennes",
+    "inProgress": "En cours…"
   }
 }
