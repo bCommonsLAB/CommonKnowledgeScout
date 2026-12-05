@@ -9,6 +9,8 @@
  * schreibend. Geschrieben wird ueber denselben Weg wie die Kuration:
  * Drift-Guard, dann Feld-Patch in Datenbank UND Twin-Datei
  * (`ShadowTwinService.patchArtifactFrontmatter`); der Text des Twins bleibt.
+ * Liegt die Twin-Datei nicht im Twin-Ordner, wird NICHTS geschrieben, auch
+ * nicht in die Datenbank: Sie liefe sonst der Datei voraus.
  *
  * Library-weite Einstellungen der Veroeffentlichung (`publicPublishing`)
  * stehen in `.knowledgescout/library.json`.
@@ -39,8 +41,10 @@ export interface VeroeffentlichungZeile {
   /** false = Twin traegt `indexed: true`, das Dokument steht aber nicht mehr im Index. */
   imIndex: boolean
   abweichend?: TwinPublicationField[]
-  /** Nur im Schreiblauf: wohin der Spiegel ging (`twin_folder` oder ein benannter Grund fuer „nur Datenbank"). */
-  geschrieben?: CurationMirrorTarget
+  /** Nur im Schreiblauf: Datenbank und Twin-Datei im Twin-Ordner sind geschrieben. */
+  geschrieben?: 'twin_folder'
+  /** Nur im Schreiblauf: nichts geschrieben, weil die Twin-Datei nicht im Twin-Ordner liegt; `grund` nennt den naechsten Schritt. */
+  uebersprungen?: Exclude<CurationMirrorTarget, 'twin_folder'>
   grund?: string
 }
 
@@ -48,6 +52,7 @@ export interface VeroeffentlichungLauf {
   zeilen: VeroeffentlichungZeile[]
   zaehler: Record<VeroeffentlichungStand, number>
   geschrieben: number
+  uebersprungen: number
   weiterAb: string | null
 }
 
@@ -79,18 +84,21 @@ async function gleicheAb(
     const artifact = { kind: 'transformation' as const, targetLanguage: twin.sprache, templateName: twin.vorlage }
     // Wirft MirrorDriftError, wenn die Twin-Datei im Ordner von der Datenbank abweicht — dann wird nichts ueberschrieben.
     const spiegel = await checkMirrorAndResolveTarget({ provider: auftrag.provider, doc, artifact, mongoMarkdown: twin.markdown })
+    if (spiegel.mirror !== 'twin_folder') {
+      return {
+        ...zeile, stand: 'abweichend', abweichend, uebersprungen: spiegel.mirror,
+        grund: `Twin-Datei liegt nicht im Twin-Ordner (${spiegel.mirror}) — erst twins: "exportieren", nichts geschrieben`,
+      }
+    }
     const service = new ShadowTwinService({
       library: auftrag.library, userEmail: auftrag.userEmail, sourceId: doc.sourceId,
       sourceName: doc.sourceName, parentId: doc.parentId, provider: auftrag.provider,
     })
-    const inOrdner = spiegel.mirror === 'twin_folder'
     await service.patchArtifactFrontmatter({
       ...artifact, patches: felder,
-      shadowTwinFolderId: inOrdner ? spiegel.shadowTwinFolderId : undefined,
-      skipFilesystemMirror: !inOrdner,
-      knownMirrorFile: inOrdner ? spiegel.mirrorFile : undefined,
+      shadowTwinFolderId: spiegel.shadowTwinFolderId, knownMirrorFile: spiegel.mirrorFile,
     })
-    return { ...zeile, stand: 'abweichend', abweichend, geschrieben: spiegel.mirror }
+    return { ...zeile, stand: 'abweichend', abweichend, geschrieben: 'twin_folder' }
   } catch (error) {
     // Ein Dokument darf den Lauf nicht abbrechen; der Grund steht in der Zeile.
     return { ...zeile, stand: 'fehler', grund: error instanceof Error ? error.message : String(error) }
@@ -144,5 +152,6 @@ export async function gleicheVeroeffentlichungAb(auftrag: VeroeffentlichungAuftr
   if (auftrag.ab === undefined) zeilen.push(...await nichtMehrImIndex(auftrag, libraryKey))
   const zaehler: Record<VeroeffentlichungStand, number> = { gleich: 0, abweichend: 0, 'nicht-zuordenbar': 0, fehler: 0 }
   for (const zeile of zeilen) zaehler[zeile.stand] += 1
-  return { zeilen, zaehler, geschrieben: zeilen.filter((z) => z.geschrieben).length, weiterAb: seite.weiterAb }
+  return { zeilen, zaehler, geschrieben: zeilen.filter((z) => z.geschrieben).length,
+    uebersprungen: zeilen.filter((z) => z.uebersprungen).length, weiterAb: seite.weiterAb }
 }

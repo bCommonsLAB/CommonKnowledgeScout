@@ -251,7 +251,10 @@ Regeln:
   Template. Bedienung: `verzeichnis_pruefen` (`veroeffentlichungPruefen`) und
   `verzeichnis_schreiben` (`veroeffentlichung: true`).
 - Geschrieben wird wie in §4: Drift-Guard, dann Feld-Patch in Datenbank und
-  Twin-Datei. Der Text bleibt, `generated_*` bleibt.
+  Twin-Datei. Der Text bleibt, `generated_*` bleibt. Liegt die Twin-Datei
+  nicht im Twin-Ordner (Alt-Form neben der Quelle, kein Ordner), wird nichts
+  geschrieben, auch nicht in die Datenbank; die Zeile nennt `uebersprungen`
+  und den nächsten Schritt (`twins: "exportieren"`).
 - Der Fingerabdruck einer Embedding-Datei zählt das Frontmatter nicht mit
   ([`embedding-datei-format.md`](../contracts/embedding-datei-format.md) §6);
   diese Felder machen einen Satz nicht veraltet.

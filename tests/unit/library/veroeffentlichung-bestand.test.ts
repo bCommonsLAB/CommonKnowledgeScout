@@ -91,9 +91,19 @@ describe('gleicheVeroeffentlichungAb', () => {
     const lauf = await gleicheVeroeffentlichungAb(auftrag(true))
     expect(lauf.zeilen[0]).toMatchObject({ stand: 'abweichend', geschrieben: 'twin_folder' })
     expect(stub.patch).toHaveBeenCalledWith(expect.objectContaining({
-      kind: 'transformation', templateName: 'session-de', targetLanguage: 'de', shadowTwinFolderId: 'ordner-1', skipFilesystemMirror: false,
+      kind: 'transformation', templateName: 'session-de', targetLanguage: 'de', shadowTwinFolderId: 'ordner-1',
       patches: { indexed: true, indexed_at: INGEST, publication_status: 'published', published_at: PUBLIZIERT.publishedAt, published_by: 'owner@example.org' },
     }))
+  })
+
+  it('schreibt nichts, auch nicht in die Datenbank, wenn die Twin-Datei nicht im Twin-Ordner liegt', async () => {
+    stub.checkMirrorAndResolveTarget.mockResolvedValue({ mirror: 'skipped_legacy_sidecar' })
+    const lauf = await gleicheVeroeffentlichungAb(auftrag(true))
+    expect(stub.patch).not.toHaveBeenCalled()
+    expect(lauf.zeilen[0]).toMatchObject({ stand: 'abweichend', uebersprungen: 'skipped_legacy_sidecar' })
+    expect(lauf.zeilen[0].geschrieben).toBeUndefined()
+    expect(lauf.zeilen[0].grund).toMatch(/twins: "exportieren"/)
+    expect(lauf).toMatchObject({ geschrieben: 0, uebersprungen: 1 })
   })
 
   it('laesst gleichen Stand liegen', async () => {
