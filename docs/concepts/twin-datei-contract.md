@@ -246,6 +246,10 @@ der der Index-Eintrag entstand (`TWIN_PUBLICATION_FIELDS` in
 
 Regeln:
 
+- Geprüft wird das Frontmatter der **Twin-Datei im Twin-Ordner**, nicht der
+  Stand der Datenbank (seit Stufe 2): Aus der Datei baut
+  `bibliothek_aus_verzeichnis` auf. Liegt dort keine Twin-Datei, heißt der
+  Stand `datei-fehlt`.
 - Die Felder pflegt **nur** `src/lib/library/veroeffentlichung-bestand.ts`,
   aus dem Stand des Index — nie der Generator, nie die Kuration, nie ein
   Template. Bedienung: `verzeichnis_pruefen` (`veroeffentlichungPruefen`) und

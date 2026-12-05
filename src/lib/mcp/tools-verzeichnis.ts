@@ -48,7 +48,8 @@ export function registerVerzeichnisTools(server: McpServer): void {
         'embeddingsPruefen: true vergleicht je Dokument im Index die Embedding-Datei im Twin-Ordner (emb-<anbieter>-<modell>.bin) mit den ' +
         'Vektoren der Datenbank: aktuell | fehlt | veraltet | nicht-belegbar (mit grund) | fehler; embeddings.modell nennt Anbieter, Modell, Dimension. ' +
         'veroeffentlichungPruefen: true vergleicht je Dokument die Frontmatter-Felder indexed, indexed_at, publication_status, published_at, ' +
-        'published_by am Twin mit dem Index: gleich | abweichend (mit Feldern) | nicht-zuordenbar | fehler; imIndex: false = der Twin vermerkt ' +
+        'published_by der Twin-DATEI im Twin-Ordner (nicht der Datenbank) mit dem Index: gleich | abweichend (mit Feldern) | datei-fehlt ' +
+        '(keine Twin-Datei im Twin-Ordner) | nicht-zuordenbar | fehler; imIndex: false = der Twin vermerkt ' +
         'noch „im Index", das Dokument steht dort nicht mehr. Beide gehen seitenweise (fileIds oder ab/anzahl; weiterAb = naechste Seite, null = Ende). ' +
         'altRestePruefen: true sucht Alt-Reste: Dateien NEBEN der Quelle mit dem Namen eines ihrer Twins, die es gleichnamig auch im Twin-Ordner gibt ' +
         '(der Export laesst sie liegen; gueltig ist die Kopie im Twin-Ordner). Je Rest inhalt gleich | abweichend und entscheid entbehrlich | bleibt (mit grund). ' +

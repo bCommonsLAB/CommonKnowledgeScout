@@ -91,7 +91,8 @@ export async function zieheVerzeichnisNach(args: {
       zeilen.push(...zeilenAus(teil, ergebnis))
     }
     const offen = zeilen.filter((z) =>
-      z.embedding?.stand === 'fehler' || z.embedding?.stand === 'nicht-belegbar' || z.veroeffentlichung?.stand === 'fehler'
+      z.embedding?.stand === 'fehler' || z.embedding?.stand === 'nicht-belegbar'
+      || z.veroeffentlichung?.stand === 'fehler' || z.veroeffentlichung?.stand === 'datei-fehlt'
       || (z.veroeffentlichung?.stand === 'abweichend' && !z.veroeffentlichung.geschrieben))
     if (offen.length > 0) {
       FileLogger.warn('verzeichnis-nachziehen', 'Verzeichnis nur teilweise nachgezogen', { libraryId: library.id, anlass, offen })

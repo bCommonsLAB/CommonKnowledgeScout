@@ -6,7 +6,9 @@
  * fuehrte bisher nur die Datenbank. Dieser Schritt gleicht den Stand mit dem
  * Frontmatter der Transformation ab (`indexed`, `indexed_at`,
  * `publication_status`, `published_at`, `published_by`) — pruefend oder
- * schreibend. Geschrieben wird ueber denselben Weg wie die Kuration:
+ * schreibend. Verglichen wird das Frontmatter der Twin-Datei im Twin-Ordner,
+ * nicht der Stand der Datenbank: Aus der Datei baut `bibliothek_aus_verzeichnis`
+ * auf (Stufe 2). Geschrieben wird ueber denselben Weg wie die Kuration:
  * Drift-Guard, dann Feld-Patch in Datenbank UND Twin-Datei
  * (`ShadowTwinService.patchArtifactFrontmatter`); der Text des Twins bleibt.
  * Liegt die Twin-Datei nicht im Twin-Ordner, wird NICHTS geschrieben, auch
@@ -23,6 +25,7 @@ import { listeIndexDokumente } from '@/lib/repositories/index-dokumente-repo'
 import { findeIndexVermerke } from '@/lib/repositories/shadow-twin-index-vermerk'
 import { getShadowTwinsBySourceIds, type ShadowTwinDocument } from '@/lib/repositories/shadow-twin-repo'
 import { getVectorCollectionName } from '@/lib/repositories/vector-repo'
+import { resolveArtifact } from '@/lib/shadow-twin/artifact-resolver'
 import { checkMirrorAndResolveTarget, type CurationMirrorTarget } from '@/lib/shadow-twin/curation-patch'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import type { TwinPublicationField } from '@/lib/shadow-twin/twin-core-fields'
@@ -31,7 +34,8 @@ import type { Library } from '@/types/library'
 import { waehleIndexTwin } from './index-twin'
 import { abweichendeFelder, sollFelderImIndex, sollFelderNichtImIndex, type VeroeffentlichungFelder } from './veroeffentlichung-felder'
 
-export type VeroeffentlichungStand = 'gleich' | 'abweichend' | 'nicht-zuordenbar' | 'fehler'
+/** `datei-fehlt`: Die Twin-Datei liegt nicht im Twin-Ordner (Alt-Form neben der Quelle oder gar nicht). */
+export type VeroeffentlichungStand = 'gleich' | 'abweichend' | 'datei-fehlt' | 'nicht-zuordenbar' | 'fehler'
 
 export interface VeroeffentlichungZeile {
   fileId: string
@@ -43,7 +47,7 @@ export interface VeroeffentlichungZeile {
   abweichend?: TwinPublicationField[]
   /** Nur im Schreiblauf: Datenbank und Twin-Datei im Twin-Ordner sind geschrieben. */
   geschrieben?: 'twin_folder'
-  /** Nur im Schreiblauf: nichts geschrieben, weil die Twin-Datei nicht im Twin-Ordner liegt; `grund` nennt den naechsten Schritt. */
+  /** Nichts geprueft bzw. geschrieben, weil die Twin-Datei nicht im Twin-Ordner liegt; `grund` nennt den naechsten Schritt. */
   uebersprungen?: Exclude<CurationMirrorTarget, 'twin_folder'>
   grund?: string
 }
@@ -77,11 +81,24 @@ async function gleicheAb(
     if (!wahl.eindeutig || !doc) return { ...zeile, stand: 'nicht-zuordenbar', grund: wahl.eindeutig ? 'Kein Twin' : wahl.grund }
     const { twin } = wahl
     const felder = soll()
-    const abweichend = abweichendeFelder(parseFrontmatter(twin.markdown).meta, felder)
+    const artifact = { kind: 'transformation' as const, targetLanguage: twin.sprache, templateName: twin.vorlage }
+    // Verglichen wird die Twin-Datei im Twin-Ordner — aus ihr baut bibliothek_aus_verzeichnis auf, nicht aus der Datenbank.
+    const datei = await resolveArtifact(auftrag.provider, {
+      sourceItemId: doc.sourceId, sourceName: doc.sourceName, parentId: doc.parentId,
+      targetLanguage: artifact.targetLanguage, templateName: artifact.templateName, preferredKind: 'transformation',
+    })
+    if (!datei || datei.location !== 'dotFolder') {
+      const ort = datei ? 'skipped_legacy_sidecar' : 'skipped_no_folder'
+      return {
+        ...zeile, stand: 'datei-fehlt', uebersprungen: ort,
+        grund: `Twin-Datei liegt nicht im Twin-Ordner (${ort}) — erst twins: "exportieren", nichts geprueft oder geschrieben`,
+      }
+    }
+    const dateiMarkdown = await (await auftrag.provider.getBinary(datei.fileId)).blob.text()
+    const abweichend = abweichendeFelder(parseFrontmatter(dateiMarkdown).meta, felder)
     if (abweichend.length === 0) return { ...zeile, stand: 'gleich' }
     if (!auftrag.schreiben) return { ...zeile, stand: 'abweichend', abweichend }
 
-    const artifact = { kind: 'transformation' as const, targetLanguage: twin.sprache, templateName: twin.vorlage }
     // Wirft MirrorDriftError, wenn die Twin-Datei im Ordner von der Datenbank abweicht — dann wird nichts ueberschrieben.
     const spiegel = await checkMirrorAndResolveTarget({ provider: auftrag.provider, doc, artifact, mongoMarkdown: twin.markdown })
     if (spiegel.mirror !== 'twin_folder') {
@@ -149,7 +166,7 @@ export async function gleicheVeroeffentlichungAb(auftrag: VeroeffentlichungAuftr
     ))
   }
   if (auftrag.ab === undefined) zeilen.push(...await nichtMehrImIndex(auftrag, libraryKey))
-  const zaehler: Record<VeroeffentlichungStand, number> = { gleich: 0, abweichend: 0, 'nicht-zuordenbar': 0, fehler: 0 }
+  const zaehler: Record<VeroeffentlichungStand, number> = { gleich: 0, abweichend: 0, 'datei-fehlt': 0, 'nicht-zuordenbar': 0, fehler: 0 }
   for (const zeile of zeilen) zaehler[zeile.stand] += 1
   return { zeilen, zaehler, geschrieben: zeilen.filter((z) => z.geschrieben).length,
     uebersprungen: zeilen.filter((z) => z.uebersprungen).length, weiterAb: seite.weiterAb }
