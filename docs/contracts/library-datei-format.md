@@ -18,7 +18,10 @@ kennen.
 - UTF-8, JSON (RFC 8259), eingerückt mit zwei Leerzeichen, Zeilenende am
   Schluss. Die Reihenfolge der Schlüssel hat keine Bedeutung.
 - Der Ordner `.knowledgescout/` gehört KnowledgeScout. Weitere Dateien darin
-  (Embeddings-Verzeichnisse, Personen-Dateien) bekommen eigene Contracts.
+  (Personen-Dateien) bekommen eigene Contracts. Embedding-Dateien liegen
+  nicht hier, sondern im Twin-Ordner der Quelle
+  ([`embedding-datei-format.md`](embedding-datei-format.md)); der
+  Veröffentlichungsstand je Dokument steht im Frontmatter des Twins.
 
 ## §2 Aufbau (Formatversion 1)
 

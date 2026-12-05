@@ -501,6 +501,14 @@ Plan `docs/plans/webseiten-erschliessen.plan.md`.
 - **Was im Ordner liegen muss, ist prüfbar.** `verzeichnis_pruefen` zeigt
   den Stand von Library-Datei, Vorlagen und Twin-Export;
   `verzeichnis_schreiben` stellt ihn her. Nichts wird gelöscht.
+  Seit 2.111.0 gehören dazu je Dokument im Index die Embedding-Datei im
+  Twin-Ordner (`embeddings`) und der Veröffentlichungsstand im Frontmatter
+  des Twins (`veroeffentlichung`), seitenweise über `fileIds` oder
+  `ab`/`anzahl`.
+- **Instanzdaten reisen bewusst.** `instanzdaten_exportieren` sichert
+  Mitglieder, Sterne, Kommentare, Chats, Fragen und Verbrauch einer Library
+  als JSONL an ein frei gewähltes Ziel; der Ordner der Library selbst ist es
+  nur auf ausdrücklichen Wunsch (ADR 0015, E16).
 - **Eine neue Library ist sofort benutzbar.** `bibliothek_anlegen` legt ihr
   Verzeichnis auf der Speicher-Verbindung an; `speicher_pruefen` sagt, ob die
   Verbindung nicht antwortet oder nur das Verzeichnis fehlt.

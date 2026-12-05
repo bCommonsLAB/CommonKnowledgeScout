@@ -78,6 +78,7 @@ import { registerUebergebenTool } from './tools-uebergeben'
 import { registerStorageTools } from './storage'
 import { registerVorlagenTool } from './tools-vorlagen'
 import { registerVorlageTextTools } from './tools-vorlage-text'
+import { registerInstanzdatenTools } from './tools-instanzdaten'
 import { registerVerzeichnisTools } from './tools-verzeichnis'
 import { registerWebsitePublizierenTools } from './tools-website-publizieren'
 import { registerDokumentUebersetzenTool } from './tools-dokument-uebersetzen'
@@ -158,6 +159,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
   registerProtokollTool(server)
   // ADR 0015, Stufe 1: Library-Datei, Vorlagen und Twins im Verzeichnis pruefen und schreiben.
   registerVerzeichnisTools(server)
+  // ADR 0015, UC14: Instanzdaten einer Library bewusst sichern (E16).
+  registerInstanzdatenTools(server)
   registerInfoTool(server)
   server.registerTool(
     'bibliotheken_auflisten',

@@ -722,9 +722,15 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   `.knowledgescout/library.json` mit Contract `library-datei-format`,
   Vorlagen-Datei unter `templates/` maßgeblich, `persistToFilesystem`
   Pflicht, Brücke 2.110 (`verzeichnis_pruefen`, `verzeichnis_schreiben`).
+  Gemacht (Stufe 1, zweite Welle, 05.12.): Embedding-Dateien
+  `emb-<anbieter>-<modell>.bin` im Twin-Ordner mit Contract
+  `embedding-datei-format`, Veröffentlichungsstand im Frontmatter der Twins
+  (`indexed`, `publication_status` …), `instanzdaten_exportieren` mit Contract
+  `instanzdaten-export-format`, Brücke 2.111.
   Geplant: Bestandslauf in Dev und Prod (`scripts/verzeichnis-bestand.ts`,
-  Owner), dann Stufe 1 zweite Welle (Embedding-Dateien, Veröffentlichungsstand,
-  `instanzdaten_exportieren`), Stufe 2 (`bibliothek_aus_verzeichnis`)
+  Owner; schreibt jetzt auch Embedding-Dateien und Veröffentlichungsstand),
+  Embedding-Datei und Frontmatter nach Ingest und Publizieren selbst
+  nachziehen, Stufe 2 (`bibliothek_aus_verzeichnis`, `instanzdaten_importieren`)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),
   Wellen Z1–Z4; nimmt A4 des Speicher-Zwischenschnitts auf und löst ADR 0005
@@ -784,7 +790,7 @@ Speicher-Verbindungen und Library-Anlage B1, A1–A3, C1–C3 (#390–#394,
 | 0009 | Mehrere Libraries pro Site, Brücken dazwischen | geplant (nur Typfeld `federated?`) |
 | 0010 | Retrieval-Profil je Library: Zugang, Strategie, Sprachen | geplant |
 | 0011 | Zusammenarbeit in Stufen: Co-Creators arbeiten sichtbar mit dem Speicherzugang des Owners, Urheberschaft am Artefakt | akzeptiert 2026-10-16, Umsetzung geplant (Z1–Z4) |
-| 0015 | Die Datei im Library-Ordner ist die Wahrheit, die Datenbank je Instanz ist abgeleitet | akzeptiert 2026-12-05, Stufe 1 erste Welle gebaut |
+| 0015 | Die Datei im Library-Ordner ist die Wahrheit, die Datenbank je Instanz ist abgeleitet | akzeptiert 2026-12-05, Stufe 1 gebaut (beide Wellen) |
 
 ## Pflege
 
