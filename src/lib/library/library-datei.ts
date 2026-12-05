@@ -68,27 +68,52 @@ export async function leseLibraryDatei(provider: LibraryDateiProvider): Promise<
 export type LibraryDateiAktion = 'angelegt' | 'aktualisiert' | 'unveraendert'
 
 /**
+ * Im Ordner liegt die Library-Datei einer ANDEREN Library (andere `library.id`,
+ * etwa eine neu angelegte Library auf dem Ordner einer bestehenden). Sie wird
+ * nicht ueberschrieben — uebernehmen nur ausdruecklich mit
+ * `bibliothek_aus_verzeichnis` (Schritt `einstellungen`).
+ */
+export class FremdeLibraryDatei extends Error {
+  constructor(readonly dateiKennung: string, readonly libraryKennung: string) {
+    super(
+      `${LIBRARY_DATEI_PFAD} gehoert zur Library "${dateiKennung}", nicht zu "${libraryKennung}" — nicht ueberschrieben. ` +
+      'Einstellungen aus der Datei uebernehmen: bibliothek_aus_verzeichnis mit schritte [einstellungen] und schreiben: true.',
+    )
+    this.name = 'FremdeLibraryDatei'
+  }
+}
+
+/**
  * Schreibt die Library-Datei aus dem Stand der Library. Gleicher Inhalt wird
  * nicht neu geschrieben (kein Versions-Rauschen im geteilten Ordner). Eine
  * vorhandene, nicht lesbare Datei wird ersetzt — die Library ist hier die
- * Quelle; der Befund steht in `ersetztUnlesbar`.
+ * Quelle; der Befund steht in `ersetztUnlesbar`. Die lesbare Datei einer
+ * anderen Library wirft {@link FremdeLibraryDatei}, ausser `fremdeUebernehmen`
+ * (nur der Schritt `einstellungen` von `bibliothek_aus_verzeichnis`).
  */
 export async function schreibeLibraryDatei(
   provider: LibraryDateiProvider,
   library: Library,
   jetzt: Date = new Date(),
-): Promise<{ aktion: LibraryDateiAktion; pfad: string; ersetztUnlesbar?: string }> {
+  optionen: { fremdeUebernehmen?: boolean } = {},
+): Promise<{ aktion: LibraryDateiAktion; pfad: string; ersetztUnlesbar?: string; fremdeUebernommen?: string }> {
   const neu = baueLibraryDatei(library, jetzt)
   const fund = await finde(provider)
   let ersetztUnlesbar: string | undefined
+  let fremdeUebernommen: string | undefined
   if (fund.datei) {
     const { blob } = await provider.getBinary(fund.datei.id)
+    let vorhanden: ReturnType<typeof leseLibraryDateiText> | null = null
     try {
-      if (libraryDateiInhaltGleich(leseLibraryDateiText(await blob.text()), neu)) {
-        return { aktion: 'unveraendert', pfad: LIBRARY_DATEI_PFAD }
-      }
+      vorhanden = leseLibraryDateiText(await blob.text())
     } catch (error) {
       ersetztUnlesbar = error instanceof Error ? error.message : String(error)
+    }
+    if (vorhanden && vorhanden.library.id !== library.id) {
+      if (optionen.fremdeUebernehmen !== true) throw new FremdeLibraryDatei(vorhanden.library.id, library.id)
+      fremdeUebernommen = vorhanden.library.id
+    } else if (vorhanden && libraryDateiInhaltGleich(vorhanden, neu)) {
+      return { aktion: 'unveraendert', pfad: LIBRARY_DATEI_PFAD }
     }
   }
   const ordnerId = fund.ordnerId ?? (await provider.createFolder('root', LIBRARY_DATEI_ORDNER)).id
@@ -98,6 +123,7 @@ export async function schreibeLibraryDatei(
     aktion: fund.datei ? 'aktualisiert' : 'angelegt',
     pfad: LIBRARY_DATEI_PFAD,
     ...(ersetztUnlesbar ? { ersetztUnlesbar } : {}),
+    ...(fremdeUebernommen ? { fremdeUebernommen } : {}),
   }
 }
 
@@ -106,6 +132,8 @@ export type LibraryDateiStand =
   | { stand: 'aktuell'; pfad: string; geschriebenAm: string; formatVersion: number }
   | { stand: 'veraltet'; pfad: string; geschriebenAm: string; formatVersion: number; abweichend: string[] }
   | { stand: 'unlesbar'; pfad: string; grund: string }
+  /** Die Datei gehoert zu einer anderen Library (andere Kennung); wird nicht ueberschrieben. */
+  | { stand: 'fremd'; pfad: string; dateiKennung: string; geschriebenAm: string }
 
 /** Vergleicht die Datei im Ordner mit dem Stand der Library in dieser Instanz. Liest nur. */
 export async function pruefeLibraryDatei(provider: LibraryDateiProvider, library: Library): Promise<LibraryDateiStand> {
@@ -122,6 +150,7 @@ export async function pruefeLibraryDatei(provider: LibraryDateiProvider, library
   if (!gelesen) return { stand: 'fehlt', pfad: LIBRARY_DATEI_PFAD }
   const soll = baueLibraryDatei(library)
   const { geschriebenAm, formatVersion } = gelesen.datei
+  if (gelesen.datei.library.id !== library.id) return { stand: 'fremd', pfad: LIBRARY_DATEI_PFAD, dateiKennung: gelesen.datei.library.id, geschriebenAm }
   if (libraryDateiInhaltGleich(gelesen.datei, soll)) return { stand: 'aktuell', pfad: LIBRARY_DATEI_PFAD, geschriebenAm, formatVersion }
   return { stand: 'veraltet', pfad: LIBRARY_DATEI_PFAD, geschriebenAm, formatVersion, abweichend: abweichendeBereiche(gelesen.datei, soll) }
 }

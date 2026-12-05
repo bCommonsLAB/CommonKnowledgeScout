@@ -27,7 +27,8 @@ export function registerBibliothekAusVerzeichnisTools(server: McpServer): void {
         'Voraussetzung: die Library ist hier angelegt und mit dem Ordner verbunden (bibliothek_anlegen). schritte in dieser Reihenfolge: ' +
         'einstellungen = .knowledgescout/library.json in die Library (Name, Symbol, Schalter, config; Kennung, Speicher-Verbindung und ' +
         'Geheimnisse dieser Instanz bleiben; Antwort stand fehlt | unlesbar | aktuell | abweichend | uebernommen mit abweichend, ' +
-        'geheimnisseBehalten, geheimnisseOhnePlatz, verbindungenAus (eigene Verbindung ohne Geheimnis ausgeschaltet), fremdeKennung). ' +
+        'geheimnisseBehalten, geheimnisseOhnePlatz, verbindungenAus (eigene Verbindung ohne Geheimnis ausgeschaltet), fremdeKennung; beim Schreiben ' +
+        'uebernimmt die Library die Datei ausdruecklich: library.json traegt danach ihre Kennung, libraryDatei.fremdeUebernommen nennt die alte). ' +
         'vorlagen = templates/ in die Datenbank (wie verzeichnis_schreiben vorlagen: "nachziehen"; ueberschreiben: Datei gewinnt auch gegen juengere Datenbank). ' +
         'twins = Twin-Dateien neben den Quellen in die Datenbank (Sync-Engine, Preset import, schreibt nie in den Speicher; folderId | pfad fuer einen Teilbaum). ' +
         'index = je Twin-Familie: die Transformation mit indexed: true im Frontmatter kommt mit den Vektoren aus emb-<anbieter>-<modell>.bin ' +

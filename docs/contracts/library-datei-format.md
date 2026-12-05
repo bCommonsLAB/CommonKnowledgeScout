@@ -113,6 +113,15 @@ die Datei und wird durchgereicht.
   Abstand danach als `fehlt` oder `veraltet` mit den abweichenden Bereichen.
 - Eine vorhandene, nicht lesbare Datei wird beim Schreiben ersetzt; das
   Ergebnis nennt den Grund in `ersetztUnlesbar`.
+- **Die lesbare Datei einer anderen Library** (andere `library.id`, etwa nach
+  dem Anlegen einer neuen Library auf dem Ordner einer bestehenden) wird nie
+  überschrieben: `schreibeLibraryDatei` wirft `FremdeLibraryDatei`,
+  `libraryDateiNachSpeichern` liefert `geschrieben: false` mit
+  `fremdeKennung`, `pruefeLibraryDatei` den Stand `fremd`. Übernommen wird
+  sie nur ausdrücklich: `bibliothek_aus_verzeichnis`, Schritt
+  `einstellungen` mit `schreiben: true` übernimmt die Einstellungen und
+  schreibt die Datei danach mit der Kennung dieser Library
+  (`fremdeUebernommen`).
 - Von Hand: Brücken-Werkzeuge `verzeichnis_pruefen` (Stand) und
   `verzeichnis_schreiben` mit `libraryDatei: true`; für den Bestand aller
   Libraries `scripts/verzeichnis-bestand.ts` (Vorgabe: nur prüfen).
@@ -127,9 +136,10 @@ als `geheimnisseOhnePlatz` in der Antwort, eine eigene Verbindung
 (`useCustomConfig`) ohne Geheimnis wird ausgeschaltet und als
 `verbindungenAus` gemeldet. Nennt die Datei eine andere `library.id`, steht
 sie als `fremdeKennung` da. Das Übernehmen schreibt die Datei nicht zurück.
-Offen: Das nächste Speichern der Einstellungen schreibt die Datei mit der
-Kennung **dieser** Instanz; teilen sich zwei Instanzen einen Ordner, wechselt
-`library.id` damit je nach letztem Schreiber.
+Danach führt diese Library die Datei (ihre Kennung). Teilen sich zwei
+Instanzen einen Ordner, kann die andere die Datei dann nicht mehr
+schreiben, bis sie sie ihrerseits übernimmt — der Konflikt ist sichtbar
+(`fremd`), nicht still.
 
 ## §7 Neue Formatversion
 

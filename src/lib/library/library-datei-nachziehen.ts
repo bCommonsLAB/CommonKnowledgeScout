@@ -16,11 +16,12 @@
 import { FileLogger } from '@/lib/debug/logger'
 import { LibraryService } from '@/lib/services/library-service'
 import { getServerProvider } from '@/lib/storage/server-provider'
-import { LIBRARY_DATEI_PFAD, pruefeLibraryDatei, schreibeLibraryDatei, type LibraryDateiAktion, type LibraryDateiStand } from './library-datei'
+import { FremdeLibraryDatei, LIBRARY_DATEI_PFAD, pruefeLibraryDatei, schreibeLibraryDatei, type LibraryDateiAktion, type LibraryDateiStand } from './library-datei'
 
 export type LibraryDateiErgebnis =
   | { geschrieben: true; aktion: LibraryDateiAktion; pfad: string; ersetztUnlesbar?: string }
-  | { geschrieben: false; pfad: string; fehler: string }
+  /** `fremdeKennung`: Im Ordner liegt die Datei einer anderen Library; sie bleibt (kein Fehler des Speichers). */
+  | { geschrieben: false; pfad: string; fehler: string; fremdeKennung?: string }
 
 /** Schreibt die Library-Datei aus dem gespeicherten Stand. Wirft bei jedem Fehler. */
 export async function schreibeLibraryDateiFuer(userEmail: string, libraryId: string): Promise<{ aktion: LibraryDateiAktion; pfad: string; ersetztUnlesbar?: string }> {
@@ -48,6 +49,7 @@ export async function libraryDateiNachSpeichern(userEmail: string, libraryId: st
   } catch (error) {
     const fehler = error instanceof Error ? error.message : String(error)
     FileLogger.warn('library-datei', 'Library-Datei nach dem Speichern nicht geschrieben', { libraryId, fehler })
+    if (error instanceof FremdeLibraryDatei) return { geschrieben: false, pfad: LIBRARY_DATEI_PFAD, fehler, fremdeKennung: error.dateiKennung }
     return { geschrieben: false, pfad: LIBRARY_DATEI_PFAD, fehler }
   }
 }

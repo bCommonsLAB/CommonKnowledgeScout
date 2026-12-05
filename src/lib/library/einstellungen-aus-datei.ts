@@ -31,7 +31,7 @@ const VERBINDUNGEN: Array<{ bereich: 'secretaryService' | 'ingestionStorage'; ge
 export interface EinstellungenUebernahme {
   /** Die Library, wie sie nach dem Uebernehmen aussieht. */
   library: Library
-  /** Oberste Bereiche, in denen Datei und Instanz abwichen; leer = nichts zu tun. */
+  /** Oberste Bereiche, in denen Datei und Instanz abwichen (`id` = Datei einer anderen Library); leer = nichts zu tun. */
   abweichend: string[]
   /** Geheimnisse der Instanz, die in die neue config uebernommen wurden (Pfad). */
   geheimnisseBehalten: string[]
@@ -98,9 +98,12 @@ export function einstellungenAusDatei(library: Library, datei: LibraryDatei): Ei
   if (datei.library.icon !== undefined) neu.icon = datei.library.icon
   else delete neu.icon
   const gleich = libraryDateiInhaltGleich({ ...datei, library: { ...datei.library, id: library.id } }, soll)
+  const fremd = datei.library.id !== library.id
+  const abweichend = gleich ? [] : abweichendeBereiche({ ...datei, library: { ...datei.library, id: library.id } }, soll)
   return {
     library: neu,
-    abweichend: gleich ? [] : abweichendeBereiche({ ...datei, library: { ...datei.library, id: library.id } }, soll),
+    // Eine fremde Kennung ist eine Abweichung: Erst die Uebernahme macht die Datei zu der dieser Library.
+    abweichend: fremd ? ['id', ...abweichend] : abweichend,
     geheimnisseBehalten: behalten,
     geheimnisseOhnePlatz: ohnePlatz,
     verbindungenAus,

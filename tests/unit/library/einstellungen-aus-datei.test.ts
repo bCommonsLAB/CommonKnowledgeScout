@@ -26,7 +26,7 @@ describe('einstellungenAusDatei', () => {
     expect(u.library.config).toMatchObject({ secretaryService: { apiUrl: 'b', apiKey: 'geheim', useCustomConfig: true }, chat: { placeholder: 'Neu' } })
     expect(u.geheimnisseBehalten).toEqual(['config.secretaryService.apiKey'])
     expect(u.fremdeKennung).toBe('dort')
-    expect(u.abweichend).toEqual(expect.arrayContaining(['label', 'config.chat']))
+    expect(u.abweichend).toEqual(expect.arrayContaining(['id', 'label', 'config.chat']))
   })
 
   it('meldet Geheimnisse ohne Platz und schaltet eine eigene Verbindung ohne Geheimnis aus', () => {
