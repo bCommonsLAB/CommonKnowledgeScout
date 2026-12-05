@@ -228,6 +228,44 @@ weil `status` im Archiv den Projektlebenszyklus meint
 Abnahme der Transformation ist menschengroß (Felder und Verdichtung prüfen);
 das Transkript wird stichprobenhaft geprüft, nicht seitenweise.
 
+### 3.2b Veröffentlichungsstand (ADR 0015, Stufe 1)
+
+Ob eine Transformation im Index der Instanz steht und ob sie für Besucher
+sichtbar ist, führte bis Dezember 2026 nur die Datenbank. Seit der zweiten
+Welle von Stufe 1 steht es zusätzlich im Frontmatter der Transformation, aus
+der der Index-Eintrag entstand (`TWIN_PUBLICATION_FIELDS` in
+`src/lib/shadow-twin/twin-core-fields.ts`):
+
+| Feld | Wert | Bedeutung |
+|---|---|---|
+| `indexed` | `true` \| `false` | Das Dokument steht im Index (Galerie, Suche). `false`: stand dort, wurde herausgenommen. Fehlt das Feld, wurde der Stand noch nie geschrieben. |
+| `indexed_at` | ISO-8601 | Zeitpunkt des letzten Ingests. |
+| `publication_status` | `draft` \| `published` | Sichtbarkeit für Besucher. **Fehlt das Feld, führt die Instanz keinen Status; dann gilt: sichtbar** (dieselbe Regel wie in der Anwendung). |
+| `published_at` | ISO-8601 | Zeitpunkt der Veröffentlichung. |
+| `published_by` | Text | Wer veröffentlicht hat. |
+
+Regeln:
+
+- Die Felder pflegt **nur** `src/lib/library/veroeffentlichung-bestand.ts`,
+  aus dem Stand des Index — nie der Generator, nie die Kuration, nie ein
+  Template. Bedienung: `verzeichnis_pruefen` (`veroeffentlichungPruefen`) und
+  `verzeichnis_schreiben` (`veroeffentlichung: true`).
+- Geschrieben wird wie in §4: Drift-Guard, dann Feld-Patch in Datenbank und
+  Twin-Datei. Der Text bleibt, `generated_*` bleibt.
+- Der Fingerabdruck einer Embedding-Datei zählt das Frontmatter nicht mit
+  ([`embedding-datei-format.md`](../contracts/embedding-datei-format.md) §6);
+  diese Felder machen einen Satz nicht veraltet.
+- Welche Transformation zum Index-Eintrag gehört, wird nur gewählt, wenn es
+  eindeutig ist (`src/lib/library/index-twin.ts`).
+- Einstellungen der Veröffentlichung für die ganze Library
+  (`publicPublishing`) stehen in `.knowledgescout/library.json`.
+
+**Stand Stufe 1:** Die Instanz schreibt die Felder von Hand aus ihrer
+Datenbank; Publizieren und Ingest ziehen sie noch nicht selbst nach,
+`verzeichnis_pruefen` zeigt den Abstand. Gelesen werden sie ab Stufe 2
+(`bibliothek_aus_verzeichnis`). Übersetzungen eines Dokuments
+(`docMetaJson.translations`) liegen weiterhin nur in der Datenbank.
+
 ### 3.3 Alles Weitere ist Template-Sache
 
 Oberhalb des Kerns definieren Templates frei Felder (`summary`, `topics`,

@@ -241,7 +241,10 @@ eigene Entwicklung und wird in einer eigenen Sitzung behandelt.
 - Kopf (lesbar, versioniert): Formatversion, Anbieter, Modell (vollständig),
   Dimension, Zahlentyp (z. B. float16), **welcher Twin eingebettet ist**
   (Artefakt-Schlüssel: Art, Vorlage, Sprache), Fingerabdruck dieses Twins,
-  Liste der Abschnitt-IDs; danach die Vektoren.
+  Liste der Abschnitte mit ID **und Text** (Owner 05.12.: die Abschnitte
+  schneidet der einbettende Dienst, ohne ihre Texte ließe sich der Index
+  nicht ohne ihn aufbauen); danach die Vektoren. Maßgeblich ist der
+  Contract `docs/contracts/embedding-datei-format.md`.
 - Sollten je Quelle einmal mehrere Twins eingebettet werden (z. B. zwei
   Sprachen), bekommt der Name ein kurzes Kürzel dahinter
   (`emb-<anbieter>-<modell>-<sprache>.bin`), nie den Dateinamen.
@@ -281,10 +284,26 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
    in Dev und Prod. Reste: Wizard-Abläufe haben noch kein Dateiformat;
    `.knowledgescout/` und `templates/` sind vom Quellen-Scan nicht eigens
    ausgenommen; tote Zweige `!persistToFilesystem` in `external-jobs/`.
-2. **Stufe 1, zweite Welle:** Embedding-Dateien je Dokument und Modell
-   mit Kopf (E10, E19; Format oben, Contract dazu),
-   Veröffentlichungsstand in Frontmatter bzw. `library.json`,
-   `instanzdaten_exportieren` (E16).
+2. **Stufe 1, zweite Welle — gebaut 05.12.2026:** Embedding-Dateien je
+   Dokument und Modell mit Kopf (E10, E19; Contract
+   `docs/contracts/embedding-datei-format.md`), Veröffentlichungsstand im
+   Frontmatter der Twins (`twin-datei-contract` §3.2b; library-weit in
+   `library.json`), `instanzdaten_exportieren` (E16; Contract
+   `docs/contracts/instanzdaten-export-format.md`). Bedienung über
+   `verzeichnis_pruefen` / `verzeichnis_schreiben` (`embeddings`,
+   `veroeffentlichung`, seitenweise) und die Skripte.
+   **Entscheide beim Bauen (Owner 05.12.):** Anbieter aus
+   `chat.embeddings.embeddingProvider`, sonst aus der Tabelle bekannter
+   Modelle; die Datei trägt die **Texte der Abschnitte** (der Kopf ist
+   damit nicht mehr „klein“, dafür reicht die Datei allein zum Aufbau);
+   Bestand gilt als mit dem Modell der Library eingebettet, geprüft gegen
+   die Dimension. **Reste:** Ingest und Publizieren ziehen Embedding-Datei
+   und Frontmatter noch nicht selbst nach (von Hand, Abstand in
+   `verzeichnis_pruefen`); Dokumente, deren Twin nach dem Einbetten
+   geändert wurde, bleiben `nicht-belegbar` bis zum nächsten
+   `index_aktualisieren`; Übersetzungen (`docMetaJson.translations`) liegen
+   nur in der Datenbank; mehrere eingebettete Twins je Quelle (Kürzel im
+   Namen) sind im Format vorgesehen, aber nicht gebaut.
 3. **Stufe 2:** `bibliothek_aus_verzeichnis` (Aufbauen und Nachziehen von
    Hand, E14), `instanzdaten_importieren`; Probe: eine bestehende Library in
    einer leeren Instanz aufbauen und vergleichen; Souveränitäts-Probe in CI

@@ -54,6 +54,11 @@ describe('pruefeAuftrag', () => {
   it('weist einen leeren Auftrag ab', () => {
     expect(() => pruefeAuftrag({ ...ZIEL })).toThrow(/Nichts zu tun/)
   })
+  it('laesst die Dokument-Auswahl nur mit einem Schritt am Index zu', () => {
+    expect(() => pruefeAuftrag({ ...ZIEL, libraryDatei: true, anzahl: 5 })).toThrow(/nur zusammen mit embeddings oder veroeffentlichung/)
+    expect(() => pruefeAuftrag({ ...ZIEL, embeddings: true, ab: 'q1' })).not.toThrow()
+    expect(() => pruefeAuftrag({ ...ZIEL, veroeffentlichung: true, fileIds: ['q1'] })).not.toThrow()
+  })
   it('weist Vorlagen-Angaben ohne vorlagen ab', () => {
     expect(() => pruefeAuftrag({ ...ZIEL, libraryDatei: true, ueberschreiben: true })).toThrow(/nur zusammen mit vorlagen/)
     expect(() => pruefeAuftrag({ ...ZIEL, libraryDatei: true, vorlagenNamen: ['a'] })).toThrow(/nur zusammen mit vorlagen/)

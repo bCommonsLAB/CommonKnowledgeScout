@@ -124,6 +124,8 @@ export interface LibraryChatConfig {
 
   /** Embedding-Provider-Konfiguration (Secretary Service RAG API) */
   embeddings?: {
+    /** Anbieter des Modells fuer den Kopf der Embedding-Dateien (ADR 0015, E19); fehlt er, gilt die Tabelle bekannter Modelle. */
+    embeddingProvider?: string;
     /** Embedding-Modell (z.B. 'voyage-3-large', 'text-embedding-3-large') */
     embeddingModel?: string;
     /** Chunk-Größe in Zeichen (Standard: 1000) */

@@ -9,7 +9,9 @@
  *   1. Vorlagen aus der Datenbank nach `templates/` (nur eindeutige Richtung)
  *   2. Twins aus der Datenbank neben die Quellen (Sync-Engine, Preset export),
  *      danach der Abschluss (frischer check-Lauf, Schalter erst bei sauberem Ergebnis)
- *   3. `.knowledgescout/library.json`
+ *   3. Embedding-Dateien je Dokument im Index (aus der Datenbank, kein Embedding-Aufruf)
+ *   4. Veroeffentlichungsstand ins Frontmatter der Twins
+ *   5. `.knowledgescout/library.json`
  *
  * Sicherheit:
  * - VORGABE = PRUEFEN (liest nur). Geschrieben wird nur mit `--apply`.
@@ -20,6 +22,7 @@
  * @usage
  *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner>                          # Stand aller Libraries
  *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --libraryId=<id> --twins # dazu Twin-Check (teuer)
+ *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --libraryId=<id> --index # dazu Embeddings + Veroeffentlichung
  *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --libraryId=<id> --apply # schreibt
  *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --alle --apply           # schreibt fuer alle
  */
@@ -28,6 +31,7 @@ import * as dotenv from 'dotenv'
 dotenv.config()
 
 import { pruefeVerzeichnis, schreibeVerzeichnis, type VerzeichnisStand } from '@/lib/library/verzeichnis-bestand'
+import { INDEX_SEITE_MAX } from '@/lib/library/verzeichnis-index'
 import { LibraryService } from '@/lib/services/library-service'
 
 function arg(key: string): string | undefined {
@@ -49,6 +53,38 @@ function zeigeStand(stand: VerzeichnisStand): void {
   const pruefung = stand.twins.pruefung
   console.log(`  Twins: Export ${stand.twins.exportOffen ? 'OFFEN' : 'nicht offen'}${pruefung ? `, ${pruefung.offeneOperationen} Operation(en) offen, ${pruefung.fehler} Fehler, ${pruefung.quellen} Quellen` : ''}`)
   console.log(`  => ${stand.vollstaendig ? 'vollstaendig' : 'NICHT vollstaendig'}`)
+}
+
+interface IndexSumme { embeddings: Record<string, number>; veroeffentlichung: Record<string, number>; geschrieben: number }
+
+function addiere(ziel: Record<string, number>, zaehler: Record<string, number> | undefined): void {
+  for (const [stand, n] of Object.entries(zaehler ?? {})) ziel[stand] = (ziel[stand] ?? 0) + n
+}
+
+/** Geht alle Seiten der Dokumente im Index durch; Zeilen mit Grund werden gezeigt. */
+async function fahreIndex(ziel: { libraryId: string; userEmail: string }, schreiben: boolean): Promise<IndexSumme> {
+  const summe: IndexSumme = { embeddings: {}, veroeffentlichung: {}, geschrieben: 0 }
+  let ab: string | undefined
+  do {
+    const seite = schreiben
+      ? await schreibeVerzeichnis({ ...ziel, embeddings: true, veroeffentlichung: true, ab, anzahl: INDEX_SEITE_MAX })
+      : await pruefeVerzeichnis({ ...ziel, embeddingsPruefen: true, veroeffentlichungPruefen: true, ab, anzahl: INDEX_SEITE_MAX })
+    addiere(summe.embeddings, seite.embeddings?.zaehler)
+    addiere(summe.veroeffentlichung, seite.veroeffentlichung?.zaehler)
+    summe.geschrieben += (seite.embeddings?.geschrieben ?? 0) + (seite.veroeffentlichung?.geschrieben ?? 0)
+    for (const zeile of [...(seite.embeddings?.zeilen ?? []), ...(seite.veroeffentlichung?.zeilen ?? [])]) {
+      if (zeile.grund) console.log(`    - ${zeile.fileName ?? zeile.fileId}: ${zeile.stand} — ${zeile.grund}`)
+    }
+    // Beide Schritte gehen ueber dieselben Dokumente; die Seite endet fuer beide an derselben Stelle.
+    ab = seite.embeddings?.weiterAb ?? undefined
+  } while (ab !== undefined)
+  console.log(`  Embeddings: ${JSON.stringify(summe.embeddings)} | Veroeffentlichung: ${JSON.stringify(summe.veroeffentlichung)} | geschrieben ${summe.geschrieben}`)
+  return summe
+}
+
+function indexOffen(summe: IndexSumme): boolean {
+  const offen = (zaehler: Record<string, number>, sauber: string): boolean => Object.entries(zaehler).some(([stand, n]) => stand !== sauber && n > 0)
+  return offen(summe.embeddings, 'aktuell') || offen(summe.veroeffentlichung, 'gleich')
 }
 
 async function main(): Promise<void> {
@@ -93,11 +129,14 @@ async function main(): Promise<void> {
           if (lauf.abschluss && !lauf.abschluss.abgeschlossen) console.log(`  Twins: NICHT abgeschlossen — ${lauf.abschluss.grund}`)
         }
         console.log(`  Library-Datei: ${ergebnis.libraryDatei?.aktion ?? 'nicht geschrieben'}`)
+        await fahreIndex(ziel, true)
       }
       // Nach dem Schreiben steht der Twin-Stand aus dem Abschluss fest; im Prueflauf nur auf Wunsch (teuer).
       const stand = await pruefeVerzeichnis({ ...ziel, twinsPruefen: !apply && flag('twins') })
       zeigeStand(stand)
-      if (!stand.vollstaendig) unvollstaendig += 1
+      // Nach dem Schreiben zeigt ein Prueflauf, was offen blieb; sonst nur auf Wunsch (liest jeden Twin-Ordner).
+      const indexSumme = apply || flag('index') ? await fahreIndex(ziel, false) : null
+      if (!stand.vollstaendig || (indexSumme !== null && indexOffen(indexSumme))) unvollstaendig += 1
     } catch (error) {
       fehler += 1
       console.error(`  FEHLER: ${error instanceof Error ? error.message : String(error)}`)

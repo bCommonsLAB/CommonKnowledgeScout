@@ -114,6 +114,10 @@ const chatConfigObjectSchema = z.object({
   // Embedding-Konfiguration (Modell und Dimension)
   embeddings: z.object({
     embeddingModel: z.string().default('voyage-3-large'),
+    // Anbieter des Modells fuer den Kopf der Embedding-Dateien (ADR 0015, E19). Optional:
+    // fehlt er, gilt die Tabelle bekannter Modelle (`library/embeddings/name.ts`); ohne dieses
+    // Feld im Schema verwuerfe Zod den Wert beim Speichern still.
+    embeddingProvider: z.string().min(1).optional(),
     chunkSize: z.number().int().positive().default(1000),
     chunkOverlap: z.number().int().nonnegative().default(200),
     dimensions: z.number().int().positive().default(2048), // Explizit speichern, nicht mehr automatisch ableiten
