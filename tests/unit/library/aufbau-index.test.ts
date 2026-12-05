@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const stub = vi.hoisted(() => ({
   listeTwinFamilien: vi.fn(), ladeIndexStaende: vi.fn(), vermerkeAufbau: vi.fn(), deleteVectorsByFileId: vi.fn(),
-  upsertMarkdown: vi.fn(), befundeDokument: vi.fn(), teppich: vi.fn(), quellen: vi.fn(), medien: vi.fn(),
+  upsertMarkdown: vi.fn(), befundeDokument: vi.fn(), teppich: vi.fn(), quellen: vi.fn(), medien: vi.fn(), patchDocMetaJson: vi.fn(),
 }))
 vi.mock('@/lib/library/aufbau-quellen', () => ({ vermerkeQuellenAusTwin: stub.quellen, medienAusSammeldatei: stub.medien }))
 vi.mock('@/lib/repositories/twin-familien-seite', () => ({ listeTwinFamilien: stub.listeTwinFamilien }))
@@ -15,6 +15,7 @@ vi.mock('@/lib/repositories/vector-repo', () => ({ deleteVectorsByFileId: stub.d
 vi.mock('@/lib/chat/ingestion-service', () => ({ IngestionService: { upsertMarkdown: stub.upsertMarkdown } }))
 vi.mock('@/lib/external-jobs/teppich-auffrischung', () => ({ fordereTeppichAuffrischungNachArbeit: stub.teppich }))
 vi.mock('@/lib/library/aufbau-dokument', () => ({ befundeDokument: stub.befundeDokument }))
+vi.mock('@/lib/repositories/doc-translation-overrides-repo', () => ({ patchDocMetaJson: stub.patchDocMetaJson }))
 vi.mock('@/lib/library/embedding-bestand', () => ({
   embeddingModellDerLibrary: () => ({ anbieter: 'voyage', modell: 'm', dimension: 2, dateiName: 'emb-voyage-m.bin' }),
 }))
@@ -24,7 +25,7 @@ import type { Library } from '@/types/library'
 
 const library = { id: 'lib-1' } as unknown as Library
 const familie = (sourceId: string) => ({ sourceId, sourceName: `${sourceId}.pdf`, parentId: 'eltern' })
-const plan = { vorlage: 'v', sprache: 'de', twinMarkdown: 'md', twinOrdnerId: 'ordner', einbettung: { chunks: [] }, dateiStand: 'a:b', publication: null, indexedAt: '2026-03-01T00:00:00.000Z' }
+const plan = { vorlage: 'v', sprache: 'de', twinMarkdown: 'md', twinOrdnerId: 'ordner', einbettung: { chunks: [] }, dateiStand: 'a:b', publication: null, indexedAt: '2026-03-01T00:00:00.000Z', uebersetzungen: { stand: 'keine-datei' as const } }
 
 describe('baueIndexAusVerzeichnis', () => {
   beforeEach(() => {
@@ -34,6 +35,7 @@ describe('baueIndexAusVerzeichnis', () => {
     stub.upsertMarkdown.mockResolvedValue({ chunksUpserted: 3 })
     stub.quellen.mockResolvedValue(2)
     stub.medien.mockResolvedValue(null)
+    stub.patchDocMetaJson.mockResolvedValue(true)
     stub.befundeDokument.mockImplementation(async ({ doc }: { doc: { sourceId: string } }) => {
       if (doc.sourceId === 'a') return { stand: 'aufzubauen', plan }
       if (doc.sourceId === 'b') return { stand: 'herauszunehmen', grund: 'indexed: false' }

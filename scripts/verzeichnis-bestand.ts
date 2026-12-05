@@ -22,7 +22,7 @@
  * @usage
  *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner>                          # Stand aller Libraries
  *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --libraryId=<id> --twins # dazu Twin-Check (teuer)
- *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --libraryId=<id> --index # dazu Embeddings + Veroeffentlichung
+ *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --libraryId=<id> --index # dazu Embeddings, Veroeffentlichung, Uebersetzungen
  *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --libraryId=<id> --apply # schreibt
  *   pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --alle --apply           # schreibt fuer alle
  */
@@ -55,7 +55,7 @@ function zeigeStand(stand: VerzeichnisStand): void {
   console.log(`  => ${stand.vollstaendig ? 'vollstaendig' : 'NICHT vollstaendig'}`)
 }
 
-interface IndexSumme { embeddings: Record<string, number>; veroeffentlichung: Record<string, number>; geschrieben: number }
+interface IndexSumme { embeddings: Record<string, number>; veroeffentlichung: Record<string, number>; uebersetzungen: Record<string, number>; geschrieben: number }
 
 function addiere(ziel: Record<string, number>, zaehler: Record<string, number> | undefined): void {
   for (const [stand, n] of Object.entries(zaehler ?? {})) ziel[stand] = (ziel[stand] ?? 0) + n
@@ -63,28 +63,30 @@ function addiere(ziel: Record<string, number>, zaehler: Record<string, number> |
 
 /** Geht alle Seiten der Dokumente im Index durch; Zeilen mit Grund werden gezeigt. */
 async function fahreIndex(ziel: { libraryId: string; userEmail: string }, schreiben: boolean): Promise<IndexSumme> {
-  const summe: IndexSumme = { embeddings: {}, veroeffentlichung: {}, geschrieben: 0 }
+  const summe: IndexSumme = { embeddings: {}, veroeffentlichung: {}, uebersetzungen: {}, geschrieben: 0 }
   let ab: string | undefined
   do {
     const seite = schreiben
-      ? await schreibeVerzeichnis({ ...ziel, embeddings: true, veroeffentlichung: true, ab, anzahl: INDEX_SEITE_MAX })
-      : await pruefeVerzeichnis({ ...ziel, embeddingsPruefen: true, veroeffentlichungPruefen: true, ab, anzahl: INDEX_SEITE_MAX })
+      ? await schreibeVerzeichnis({ ...ziel, embeddings: true, veroeffentlichung: true, uebersetzungen: true, ab, anzahl: INDEX_SEITE_MAX })
+      : await pruefeVerzeichnis({ ...ziel, embeddingsPruefen: true, veroeffentlichungPruefen: true, uebersetzungenPruefen: true, ab, anzahl: INDEX_SEITE_MAX })
     addiere(summe.embeddings, seite.embeddings?.zaehler)
     addiere(summe.veroeffentlichung, seite.veroeffentlichung?.zaehler)
-    summe.geschrieben += (seite.embeddings?.geschrieben ?? 0) + (seite.veroeffentlichung?.geschrieben ?? 0)
-    for (const zeile of [...(seite.embeddings?.zeilen ?? []), ...(seite.veroeffentlichung?.zeilen ?? [])]) {
+    addiere(summe.uebersetzungen, seite.uebersetzungen?.zaehler)
+    summe.geschrieben += (seite.embeddings?.geschrieben ?? 0) + (seite.veroeffentlichung?.geschrieben ?? 0) + (seite.uebersetzungen?.geschrieben ?? 0)
+    for (const zeile of [...(seite.embeddings?.zeilen ?? []), ...(seite.veroeffentlichung?.zeilen ?? []), ...(seite.uebersetzungen?.zeilen ?? [])]) {
       if (zeile.grund) console.log(`    - ${zeile.fileName ?? zeile.fileId}: ${zeile.stand} — ${zeile.grund}`)
     }
-    // Beide Schritte gehen ueber dieselben Dokumente; die Seite endet fuer beide an derselben Stelle.
+    // Alle Schritte gehen ueber dieselben Dokumente; die Seite endet fuer alle an derselben Stelle.
     ab = seite.embeddings?.weiterAb ?? undefined
   } while (ab !== undefined)
-  console.log(`  Embeddings: ${JSON.stringify(summe.embeddings)} | Veroeffentlichung: ${JSON.stringify(summe.veroeffentlichung)} | geschrieben ${summe.geschrieben}`)
+  console.log(`  Embeddings: ${JSON.stringify(summe.embeddings)} | Veroeffentlichung: ${JSON.stringify(summe.veroeffentlichung)} | Uebersetzungen: ${JSON.stringify(summe.uebersetzungen)} | geschrieben ${summe.geschrieben}`)
   return summe
 }
 
 function indexOffen(summe: IndexSumme): boolean {
   const offen = (zaehler: Record<string, number>, sauber: string): boolean => Object.entries(zaehler).some(([stand, n]) => stand !== sauber && n > 0)
-  return offen(summe.embeddings, 'aktuell') || offen(summe.veroeffentlichung, 'gleich')
+  const uebersetzungenOffen = Object.entries(summe.uebersetzungen).some(([stand, n]) => stand !== 'aktuell' && stand !== 'keine' && n > 0)
+  return offen(summe.embeddings, 'aktuell') || offen(summe.veroeffentlichung, 'gleich') || uebersetzungenOffen
 }
 
 async function main(): Promise<void> {

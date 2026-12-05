@@ -32,25 +32,27 @@ export interface VerzeichnisAuftrag extends IndexAuswahl {
   embeddings?: boolean
   /** Veroeffentlichungsstand aus dem Index ins Frontmatter der Twins schreiben. */
   veroeffentlichung?: boolean
+  /** Uebersetzungen aus dem Index als `uebersetzungen.json` in die Twin-Ordner schreiben (kein Sprachmodell). */
+  uebersetzungen?: boolean
   /** Entbehrliche Alt-Reste neben den Quellen loeschen (nur ausdruecklich, eigene Seiten). */
   altResteAufraeumen?: boolean
 }
 
 /** Alt-Reste haben eigene Seiten (alle Twins statt Dokumente im Index). */
 export function pruefeAltResteAllein(altReste: boolean, amIndex: boolean): void {
-  if (altReste && amIndex) throw new Error('Alt-Reste gehen ueber alle Twins und haben eigene Seiten — nicht zusammen mit embeddings oder veroeffentlichung')
+  if (altReste && amIndex) throw new Error('Alt-Reste gehen ueber alle Twins und haben eigene Seiten — nicht zusammen mit embeddings, veroeffentlichung oder uebersetzungen')
 }
 
 /** Wirft bei einem Auftrag, der nichts oder Widerspruechliches verlangt. */
 export function pruefeAuftrag(auftrag: VerzeichnisAuftrag): void {
-  const amIndex = auftrag.embeddings === true || auftrag.veroeffentlichung === true
+  const amIndex = auftrag.embeddings === true || auftrag.veroeffentlichung === true || auftrag.uebersetzungen === true
   const altReste = auftrag.altResteAufraeumen === true
   if (!auftrag.libraryDatei && !auftrag.vorlagen && !auftrag.twins && !amIndex && !altReste) {
-    throw new Error('Nichts zu tun: mindestens eines von libraryDatei, vorlagen, twins, embeddings, veroeffentlichung, altResteAufraeumen angeben')
+    throw new Error('Nichts zu tun: mindestens eines von libraryDatei, vorlagen, twins, embeddings, veroeffentlichung, uebersetzungen, altResteAufraeumen angeben')
   }
   pruefeAltResteAllein(altReste, amIndex)
   if (!amIndex && !altReste && hatIndexAuswahl(auftrag)) {
-    throw new Error('fileIds, ab und anzahl gelten nur zusammen mit embeddings, veroeffentlichung oder altResteAufraeumen')
+    throw new Error('fileIds, ab und anzahl gelten nur zusammen mit embeddings, veroeffentlichung, uebersetzungen oder altResteAufraeumen')
   }
   if (!auftrag.vorlagen && (auftrag.vorlagenNamen || auftrag.ueberschreiben !== undefined)) {
     throw new Error('vorlagenNamen und ueberschreiben gelten nur zusammen mit vorlagen')

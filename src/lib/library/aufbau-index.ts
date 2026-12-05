@@ -24,6 +24,7 @@ import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { befundeDokument, type AufbauBefund, type AufbauStand } from './aufbau-dokument'
 import { medienAusSammeldatei, vermerkeQuellenAusTwin } from './aufbau-quellen'
+import { setzeUebersetzungen, uebersetzungenZeile, type AufbauUebersetzungenZeile } from './aufbau-uebersetzungen'
 import { embeddingModellDerLibrary, type EmbeddingModell } from './embedding-bestand'
 
 export interface AufbauZeile {
@@ -41,6 +42,8 @@ export interface AufbauZeile {
   quellen?: number
   /** Nur im Schreiblauf: Zahl der Eintraege aus `_media_files` der Sammeldatei, wenn die Twin-Datei sie nicht traegt. */
   medienAusSammeldatei?: number
+  /** `uebersetzungen.json` im Twin-Ordner: vorhanden | uebernommen | keine-datei | anderer-twin | unlesbar. */
+  uebersetzungen?: AufbauUebersetzungenZeile
   fehler?: string
 }
 
@@ -88,6 +91,8 @@ async function schreibe(auftrag: AufbauIndexAuftrag, libraryKey: string, zeile: 
     auftrag.userEmail, auftrag.library.id, doc.sourceId, doc.sourceName, plan.twinMarkdown, meta,
     undefined, auftrag.provider, plan.twinOrdnerId, doc.parentId, undefined, plan.einbettung,
   )
+  // Uebersetzungen aus der Datei — vor dem Vermerk, sonst gaelte ein halber Aufbau als aktuell.
+  zeile.uebersetzungen = await setzeUebersetzungen(libraryKey, doc.sourceId, plan.uebersetzungen)
   await vermerkeAufbau(libraryKey, doc.sourceId, { verzeichnisAufbau: plan.dateiStand, upsertedAt: plan.indexedAt })
   zeile.aktion = 'aufgebaut'
   zeile.chunks = ergebnis.chunksUpserted
@@ -117,7 +122,7 @@ export async function baueIndexAusVerzeichnis(auftrag: AufbauIndexAuftrag): Prom
       }
       const befund = await befundeDokument({ doc, eltern, provider: auftrag.provider, modell, indexStand: staende.get(doc.sourceId) })
       Object.assign(zeile, { stand: befund.stand }, befund.grund ? { grund: befund.grund } : {},
-        befund.plan ? { vorlage: befund.plan.vorlage, sprache: befund.plan.sprache } : {})
+        befund.plan ? { vorlage: befund.plan.vorlage, sprache: befund.plan.sprache, uebersetzungen: uebersetzungenZeile(befund.plan.uebersetzungen, false) } : {})
       if (auftrag.schreiben) await schreibe(auftrag, libraryKey, zeile, befund, doc)
     } catch (error) {
       // Ein Dokument darf den Lauf nicht abbrechen; der Grund steht in der Zeile.

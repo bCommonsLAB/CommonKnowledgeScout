@@ -3,8 +3,8 @@
  *
  * @description
  * Fuer eine Twin-Familie liest diese Funktion NUR Dateien im Twin-Ordner —
- * die Transformationen mit ihrem Frontmatter (`indexed`, `publication_status` …)
- * und die Embedding-Datei des Modells der Library — und entscheidet, was der
+ * die Transformationen mit ihrem Frontmatter (`indexed`, `publication_status` …),
+ * die Embedding-Datei des Modells der Library und `uebersetzungen.json` — und entscheidet, was der
  * Index dieser Instanz tun muss: nichts, aufbauen, herausnehmen, oder
  * melden, warum es nicht geht. Sie schreibt nichts.
  *
@@ -24,6 +24,7 @@ import type { ShadowTwinDocument } from '@/lib/repositories/shadow-twin-repo'
 import { buildArtifactName } from '@/lib/shadow-twin/artifact-naming'
 import { generateShadowTwinFolderNameVariants } from '@/lib/storage/shadow-twin'
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
+import { uebersetzungenImOrdner, type UebersetzungenImOrdner } from './aufbau-uebersetzungen'
 import type { EmbeddingModell } from './embedding-bestand'
 import { EmbeddingDateiFehler, leseEmbeddingDatei, twinFingerabdruck } from './embeddings/format'
 
@@ -37,8 +38,10 @@ export interface AufbauPlan {
   twinMarkdown: string
   twinOrdnerId: string
   einbettung: VorberechneteEinbettung
-  /** Fingerabdruck von Twin-Datei und Embedding-Datei (Vermerk am Index). */
+  /** Fingerabdruck von Twin-Datei, Embedding-Datei und — wenn vorhanden — Uebersetzungs-Datei (Vermerk am Index). */
   dateiStand: string
+  /** `uebersetzungen.json` im Twin-Ordner. */
+  uebersetzungen: UebersetzungenImOrdner
   /** Veroeffentlichung aus dem Frontmatter; null = die Datei fuehrt keinen Status (gilt als sichtbar). */
   publication: { status: 'draft' | 'published'; publishedAt: string | null; publishedBy?: string } | null
   /** `indexed_at` der Twin-Datei; null = nicht vermerkt. */
@@ -128,13 +131,15 @@ export async function befundeDokument(args: {
     if (kopf.twin.fingerabdruck !== twinFingerabdruck(twin.markdown)) {
       return { stand: 'embedding-veraltet', grund: 'Fingerabdruck passt nicht zur Twin-Datei — Text nach dem Einbetten geaendert; neu einbetten (index_aktualisieren)' }
     }
-    const dateiStand = `${sha(twin.markdown)}:${sha(bytes)}`
+    const uebersetzungen = await uebersetzungenImOrdner({ inhalt, provider, twin })
+    // Ohne Uebersetzungs-Datei bleibt der Vermerk wie vor Stufe 2 — schon aufgebaute Dokumente gelten weiter als aktuell.
+    const dateiStand = `${sha(twin.markdown)}:${sha(bytes)}${uebersetzungen.stand === 'keine-datei' ? '' : `:${sha(uebersetzungen.bytes)}`}`
     if (imIndex && args.indexStand?.verzeichnisAufbau === dateiStand) return { stand: 'aktuell' }
     return {
       stand: 'aufzubauen',
       plan: {
         vorlage: twin.vorlage, sprache: twin.sprache, twinMarkdown: twin.markdown, twinOrdnerId: ordner.id,
-        einbettung: einbettungAusDatei(datei, modell.dateiName), dateiStand,
+        einbettung: einbettungAusDatei(datei, modell.dateiName), dateiStand, uebersetzungen,
         publication: publicationAus(twin.meta),
         indexedAt: text(twin.meta.indexed_at) !== null && !Number.isNaN(Date.parse(String(twin.meta.indexed_at))) ? String(twin.meta.indexed_at) : null,
       },

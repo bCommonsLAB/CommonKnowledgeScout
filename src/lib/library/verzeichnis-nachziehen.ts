@@ -6,8 +6,9 @@
  * Frontmatter der Twins nur von Hand (`verzeichnis_schreiben`). Seit Stufe 2
  * ziehen die Stellen, die den Index aendern, die betroffenen Dokumente selbst
  * nach: der Ingest (Embedding-Datei und Frontmatter), das Publizieren und
- * Zurueckziehen (nur Frontmatter) und das Herausnehmen aus dem Index
- * (`indexed: false`). Es ist derselbe Weg wie `verzeichnis_schreiben`
+ * Zurueckziehen (nur Frontmatter), das Herausnehmen aus dem Index
+ * (`indexed: false`) und — seit den Resten der Stufe 2 — das Uebersetzen und
+ * die Hand-Korrektur einer Uebersetzung (`uebersetzungen.json`, auch beim Ingest). Es ist derselbe Weg wie `verzeichnis_schreiben`
  * (`fahreIndexSchritte`), nur auf die genannten Dokumente begrenzt.
  *
  * Scheitert das Nachziehen, bleibt die Aenderung am Index gueltig (wie bei
@@ -26,7 +27,17 @@ import type { Library } from '@/types/library'
 import { INDEX_SEITE_MAX, fahreIndexSchritte, type IndexErgebnis } from './verzeichnis-index'
 
 /** Was den Nachzug ausloest; bestimmt die Schritte. */
-export type NachzugAnlass = 'ingest' | 'publizieren' | 'index-entfernt'
+export type NachzugAnlass = 'ingest' | 'publizieren' | 'index-entfernt' | 'uebersetzt'
+
+/** Welche Index-Schritte ein Anlass faehrt. */
+export function schritteFuer(anlass: NachzugAnlass): { embeddings: boolean; veroeffentlichung: boolean; uebersetzungen: boolean } {
+  switch (anlass) {
+    case 'ingest': return { embeddings: true, veroeffentlichung: true, uebersetzungen: true }
+    case 'publizieren': return { embeddings: false, veroeffentlichung: true, uebersetzungen: false }
+    case 'index-entfernt': return { embeddings: false, veroeffentlichung: true, uebersetzungen: false }
+    case 'uebersetzt': return { embeddings: false, veroeffentlichung: false, uebersetzungen: true }
+  }
+}
 
 export interface NachzugZeile {
   fileId: string
@@ -34,6 +45,8 @@ export interface NachzugZeile {
   embedding?: { stand: string; aktion?: string; grund?: string }
   /** Frontmatter: Stand vor dem Schreiben und was geschah. */
   veroeffentlichung?: { stand: string; geschrieben: boolean; grund?: string }
+  /** `uebersetzungen.json` (Ingest, Uebersetzen): Stand vor dem Schreiben und was geschah. */
+  uebersetzungen?: { stand: string; aktion?: string; grund?: string }
 }
 
 export type VerzeichnisNachzug =
@@ -53,12 +66,17 @@ function zeilenAus(fileIds: string[], ergebnis: IndexErgebnis): NachzugZeile[] {
     zeile.veroeffentlichung = { stand: z.stand, geschrieben: z.geschrieben === 'twin_folder', ...(z.grund ? { grund: z.grund } : {}) }
     je.set(z.fileId, zeile)
   }
+  for (const z of ergebnis.uebersetzungen?.zeilen ?? []) {
+    const zeile = je.get(z.fileId) ?? { fileId: z.fileId }
+    zeile.uebersetzungen = { stand: z.stand, ...(z.aktion ? { aktion: z.aktion } : {}), ...(z.grund ? { grund: z.grund } : {}) }
+    je.set(z.fileId, zeile)
+  }
   return [...je.values()]
 }
 
 /**
- * Zieht Embedding-Datei (nur `ingest`) und Veroeffentlichungsstand der
- * genannten Dokumente im Verzeichnis nach. Wirft nicht: Das Ergebnis geht in
+ * Zieht die Dateien der genannten Dokumente im Verzeichnis nach, je Anlass
+ * die Schritte aus {@link schritteFuer}. Wirft nicht: Das Ergebnis geht in
  * die Antwort bzw. das Log des Aufrufers.
  */
 export async function zieheVerzeichnisNach(args: {
@@ -85,7 +103,7 @@ export async function zieheVerzeichnisNach(args: {
       const teil = fileIds.slice(i, i + INDEX_SEITE_MAX)
       const ergebnis = await fahreIndexSchritte({
         library, userEmail: args.userEmail, provider, schreiben: true,
-        schritte: { embeddings: anlass === 'ingest', veroeffentlichung: true },
+        schritte: schritteFuer(anlass),
         auswahl: { fileIds: teil, anzahl: teil.length },
       })
       zeilen.push(...zeilenAus(teil, ergebnis))
@@ -93,7 +111,8 @@ export async function zieheVerzeichnisNach(args: {
     const offen = zeilen.filter((z) =>
       z.embedding?.stand === 'fehler' || z.embedding?.stand === 'nicht-belegbar'
       || z.veroeffentlichung?.stand === 'fehler' || z.veroeffentlichung?.stand === 'datei-fehlt'
-      || (z.veroeffentlichung?.stand === 'abweichend' && !z.veroeffentlichung.geschrieben))
+      || (z.veroeffentlichung?.stand === 'abweichend' && !z.veroeffentlichung.geschrieben)
+      || z.uebersetzungen?.stand === 'fehler' || z.uebersetzungen?.stand === 'nicht-zuordenbar' || z.uebersetzungen?.stand === 'nur-datei')
     if (offen.length > 0) {
       FileLogger.warn('verzeichnis-nachziehen', 'Verzeichnis nur teilweise nachgezogen', { libraryId: library.id, anlass, offen })
     }

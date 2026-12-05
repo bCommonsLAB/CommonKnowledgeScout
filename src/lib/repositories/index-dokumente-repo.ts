@@ -12,6 +12,7 @@
  */
 
 import type { Document, Filter } from 'mongodb'
+import { UEBERSETZUNGS_FELDER } from '@/lib/ingestion/uebersetzungen-bewahren'
 import { getCollectionOnly } from './vector-repo'
 
 export interface IndexDokument {
@@ -128,4 +129,16 @@ export async function ladeIndexMarkdown(libraryKey: string, fileId: string): Pro
   const zeile = await col.findOne({ fileId, kind: 'meta' }, { projection: { 'docMetaJson.markdown': 1 } })
   const markdown = (zeile?.docMetaJson as Record<string, unknown> | undefined)?.markdown
   return typeof markdown === 'string' ? markdown : null
+}
+
+/** Die Uebersetzungs-Felder des Meta-Dokuments (`translations*` in `docMetaJson`); null = kein Meta-Dokument. */
+export async function ladeIndexUebersetzungen(libraryKey: string, fileId: string): Promise<Record<string, unknown> | null> {
+  const col = await getCollectionOnly(libraryKey)
+  const projection: Record<string, 1> = {}
+  for (const wurzel of UEBERSETZUNGS_FELDER) {
+    projection[`docMetaJson.${wurzel}`] = 1
+  }
+  const zeile = await col.findOne({ fileId, kind: 'meta' }, { projection })
+  if (!zeile) return null
+  return (zeile.docMetaJson ?? {}) as Record<string, unknown>
 }

@@ -24,7 +24,7 @@ import { INDEX_SEITE_MAX, INDEX_SEITE_VORGABE } from '@/lib/library/verzeichnis-
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { FOLDER_ID, LIBRARY_ID, SCOPE_PFAD, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireOwner, resolveScope } from './tool-shared'
 
-/** Auswahl der Dokumente im Index fuer die Schritte embeddings und veroeffentlichung. */
+/** Auswahl der Dokumente im Index fuer die Schritte embeddings, veroeffentlichung und uebersetzungen. */
 const INDEX_AUSWAHL = {
   fileIds: z.array(z.string().min(1)).min(1).max(INDEX_SEITE_MAX).optional()
     .describe('Nur diese Dokumente im Index (Storage-Ids der Quellen, wie in dokumente_auflisten). Nicht zusammen mit ab'),
@@ -50,7 +50,10 @@ export function registerVerzeichnisTools(server: McpServer): void {
         'veroeffentlichungPruefen: true vergleicht je Dokument die Frontmatter-Felder indexed, indexed_at, publication_status, published_at, ' +
         'published_by der Twin-DATEI im Twin-Ordner (nicht der Datenbank) mit dem Index: gleich | abweichend (mit Feldern) | datei-fehlt ' +
         '(keine Twin-Datei im Twin-Ordner) | nicht-zuordenbar | fehler; imIndex: false = der Twin vermerkt ' +
-        'noch „im Index", das Dokument steht dort nicht mehr. Beide gehen seitenweise (fileIds oder ab/anzahl; weiterAb = naechste Seite, null = Ende). ' +
+        'noch „im Index", das Dokument steht dort nicht mehr. ' +
+        'uebersetzungenPruefen: true vergleicht je Dokument im Index die Uebersetzungen der Datenbank (docMetaJson.translations*, Korrekturen, Status) ' +
+        'mit uebersetzungen.json im Twin-Ordner: aktuell | fehlt | abweichend | keine (beide ohne) | nur-datei (Datenbank ohne, Datei mit — bleibt liegen) | ' +
+        'nicht-zuordenbar | fehler, je Zeile sprachen. Alle drei gehen seitenweise (fileIds oder ab/anzahl; weiterAb = naechste Seite, null = Ende). ' +
         'altRestePruefen: true sucht Alt-Reste: Dateien NEBEN der Quelle mit dem Namen eines ihrer Twins, die es gleichnamig auch im Twin-Ordner gibt ' +
         '(der Export laesst sie liegen; gueltig ist die Kopie im Twin-Ordner). Je Rest inhalt gleich | abweichend und entscheid entbehrlich | bleibt (mit grund). ' +
         'Eigene Seiten ueber ALLE Twins (fileIds = Storage-Ids der Quellen, ab/anzahl), nicht zusammen mit embeddings/veroeffentlichung. ' +
@@ -60,18 +63,20 @@ export function registerVerzeichnisTools(server: McpServer): void {
         twinsPruefen: z.boolean().optional().describe('true = offene Export-Operationen und Fehler der Twins zaehlen (teuer). Vorgabe false'),
         embeddingsPruefen: z.boolean().optional().describe('true = Embedding-Dateien in den Twin-Ordnern gegen den Index pruefen. Vorgabe false'),
         veroeffentlichungPruefen: z.boolean().optional().describe('true = Veroeffentlichungsstand im Frontmatter der Twins gegen den Index pruefen. Vorgabe false'),
+        uebersetzungenPruefen: z.boolean().optional().describe('true = uebersetzungen.json in den Twin-Ordnern gegen den Index pruefen. Vorgabe false'),
         altRestePruefen: z.boolean().optional().describe('true = Alt-Reste neben den Quellen suchen (eigene Seiten ueber alle Twins). Vorgabe false'),
         ...INDEX_AUSWAHL,
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ libraryId, twinsPruefen, embeddingsPruefen, veroeffentlichungPruefen, altRestePruefen, fileIds, ab, anzahl }) => {
+    async ({ libraryId, twinsPruefen, embeddingsPruefen, veroeffentlichungPruefen, uebersetzungenPruefen, altRestePruefen, fileIds, ab, anzahl }) => {
       try {
         const userEmail = mcpUserEmail()
         await requireLibrary(userEmail, libraryId)
         return jsonResult(await pruefeVerzeichnis({
           libraryId, userEmail, twinsPruefen: twinsPruefen === true,
           embeddingsPruefen: embeddingsPruefen === true, veroeffentlichungPruefen: veroeffentlichungPruefen === true,
+          uebersetzungenPruefen: uebersetzungenPruefen === true,
           altRestePruefen: altRestePruefen === true, fileIds, ab, anzahl,
         }))
       } catch (error) {
@@ -100,11 +105,13 @@ export function registerVerzeichnisTools(server: McpServer): void {
         'belegen laesst, welcher Twin-Text eingebettet ist, bleiben als nicht-belegbar mit grund stehen (danach index_aktualisieren). ' +
         'Saetze anderer Modelle im Ordner bleiben liegen. veroeffentlichung: true schreibt den Veroeffentlichungsstand (indexed, indexed_at, ' +
         'publication_status, published_at, published_by) ins Frontmatter der Twins, in Datenbank und Datei; weicht die Twin-Datei im Ordner ' +
-        'von der Datenbank ab, wird nichts ueberschrieben (fehler mit grund). Beide gehen seitenweise: fileIds oder ab/anzahl, weiterAb ' +
+        'von der Datenbank ab, wird nichts ueberschrieben (fehler mit grund). uebersetzungen: true schreibt je Dokument im Index die ' +
+        'Uebersetzungen der Datenbank als uebersetzungen.json in den Twin-Ordner (ohne Sprachmodell; nur-datei bleibt liegen). ' +
+        'Alle drei gehen seitenweise: fileIds oder ab/anzahl, weiterAb ' +
         'nennt die naechste Seite. ' +
         'altResteAufraeumen: true LOESCHT Alt-Reste neben den Quellen, aber nur die mit entscheid entbehrlich (Kopie im Twin-Ordner entspricht ' +
         'der Datenbank, Rest gleich oder aelter); alle anderen bleiben mit grund stehen. Eigene Seiten wie altRestePruefen, nicht zusammen mit ' +
-        'embeddings/veroeffentlichung. Vorher immer verzeichnis_pruefen mit altRestePruefen. ' +
+        'embeddings/veroeffentlichung/uebersetzungen. Vorher immer verzeichnis_pruefen mit altRestePruefen. ' +
         'Nur Owner. Stand vorher: verzeichnis_pruefen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
@@ -117,12 +124,13 @@ export function registerVerzeichnisTools(server: McpServer): void {
         pfad: SCOPE_PFAD,
         embeddings: z.boolean().optional().describe('true = Embedding-Dateien aus dem Index in die Twin-Ordner schreiben'),
         veroeffentlichung: z.boolean().optional().describe('true = Veroeffentlichungsstand ins Frontmatter der Twins schreiben'),
+        uebersetzungen: z.boolean().optional().describe('true = Uebersetzungen aus dem Index als uebersetzungen.json in die Twin-Ordner schreiben'),
         altResteAufraeumen: z.boolean().optional().describe('true = entbehrliche Alt-Reste neben den Quellen loeschen (nie still, nur dieser Schalter)'),
         ...INDEX_AUSWAHL,
         begruendung: BEGRUENDUNG,
       },
     },
-    async ({ libraryId, libraryDatei, vorlagen, vorlagenNamen, ueberschreiben, twins, folderId, pfad, embeddings, veroeffentlichung, altResteAufraeumen, fileIds, ab, anzahl, begruendung }) => {
+    async ({ libraryId, libraryDatei, vorlagen, vorlagenNamen, ueberschreiben, twins, folderId, pfad, embeddings, veroeffentlichung, uebersetzungen, altResteAufraeumen, fileIds, ab, anzahl, begruendung }) => {
       try {
         const userEmail = mcpUserEmail()
         return await mitProtokoll({ werkzeug: 'verzeichnis_schreiben', libraryId, akteur: userEmail, begruendung, folderId, pfad }, async () => {
@@ -130,7 +138,7 @@ export function registerVerzeichnisTools(server: McpServer): void {
           const teilbaum = folderId !== undefined || pfad !== undefined
           const auftrag = {
             libraryId, userEmail, libraryDatei, vorlagen, vorlagenNamen, ueberschreiben, twins,
-            embeddings, veroeffentlichung, altResteAufraeumen, fileIds, ab, anzahl,
+            embeddings, veroeffentlichung, uebersetzungen, altResteAufraeumen, fileIds, ab, anzahl,
             // Platzhalter bis zur Aufloesung: die Pruefung braucht nur „Teilbaum ja/nein".
             scope: teilbaum ? { folderId: folderId ?? pfad } : undefined,
           }
