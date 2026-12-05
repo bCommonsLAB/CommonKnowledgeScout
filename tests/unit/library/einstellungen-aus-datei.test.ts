@@ -37,4 +37,27 @@ describe('einstellungenAusDatei', () => {
     expect(u.verbindungenAus).toEqual(['config.ingestionStorage'])
     expect(u.library.config?.ingestionStorage).toMatchObject({ useCustomConfig: false, containerName: 'c' })
   })
+
+  // Befund der Probe 05.12.2026: Die Sammlung des Originals reiste mit, die neue Library schrieb in dessen Index.
+  it('behaelt die Index-Sammlung der Instanz und meldet die abweichende der Datei', () => {
+    const instanz = library({ chat: { vectorStore: { collectionName: 'doc_meta__hier' } } })
+    const datei = baueLibraryDatei(library({ chat: { placeholder: 'Neu', vectorStore: { collectionName: 'doc_meta__dort' } } }))
+    const u = einstellungenAusDatei(instanz, datei)
+    expect(u.library.config?.chat).toMatchObject({ placeholder: 'Neu', vectorStore: { collectionName: 'doc_meta__hier' } })
+    expect(u.vektorSammlung).toBe('doc_meta__hier')
+    expect(u.vektorSammlungDerDatei).toBe('doc_meta__dort')
+  })
+
+  it('gibt einer Instanz ohne Sammlung den Namen aus ihrer eigenen Kennung', () => {
+    const datei = baueLibraryDatei(library({ chat: { vectorStore: { collectionName: 'doc_meta__dort' } } }))
+    const u = einstellungenAusDatei(library({}), datei)
+    expect(u.vektorSammlung).toBe('doc_meta__hier')
+    expect(u.library.config?.chat).toMatchObject({ vectorStore: { collectionName: 'doc_meta__hier' } })
+    expect(u.vektorSammlungDerDatei).toBe('doc_meta__dort')
+  })
+
+  it('meldet keine abweichende Sammlung, wenn die Datei dieselbe nennt', () => {
+    const lib = library({ chat: { vectorStore: { collectionName: 'doc_meta__hier' } } })
+    expect(einstellungenAusDatei(lib, baueLibraryDatei(lib)).vektorSammlungDerDatei).toBeNull()
+  })
 })

@@ -134,8 +134,13 @@ Library, Speicherart und -verbindung und die Geheimnisse in `config` (§4);
 ein Geheimnis der Instanz, für das die neue `config` keinen Platz hat, steht
 als `geheimnisseOhnePlatz` in der Antwort, eine eigene Verbindung
 (`useCustomConfig`) ohne Geheimnis wird ausgeschaltet und als
-`verbindungenAus` gemeldet. Nennt die Datei eine andere `library.id`, steht
-sie als `fremdeKennung` da. Das Übernehmen schreibt die Datei nicht zurück.
+`verbindungenAus` gemeldet. Ebenso aus der Instanz bleibt die Index-Sammlung
+`config.chat.vectorStore.collectionName`: der Name der Instanz, sonst der aus
+der eigenen Kennung (`doc_meta__<id>`). Antwort `vektorSammlung`; nennt die
+Datei eine andere, steht sie als `vektorSammlungDerDatei` da. Sonst schriebe
+die neue Library in den Index des Originals, wenn beide dieselbe Datenbank
+nutzen (Befund der Probe 05.12.2026). Nennt die Datei eine andere
+`library.id`, steht sie als `fremdeKennung` da. Das Übernehmen schreibt die Datei nicht zurück.
 Danach führt diese Library die Datei (ihre Kennung). Teilen sich zwei
 Instanzen einen Ordner, kann die andere die Datei dann nicht mehr
 schreiben, bis sie sie ihrerseits übernimmt — der Konflikt ist sichtbar
