@@ -324,10 +324,13 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
    Instanz schon angelegt sein (`bibliothek_anlegen`; eine fremde
    `library.json` im Ordner bleibt dabei stehen); teilen sich mehrere
    Instanzen einen Ordner, führt nur die zuletzt übernehmende die Datei, die
-   anderen sehen `fremd` (`library-datei-format` §6); Cover-Bilder,
-   Website-Bilder und Bilder aus dem Erfassungs-Wizard liegen nur in Azure
-   bzw. der Medienablage, nicht im Ordner (Befund 05.12.; Plan §4 „Medien“
-   ist damit nur für Twin-Bilder erfüllt); Sterne und Kommentare zeigen im Ziel auf die Quelle, deren Pfad die
+   anderen sehen `fremd` (`library-datei-format` §6); Website-Bilder und
+   Bilder aus dem Erfassungs-Wizard liegen nur in Azure bzw. der
+   Medienablage, nicht im Ordner (Befund 05.12.; Plan §4 „Medien“ ist damit
+   nur für Twin-Bilder und die Medien der Sammeldateien erfüllt). Cover und
+   Anhänge einer Sammeldatei baut der Aufbau aus dem Ordner neu
+   (`_media_files`, `_source_files`; Probe 05.12.: 33 von 33 Cover, 31 von
+   31 Anhänge wie im Original); Sterne und Kommentare zeigen im Ziel auf die Quelle, deren Pfad die
    Sicherung nannte — eine seither verschobene Datei ist `nicht-zuordenbar`.
 4. Unabhängig davon: **L1–L2** (Anmeldung selbst betrieben, E18) und
    **A1–A3** (ADR 0016). L vor A ist sinnvoll: Dann verbinden Co-Creators
