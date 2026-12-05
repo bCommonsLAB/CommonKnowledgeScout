@@ -285,7 +285,12 @@ export interface StorageConfig {
      * geschrieben.
      */
     primaryStore?: 'filesystem' | 'mongo';
-    /** Shadow-Twins zusaetzlich ins Filesystem schreiben */
+    /**
+     * @deprecated Schaltet seit ADR 0015 nichts mehr: Twins liegen IMMER auch
+     * als Datei im Library-Ordner (`getShadowTwinConfig` liefert `true`).
+     * Ein gespeichertes `false` markiert nur noch Bestand, dessen Twins noch
+     * nicht ins Verzeichnis geschrieben sind (`twinBestandExportOffen`).
+     */
     persistToFilesystem?: boolean;
     /** Nach Migration Shadow-Twins aus dem Filesystem entfernen */
     cleanupFilesystemOnMigrate?: boolean;

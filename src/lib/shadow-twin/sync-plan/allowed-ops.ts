@@ -31,7 +31,10 @@ import { REPORT_ONLY_OPERATION_TYPES, type SyncOperation } from './types'
 export type SyncPreset = 'repair' | 'export' | 'auto-sync' | 'import'
 
 export interface AllowedOpsContext {
-  /** Library-Config: Storage-Spiegel wird gepflegt (`persistToFilesystem`). */
+  /**
+   * Storage-Spiegel wird gepflegt. Fuer Libraries seit ADR 0015 immer `true`
+   * (`getShadowTwinConfig`); `false` gibt es nur noch im Inbox-/Test-Kontext.
+   */
   persistToFilesystem: boolean
 }
 

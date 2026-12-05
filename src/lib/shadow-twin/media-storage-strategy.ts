@@ -72,11 +72,12 @@ export interface MediaStorageStrategy {
  * - `azureConfigured`: Laufzeit-Flag, ob Azure tatsaechlich konfiguriert ist.
  *   Bewusst als Parameter, damit diese Funktion keine I/O-Abhaengigkeiten hat und in Tests deterministisch bleibt.
  *
- * Ableitungslogik (echte Libraries sind immer Mongo-primaer):
- * - `persistToFilesystem=false` + Azure      ⇒ `azure-only`
- * - `persistToFilesystem=true`  + Azure      ⇒ `azure-with-fs-backup`
- * - `persistToFilesystem=false` + kein Azure ⇒ `unavailable` (harter Fehler bei Schreibversuch)
- * - `persistToFilesystem=true`  + kein Azure ⇒ `filesystem-only`
+ * Ableitungslogik (echte Libraries sind immer Mongo-primaer; seit ADR 0015
+ * ist `persistToFilesystem` fuer jede Library `true`, siehe `getShadowTwinConfig`):
+ * - Azure konfiguriert       ⇒ `azure-with-fs-backup`
+ * - Azure nicht konfiguriert ⇒ `filesystem-only`
+ * - `azure-only` / `unavailable` (`persistToFilesystem=false`) erreicht keine
+ *   Library mehr; die Zweige bleiben fuer Aufrufer, die eine Config direkt reichen.
  * - Inbox-Scope (library=null, ADR-0004 II)  ⇒ `filesystem-only` (Provider-Schreibpfad)
  */
 export function getMediaStorageStrategy(

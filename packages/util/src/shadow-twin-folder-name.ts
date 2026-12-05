@@ -58,14 +58,18 @@ export function buildTwinRelativeMediaRef(sourceFileName: string, fragmentFileNa
 
 /**
  * Bestimmt, ob Shadow-Twin-Ordner (mit `_` / `.` Prefix) in der UI gefiltert werden sollen.
- * Nur wenn Shadow-Twins tatsächlich im Filesystem gespeichert werden, macht das Filtern Sinn.
- * Ohne Filesystem-Persistierung sind `_`-Ordner reguläre Benutzer-Verzeichnisse.
+ *
+ * Seit ADR 0015 liegen Twins in jeder Library als Datei im Ordner; gefiltert
+ * wird deshalb grundsaetzlich. Ausnahme ist Bestand mit dem alten Schalter
+ * `persistToFilesystem: false`: Dort waren `_`-Ordner bisher regulaere
+ * Benutzer-Verzeichnisse. Sie bleiben sichtbar, bis der Bestands-Export der
+ * Twins abgeschlossen ist und der Schalter auf `true` steht — die Anzeige
+ * aendert sich fuer diese Libraries also erst mit einem bewussten Schritt.
  */
 export function shouldFilterShadowTwinFolders(shadowTwinConfig?: {
   persistToFilesystem?: boolean;
 }): boolean {
-  // Gleiches Defaulting wie getShadowTwinConfig: Backup-Spiegel ist an,
-  // bis er explizit abgeschaltet wird.
+  // `false` = Bestands-Export offen (siehe oben); fehlend oder `true` = filtern.
   return shadowTwinConfig?.persistToFilesystem ?? true
 }
 

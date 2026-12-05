@@ -16,7 +16,12 @@ export const storageTwinsFormSchema = z.object({
 
 export type StorageTwinsFormValues = z.infer<typeof storageTwinsFormSchema>
 
-/** Die beiden Dateisystem-Schalter der v2-only Runtime (mode/primaryStore sind fix). */
+/**
+ * Dateisystem-Angaben der v2-only Runtime (mode/primaryStore sind fix).
+ * `persistToFilesystem` ist seit ADR 0015 kein Schalter mehr: Die Seite reicht
+ * den gespeicherten Wert nur durch. Ein gespeichertes `false` markiert Bestand,
+ * dessen Twins noch nicht im Ordner liegen — Speichern darf das nicht loeschen.
+ */
 export interface ShadowTwinFlags {
   persistToFilesystem: boolean
   allowFilesystemFallback: boolean
