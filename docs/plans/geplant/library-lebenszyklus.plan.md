@@ -331,7 +331,17 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
    (`library-datei-format` §8, C1; Schritt `medien` lädt sie in die eigene
    Ablage und schreibt die Adressen in der Datenbank um). Alle drei zieht
    der Ingest selbst nach, `verzeichnis_pruefen` zeigt sie, der Bestand
-   kommt mit `verzeichnis_schreiben`. **Reste:** Twin-Dateien und Texte der
+   kommt mit `verzeichnis_schreiben`. **Probe der Reste 05.12.2026**
+   (start.klar. und Klimakaffee Erfahrungen, leere Datenbank): 4.984 von
+   4.984 Index-Einträgen je Feld gleich bis auf Instanz-Werte; 10 Medien
+   abgelegt und umgeschrieben; Übersetzungen gleich; `frage_stellen` mit
+   demselben Modell zieht dieselben 27 Dokumente in derselben Reihenfolge.
+   Befunde: Verweise auf Medien einer anderen Library bleiben auf deren
+   Ablage (`fremd`); Abschnitte aus Ingests vor November tragen Listenfelder
+   (`galleryImageUrls`, `attachments_url`), die der heutige Ingest nicht
+   mehr schreibt; eine Library ohne Bestandslauf der Stufe 1 hat keine
+   Embedding-Datei und baut keinen Index. Kapitel-Vektoren gibt es im
+   Bestand nicht, b) ist nur durch Tests belegt. **Reste:** Twin-Dateien und Texte der
    Abschnitte behalten die Medien-Adressen des Originals; Wizard-Bilder kommen
    erst mit dem Ingest in den Ordner (ADR 0004). Die Library muss in der
    Instanz schon angelegt sein (`bibliothek_anlegen`; eine fremde
