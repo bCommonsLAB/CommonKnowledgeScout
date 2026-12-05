@@ -168,6 +168,9 @@ im Ordner (Plan `library-lebenszyklus`, Entscheid C1 vom 05.12.2026).
   Mediums in der Ablage ohne den Library-Teil, z. B.
   `website/images/logo.png` oder `books/<owner>/<hash>.jpg`. Die Bytes sind
   die des Mediums, unverändert.
+- **Ablage:** Website-Bilder liegen in der Ablage der Instanz; Bilder mit
+  Bereich in der Ablage aus den Einstellungen der Library, wie beim Ingest
+  (eine eigene Ablage, `ingestionStorage.useCustomConfig`, gilt auch hier).
 - **Erkannt** werden Adressen der Form
   `https://<konto>/<container>/<library>/<bereich>/…` und
   `/api/media/<library>/<bereich>/…` mit `<bereich>` = `website/images`,
