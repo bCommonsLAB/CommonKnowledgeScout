@@ -19,7 +19,6 @@
 import * as fs from 'fs'
 import * as fsp from 'fs/promises'
 import * as path from 'path'
-import { pipeline } from 'stream/promises'
 import { contentTypeForName } from './content-type'
 import type { MediaEntry, MediaListing, MediaStore, MediaUploadOptions } from './media-store'
 
@@ -97,7 +96,10 @@ export class LocalMediaStore implements MediaStore {
   async uploadFromFile(mediaPath: string, filePath: string, _contentType?: string, _options?: MediaUploadOptions): Promise<void> {
     const target = this.resolve(mediaPath)
     await fsp.mkdir(path.dirname(target), { recursive: true })
-    await pipeline(fs.createReadStream(filePath), fs.createWriteStream(target))
+    // copyFile statt stream/promises: Die Datei haengt ueber den dynamischen
+    // Import der StorageFactory am Client-Graphen, und webpack loest dort
+    // 'stream/promises' nicht auf (ci-main-Laeufe seit #560).
+    await fsp.copyFile(filePath, target)
   }
 
   async downloadBuffer(mediaPath: string): Promise<{ buffer: Buffer; contentType: string }> {
