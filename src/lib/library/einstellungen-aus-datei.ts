@@ -1,0 +1,109 @@
+/**
+ * @fileoverview Einstellungen einer Library aus `library.json` uebernehmen (ADR 0015, Stufe 2).
+ *
+ * @description
+ * Die Datei im Ordner ist die Wahrheit: Name, Symbol, Schalter, Ablage der
+ * Transkripte und die ganze `config` kommen aus ihr. Was die Datei nie traegt
+ * (`docs/contracts/library-datei-format.md` §4), bleibt aus der Instanz:
+ * die Kennung der Library, Speicherart und Verbindung (ausserhalb von
+ * `config`) und die Geheimnisse in `config`. Ein Geheimnis der Instanz, fuer
+ * das die Datei keinen Platz mehr hat, wird gemeldet, nicht still behalten.
+ * Eine eigene Verbindung (`useCustomConfig`), fuer die die Instanz kein
+ * Geheimnis hat, wird ausgeschaltet und gemeldet — sonst liefe sie gegen
+ * einen leeren Schluessel.
+ *
+ * @module library/einstellungen-aus-datei
+ */
+
+import type { Library, StorageConfig } from '@/types/library'
+import type { LibraryDatei } from './library-datei-format'
+import { abweichendeBereiche, baueLibraryDatei, libraryDateiInhaltGleich } from './library-datei-format'
+
+/** Wie in `library-datei-format.ts`: Feldnamen, die auf ein Geheimnis enden. */
+const GEHEIMNIS_SCHLUESSEL = /(api[_-]?key|secret|passwor[dt]|connection[_-]?string|token)$/i
+
+/** Eigene Verbindungen und das Geheimnis, ohne das sie nicht laufen. */
+const VERBINDUNGEN: Array<{ bereich: 'secretaryService' | 'ingestionStorage'; geheimnis: string }> = [
+  { bereich: 'secretaryService', geheimnis: 'apiKey' },
+  { bereich: 'ingestionStorage', geheimnis: 'connectionString' },
+]
+
+export interface EinstellungenUebernahme {
+  /** Die Library, wie sie nach dem Uebernehmen aussieht. */
+  library: Library
+  /** Oberste Bereiche, in denen Datei und Instanz abwichen; leer = nichts zu tun. */
+  abweichend: string[]
+  /** Geheimnisse der Instanz, die in die neue config uebernommen wurden (Pfad). */
+  geheimnisseBehalten: string[]
+  /** Geheimnisse der Instanz ohne Platz in der neuen config — gehen verloren, wenn geschrieben wird. */
+  geheimnisseOhnePlatz: string[]
+  /** Eigene Verbindungen, die mangels Geheimnis ausgeschaltet werden. */
+  verbindungenAus: string[]
+  /** Die Datei nennt eine andere Kennung als diese Instanz (die Kennung der Instanz bleibt). */
+  fremdeKennung: string | null
+}
+
+function istObjekt(wert: unknown): wert is Record<string, unknown> {
+  return typeof wert === 'object' && wert !== null && !Array.isArray(wert)
+}
+
+function geheimnisse(wert: unknown, pfad: string[], gefunden: Array<{ pfad: string[]; wert: string }>): void {
+  if (!istObjekt(wert)) return
+  for (const [schluessel, inhalt] of Object.entries(wert)) {
+    if (GEHEIMNIS_SCHLUESSEL.test(schluessel) && typeof inhalt === 'string' && inhalt.trim() !== '') {
+      gefunden.push({ pfad: [...pfad, schluessel], wert: inhalt })
+    } else geheimnisse(inhalt, [...pfad, schluessel], gefunden)
+  }
+}
+
+/** Setzt `wert` am Pfad, wenn das Elternobjekt in `ziel` existiert. */
+function setzeWennPlatz(ziel: Record<string, unknown>, pfad: string[], wert: string): boolean {
+  let knoten: unknown = ziel
+  for (const teil of pfad.slice(0, -1)) {
+    if (!istObjekt(knoten)) return false
+    knoten = knoten[teil]
+  }
+  if (!istObjekt(knoten)) return false
+  knoten[pfad[pfad.length - 1]] = wert
+  return true
+}
+
+/** Berechnet, was das Uebernehmen der Datei an der Library aendert. Schreibt nichts. */
+export function einstellungenAusDatei(library: Library, datei: LibraryDatei): EinstellungenUebernahme {
+  const soll = baueLibraryDatei(library)
+  const config = JSON.parse(JSON.stringify(datei.library.config)) as Record<string, unknown>
+  const behalten: string[] = []
+  const ohnePlatz: string[] = []
+  const alte: Array<{ pfad: string[]; wert: string }> = []
+  geheimnisse(library.config ?? {}, [], alte)
+  for (const g of alte) (setzeWennPlatz(config, g.pfad, g.wert) ? behalten : ohnePlatz).push(`config.${g.pfad.join('.')}`)
+
+  const verbindungenAus: string[] = []
+  for (const v of VERBINDUNGEN) {
+    const bereich = config[v.bereich]
+    if (!istObjekt(bereich) || bereich.useCustomConfig !== true) continue
+    const geheim = bereich[v.geheimnis]
+    if (typeof geheim === 'string' && geheim.trim() !== '') continue
+    bereich.useCustomConfig = false
+    verbindungenAus.push(`config.${v.bereich}`)
+  }
+
+  const neu: Library = {
+    ...library,
+    label: datei.library.label,
+    isEnabled: datei.library.isEnabled,
+    transcription: datei.library.transcription,
+    config: config as StorageConfig,
+  }
+  if (datei.library.icon !== undefined) neu.icon = datei.library.icon
+  else delete neu.icon
+  const gleich = libraryDateiInhaltGleich({ ...datei, library: { ...datei.library, id: library.id } }, soll)
+  return {
+    library: neu,
+    abweichend: gleich ? [] : abweichendeBereiche({ ...datei, library: { ...datei.library, id: library.id } }, soll),
+    geheimnisseBehalten: behalten,
+    geheimnisseOhnePlatz: ohnePlatz,
+    verbindungenAus,
+    fremdeKennung: datei.library.id === library.id ? null : datei.library.id,
+  }
+}

@@ -304,10 +304,27 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
    `index_aktualisieren`; Übersetzungen (`docMetaJson.translations`) liegen
    nur in der Datenbank; mehrere eingebettete Twins je Quelle (Kürzel im
    Namen) sind im Format vorgesehen, aber nicht gebaut.
-3. **Stufe 2:** `bibliothek_aus_verzeichnis` (Aufbauen und Nachziehen von
-   Hand, E14), `instanzdaten_importieren`; Probe: eine bestehende Library in
-   einer leeren Instanz aufbauen und vergleichen; Souveränitäts-Probe in CI
-   (E21).
+   **Reste aus Stufe 1 — gebaut 05.12.2026:** Ingest, Publizieren,
+   Zurückziehen und `index_entfernen` ziehen Embedding-Datei und Frontmatter
+   selbst nach (`verzeichnis-nachziehen.ts`); `verzeichnis_pruefen` meldet
+   Alt-Reste neben der Quelle (`altRestePruefen`), `verzeichnis_schreiben`
+   räumt nur entbehrliche auf Schalter auf (`altResteAufraeumen`);
+   `veroeffentlichungPruefen` liest die Twin-Datei im Twin-Ordner, nicht die
+   Datenbank.
+3. **Stufe 2 — gebaut 05.12.2026 (Brücke 2.112):** `bibliothek_aus_verzeichnis`
+   mit den Schritten `einstellungen`, `vorlagen`, `twins` (Preset `import`),
+   `index` (Ingest mit den Vektoren aus der Embedding-Datei, kein
+   Embedding-Aufruf; Vermerk `verzeichnisAufbau` am Meta-Dokument, damit nur
+   Geändertes nachgezogen wird, E14); `instanzdaten_importieren` (nur
+   Fehlendes, Storage-Ids über Pfade). **Geplant:** Probe — eine bestehende
+   Library in einer leeren Instanz aufbauen und vergleichen; Souveränitäts-Probe
+   in CI (E21; braucht eine Datenbank mit Vektorsuche im CI, die es heute
+   nicht gibt). **Reste:** Übersetzungen (`docMetaJson.translations`) und
+   Kapitel-Vektoren kommen beim Aufbau nicht mit; die Library muss in der
+   Instanz schon angelegt sein (`bibliothek_anlegen`); mehrere Instanzen an
+   einem Ordner schreiben `library.id` wechselweise (`library-datei-format`
+   §6); Sterne und Kommentare zeigen im Ziel auf die Quelle, deren Pfad die
+   Sicherung nannte — eine seither verschobene Datei ist `nicht-zuordenbar`.
 4. Unabhängig davon: **L1–L2** (Anmeldung selbst betrieben, E18) und
    **A1–A3** (ADR 0016). L vor A ist sinnvoll: Dann verbinden Co-Creators
    ihren Speicher gleich am neuen Konto.

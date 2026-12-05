@@ -727,10 +727,14 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   `embedding-datei-format`, Veröffentlichungsstand im Frontmatter der Twins
   (`indexed`, `publication_status` …), `instanzdaten_exportieren` mit Contract
   `instanzdaten-export-format`, Brücke 2.111.
+  Gemacht (Reste aus Stufe 1 und Stufe 2, 05.12.): Ingest und Publizieren
+  ziehen Embedding-Datei und Frontmatter selbst nach, Alt-Reste neben der
+  Quelle melden und auf Schalter aufräumen, `bibliothek_aus_verzeichnis`
+  (Einstellungen, Vorlagen, Twins, Index ohne Sprachmodell) und
+  `instanzdaten_importieren`, Brücke 2.112.
   Geplant: Bestandslauf in Dev und Prod (`scripts/verzeichnis-bestand.ts`,
-  Owner; schreibt jetzt auch Embedding-Dateien und Veröffentlichungsstand),
-  Embedding-Datei und Frontmatter nach Ingest und Publizieren selbst
-  nachziehen, Stufe 2 (`bibliothek_aus_verzeichnis`, `instanzdaten_importieren`)
+  Owner), Probe „bestehende Library in leerer Instanz aufbauen und
+  vergleichen", Souveränitäts-Probe in CI (E21)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),
   Wellen Z1–Z4; nimmt A4 des Speicher-Zwischenschnitts auf und löst ADR 0005

@@ -117,11 +117,19 @@ die Datei und wird durchgereicht.
   `verzeichnis_schreiben` mit `libraryDatei: true`; für den Bestand aller
   Libraries `scripts/verzeichnis-bestand.ts` (Vorgabe: nur prüfen).
 
-**Stand Stufe 1:** Die Instanz schreibt die Datei aus ihrer Datenbank. Das
-Aufbauen einer Library **aus** der Datei (`bibliothek_aus_verzeichnis`) kommt
-mit Stufe 2; bis dahin wird eine von Hand geänderte Datei beim nächsten
-Speichern überschrieben, und `pruefeLibraryDatei` meldet sie vorher als
-`veraltet`.
+**Seit Stufe 2:** `bibliothek_aus_verzeichnis` (Schritt `einstellungen`,
+`src/lib/library/einstellungen-aus-datei.ts`) übernimmt die Datei in die
+Library dieser Instanz: `label`, `icon`, `isEnabled`, `transcription` und die
+ganze `config` kommen aus der Datei. Aus der Instanz bleiben die Kennung der
+Library, Speicherart und -verbindung und die Geheimnisse in `config` (§4);
+ein Geheimnis der Instanz, für das die neue `config` keinen Platz hat, steht
+als `geheimnisseOhnePlatz` in der Antwort, eine eigene Verbindung
+(`useCustomConfig`) ohne Geheimnis wird ausgeschaltet und als
+`verbindungenAus` gemeldet. Nennt die Datei eine andere `library.id`, steht
+sie als `fremdeKennung` da. Das Übernehmen schreibt die Datei nicht zurück.
+Offen: Das nächste Speichern der Einstellungen schreibt die Datei mit der
+Kennung **dieser** Instanz; teilen sich zwei Instanzen einen Ordner, wechselt
+`library.id` damit je nach letztem Schreiber.
 
 ## §7 Neue Formatversion
 

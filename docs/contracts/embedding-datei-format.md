@@ -137,6 +137,17 @@ eingestellten Modell der Library passen. Fehlt er, **meldet** sie das; sie
 weicht nicht auf den Satz eines anderen Modells aus (E19). Sätze verschiedener
 Modelle werden nie in einem Vektorraum gemischt.
 
+**Aufbau (Stufe 2, `bibliothek_aus_verzeichnis`, `src/lib/library/aufbau-dokument.ts`):**
+Eingelesen wird nur eine Datei, deren `twin` genau die Transformation nennt,
+die im Twin-Ordner `indexed: true` vermerkt, und deren `fingerabdruck` zum
+Text dieser Twin-Datei passt; sonst `embedding-veraltet`. Weicht `dimension`
+von der Library ab, ist das ein Fehler. Abschnitte der Art `abschnitt` werden
+zu Chunks (`id` = laufende Nummer, `text`, `start`/`ende`, `seite`,
+`ueberschrift`, `felder` unverändert), der Eintrag `dokument` zum
+Dokument-Vektor. Einträge der Art `kapitel` kann der heutige Ingest nicht
+wiederherstellen — die Datei wird mit Grund abgewiesen, nicht teilweise
+übernommen (`src/lib/ingestion/vorberechnete-einbettung.ts`).
+
 ## §6 Fingerabdruck des Twins
 
 `twin.fingerabdruck` = `sha256:` + SHA-256 (hexadezimal, klein) über den Text
@@ -181,10 +192,12 @@ Stimmt der Fingerabdruck nicht mit dem Twin im Ordner überein, ist der Satz
 - Voraussetzung: Die Twins liegen im Verzeichnis (`twins.exportOffen` ist
   `false`), siehe `shadow-twin-contracts` §4.
 
-**Stand Stufe 1:** Die Datei entsteht von Hand über die Werkzeuge, nicht
-selbsttätig nach jedem Ingest; `verzeichnis_pruefen` zeigt den Abstand. Das
-Aufbauen des Index **aus** den Dateien kommt mit Stufe 2
-(`bibliothek_aus_verzeichnis`).
+**Seit Stufe 2:** Der Ingest schreibt die Datei des Dokuments selbst
+(`src/lib/library/verzeichnis-nachziehen.ts`, derselbe Weg wie
+`verzeichnis_schreiben`). Scheitert das, bleibt der Ingest gültig; das
+Ergebnis (`verzeichnis`) und das Log nennen den Grund, `verzeichnis_pruefen`
+zeigt den Abstand. Das Aufbauen des Index **aus** den Dateien macht
+`bibliothek_aus_verzeichnis`.
 
 ## §8 Neue Formatversion
 

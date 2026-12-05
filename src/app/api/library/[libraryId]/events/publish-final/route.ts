@@ -5,6 +5,7 @@ import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { IngestionService } from '@/lib/chat/ingestion-service'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { deleteVectorsByFileId, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -72,6 +73,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ lib
     if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
     const libraryKey = getCollectionNameForLibrary(ctx.library)
     await deleteVectorsByFileId(libraryKey, originalFileId)
+    // ADR 0015: `indexed: false` ins Frontmatter des Original-Twins (wirft nicht, Ergebnis in der Antwort).
+    const verzeichnis = await zieheVerzeichnisNach({ library: ctx.library, userEmail, fileIds: [originalFileId], anlass: 'index-entfernt', provider })
 
     return NextResponse.json(
       {
@@ -83,6 +86,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ lib
         deletedOriginal: {
           fileId: originalFileId,
         },
+        verzeichnis: { ingest: ingestRes.verzeichnis, original: verzeichnis },
       },
       { status: 200 }
     )

@@ -107,6 +107,14 @@ denselben Key fuer dasselbe Artefakt liefern.
   faellt erst, wenn ein frischer check-Lauf ueber die GANZE Library keine
   offene Operation und keinen Fehler zeigt. Ein Vermerk ohne Pruefung ist
   verboten.
+- **Alt-Reste neben der Quelle** (Befund 05.12.2026): Der Export schreibt in
+  den Twin-Ordner und laesst eine gleichnamige Datei neben der Quelle liegen.
+  Gueltig ist die Kopie im Twin-Ordner. `verzeichnis_pruefen` mit
+  `altRestePruefen` meldet solche Reste (`src/lib/library/alt-reste.ts`);
+  geloescht wird nur mit `verzeichnis_schreiben altResteAufraeumen: true` und
+  nur, wenn die Kopie im Twin-Ordner der Datenbank entspricht und der Rest
+  gleich oder aelter ist. Alles andere bleibt mit Grund stehen — nie still
+  aufraeumen.
 
 ## §5 Helper statt direkter `library.config.shadowTwin`-Zugriffe
 

@@ -18,7 +18,6 @@
 
 import { LibraryService } from '@/lib/services/library-service'
 import { twinBestandExportOffen } from '@/lib/shadow-twin/shadow-twin-config'
-import type { LibrarySyncScope } from '@/lib/shadow-twin/sync-engine/run-library-sync'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { exportiereVorlagen, pruefeVorlagen, zieheVorlagenNach, type VorlagenLaufZeile, type VorlagenZeile } from '@/lib/templates/template-bestand'
 import { pruefeLibraryDatei, schreibeLibraryDatei, type LibraryDateiAktion, type LibraryDateiStand } from './library-datei'
@@ -26,7 +25,11 @@ import {
   exportiereTwinBestand, pruefeTwinBestand, schliesseTwinBestandAb,
   type TwinBestandAbschluss, type TwinBestandExport, type TwinBestandStand,
 } from './twin-bestand-export'
-import { fahreIndexSchritte, hatIndexAuswahl, indexSchritteSauber, type IndexAuswahl, type IndexErgebnis } from './verzeichnis-index'
+import { gleicheAltResteAb, type AltResteLauf } from './alt-reste'
+import { pruefeAltResteAllein, pruefeAuftrag, type VerzeichnisAuftrag, type VorlagenRichtung } from './verzeichnis-auftrag'
+import { INDEX_SEITE_VORGABE, fahreIndexSchritte, hatIndexAuswahl, indexSchritteSauber, pruefeIndexAuswahl, type IndexAuswahl, type IndexErgebnis } from './verzeichnis-index'
+
+export { pruefeAuftrag, type TwinSchritt, type VerzeichnisAuftrag, type VorlagenRichtung } from './verzeichnis-auftrag'
 
 interface Ziel {
   libraryId: string
@@ -60,6 +63,8 @@ export interface VerzeichnisStand {
   embeddings: IndexErgebnis['embeddings'] | null
   /** Nur mit `veroeffentlichungPruefen`: Veroeffentlichungsstand im Frontmatter der Twins. */
   veroeffentlichung: IndexErgebnis['veroeffentlichung'] | null
+  /** Nur mit `altRestePruefen`: Dateien neben der Quelle, die es im Twin-Ordner gleichnamig gibt. */
+  altReste: AltResteLauf | null
   /**
    * true = Library-Datei aktuell, Vorlagen gleich, kein Twin-Export offen und —
    * soweit geprueft — Embedding-Dateien und Frontmatter ohne Abstand und ohne weitere Seite.
@@ -71,6 +76,8 @@ export interface VerzeichnisPruefung extends Ziel, IndexAuswahl {
   twinsPruefen?: boolean
   embeddingsPruefen?: boolean
   veroeffentlichungPruefen?: boolean
+  /** Alt-Reste neben den Quellen suchen; seitenweise ueber alle Twins, nicht zusammen mit den Index-Schritten. */
+  altRestePruefen?: boolean
 }
 
 /**
@@ -81,8 +88,10 @@ export interface VerzeichnisPruefung extends Ziel, IndexAuswahl {
 export async function pruefeVerzeichnis(args: VerzeichnisPruefung): Promise<VerzeichnisStand> {
   const schritte = { embeddings: args.embeddingsPruefen === true, veroeffentlichung: args.veroeffentlichungPruefen === true }
   const auswahl: IndexAuswahl = { fileIds: args.fileIds, ab: args.ab, anzahl: args.anzahl }
-  if (hatIndexAuswahl(auswahl) && !schritte.embeddings && !schritte.veroeffentlichung) {
-    throw new Error('fileIds, ab und anzahl gelten nur zusammen mit embeddingsPruefen oder veroeffentlichungPruefen')
+  const altReste = args.altRestePruefen === true
+  pruefeAltResteAllein(altReste, schritte.embeddings || schritte.veroeffentlichung)
+  if (hatIndexAuswahl(auswahl) && !schritte.embeddings && !schritte.veroeffentlichung && !altReste) {
+    throw new Error('fileIds, ab und anzahl gelten nur zusammen mit embeddingsPruefen, veroeffentlichungPruefen oder altRestePruefen')
   }
   const { library, provider } = await lade(args)
   const libraryDatei = await pruefeLibraryDatei(provider, library)
@@ -92,34 +101,17 @@ export async function pruefeVerzeichnis(args: VerzeichnisPruefung): Promise<Verz
   const exportOffen = twinBestandExportOffen(library)
   const twinsSauber = !exportOffen && (pruefung === null || (pruefung.offeneOperationen === 0 && pruefung.fehler === 0))
   const index = await fahreIndexSchritte({ library, userEmail: args.userEmail, provider, schritte, auswahl, schreiben: false })
+  const reste = altReste ? await fahreAltReste(args.libraryId, provider, auswahl, false) : null
   return {
     libraryDatei,
     vorlagen: { zeilen: vorlagen.zeilen, abweichend, flowEntitaetenOhneDatei: vorlagen.flowEntitaetenOhneDatei },
     twins: { exportOffen, pruefung },
     embeddings: index.embeddings ?? null,
     veroeffentlichung: index.veroeffentlichung ?? null,
-    vollstaendig: libraryDatei.stand === 'aktuell' && abweichend === 0 && twinsSauber && indexSchritteSauber(index),
+    altReste: reste,
+    vollstaendig: libraryDatei.stand === 'aktuell' && abweichend === 0 && twinsSauber && indexSchritteSauber(index)
+      && (reste === null || (reste.zeilen.length === 0 && reste.weiterAb === null)),
   }
-}
-
-export type VorlagenRichtung = 'exportieren' | 'nachziehen'
-export type TwinSchritt = 'exportieren' | 'abschliessen'
-
-export interface VerzeichnisAuftrag extends Ziel, IndexAuswahl {
-  libraryDatei?: boolean
-  /** exportieren: Datenbank → Datei (Bestand). nachziehen: Datei → Datenbank (E14). */
-  vorlagen?: VorlagenRichtung
-  vorlagenNamen?: string[]
-  /** Auch dort schreiben, wo die Gegenseite juenger ist oder keinen Zeitpunkt traegt. */
-  ueberschreiben?: boolean
-  /** exportieren: Twins aus der Datenbank schreiben. abschliessen: nur pruefen und Schalter setzen. */
-  twins?: TwinSchritt
-  /** Teilbaum fuer `twins: exportieren`; ein Teilbaum schliesst nichts ab. */
-  scope?: LibrarySyncScope
-  /** Embedding-Dateien aus dem Index in die Twin-Ordner schreiben (kein Embedding-Aufruf). */
-  embeddings?: boolean
-  /** Veroeffentlichungsstand aus dem Index ins Frontmatter der Twins schreiben. */
-  veroeffentlichung?: boolean
 }
 
 export interface VerzeichnisErgebnis {
@@ -128,24 +120,12 @@ export interface VerzeichnisErgebnis {
   twins?: { schritt: 'exportieren'; lauf: TwinBestandExport } | { schritt: 'abschliessen'; abschluss: TwinBestandAbschluss }
   embeddings?: IndexErgebnis['embeddings']
   veroeffentlichung?: IndexErgebnis['veroeffentlichung']
+  altReste?: AltResteLauf
 }
 
-/** Wirft bei einem Auftrag, der nichts oder Widerspruechliches verlangt. */
-export function pruefeAuftrag(auftrag: VerzeichnisAuftrag): void {
-  const amIndex = auftrag.embeddings === true || auftrag.veroeffentlichung === true
-  if (!auftrag.libraryDatei && !auftrag.vorlagen && !auftrag.twins && !amIndex) {
-    throw new Error('Nichts zu tun: mindestens eines von libraryDatei, vorlagen, twins, embeddings, veroeffentlichung angeben')
-  }
-  if (!amIndex && hatIndexAuswahl(auftrag)) {
-    throw new Error('fileIds, ab und anzahl gelten nur zusammen mit embeddings oder veroeffentlichung')
-  }
-  if (!auftrag.vorlagen && (auftrag.vorlagenNamen || auftrag.ueberschreiben !== undefined)) {
-    throw new Error('vorlagenNamen und ueberschreiben gelten nur zusammen mit vorlagen')
-  }
-  const mitScope = auftrag.scope !== undefined && Object.keys(auftrag.scope).length > 0
-  if (mitScope && auftrag.twins !== 'exportieren') {
-    throw new Error('Ein Teilbaum (folderId/pfad) gilt nur fuer twins: "exportieren"')
-  }
+async function fahreAltReste(libraryId: string, provider: Awaited<ReturnType<typeof lade>>['provider'], auswahl: IndexAuswahl, aufraeumen: boolean) {
+  pruefeIndexAuswahl(auswahl)
+  return gleicheAltResteAb({ libraryId, provider, aufraeumen, sourceIds: auswahl.fileIds, ab: auswahl.ab, anzahl: auswahl.anzahl ?? INDEX_SEITE_VORGABE })
 }
 
 /**
@@ -180,6 +160,10 @@ export async function schreibeVerzeichnis(auftrag: VerzeichnisAuftrag): Promise<
       schritte: { embeddings: auftrag.embeddings === true, veroeffentlichung: auftrag.veroeffentlichung === true },
       auswahl: { fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl },
     }))
+  }
+  if (auftrag.altResteAufraeumen === true) {
+    const { provider } = await lade(ziel)
+    ergebnis.altReste = await fahreAltReste(auftrag.libraryId, provider, { fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl }, true)
   }
   if (auftrag.libraryDatei) {
     // Frisch laden: der Twin-Abschluss kann die Library gerade geaendert haben.
