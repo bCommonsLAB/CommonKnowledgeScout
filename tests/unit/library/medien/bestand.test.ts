@@ -4,11 +4,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ablageDouble, type AblageDouble } from './ablage-double'
 
-const stub = vi.hoisted(() => ({ listeIndexDokumente: vi.fn(), getShadowTwinsBySourceIds: vi.fn(), website: null as unknown, medien: null as unknown }))
+const stub = vi.hoisted(() => ({
+  listeIndexDokumente: vi.fn(), getShadowTwinsBySourceIds: vi.fn(), createMediaStore: vi.fn(), website: null as unknown, medien: null as unknown,
+}))
 vi.mock('@/lib/repositories/index-dokumente-repo', () => ({ listeIndexDokumente: stub.listeIndexDokumente }))
 vi.mock('@/lib/repositories/shadow-twin-repo', () => ({ getShadowTwinsBySourceIds: stub.getShadowTwinsBySourceIds }))
 vi.mock('@/lib/repositories/vector-repo', () => ({ getVectorCollectionName: () => 'vektoren' }))
-vi.mock('@/lib/media/create-media-store', () => ({ createWebsiteMediaStore: () => stub.website, createMediaStore: () => stub.medien }))
+vi.mock('@/lib/media/create-media-store', () => ({ createWebsiteMediaStore: () => stub.website, createMediaStore: stub.createMediaStore }))
 
 import { gleicheMedienAb } from '@/lib/library/medien-bestand'
 import type { Library } from '@/types/library'
@@ -35,6 +37,7 @@ beforeEach(() => {
   medien = ablageDouble('med')
   stub.website = website
   stub.medien = medien
+  stub.createMediaStore.mockImplementation(() => medien)
   stub.listeIndexDokumente.mockResolvedValue({
     dokumente: [{ fileId: 'q1', fileName: 'buch.md', upsertedAt: null, vorlage: 'buch-de', sprache: 'de', publication: null }], weiterAb: null,
   })
@@ -60,6 +63,8 @@ describe('gleicheMedienAb', () => {
     })
     expect(zaehler).toMatchObject({ fehlt: 1, 'medium-fehlt': 1 })
     expect(speicher.schreibzugriffe).toBe(0)
+    // Wie der Ingest: die Ablage aus den Einstellungen der Library (eigene Ablage moeglich)
+    expect(stub.createMediaStore).toHaveBeenCalledWith(library.config)
   })
 
   it('legt fehlende Kopien ab; danach aktuell, was es gibt', async () => {

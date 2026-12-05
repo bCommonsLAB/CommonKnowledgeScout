@@ -112,7 +112,7 @@ export async function baueIndexAusVerzeichnis(auftrag: AufbauIndexAuftrag): Prom
   const seite = await listeTwinFamilien({ libraryId: library.id, sourceIds: auftrag.sourceIds, ab: auftrag.ab, anzahl: auftrag.anzahl })
   const staende = await ladeIndexStaende(libraryKey, seite.familien.map((f) => f.sourceId))
   const elternCache = new Map<string, StorageItem[]>()
-  const umschreiber = auftrag.schreiben ? erstelleUmschreiber(library.id, await listeMedienImOrdner(auftrag.provider)) : null
+  const umschreiber = auftrag.schreiben ? erstelleUmschreiber(library, await listeMedienImOrdner(auftrag.provider)) : null
   const zaehler = Object.fromEntries(
     (['aktuell', 'aufzubauen', 'herauszunehmen', 'nicht-im-index', 'ohne-vermerk', 'nicht-eindeutig', 'embedding-fehlt', 'embedding-veraltet', 'datei-fehlt', 'fehler'] as const)
       .map((s) => [s, 0]),

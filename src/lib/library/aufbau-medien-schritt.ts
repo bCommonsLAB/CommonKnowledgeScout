@@ -37,7 +37,7 @@ export async function baueMedienAuf(args: {
 }): Promise<{ ergebnis: MedienSchrittErgebnis; library: Library }> {
   const { library, provider, schreiben } = args
   const imOrdner = await listeMedienImOrdner(provider)
-  const ablage = medienAblagen()
+  const ablage = medienAblagen(library.config)
   const zeilen: MedienSchrittErgebnis['zeilen'] = []
   for (const [pfad, datei] of [...imOrdner.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
     try {
@@ -62,7 +62,7 @@ export async function baueMedienAuf(args: {
   const zaehler: Record<MedienDateiStand, number> = { vorhanden: 0, hochzuladen: 0, hochgeladen: 0, fehler: 0 }
   for (const z of zeilen) zaehler[z.stand] += 1
 
-  const umschreiber = erstelleUmschreiber(library.id, imOrdner, { annehmen: !schreiben })
+  const umschreiber = erstelleUmschreiber(library, imOrdner, { annehmen: !schreiben })
   const { wert: config, ...einstellungen } = await schreibeWertUm(library.config ?? {}, umschreiber)
   const ergebnis: MedienSchrittErgebnis = { ordner: MEDIEN_PFAD, zeilen, zaehler, einstellungen }
   if (!schreiben || einstellungen.umgeschrieben === 0) return { ergebnis, library }

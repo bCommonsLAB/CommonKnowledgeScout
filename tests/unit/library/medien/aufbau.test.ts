@@ -70,7 +70,7 @@ describe('setzeMedienAdressen', () => {
       _id: 'q1-meta', kind: 'meta', fileId: 'q1', title: 'T', coverImageUrl: `${AZ}/alt/books/buch/h1.png`,
       docMetaJson: { markdown: `![l](${AZ}/alt/website/images/logo.png) ![x](${AZ}/alt/books/andere/h.png)` },
     })
-    const umschreiber = erstelleUmschreiber('neu', await listeMedienImOrdner(speicher))
+    const umschreiber = erstelleUmschreiber({ id: 'neu', config: {} }, await listeMedienImOrdner(speicher))
     const ergebnis = await setzeMedienAdressen('vektoren', 'q1', umschreiber)
     expect(ergebnis).toEqual({ umgeschrieben: 1, ohneKopie: [`${AZ}/alt/books/andere/h.png`], nichtHochgeladen: ['books/buch/h1.png'] })
     expect(stub.setzeMetaFelder).toHaveBeenCalledWith('vektoren', 'q1', {
@@ -80,7 +80,7 @@ describe('setzeMedienAdressen', () => {
 
   it('setzt nichts, wenn nichts umzuschreiben ist', async () => {
     stub.getMetaByFileId.mockResolvedValue({ _id: 'q1-meta', kind: 'meta', fileId: 'q1', title: 'T' })
-    expect(await setzeMedienAdressen('vektoren', 'q1', erstelleUmschreiber('neu', new Map()))).toEqual({ umgeschrieben: 0 })
+    expect(await setzeMedienAdressen('vektoren', 'q1', erstelleUmschreiber({ id: 'neu', config: {} }, new Map()))).toEqual({ umgeschrieben: 0 })
     expect(stub.setzeMetaFelder).not.toHaveBeenCalled()
   })
 })

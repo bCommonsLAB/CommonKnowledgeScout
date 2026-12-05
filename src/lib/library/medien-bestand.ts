@@ -112,7 +112,7 @@ export async function gleicheMedienAb(auftrag: MedienAuftrag): Promise<MedienLau
   if (twinBestandExportOffen(library)) {
     throw new Error('Twins liegen noch nicht im Verzeichnis (twins.exportOffen) — erst twins: "exportieren" abschliessen')
   }
-  const lauf: Lauf = { auftrag, imOrdner: await listeMedienImOrdner(auftrag.provider), ablage: medienAblagen() }
+  const lauf: Lauf = { auftrag, imOrdner: await listeMedienImOrdner(auftrag.provider), ablage: medienAblagen(library.config) }
   const zeilen: MedienZeile[] = []
   const fahre = async (zeile: Pick<MedienZeile, 'fileId' | 'fileName'>, texte: () => string[] | { grund: string }) => {
     try {

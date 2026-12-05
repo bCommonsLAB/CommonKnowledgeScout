@@ -12,6 +12,7 @@
 
 import { createMediaStore, createWebsiteMediaStore } from '@/lib/media/create-media-store'
 import type { MediaStore } from '@/lib/media/media-store'
+import type { StorageConfig } from '@/types/library'
 import { ablageFuer, libraryTeilBereinigt } from './adressen'
 
 export interface MedienAblage {
@@ -20,8 +21,12 @@ export interface MedienAblage {
   ablagePfad: string
 }
 
-/** Ablagen je Lauf nur einmal oeffnen. */
-export function medienAblagen(): (pfad: string, libraryId: string) => MedienAblage {
+/**
+ * Ablagen je Lauf nur einmal oeffnen. `config` = Einstellungen der Library, wie
+ * beim Ingest: Eine eigene Ablage (`ingestionStorage.useCustomConfig`) gilt
+ * auch hier; Website-Bilder liegen immer in der Ablage der Instanz.
+ */
+export function medienAblagen(config: StorageConfig | undefined): (pfad: string, libraryId: string) => MedienAblage {
   let website: MediaStore | null = null
   let medien: MediaStore | null = null
   return (pfad, libraryId) => {
@@ -29,7 +34,7 @@ export function medienAblagen(): (pfad: string, libraryId: string) => MedienAbla
       website ??= createWebsiteMediaStore()
       return { store: website, ablagePfad: `${libraryId}/${pfad}` }
     }
-    medien ??= createMediaStore()
+    medien ??= createMediaStore(config)
     return { store: medien, ablagePfad: `${libraryTeilBereinigt(libraryId)}/${pfad}` }
   }
 }

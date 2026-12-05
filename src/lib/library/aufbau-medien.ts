@@ -20,6 +20,7 @@ import { getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { setzeMetaFelder } from '@/lib/repositories/index-dokumente-repo'
 import { medienAblagen } from './medien/ablage'
 import { findeMedienVerweise, istEigeneLibrary, schreibeAdressenUm, zeichenketten, type MedienVerweis } from './medien/adressen'
+import type { Library } from '@/types/library'
 import type { MedienDatei } from './medien/ordner'
 
 export interface MedienUmschreibung {
@@ -45,8 +46,11 @@ export interface MedienUmschreiber {
  * `annehmen`: nur pruefend — jede Kopie im Ordner gilt als verfuegbar, so zeigt
  * die Zahl `umgeschrieben`, was ein Schreiblauf umschriebe.
  */
-export function erstelleUmschreiber(libraryId: string, imOrdner: Map<string, MedienDatei>, optionen: { annehmen?: boolean } = {}): MedienUmschreiber {
-  const ablage = medienAblagen()
+export function erstelleUmschreiber(
+  library: Pick<Library, 'id' | 'config'>, imOrdner: Map<string, MedienDatei>, optionen: { annehmen?: boolean } = {},
+): MedienUmschreiber {
+  const libraryId = library.id
+  const ablage = medienAblagen(library.config)
   const verfuegbar = new Map<string, boolean>()
   return {
     libraryId,
