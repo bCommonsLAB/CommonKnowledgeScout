@@ -106,6 +106,20 @@ describe('baueEmbeddingDateiAusIndex', () => {
     expect(datei.kopf.zahlentyp).toBe('float16')
   })
 
+  it('schreibt Kapitel-Vektoren (ohne chunkIndex) mit chapterId als Kennung, sortiert nach chapterOrder', () => {
+    const kapitel = (chapterId: string, chapterOrder: number) => vektor({
+      kind: 'chapterSummary', chunkIndex: null, text: `Kapitel ${chapterId}`,
+      anhang: { chapterId, chapterTitle: `Titel ${chapterId}`, chapterOrder, startChunk: 0, endChunk: 2, keywords: ['a'] },
+    })
+    const datei = baueEmbeddingDateiAusIndex({ ...basis, vektoren: [kapitel('k2', 2), vektor({ chunkIndex: 0, text: 'Eins' }), kapitel('k1', 1)] })
+    expect(datei.kopf.abschnitte.map((a) => a.id)).toEqual(['0', 'kapitel-k1', 'kapitel-k2'])
+    expect(datei.kopf.abschnitte[1]).toEqual({
+      id: 'kapitel-k1', art: 'kapitel', text: 'Kapitel k1',
+      felder: { chapterId: 'k1', chapterTitle: 'Titel k1', chapterOrder: 1, startChunk: 0, endChunk: 2, keywords: ['a'] },
+    })
+    expect(() => baueEmbeddingDateiAusIndex({ ...basis, vektoren: [vektor({ kind: 'chapterSummary', chunkIndex: null })] })).toThrow(/ohne chapterId/)
+  })
+
   it('schreibt nichts, wenn Dimension oder Art nicht passen', () => {
     expect(() => baueEmbeddingDateiAusIndex({ ...basis, vektoren: [vektor({ embedding: [1, 2, 3] })] })).toThrow(/Dimension 2/)
     expect(() => baueEmbeddingDateiAusIndex({ ...basis, vektoren: [vektor({ kind: 'sonstiges' })] })).toThrow(/Unbekannte Art/)

@@ -90,11 +90,17 @@ export interface IndexVektor {
   endChar: number | null
   page: number | null
   headingContext: string | null
-  /** Herkunft aus einem Anhang (`sourceType`, `anhangIndex`, `anhangTitle`, `anhangQuelle`), soweit gesetzt. */
+  /**
+   * Weitere Angaben, soweit gesetzt: Herkunft aus einem Anhang (`sourceType`,
+   * `anhangIndex`, `anhangTitle`, `anhangQuelle`) und bei Kapitel-Vektoren das
+   * Kapitel (`chapterId`, `chapterTitle`, `chapterOrder`, `startChunk`, `endChunk`, `keywords`).
+   */
   anhang: Record<string, unknown>
 }
 
 const ANHANG_FELDER = ['sourceType', 'anhangIndex', 'anhangTitle', 'anhangQuelle'] as const
+/** Nur an Kapitel-Vektoren gelesen: An Abschnitten koennte z. B. `keywords` eine Facette sein. */
+const KAPITEL_FELDER = ['chapterId', 'chapterTitle', 'chapterOrder', 'startChunk', 'endChunk', 'keywords'] as const
 
 function zahl(wert: unknown): number | null {
   return typeof wert === 'number' && Number.isFinite(wert) ? wert : null
@@ -104,11 +110,11 @@ function zahl(wert: unknown): number | null {
 export async function ladeIndexVektoren(libraryKey: string, fileId: string): Promise<IndexVektor[]> {
   const col = await getCollectionOnly(libraryKey)
   const projection: Record<string, 1> = { kind: 1, chunkIndex: 1, embedding: 1, text: 1, startChar: 1, endChar: 1, page: 1, headingContext: 1 }
-  for (const feld of ANHANG_FELDER) projection[feld] = 1
+  for (const feld of [...ANHANG_FELDER, ...KAPITEL_FELDER]) projection[feld] = 1
   const zeilen = await col.find({ fileId, embedding: { $type: 'array' } }, { projection }).toArray()
   return zeilen.map((zeile): IndexVektor => {
     const anhang: Record<string, unknown> = {}
-    for (const feld of ANHANG_FELDER) {
+    for (const feld of zeile.kind === 'chapterSummary' ? [...ANHANG_FELDER, ...KAPITEL_FELDER] : ANHANG_FELDER) {
       if (zeile[feld] !== undefined && zeile[feld] !== null) anhang[feld] = zeile[feld]
     }
     return {

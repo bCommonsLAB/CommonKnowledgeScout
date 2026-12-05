@@ -39,6 +39,7 @@ import { INGEST_META_SOURCE_FILE_NAME_KEY } from '@/lib/ingestion/ingest-meta-ke
 import { zieheVerzeichnisNach, type VerzeichnisNachzug } from '@/lib/library/verzeichnis-nachziehen'
 import { bewahreUebersetzungen } from '@/lib/ingestion/uebersetzungen-bewahren'
 import type { VorberechneteEinbettung } from '@/lib/ingestion/vorberechnete-einbettung'
+import { baueKapitelVektoren } from '@/lib/ingestion/kapitel-vektoren'
 import * as fs from 'fs/promises'
 
 /**
@@ -1680,6 +1681,12 @@ export class IngestionService {
         await upsertVectors(libraryKey, vectors, dimension, retrieverCtx.ctx.library)
         FileLogger.info('ingestion', 'MongoDB-Vektoren upsertet', { fileId, chunks: chunksUpserted })
         if (jobId) bufferLog(jobId, { phase: 'ingest_vectors_upserted', message: `${chunksUpserted} Chunks in MongoDB upsertet` })
+      }
+      // Aufbau aus dem Ordner: Kapitel-Vektoren der Embedding-Datei (ADR 0015) — sonst bettet der Ingest keine Kapitel ein.
+      if (vorberechnet && vorberechnet.kapitel.length > 0) {
+        const kapitelVektoren = baueKapitelVektoren({ kapitel: vorberechnet.kapitel, fileId, fileName, libraryId, userEmail })
+        await upsertVectors(libraryKey, kapitelVektoren, dimension, retrieverCtx.ctx.library)
+        FileLogger.info('ingestion', 'Kapitel-Vektoren aus der Embedding-Datei', { fileId, herkunft: vorberechnet.herkunft, kapitel: kapitelVektoren.length })
       }
       
       // Dokument-Embedding für globale Dokumentensuche erstellen
