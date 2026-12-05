@@ -7,6 +7,9 @@
   [ADR 0005](0005-co-creator-eigene-storage-auth.md) als Normalfall. Die eigene
   Speicher-Verbindung je Mitglied bleibt eine spätere, höhere Stufe.
 - **Plan**: [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](../plans/geplant/zusammenarbeit-in-stufen.plan.md)
+- **Ergänzt durch**: [ADR 0016](0016-co-creators-eigener-speicherzugang-waehlbar.md)
+  (05.12.2026) — die „höhere Stufe“ mit eigenem Speicherzugang ist je Library
+  wählbar; der geliehene Zugang bleibt gültig.
 
 ## Kontext
 

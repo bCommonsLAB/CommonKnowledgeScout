@@ -4,8 +4,8 @@ overview: "Lebenszyklus einer Library als Anwendungsfälle, die Entwicklung dage
 status: geplant
 todos:
   - id: d0-entscheide
-    content: "D0 — Owner-Entscheide E10–E17, ADR 0015 (Datei ist die Wahrheit) annehmen."
-    status: pending
+    content: "D0 — Owner-Entscheide E10–E17, ADR 0015 (Datei ist die Wahrheit) und ADR 0016 (Co-Creators, Zugang wählbar) angenommen am 05.12.2026."
+    status: completed
   - id: stufe-1-verzeichnis-vollstaendig
     content: "Stufe 1 — Verzeichnis vollständig: alles, was eine Instanz zum Aufbau braucht, liegt als Datei im Library-Ordner (Library-Datei, Vorlagen, Twins, Medien, Embeddings, Veröffentlichungsstand). Server, MongoDB."
     status: pending
@@ -22,7 +22,7 @@ todos:
     content: "Stufe 5 — We-Space: mehrere Desktops an einem geteilten Ordner; Urheberschaft, Dateien je Person, Konflikte sichtbar."
     status: pending
   - id: a-anmeldung-speicher
-    content: "A1–A3 — Co-Creators über das eigene Speicher-Konto ausweisen (Clerk bleibt für Lesende und Kommentierende); Speicher-Verbindung je Person, Prüfstelle, Nextcloud-Login-Flow; nur nach E17 und eigenem ADR."
+    content: "A1–A3 — Co-Creators je Library wählbar mit geliehenem (ADR 0011) oder eigenem Speicherzugang (ADR 0016); Clerk bleibt einzige Anmeldung. A1 Verbindung je Person (OneDrive) und Prüfung, A2 Zugangsart je Library und Rolle daran binden, A3 Nextcloud-Login-Flow."
     status: pending
   - id: stufe-6-smartphone
     content: "Stufe 6 — Smartphone als Oberfläche einer Desktop-Instanz im eigenen Netz (gekoppelt, nicht anonym)."
@@ -31,10 +31,11 @@ todos:
 
 # Lebenszyklus einer Library: Anwendungsfälle und Stufen
 
-Stand 05.12.2026. Owner-Vorgabe vom selben Tag, **Vorschlag, Abnahme offen**.
-Ersetzt den Entwurf „Datenort je Library“ (PR #562, erste Fassung) und
-schlägt [ADR 0015](../../adr/0015-datei-ist-die-wahrheit.md) vor. Ergänzt
-[`offline-desktop.plan.md`](offline-desktop.plan.md).
+Stand 05.12.2026. **Entscheide gefallen am selben Tag** (Abschnitt 8):
+[ADR 0015](../../adr/0015-datei-ist-die-wahrheit.md) und
+[ADR 0016](../../adr/0016-co-creators-eigener-speicherzugang-waehlbar.md)
+sind angenommen. Ersetzt den Entwurf „Datenort je Library“ (PR #562, erste
+Fassung). Ergänzt [`offline-desktop.plan.md`](offline-desktop.plan.md).
 
 ## 1. Leitsatz
 
@@ -81,7 +82,7 @@ Ordner aufbaut (oder nicht mehr). Der Ordner bleibt derselbe.
 | UC12 | Me↔We↔Us | Raum wechseln: Ordner teilen oder entziehen, Web-Instanz aufbauen oder entfernen | — | ergibt sich aus UC6, UC9, UC11 | 2–5 |
 | UC13 | Me | Smartphone als Oberfläche der Desktop-Instanz im eigenen Netz (Desktop eingeschaltet, gleiches LAN) | — | Kopplung Telefon ↔ Desktop, Zugriff im lokalen Netz; Ausbaustufe, darf aber nicht verbaut werden (Abschnitt 5a) | 6 |
 | UC14 | Us | Instanz wechseln (anderer Server, MongoDB → PostgreSQL): Library aus dem Ordner aufbauen **und** die Instanzdaten (Mitglieder, Sterne, Chats, Fragen) bewusst exportieren und importieren | — | Instanz-Sicherung als Datei, Import | 1, 2 |
-| UC15 | Us | Co-Creator weist sich über das eigene Speicher-Konto aus (OneDrive, Nextcloud): Ordnerfreigabe ist die Bedingung fürs Mitgestalten; Lesende und Kommentierende melden sich weiter über Clerk an | Clerk für alle, Co-Creators mit Zugang des Owners | Speicher-Verbindung je Person, Prüfstelle (Abschnitt 6a) | A1–A3 |
+| UC15 | Us | Co-Creator schreibt je nach Library mit eigenem Speicher-Konto (Ordnerfreigabe ist die Bedingung) oder mit dem geliehenen Zugang des Owners; alle melden sich über Clerk an | Clerk für alle, Co-Creators mit Zugang des Owners | Zugangsart je Library, Speicher-Verbindung je Person, Prüfstelle (Abschnitt 6a) | A1–A3 |
 
 **Zu UC5, zwei Hürden:** Im Raum Us bleiben es zwei Schritte (Mitglied in
 der Web-Instanz, Freigabe des Ordners); Stufe 0+ prüft beide zusammen und
@@ -155,47 +156,37 @@ eigentliche Probe für den Leitsatz, bevor eine Zeile SQL geschrieben wird.
   Server auch auf PostgreSQL, gibt es nur noch eine Familie. Ob und wann,
   entscheidet der Owner nach Stufe 3.
 
-## 6a. Co-Creators über den Speicher ausweisen (Vorschlag)
+## 6a. Co-Creators: Zugang je Library wählbar (ADR 0016)
 
-**Owner 05.12.2026, erste Idee:** Anmeldung nur über den Speicher, Clerk
-entfällt. **Präzisiert am selben Tag:** Clerk bleibt für alle, die sich nur
-ausweisen müssen (Kommentieren, Sterne, nicht-öffentliche Library lesen) —
-einfach, viele Anbieter fertig eingebunden. **Co-Creators** weisen sich
-zusätzlich über den Speicher aus: Wer mitgestalten will, braucht ein eigenes
-Speicher-Konto, das den Library-Ordner erreicht.
+**Owner 05.12.2026:** Erste Idee war, Clerk ganz durch die Anmeldung beim
+Speicher zu ersetzen. Entschieden ist die eingegrenzte Form:
 
-**Empfohlene Form:** Clerk bleibt der *einzige* Anmelde- und
-Sitzungsmechanismus. Das Speicher-Konto ist kein zweiter Login, sondern ein
-**Zugangsnachweis**, den die Person in ihrem Konto verbindet (wie heute eine
-OneDrive-Verbindung). Damit entfallen eigene Sitzungen, eigenes
-Konten-Register und das Verknüpfen mehrerer Identitäten — das bleibt bei
-Clerk.
+- **Clerk bleibt die einzige Anmeldung**, für alle (lesen, kommentieren,
+  Sterne, mitgestalten). Viele Anbieter fertig eingebunden, keine eigenen
+  Sitzungen, kein eigenes Konten-Register.
+- **Je Library wählbar**, wie Co-Creators in den Speicher schreiben:
+  `geliehen` (Zugang des Owners, ADR 0011; einzige Möglichkeit bei einem
+  Ordner im Server-Dateisystem) oder `eigen` (eigenes OneDrive- oder
+  Nextcloud-Konto als Zugangsnachweis, in Clerk-Konto verbunden).
+- **Bei `eigen`:** Mitgestalten = Einladung **und** eigenes Konto, das den
+  Ordner schreibend erreicht. Die Prüfstelle (ADR 0011) prüft beides beim
+  Annehmen der Einladung und bei schreibenden Zugriffen. Wird die Freigabe
+  entzogen, endet das Mitgestalten von selbst. Fehlt der Nachweis, wird nicht
+  still auf `geliehen` ausgewichen.
 
-**Regel:** Rolle „mitgestalten“ = Einladung in der Instanz **und** eigenes
-Speicher-Konto, das den Ordner schreibend erreicht. Die Instanz prüft beides
-beim Annehmen der Einladung und bei jedem schreibenden Zugriff (Ergebnis
-kurz zwischengespeichert). Wird die Ordnerfreigabe entzogen, endet das
-Mitgestalten von selbst; Lesen und Kommentieren über Clerk bleiben.
-
-**Was das löst:** Die zwei Hürden aus UC5 laufen nicht mehr auseinander —
-die Ordnerfreigabe ist die maßgebliche, die Instanz prüft sie statt sie zu
-duplizieren. Und geschrieben wird mit dem Zugang der Person, nicht mit dem
-des Owners; die Urheberschaft im Speicher stimmt.
-
-| Punkt | Bewertung |
+| Punkt | Folge |
 |---|---|
-| Umfang im Code | mittel: Speicher-Verbindung je Person (gibt es je Library schon), Prüfstelle „erreicht Ordner schreibend“ im Provider-Interface, Rollenprüfung (ADR 0011 sieht eine Prüfstelle ohnehin vor) |
-| OneDrive | eigene Microsoft-Anmeldung, Zugriff auf „Mit mir geteilt“ — passt |
-| Nextcloud | Co-Creator braucht ein Konto auf diesem Server (oder eine föderierte Freigabe); Verbinden über den Login-Flow v2 statt App-Passwort von Hand |
-| Lokaler Ordner (Server-Dateisystem) | keine Freigabe möglich → Co-Creators nur bei OneDrive/Nextcloud, oder weiter nach ADR 0011 mit dem Zugang des Owners |
-| Jobs im Hintergrund | laufen mit dem Zugang der Person, die sie auslöst (Refresh-Token nötig) |
-| Desktop (Me, We) | unberührt: kein Clerk, lokaler Besitzer (O1); im Raum We ist die Ordnerfreigabe ohnehin die einzige Hürde |
-| ADR 0011 | ändert „Co-Creators arbeiten mit dem Speicherzugang des Owners“ zu „mit eigenem Zugang“ (Richtung ADR 0005); Urheberschaft `erstellt_von` bleibt |
-| Bestand | bestehende Co-Creators werden aufgefordert, ihr Speicher-Konto zu verbinden; Übergangsfrist |
+| Umfang im Code | Feld je Library (Zugangsart), Speicher-Verbindung je Person, Prüfung „erreicht Ordner schreibend“ im Provider-Interface, Rollenprüfung in der Prüfstelle |
+| OneDrive | eigene Microsoft-Anmeldung, Zugriff auf „Mit mir geteilt“ |
+| Nextcloud | Konto auf diesem Server oder föderierte Freigabe; Verbinden über Login-Flow v2 |
+| Jobs im Hintergrund | bei `eigen` mit dem Zugang der auslösenden Person (Refresh-Token) |
+| Desktop (Me, We) | unberührt: kein Clerk; im Raum We ist die Ordnerfreigabe die einzige Hürde |
+| Bestand | bleibt `geliehen`, bis der Owner eine Library umstellt |
 
-**Wellen, falls angenommen:** A1 Speicher-Verbindung je Person (OneDrive),
-Prüfstelle „Ordner erreichbar“; A2 Rolle „mitgestalten“ daran binden,
-Einladung prüft beides, Bestand überführen; A3 Nextcloud-Login-Flow. → E17
+**Wellen:** A1 Speicher-Verbindung je Person (OneDrive) und Prüfung „Ordner
+erreichbar“; A2 Zugangsart je Library, Rolle „mitgestalten“ daran binden,
+Einladung prüft beides; A3 Nextcloud-Login-Flow. A1–A3 sind unabhängig von
+Stufe 1–3 und lösen nebenbei Stufe 0+ (Zugang prüfen) mit.
 
 ## 7. Was gegenüber PR #562 (erste Fassung) entfällt
 
@@ -206,18 +197,30 @@ wie heute, auf dem Desktop ein lokaler Besitzer (O1), im Raum We gar keins.
 Bleibt aus der ersten Fassung: die Repo-Naht schließen (79 Dateien mit
 direktem Mongo-Zugriff hinter Repos), nötig vor Stufe 3.
 
-## 8. Offene Entscheide (Owner)
+## 8. Entscheide (Owner 05.12.2026)
+
+| # | Frage | Entscheid |
+|---|---|---|
+| D0 | Grundsatz „Die Datei ist die Wahrheit“ (ADR 0015) | **angenommen** |
+| E10 | Embeddings als Datei | **eine Datei je Dokument neben dem Twin**, binär mit kleinem Kopf (Modell, Dimension, Abschnitt-IDs); nur für Dokumente im Index; bei Modellwechsel neu erzeugen (etwa 4 KB je Abschnitt, halfvec) |
+| E11 | Ort der Library-Datei | **`.knowledgescout/library.json`** im Wurzelordner der Library, ohne Geheimnisse |
+| E12 | Server später auf PostgreSQL? | **nach Stufe 3 entscheiden**; bis dahin Server auf MongoDB, Desktop auf PGlite |
+| E13 | Sterne und Kommentare im Raum We | **als Datei je Person** unter `.knowledgescout/personen/<person>/`; Chats und Fragen reisen nicht |
+| E14 | Nachziehen | **von Hand** (Brücke, Knopf); selbsttätig erst später |
+| E15 | Smartphone im LAN | **offenhalten**, Stufe 6 als letzte Ausbaustufe; Regeln aus 5a gelten ab jetzt |
+| E16 | Ziel des Instanzdaten-Exports | **frei wählbar, standardmäßig nicht der geteilte Library-Ordner**; Sterne dürfen in den Library-Ordner |
+| E17 | Co-Creators über den Speicher | **beides erlauben, je Library wählbar** (`geliehen` / `eigen`); Clerk bleibt einzige Anmeldung; ADR 0016 |
+
+### Neu offen nach der Gegenprüfung (Ziel: souverän by design)
+
+Aus [`souveraenitaet-gegenpruefung.md`](../../analysis/souveraenitaet-gegenpruefung.md):
 
 | # | Frage | Empfehlung |
 |---|---|---|
-| E10 | Embeddings als Datei: Format und Ort? Größe je Abschnitt bei 2048 Dimensionen etwa 4 KB (halfvec), ein Dokument mit 50 Abschnitten rund 200 KB | eine Datei je Dokument neben dem Twin, binär mit kleinem Kopf (Modell, Dimension, Abschnitt-IDs); bei Modellwechsel neu erzeugen |
-| E11 | Ort der Library-Datei | `.knowledgescout/library.json` im Wurzelordner der Library, ohne Geheimnisse |
-| E12 | Server später auf PostgreSQL (dann eine Familie), oder MongoDB dauerhaft? | nach Stufe 3 entscheiden; Wechsel kostet dann nur Neuaufbau |
-| E13 | Sterne und Kommentare im Raum We als Dateien je Person? | ja, `.knowledgescout/personen/<person>/…`; Chats und Fragen nicht |
-| E14 | Nachziehen von Hand (Brücke, Knopf) oder selbsttätig? | zuerst von Hand; selbsttätig später über die Fingerabdrücke |
-| E15 | Smartphone: über das lokale Netz an die Desktop-Instanz, mit Kopplung | ja, als Ausbaustufe; ab jetzt nicht verbauen (5a); ohne Kopplung kein Zugriff |
-| E16 | Wohin geht der Export der Instanzdaten? | in einen Ordner, den der Owner beim Export wählt; Standard **nicht** der geteilte Library-Ordner, weil Chats und Fragen personenbezogen sind; Sterne dürfen in den Library-Ordner (E13) |
-| E17 | Co-Creators über das eigene Speicher-Konto ausweisen, Clerk bleibt für alle anderen? Ändert ADR 0011 (eigener statt Owner-Zugang) | dafür, in der Form „Clerk als einziger Login, Speicher als Zugangsnachweis“; eigenes ADR 0016; Co-Creators bei rein lokalem Server-Ordner klären |
+| E18 | Anmeldung ohne US-Anbieter: Ziel offen halten | Clerk vorerst; Ziel Modus `selbst` nach dem Muster NatureScout (Auth.js, eigene Benutzer, Mail-Code, Mailjet EU) und/oder OpenID Connect gegen einen europäischen oder selbst betriebenen Anbieter (z. B. Nextcloud). Ohne stillen Fallback beim Sitzungsgeheimnis |
+| E19 | Offenes Embedding-Modell als Standard | ja, **vor** Stufe 1, zweite Welle: offene Gewichte, mehrsprachig, lokal auf Desktop und Server; proprietäre Modelle nur als Wahl je Library. Sonst keine Suche offline |
+| E20 | Was heißt „Offline First“ genau? | Lesen, Stöbern, Suchen, Bearbeiten offline; Antworten und Erschließen mit wählbarem Anbieter: EU direkt (ohne US-Router) oder lokales Modell; Secretary selbst betreibbar und dokumentiert |
+| E21 | Souveränitäts-Probe in CI | ja, ab Stufe 2: Instanz ohne US-Dienste baut eine Beispiel-Library aus dem Ordner auf; wächst mit den Stufen |
 
 E2 (Antworten brauchen ein Sprachmodell übers Netz) gilt weiter: Aufbauen
 geht ohne Sprachmodell, Fragen beantworten nicht.
@@ -235,3 +238,19 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
 - **Bestand ohne Dateien** (Libraries mit `persistToFilesystem=false`):
   vor Stufe 2 ins Verzeichnis schreiben, sonst lassen sie sich nicht
   aufbauen.
+
+## 10. Nächste Schritte
+
+1. **Stufe 1, erste Welle (Server, MongoDB):** `.knowledgescout/library.json`
+   schreiben und lesen (E11), Vorlagen als Datei maßgeblich,
+   `persistToFilesystem` als Pflicht mit Bestands-Export der Twins.
+2. **Vorher E19 entscheiden** (offenes Embedding-Modell), dann
+   **Stufe 1, zweite Welle:** Embedding-Dateien je Dokument (E10),
+   Veröffentlichungsstand in Frontmatter bzw. `library.json`,
+   `instanzdaten_exportieren` (E16).
+3. **Stufe 2:** `bibliothek_aus_verzeichnis` (Aufbauen und Nachziehen von
+   Hand, E14), `instanzdaten_importieren`; Probe: eine bestehende Library in
+   einer leeren Instanz aufbauen und vergleichen; Souveränitäts-Probe in CI
+   (E21).
+4. Unabhängig davon: **A1–A3** (ADR 0016).
+5. Danach Repo-Naht schließen, Stufe 3 (Desktop), dann E12.

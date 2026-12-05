@@ -1,6 +1,8 @@
 # ADR 0013 — Datenhaltung in PostgreSQL, auf dem Server und auf dem Gerät
 
-- **Status**: Akzeptiert (Owner 04.12.2026), Umsetzung geplant
+- **Status**: Akzeptiert (Owner 04.12.2026), Umsetzung geplant; in zwei Punkten
+  geändert durch [ADR 0015](0015-datei-ist-die-wahrheit.md) (05.12.2026): Server
+  bleibt vorerst auf MongoDB, keine Pflicht-Datenübernahme P7
 - **Datum**: 2026-12-04
 - **Kontext**: Analyse [`../analysis/mongodb-zu-postgresql-analyse-und-empfehlung.md`](../analysis/mongodb-zu-postgresql-analyse-und-empfehlung.md)
   (30.09.2026), Plan [`../plans/geplant/offline-desktop.plan.md`](../plans/geplant/offline-desktop.plan.md)
@@ -58,9 +60,10 @@
 
 ## Nachtrag 05.12.2026
 
-[ADR 0015](0015-datei-ist-die-wahrheit.md) (vorgeschlagen) ändert zwei Punkte:
+[ADR 0015](0015-datei-ist-die-wahrheit.md) (akzeptiert 05.12.2026) ändert zwei Punkte:
 Die Datei im Library-Ordner ist die Wahrheit, jede Instanz leitet ihre
 Datenbank daraus ab; der Server bleibt auf MongoDB, und P7 entfällt als
 Pflicht-Datenübernahme (ein späterer Wechsel wäre ein Neuaufbau aus dem Ordner). Innerhalb der SQL-Familie
-gilt diese Entscheidung weiter. Bis ADR 0015 angenommen ist, beginnt keine
-Welle P1.
+gilt diese Entscheidung weiter. P1–P6 werden für die Desktop-App gebaut
+(Stufe 3 des Plans `library-lebenszyklus`); ob der Server wechselt,
+entscheidet der Owner nach Stufe 3.

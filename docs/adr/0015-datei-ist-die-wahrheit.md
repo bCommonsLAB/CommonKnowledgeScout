@@ -1,6 +1,6 @@
 # ADR 0015 — Die Datei ist die Wahrheit, die Datenbank ist je Instanz abgeleitet
 
-- **Status**: Vorgeschlagen (05.12.2026, wartet auf Abnahme durch den Owner)
+- **Status**: Akzeptiert (Owner 05.12.2026), Umsetzung geplant (Stufen 1–6)
 - **Datum**: 2026-12-05
 - **Ändert**: [ADR 0013](0013-datenhaltung-postgresql.md) („MongoDB entfällt
   mit P7“, Pflicht-Datenübernahme)

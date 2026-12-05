@@ -280,12 +280,19 @@ Detail (warum, Symptome, Ausnahmen):
   Oberflaechensprache liegen daneben in `localized`; die Besucher-Routen waehlen
   serverseitig nach Cookie/Accept-Language (`pickLocalized`), `metaKey`/`wert`
   bleiben kanonisch
-- Vorgeschlagen (05.12.2026, Abnahme offen): `docs/adr/0015-datei-ist-die-wahrheit.md` —
+- Akzeptiert (05.12.2026, Umsetzung geplant): `docs/adr/0015-datei-ist-die-wahrheit.md` —
   aendert ADR 0013: Die Datei im Library-Ordner ist die Wahrheit; jede Instanz
   (Server mit MongoDB, Desktop mit PGlite) baut ihre Datenbank daraus ohne
   Sprachmodell auf; Abgleich nur ueber das Dateisystem; Raeume Me, We
-  (nur lokale Datenbanken), Us; kein Pflicht-Umzug P7. Bis zur Abnahme
-  beginnt keine Welle P1. Plan `docs/plans/geplant/library-lebenszyklus.plan.md`
+  (nur lokale Datenbanken), Us; kein Pflicht-Umzug P7; P1–P6 fuer den
+  Desktop (Stufe 3), Server-Wechsel nach Stufe 3 entscheiden. Plan
+  `docs/plans/geplant/library-lebenszyklus.plan.md`
+- Akzeptiert (05.12.2026, Umsetzung geplant): `docs/adr/0016-co-creators-eigener-speicherzugang-waehlbar.md` —
+  ergaenzt ADR 0011: Clerk bleibt vorerst einzige Anmeldung (Ziel:
+  selbst betrieben/europaeisch, E18); je Library waehlbar,
+  ob Co-Creators mit dem geliehenen Zugang des Owners oder mit eigenem
+  Speicher-Konto (Zugangsnachweis, Ordnerfreigabe als Bedingung) schreiben;
+  kein stilles Ausweichen. Wellen A1–A3 im Plan `library-lebenszyklus`
 
 ## Branching, Commits, PRs (Kurz)
 
