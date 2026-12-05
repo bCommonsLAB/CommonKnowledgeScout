@@ -35,6 +35,6 @@ describe('einstellungenAusDatei', () => {
     const u = einstellungenAusDatei(instanz, datei)
     expect(u.geheimnisseOhnePlatz).toEqual(['config.publicPublishing.apiKey'])
     expect(u.verbindungenAus).toEqual(['config.ingestionStorage'])
-    expect(u.library.config.ingestionStorage).toMatchObject({ useCustomConfig: false, containerName: 'c' })
+    expect(u.library.config?.ingestionStorage).toMatchObject({ useCustomConfig: false, containerName: 'c' })
   })
 })

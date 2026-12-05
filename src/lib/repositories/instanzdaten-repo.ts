@@ -45,6 +45,15 @@ export interface InstanzDatensatz {
   daten: Document
 }
 
+/** Sammlung, in der eine Datenzeile dieser Art liegt (fuer den Import). */
+export function sammlungFuerArt(art: ZeilenArt, libraryId: string): { name: string; filterNachLibrary: boolean } {
+  for (const quellen of Object.values(QUELLEN)) {
+    const quelle = quellen.find((q) => q.art === art)
+    if (quelle) return { name: quelle.sammlung(libraryId), filterNachLibrary: quelle.filterNachLibrary }
+  }
+  throw new Error(`Keine Sammlung fuer Zeilen der Art "${art}"`)
+}
+
 /** Alle Datensaetze eines Bereichs, in stabiler Reihenfolge (`_id`). */
 export async function* leseInstanzBereich(libraryId: string, bereich: InstanzBereich): AsyncGenerator<InstanzDatensatz> {
   for (const quelle of QUELLEN[bereich]) {
