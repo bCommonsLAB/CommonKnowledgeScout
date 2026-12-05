@@ -316,8 +316,12 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
    `index` (Ingest mit den Vektoren aus der Embedding-Datei, kein
    Embedding-Aufruf; Vermerk `verzeichnisAufbau` am Meta-Dokument, damit nur
    Geändertes nachgezogen wird, E14); `instanzdaten_importieren` (nur
-   Fehlendes, Storage-Ids über Pfade). **Geplant:** Probe — eine bestehende
-   Library in einer leeren Instanz aufbauen und vergleichen; Souveränitäts-Probe
+   Fehlendes, Storage-Ids über Pfade). **Probe erledigt 05.12.2026:** eine
+   bestehende Library in einer leeren Instanz aus ihrem Ordner aufgebaut und
+   je Dokument verglichen; vier Befunde behoben (Library-Datei als Kennung
+   lokaler Ordner, eigene Index-Sammlung, Anhänge und Cover der
+   Sammeldateien), Checkliste `docs/guides/probe-bibliothek-aus-verzeichnis.md`.
+   **Geplant:** Souveränitäts-Probe
    in CI (E21; braucht eine Datenbank mit Vektorsuche im CI, die es heute
    nicht gibt). **Reste:** Übersetzungen (`docMetaJson.translations`) und
    Kapitel-Vektoren kommen beim Aufbau nicht mit; die Library muss in der
