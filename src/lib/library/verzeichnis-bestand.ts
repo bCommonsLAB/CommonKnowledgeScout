@@ -6,7 +6,9 @@
  * muss: die Library-Datei `.knowledgescout/library.json`, die Vorlagen unter
  * `templates/`, die Twin-Dateien neben den Quellen und — zweite Welle — je
  * Dokument im Index die Embedding-Datei im Twin-Ordner und der
- * Veroeffentlichungsstand im Frontmatter des Twins (`verzeichnis-index.ts`).
+ * Veroeffentlichungsstand im Frontmatter des Twins (`verzeichnis-index.ts`),
+ * seit den Resten der Stufe 2 auch die Uebersetzungen (`uebersetzungen.json`)
+ * und Kopien der Medien (`.knowledgescout/medien/`).
  * Die MCP-Werkzeuge `verzeichnis_pruefen` / `verzeichnis_schreiben` und das
  * Skript `scripts/verzeichnis-bestand.ts` rufen dieselben zwei Funktionen.
  *
@@ -63,6 +65,10 @@ export interface VerzeichnisStand {
   embeddings: IndexErgebnis['embeddings'] | null
   /** Nur mit `veroeffentlichungPruefen`: Veroeffentlichungsstand im Frontmatter der Twins. */
   veroeffentlichung: IndexErgebnis['veroeffentlichung'] | null
+  /** Nur mit `uebersetzungenPruefen`: `uebersetzungen.json` im Twin-Ordner gegen den Index. */
+  uebersetzungen: IndexErgebnis['uebersetzungen'] | null
+  /** Nur mit `medienPruefen`: Kopien der verwiesenen Medien unter `.knowledgescout/medien/`. */
+  medien: IndexErgebnis['medien'] | null
   /** Nur mit `altRestePruefen`: Dateien neben der Quelle, die es im Twin-Ordner gleichnamig gibt. */
   altReste: AltResteLauf | null
   /**
@@ -76,6 +82,8 @@ export interface VerzeichnisPruefung extends Ziel, IndexAuswahl {
   twinsPruefen?: boolean
   embeddingsPruefen?: boolean
   veroeffentlichungPruefen?: boolean
+  uebersetzungenPruefen?: boolean
+  medienPruefen?: boolean
   /** Alt-Reste neben den Quellen suchen; seitenweise ueber alle Twins, nicht zusammen mit den Index-Schritten. */
   altRestePruefen?: boolean
 }
@@ -86,12 +94,17 @@ export interface VerzeichnisPruefung extends Ziel, IndexAuswahl {
  * seitenweise ueber die Dokumente im Index (`fileIds`, `ab`, `anzahl`).
  */
 export async function pruefeVerzeichnis(args: VerzeichnisPruefung): Promise<VerzeichnisStand> {
-  const schritte = { embeddings: args.embeddingsPruefen === true, veroeffentlichung: args.veroeffentlichungPruefen === true }
+  const schritte = {
+    embeddings: args.embeddingsPruefen === true, veroeffentlichung: args.veroeffentlichungPruefen === true,
+    uebersetzungen: args.uebersetzungenPruefen === true,
+    medien: args.medienPruefen === true,
+  }
+  const amIndex = schritte.embeddings || schritte.veroeffentlichung || schritte.uebersetzungen || schritte.medien
   const auswahl: IndexAuswahl = { fileIds: args.fileIds, ab: args.ab, anzahl: args.anzahl }
   const altReste = args.altRestePruefen === true
-  pruefeAltResteAllein(altReste, schritte.embeddings || schritte.veroeffentlichung)
-  if (hatIndexAuswahl(auswahl) && !schritte.embeddings && !schritte.veroeffentlichung && !altReste) {
-    throw new Error('fileIds, ab und anzahl gelten nur zusammen mit embeddingsPruefen, veroeffentlichungPruefen oder altRestePruefen')
+  pruefeAltResteAllein(altReste, amIndex)
+  if (hatIndexAuswahl(auswahl) && !amIndex && !altReste) {
+    throw new Error('fileIds, ab und anzahl gelten nur zusammen mit embeddingsPruefen, veroeffentlichungPruefen, uebersetzungenPruefen, medienPruefen oder altRestePruefen')
   }
   const { library, provider } = await lade(args)
   const libraryDatei = await pruefeLibraryDatei(provider, library)
@@ -108,6 +121,8 @@ export async function pruefeVerzeichnis(args: VerzeichnisPruefung): Promise<Verz
     twins: { exportOffen, pruefung },
     embeddings: index.embeddings ?? null,
     veroeffentlichung: index.veroeffentlichung ?? null,
+    uebersetzungen: index.uebersetzungen ?? null,
+    medien: index.medien ?? null,
     altReste: reste,
     vollstaendig: libraryDatei.stand === 'aktuell' && abweichend === 0 && twinsSauber && indexSchritteSauber(index)
       && (reste === null || (reste.zeilen.length === 0 && reste.weiterAb === null)),
@@ -120,6 +135,8 @@ export interface VerzeichnisErgebnis {
   twins?: { schritt: 'exportieren'; lauf: TwinBestandExport } | { schritt: 'abschliessen'; abschluss: TwinBestandAbschluss }
   embeddings?: IndexErgebnis['embeddings']
   veroeffentlichung?: IndexErgebnis['veroeffentlichung']
+  uebersetzungen?: IndexErgebnis['uebersetzungen']
+  medien?: IndexErgebnis['medien']
   altReste?: AltResteLauf
 }
 
@@ -152,12 +169,15 @@ export async function schreibeVerzeichnis(auftrag: VerzeichnisAuftrag): Promise<
   } else if (auftrag.twins === 'abschliessen') {
     ergebnis.twins = { schritt: 'abschliessen', abschluss: await schliesseTwinBestandAb(ziel) }
   }
-  if (auftrag.embeddings || auftrag.veroeffentlichung) {
+  if (auftrag.embeddings || auftrag.veroeffentlichung || auftrag.uebersetzungen || auftrag.medien) {
     // Frisch laden: Embedding-Dateien setzen den abgeschlossenen Twin-Export voraus.
     const { library, provider } = await lade(ziel)
     Object.assign(ergebnis, await fahreIndexSchritte({
       library, userEmail: auftrag.userEmail, provider, schreiben: true,
-      schritte: { embeddings: auftrag.embeddings === true, veroeffentlichung: auftrag.veroeffentlichung === true },
+      schritte: {
+        embeddings: auftrag.embeddings === true, veroeffentlichung: auftrag.veroeffentlichung === true,
+        uebersetzungen: auftrag.uebersetzungen === true, medien: auftrag.medien === true,
+      },
       auswahl: { fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl },
     }))
   }

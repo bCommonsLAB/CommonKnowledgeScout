@@ -275,7 +275,10 @@ die Felder der betroffenen Dokumente selbst nach
 Änderung am Index gültig; die Antwort (`verzeichnis`) und das Log nennen den
 Grund, `verzeichnis_pruefen` zeigt den Abstand. Gelesen werden die Felder von
 `bibliothek_aus_verzeichnis`. Übersetzungen eines Dokuments
-(`docMetaJson.translations`) liegen weiterhin nur in der Datenbank.
+(`docMetaJson.translations*`) stehen seit dem 05.12.2026 in
+`uebersetzungen.json` im Twin-Ordner
+([`uebersetzungen-datei-format.md`](../contracts/uebersetzungen-datei-format.md)),
+nicht im Frontmatter.
 
 ### 3.3 Alles Weitere ist Template-Sache
 

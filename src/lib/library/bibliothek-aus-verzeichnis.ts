@@ -3,10 +3,13 @@
  *
  * @description
  * Die Datei im Library-Ordner ist die Wahrheit; diese Instanz baut ihre
- * Datenbank daraus auf. Vier Schritte, immer in dieser Reihenfolge:
+ * Datenbank daraus auf. Fuenf Schritte, immer in dieser Reihenfolge:
  *
  * 1. `einstellungen` — `.knowledgescout/library.json` in die Library
  *    (`einstellungen-aus-datei.ts`; Kennung, Speicher und Geheimnisse bleiben).
+ * 1a. `medien` — Kopien unter `.knowledgescout/medien/` in die Medienablage
+ *    dieser Instanz, Adressen in den Einstellungen umschreiben
+ *    (`aufbau-medien-schritt.ts`); die Adressen im Index schreibt `index` um.
  * 2. `vorlagen` — `templates/` in die Datenbank (`zieheVorlagenNach`).
  * 3. `twins` — Twin-Dateien neben den Quellen in die Datenbank
  *    (Sync-Engine, Preset `import`; schreibt nie in den Speicher).
@@ -28,11 +31,12 @@ import { getServerProvider } from '@/lib/storage/server-provider'
 import { pruefeVorlagen, zieheVorlagenNach, type VorlagenLaufZeile, type VorlagenZeile } from '@/lib/templates/template-bestand'
 import type { Library } from '@/types/library'
 import { baueIndexAusVerzeichnis, type AufbauIndexLauf } from './aufbau-index'
+import { baueMedienAuf, type MedienSchrittErgebnis } from './aufbau-medien-schritt'
 import { einstellungenAusDatei, type EinstellungenUebernahme } from './einstellungen-aus-datei'
 import { leseLibraryDatei, schreibeLibraryDatei, type LibraryDateiAktion } from './library-datei'
 import { INDEX_SEITE_VORGABE } from './verzeichnis-index'
 
-export const AUFBAU_SCHRITTE = ['einstellungen', 'vorlagen', 'twins', 'index'] as const
+export const AUFBAU_SCHRITTE = ['einstellungen', 'medien', 'vorlagen', 'twins', 'index'] as const
 export type AufbauSchritt = (typeof AUFBAU_SCHRITTE)[number]
 
 export interface AufbauAuftrag {
@@ -60,6 +64,7 @@ export type EinstellungenErgebnis =
 export interface AufbauErgebnis {
   schreiben: boolean
   einstellungen: EinstellungenErgebnis | null
+  medien: MedienSchrittErgebnis | null
   vorlagen: { zeilen: Array<VorlagenZeile | VorlagenLaufZeile> } | null
   twins: Omit<LibrarySyncReport, 'sources'> & { quellenMitBefund: LibrarySyncReport['sources'] } | null
   index: AufbauIndexLauf | null
@@ -92,18 +97,23 @@ async function einstellungen(auftrag: AufbauAuftrag, library: Library, provider:
 
 /** Prueft (`schreiben: false`) oder baut die Library aus ihrem Ordner auf. */
 export async function bibliothekAusVerzeichnis(auftrag: AufbauAuftrag): Promise<AufbauErgebnis> {
-  if (auftrag.schritte.length === 0) throw new Error('Mindestens einen Schritt nennen: einstellungen, vorlagen, twins oder index')
+  if (auftrag.schritte.length === 0) throw new Error('Mindestens einen Schritt nennen: einstellungen, medien, vorlagen, twins oder index')
   const service = LibraryService.getInstance()
   let library = await service.getLibrary(auftrag.userEmail, auftrag.libraryId)
   if (!library) throw new Error(`Library nicht gefunden: ${auftrag.libraryId}`)
   const provider = await getServerProvider(auftrag.userEmail, auftrag.libraryId)
   if (!provider) throw new Error('Storage-Provider nicht verfuegbar')
   const will = (s: AufbauSchritt) => auftrag.schritte.includes(s)
-  const ergebnis: AufbauErgebnis = { schreiben: auftrag.schreiben, einstellungen: null, vorlagen: null, twins: null, index: null }
+  const ergebnis: AufbauErgebnis = { schreiben: auftrag.schreiben, einstellungen: null, medien: null, vorlagen: null, twins: null, index: null }
 
   if (will('einstellungen')) {
     const lauf = await einstellungen(auftrag, library, provider)
     ergebnis.einstellungen = lauf.ergebnis
+    library = lauf.library
+  }
+  if (will('medien')) {
+    const lauf = await baueMedienAuf({ library, userEmail: auftrag.userEmail, provider, schreiben: auftrag.schreiben })
+    ergebnis.medien = lauf.ergebnis
     library = lauf.library
   }
   if (will('vorlagen')) {

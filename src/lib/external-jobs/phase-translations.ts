@@ -35,7 +35,8 @@ import {
 } from '@/lib/chat/common/document-translation'
 import { translateWebsiteData } from '@/lib/website/website-translation'
 import { mapToBookDetail, mapToSessionDetail, mapToRefurbedDeviceDetail } from '@/lib/mappers/doc-meta-mappers'
-import { finalizeMachineTranslation, type FinalizedTranslation } from '@/lib/doc-translations/machine-result'
+import { finalizeMachineTranslation, uebersetzungPasstZumOriginal, type FinalizedTranslation } from '@/lib/doc-translations/machine-result'
+import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 import type { ExternalJob } from '@/types/external-job'
 import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { mitVerbrauchsSchritt } from '@/lib/verbrauch/erschliessung-erfassen'
@@ -96,9 +97,10 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
   const galleryFields = getTranslatableFieldsForScope(viewType, 'gallery')
   const detailFields = getTranslatableFieldsForScope(viewType, 'detail')
 
-  // ── 3) Idempotenz: bereits 'done'? ───────────────────────────────────────
+  // ── 3) Idempotenz: bereits 'done' und noch fuer dieses Original? ─────────
+  // Der Ingest behaelt Uebersetzungen (ADR 0015); ein geaendertes Original wird neu uebersetzt.
   const status = (docMetaJson.translationStatus as Record<string, string> | undefined) || {}
-  if (!opts.force && status[targetLocale] === 'done') {
+  if (!opts.force && status[targetLocale] === 'done' && uebersetzungPasstZumOriginal(docMetaJson, viewType, targetLocale)) {
     await repo.updateStep(job.jobId, 'phase-translations', {
       status: 'completed',
       details: { skipped: true, reason: 'already_done', targetLocale },
@@ -245,6 +247,8 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
     await repo.setStatus(job.jobId, 'failed', {
       error: { code: 'translation_failed', message: msg },
     })
+    // ADR 0015: auch der Fehlerstand steht in uebersetzungen.json. Wirft nicht.
+    await zieheVerzeichnisNach({ library, userEmail: job.userEmail, fileIds: [fileId], anlass: 'uebersetzt' })
     throw err
   }
 
@@ -256,6 +260,8 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
     machine: finalized.machine,
     source: { ...finalized.source },
   })
+  // ADR 0015: uebersetzungen.json im Twin-Ordner nachziehen. Wirft nicht; das Ergebnis steht im Schritt.
+  const verzeichnis = await zieheVerzeichnisNach({ library, userEmail: job.userEmail, fileIds: [fileId], anlass: 'uebersetzt' })
 
   await repo.updateStep(job.jobId, 'phase-translations', {
     status: 'completed',
@@ -264,6 +270,7 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
       targetLocale,
       galleryFieldCount: Object.keys(llmGallery).length,
       detailFieldCount: Object.keys(llmDetail).length,
+      verzeichnis: verzeichnis.nachgezogen ? { offen: verzeichnis.offen } : { grund: verzeichnis.grund },
     },
   })
   await repo.setStatus(job.jobId, 'completed')

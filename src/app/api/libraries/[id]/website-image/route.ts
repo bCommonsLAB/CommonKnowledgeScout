@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { createWebsiteMediaStore } from '@/lib/media/create-media-store';
 import { LibraryService } from '@/lib/services/library-service';
+import { websiteBildKopieAblegen } from '@/lib/library/medien-nachziehen';
 
 /**
  * POST /api/libraries/[id]/website-image
@@ -98,7 +99,9 @@ export async function POST(
     await store.uploadBuffer(blobPath, buffer, file.type);
 
     const url = store.getBlobUrl(blobPath);
-    return NextResponse.json({ url, fileName });
+    // Kopie in den Ordner (ADR 0015); scheitert sie, bleibt der Upload gueltig, die Antwort nennt den Grund.
+    const verzeichnis = await websiteBildKopieAblegen({ userEmail, libraryId, dateiname: fileName, buffer, contentType: file.type, ersetzen: true });
+    return NextResponse.json({ url, fileName, verzeichnis });
   } catch (error) {
     console.error('[website-image] Upload-Fehler:', error);
     return NextResponse.json(

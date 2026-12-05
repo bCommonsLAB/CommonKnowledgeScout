@@ -12,6 +12,7 @@
  */
 
 import type { Document, Filter } from 'mongodb'
+import { UEBERSETZUNGS_FELDER } from '@/lib/ingestion/uebersetzungen-bewahren'
 import { getCollectionOnly } from './vector-repo'
 
 export interface IndexDokument {
@@ -89,11 +90,17 @@ export interface IndexVektor {
   endChar: number | null
   page: number | null
   headingContext: string | null
-  /** Herkunft aus einem Anhang (`sourceType`, `anhangIndex`, `anhangTitle`, `anhangQuelle`), soweit gesetzt. */
+  /**
+   * Weitere Angaben, soweit gesetzt: Herkunft aus einem Anhang (`sourceType`,
+   * `anhangIndex`, `anhangTitle`, `anhangQuelle`) und bei Kapitel-Vektoren das
+   * Kapitel (`chapterId`, `chapterTitle`, `chapterOrder`, `startChunk`, `endChunk`, `keywords`).
+   */
   anhang: Record<string, unknown>
 }
 
 const ANHANG_FELDER = ['sourceType', 'anhangIndex', 'anhangTitle', 'anhangQuelle'] as const
+/** Nur an Kapitel-Vektoren gelesen: An Abschnitten koennte z. B. `keywords` eine Facette sein. */
+const KAPITEL_FELDER = ['chapterId', 'chapterTitle', 'chapterOrder', 'startChunk', 'endChunk', 'keywords'] as const
 
 function zahl(wert: unknown): number | null {
   return typeof wert === 'number' && Number.isFinite(wert) ? wert : null
@@ -103,11 +110,11 @@ function zahl(wert: unknown): number | null {
 export async function ladeIndexVektoren(libraryKey: string, fileId: string): Promise<IndexVektor[]> {
   const col = await getCollectionOnly(libraryKey)
   const projection: Record<string, 1> = { kind: 1, chunkIndex: 1, embedding: 1, text: 1, startChar: 1, endChar: 1, page: 1, headingContext: 1 }
-  for (const feld of ANHANG_FELDER) projection[feld] = 1
+  for (const feld of [...ANHANG_FELDER, ...KAPITEL_FELDER]) projection[feld] = 1
   const zeilen = await col.find({ fileId, embedding: { $type: 'array' } }, { projection }).toArray()
   return zeilen.map((zeile): IndexVektor => {
     const anhang: Record<string, unknown> = {}
-    for (const feld of ANHANG_FELDER) {
+    for (const feld of zeile.kind === 'chapterSummary' ? [...ANHANG_FELDER, ...KAPITEL_FELDER] : ANHANG_FELDER) {
       if (zeile[feld] !== undefined && zeile[feld] !== null) anhang[feld] = zeile[feld]
     }
     return {
@@ -128,4 +135,25 @@ export async function ladeIndexMarkdown(libraryKey: string, fileId: string): Pro
   const zeile = await col.findOne({ fileId, kind: 'meta' }, { projection: { 'docMetaJson.markdown': 1 } })
   const markdown = (zeile?.docMetaJson as Record<string, unknown> | undefined)?.markdown
   return typeof markdown === 'string' ? markdown : null
+}
+
+/** Die Uebersetzungs-Felder des Meta-Dokuments (`translations*` in `docMetaJson`); null = kein Meta-Dokument. */
+export async function ladeIndexUebersetzungen(libraryKey: string, fileId: string): Promise<Record<string, unknown> | null> {
+  const col = await getCollectionOnly(libraryKey)
+  const projection: Record<string, 1> = {}
+  for (const wurzel of UEBERSETZUNGS_FELDER) {
+    projection[`docMetaJson.${wurzel}`] = 1
+  }
+  const zeile = await col.findOne({ fileId, kind: 'meta' }, { projection })
+  if (!zeile) return null
+  return (zeile.docMetaJson ?? {}) as Record<string, unknown>
+}
+
+/** Setzt Felder auf oberster Ebene des Meta-Dokuments (z. B. umgeschriebene Adressen); false = kein Meta-Dokument. */
+export async function setzeMetaFelder(libraryKey: string, fileId: string, set: Record<string, unknown>): Promise<boolean> {
+  if (Object.keys(set).length === 0) throw new Error('setzeMetaFelder: nichts zu setzen')
+  if ('_id' in set || 'kind' in set || 'fileId' in set) throw new Error('setzeMetaFelder: _id, kind und fileId bleiben')
+  const col = await getCollectionOnly(libraryKey)
+  const res = await col.updateOne({ _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>, { $set: set })
+  return res.matchedCount > 0
 }

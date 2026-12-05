@@ -2,10 +2,12 @@
  * @fileoverview Die Verzeichnis-Schritte, die am Index haengen (ADR 0015, Stufe 1, zweite Welle).
  *
  * @description
- * Embedding-Dateien im Twin-Ordner und Veroeffentlichungsstand im Frontmatter
- * der Twins — beide gehen ueber die Dokumente im Index, in Seiten
- * (`ab` / `anzahl`), weil ein Aufrufer mit Zeitlimit nicht die ganze Library
- * in einem Zug schafft. Aufgerufen nur von `verzeichnis-bestand.ts`.
+ * Embedding-Dateien und Uebersetzungs-Dateien im Twin-Ordner, Medien-Kopien
+ * unter `.knowledgescout/medien/` und
+ * Veroeffentlichungsstand im Frontmatter der Twins — alle gehen ueber die
+ * Dokumente im Index, in Seiten (`ab` / `anzahl`), weil ein Aufrufer mit
+ * Zeitlimit nicht die ganze Library in einem Zug schafft. Aufgerufen von
+ * `verzeichnis-bestand.ts` und `verzeichnis-nachziehen.ts`.
  *
  * @module library/verzeichnis-index
  */
@@ -13,6 +15,8 @@
 import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { gleicheEmbeddingsAb, type EmbeddingLauf } from './embedding-bestand'
+import { gleicheMedienAb, type MedienLauf } from './medien-bestand'
+import { gleicheUebersetzungenAb, type UebersetzungenLauf } from './uebersetzungen-bestand'
 import { gleicheVeroeffentlichungAb, type VeroeffentlichungLauf } from './veroeffentlichung-bestand'
 
 /** Dokumente je Aufruf, wenn der Aufrufer nichts nennt. */
@@ -30,11 +34,15 @@ export interface IndexAuswahl {
 export interface IndexSchritte {
   embeddings?: boolean
   veroeffentlichung?: boolean
+  uebersetzungen?: boolean
+  medien?: boolean
 }
 
 export interface IndexErgebnis {
   embeddings?: EmbeddingLauf
   veroeffentlichung?: VeroeffentlichungLauf
+  uebersetzungen?: UebersetzungenLauf
+  medien?: MedienLauf
 }
 
 export function hatIndexAuswahl(auswahl: IndexAuswahl): boolean {
@@ -72,6 +80,8 @@ export async function fahreIndexSchritte(args: {
   }
   const ergebnis: IndexErgebnis = {}
   if (args.schritte.embeddings) ergebnis.embeddings = await gleicheEmbeddingsAb(seite)
+  if (args.schritte.uebersetzungen) ergebnis.uebersetzungen = await gleicheUebersetzungenAb(seite)
+  if (args.schritte.medien) ergebnis.medien = await gleicheMedienAb(seite)
   if (args.schritte.veroeffentlichung) ergebnis.veroeffentlichung = await gleicheVeroeffentlichungAb({ ...seite, userEmail: args.userEmail })
   return ergebnis
 }
@@ -82,5 +92,9 @@ export function indexSchritteSauber(ergebnis: IndexErgebnis): boolean {
   const v = ergebnis.veroeffentlichung
   const embeddingsSauber = !e || (e.weiterAb === null && e.zaehler.aktuell === e.zeilen.length)
   const veroeffentlichungSauber = !v || (v.weiterAb === null && v.zaehler.gleich === v.zeilen.length)
-  return embeddingsSauber && veroeffentlichungSauber
+  const u = ergebnis.uebersetzungen
+  const uebersetzungenSauber = !u || (u.weiterAb === null && u.zaehler.aktuell + u.zaehler.keine === u.zeilen.length)
+  const m = ergebnis.medien
+  const medienSauber = !m || (m.weiterAb === null && m.zaehler.aktuell + m.zaehler.keine === m.zeilen.length)
+  return embeddingsSauber && veroeffentlichungSauber && uebersetzungenSauber && medienSauber
 }

@@ -30,14 +30,17 @@ schreiben.
 - [ ] Stand ansehen, liest nur:
       `pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --libraryId=<orig> --index`
 - [ ] Bestand schreiben (Twins, Embedding-Dateien, Veröffentlichungsstand im
-      Frontmatter, `library.json`, `templates/`):
+      Frontmatter, Übersetzungen, Medien-Kopien, `library.json`, `templates/`):
       `pnpm tsx scripts/verzeichnis-bestand.ts --email=<owner> --libraryId=<orig> --index --apply`
       Bei mehr Dokumenten als eine Seite: über die Brücke
-      `verzeichnis_schreiben` mit `embeddings: true, veroeffentlichung: true`
-      und `ab` = `weiterAb`, bis `weiterAb` null ist.
+      `verzeichnis_schreiben` mit `embeddings: true, veroeffentlichung: true,
+      uebersetzungen: true, medien: true` und `ab` = `weiterAb`, bis
+      `weiterAb` null ist.
 - [ ] Gegenprobe über die Brücke: `verzeichnis_pruefen` mit
-      `embeddingsPruefen: true, veroeffentlichungPruefen: true` — keine
-      Zeilen mit `fehlt`, `veraltet`, `abweichend`, `datei-fehlt`.
+      `embeddingsPruefen: true, veroeffentlichungPruefen: true,
+      uebersetzungenPruefen: true, medienPruefen: true` — keine Zeilen mit
+      `fehlt`, `veraltet`, `abweichend`, `datei-fehlt`. `medium-fehlt`
+      (Verweis ohne Medium) und `nur-datei` festhalten; sie kommen nicht mit.
       Was als `nicht-belegbar` steht, kommt beim Aufbau nicht mit (erst
       `index_aktualisieren` im Original).
 - [ ] Instanzdaten sichern: `instanzdaten_exportieren` mit
@@ -106,6 +109,11 @@ schreiben.
       = Kennung des Originals; `geheimnisseOhnePlatz` und `verbindungenAus`
       ansehen (Secretary- und Ingestion-Verbindung neu eintragen, falls nötig).
 - [ ] `verzeichnis_pruefen`: `libraryDatei.stand` jetzt `aktuell`.
+- [ ] `bibliothek_aus_verzeichnis` `schritte: [medien]` — prüfen, dann
+      `schreiben: true`. Erwartet: jede Zeile `hochgeladen` (Kopie in der
+      Ablage der Probe-Library), `einstellungen.umgeschrieben` = Zahl der
+      Website-Bilder in den Einstellungen, `libraryDatei.geschrieben`.
+      Zweiter Lauf (prüfen): alles `vorhanden`.
 - [ ] `bibliothek_aus_verzeichnis` `schritte: [index]` — prüfen. Jede Zeile
       ansehen, die nicht `aufzubauen` ist (`grund`).
 - [ ] Dasselbe mit `schreiben: true`, seitenweise (`ab` = `weiterAb`).
@@ -115,7 +123,9 @@ schreiben.
       daraus Anhänge und Folien) und `medienAusSammeldatei` (`_media_files`
       aus der Sammeldatei, wenn die Twin-Datei sie nicht trägt; daraus das
       Cover). Der Ingest lädt dabei Cover und Untertitel-Anhänge nach Azure,
-      unter der Kennung der Probe-Library.
+      unter der Kennung der Probe-Library. Außerdem: `uebersetzungen`
+      (`uebernommen` oder `keine-datei`) und `medien` (`umgeschrieben`;
+      `ohneKopie` und `nichtHochgeladen` müssen fehlen).
 - [ ] Zweiter Lauf `schritte: [index]` (prüfen): alles `aktuell`.
 
 ## 6. Instanzdaten
@@ -135,10 +145,13 @@ schreiben.
       muss gleich sein. Ein Cover aus derselben Datei trägt im Blob-Namen
       denselben Hash. Erwartet anders: `sourcePath`, Veröffentlichungsstand
       (`indexed`, `publication`) und berechnete Werte (Teppich, Ähnlichkeit,
-      die die Instanz nach dem Lauf neu rechnet).
-- [ ] Galerie im Browser: Cover und Bilder. Website-Bilder und Bilder aus dem
-      Erfassungs-Wizard liegen nur in Azure, nicht im Ordner; sie erscheinen,
-      weil die Probe dasselbe Azure nutzt.
+      die die Instanz nach dem Lauf neu rechnet), Medien-Adressen (zeigen
+      auf die Probe-Kennung, der Pfad dahinter ist derselbe).
+- [ ] Übersetzungen: je Dokument `translations*` gleich (ohne `pending`).
+      Kapitel-Vektoren: je Dokument dieselbe Zahl `chapterSummary`-Einträge
+      mit denselben `chapterId` und Embeddings.
+- [ ] Galerie im Browser: Cover, Website-Bilder (Logo, Hintergrund) und
+      Bilder aus dem Wizard kommen aus der Ablage der Probe-Library.
 - [ ] Abweichungen mit Grund festhalten (Hand-off oder Archiv), nichts von
       Hand nachbessern. Ein Feld, das nur im Original steht, ist ein Befund:
       Es lebt dann nur in der Datenbank, nicht in einer Datei.
@@ -150,8 +163,9 @@ schreiben.
       löschen.
 - [ ] Datenbank `common-knowledge-scout-probe` in Atlas löschen.
 - [ ] Kopie des Ordners löschen.
-- [ ] In Azure die Blobs unter `<Kennung der Probe-Library>/` löschen (Cover
-      und Untertitel aus dem Aufbau). Vorher auflisten und prüfen, dass jeder
+- [ ] In Azure die Blobs unter `<Kennung der Probe-Library>/` löschen (Cover,
+      Untertitel und Medien-Kopien aus dem Aufbau, auch
+      `<Kennung>/website/images/`). Vorher auflisten und prüfen, dass jeder
       Name mit dieser Kennung beginnt; Blobs des Originals liegen unter
       dessen Kennung und bleiben unberührt.
 - [ ] Prüfsumme der `library.json` im Original-Ordner gegen den Stand vor der

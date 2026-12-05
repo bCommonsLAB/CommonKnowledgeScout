@@ -88,13 +88,13 @@ Je Eintrag in `abschnitte`:
 
 | Feld | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
-| `id` | Text | ja | Eindeutig in der Datei. Abschnitte tragen ihre laufende Nummer als Text (`"0"`, `"1"` …), Kapitel `kapitel-<nummer>`, der Dokument-Vektor `dokument`. |
+| `id` | Text | ja | Eindeutig in der Datei. Abschnitte tragen ihre laufende Nummer als Text (`"0"`, `"1"` …), Kapitel `kapitel-<chapterId>` (seit 05.12.2026; vorher war `kapitel-<nummer>` beschrieben, geschrieben wurde so nie eine Datei), der Dokument-Vektor `dokument`. |
 | `art` | `abschnitt` \| `kapitel` \| `dokument` | ja | `abschnitt`: Textabschnitt des Dokuments. `kapitel`: Zusammenfassung eines Kapitels. `dokument`: ein Vektor für das ganze Dokument (Suche nach Dokumenten). |
 | `text` | Text | bei `abschnitt`, `kapitel` | Der Text, der zu diesem Vektor gehört. |
 | `start`, `ende` | ganze Zahl | nein | Zeichenpositionen **im eingebetteten Text**, siehe unten. |
 | `seite` | ganze Zahl | nein | Seite der Quelle, auf der die Mitte des Abschnitts liegt. |
 | `ueberschrift` | Text | nein | Überschrift, unter der der Abschnitt steht. |
-| `felder` | Objekt | nein | Weitere Angaben des Abschnitts, z. B. die Herkunft aus dem Anhang einer verbundenen Quelle (`sourceType`, `anhangIndex`, `anhangTitle`, `anhangQuelle`). |
+| `felder` | Objekt | nein; bei `kapitel` mit `chapterId` | Weitere Angaben des Abschnitts, z. B. die Herkunft aus dem Anhang einer verbundenen Quelle (`sourceType`, `anhangIndex`, `anhangTitle`, `anhangQuelle`). Bei `kapitel`: `chapterId` (Pflicht, gleich dem Teil der `id` nach `kapitel-`), `chapterTitle`, `chapterOrder`, `startChunk`, `endChunk`, `keywords`, soweit der Index sie führt. |
 
 **Warum der Text in der Datei steht.** Die Abschnitte schneidet der Dienst,
 der einbettet. Eingebettet wird nicht die Twin-Datei allein, sondern ein Text
@@ -144,9 +144,17 @@ Text dieser Twin-Datei passt; sonst `embedding-veraltet`. Weicht `dimension`
 von der Library ab, ist das ein Fehler. Abschnitte der Art `abschnitt` werden
 zu Chunks (`id` = laufende Nummer, `text`, `start`/`ende`, `seite`,
 `ueberschrift`, `felder` unverändert), der Eintrag `dokument` zum
-Dokument-Vektor. Einträge der Art `kapitel` kann der heutige Ingest nicht
-wiederherstellen — die Datei wird mit Grund abgewiesen, nicht teilweise
-übernommen (`src/lib/ingestion/vorberechnete-einbettung.ts`).
+Dokument-Vektor. Einträge der Art `kapitel` werden zu Kapitel-Vektoren
+(`kind: chapterSummary`, `_id` = `<fileId>-chap-<chapterId>`, die Angaben aus
+`felder` auf oberster Ebene, `src/lib/ingestion/kapitel-vektoren.ts`) — in
+derselben Form, die die Route `upsert-file` schrieb; den
+Veröffentlichungs-Status spiegelt der Ingest danach wie an den Abschnitten.
+Fehlt `felder.chapterId` oder passt sie nicht zur `id`, wird die Datei mit
+Grund abgewiesen, nicht teilweise übernommen
+(`src/lib/ingestion/vorberechnete-einbettung.ts`). Der heutige Ingest bettet
+selbst keine Kapitel ein; Kapitel-Vektoren im Bestand stammen aus
+`upsert-file`. Bis 05.12.2026 scheiterte das Schreiben der Datei für solche
+Dokumente (Kapitel-Vektoren tragen keinen `chunkIndex`).
 
 ## §6 Fingerabdruck des Twins
 
