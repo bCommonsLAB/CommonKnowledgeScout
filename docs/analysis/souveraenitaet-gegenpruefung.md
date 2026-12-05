@@ -138,10 +138,13 @@ Ordner (Stufe 2), dann Suche (mit E19), dann Antworten mit lokalem Modell.
 
 ## 4. Was das für den Plan heißt
 
-- Neue Entscheide E18–E21 im Plan `library-lebenszyklus` (Abschnitt 8).
-- E19 (offenes Embedding-Modell) gehört **vor** Stufe 1, zweite Welle:
-  Sonst schreiben wir Embedding-Dateien eines proprietären Modells in alle
-  Ordner und müssen sie später neu erzeugen.
+- Entscheide E18–E21 im Plan `library-lebenszyklus` (Abschnitt 8),
+  getroffen am 05.12.2026: Anmeldung selbst betrieben (E18); Embeddings je
+  Library wählbar, mehrere Sätze mit Kopf nebeneinander (E19, löst S2 ohne
+  Zwang zu einem Modell); Offline-Versprechen von KnowledgeScout mit
+  sichtbarer Volltextsuche (E20); Probe ab Stufe 2 (E21).
+- S3 wird geteilt: Was KnowledgeScout verspricht, steht in E20; was der
+  Secretary-Dienst leistet, wird in eigener Sitzung behandelt.
 - Die Souveränitäts-Probe wird Teil von Stufe 2.
 - ADR 0016 bleibt, Clerk ist dort aber „vorerst“; die Anmeldung bleibt
   austauschbar (E18).

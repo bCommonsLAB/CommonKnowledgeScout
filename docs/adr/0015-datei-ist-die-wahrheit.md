@@ -26,6 +26,14 @@
   bewusst exportieren und in eine neue Instanz importieren (Plan, UC14, E16);
   Jobs und Caches reisen nicht. Sterne und Kommentare können im Raum We als
   Dateien je Person reisen (Plan, E13).
+- **Embeddings** liegen als Datei je Dokument und Modell im Ordner; der Kopf
+  nennt Anbieter, Modell und Dimension. Sätze verschiedener Modelle dürfen
+  nebeneinander liegen; die Library wählt, welcher gilt (Plan, E19).
+- **Offline First in KnowledgeScout:** Lesen, Stöbern, Bearbeiten und
+  Aufbauen aus dem Ordner gehen immer ohne Netz. Was ein Modell braucht,
+  läuft über eine einstellbare Adresse, ohne festen Anbieter; eine
+  Volltextsuche ohne Modell steht sichtbar als zweite Ebene bereit (Plan,
+  E20). Was der Secretary-Dienst dafür leistet, ist eigene Entwicklung.
 - **Familien**: Der Server bleibt auf MongoDB, die Desktop-App nutzt PGlite.
   Innerhalb der SQL-Familie gilt ADR 0013 (ein Schema, zwei Treiber,
   `src/lib/db/`). Ein späterer Wechsel des Servers auf PostgreSQL ist ein

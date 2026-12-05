@@ -22,9 +22,10 @@ das dann eingegrenzt: Clerk bleibt für alle, die sich nur ausweisen müssen.
 - **Clerk bleibt vorerst die einzige Anmeldung**, für alle Rollen (lesen,
   kommentieren, Sterne, mitgestalten). Sitzungen, Konten und verknüpfte
   Identitäten bleiben bei Clerk. Die Anmeldung bleibt hinter `src/lib/auth`
-  austauschbar; Ziel ist ein selbst betriebener oder europäischer Anbieter
-  (Plan `library-lebenszyklus`, E18; Gegenprüfung
-  `docs/analysis/souveraenitaet-gegenpruefung.md`, S4).
+  austauschbar und wird durch eine selbst betriebene Anmeldung abgelöst
+  (Modus `selbst` nach dem Muster NatureScout; Plan `library-lebenszyklus`,
+  E18, Wellen L1–L2). Die Regeln dieses ADR gelten dann unverändert mit
+  dem neuen Konto.
 - **Je Library wählbar, wie Co-Creators in den Speicher schreiben:**
   - `geliehen` — mit dem Speicherzugang des Owners, sichtbar und bewusst
     (ADR 0011). Einzige Möglichkeit bei einem Ordner im Dateisystem des

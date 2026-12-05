@@ -4,7 +4,7 @@ overview: "Lebenszyklus einer Library als Anwendungsfälle, die Entwicklung dage
 status: geplant
 todos:
   - id: d0-entscheide
-    content: "D0 — Owner-Entscheide E10–E17, ADR 0015 (Datei ist die Wahrheit) und ADR 0016 (Co-Creators, Zugang wählbar) angenommen am 05.12.2026."
+    content: "D0 — Owner-Entscheide E10–E21, ADR 0015 (Datei ist die Wahrheit) und ADR 0016 (Co-Creators, Zugang wählbar) angenommen am 05.12.2026."
     status: completed
   - id: stufe-1-verzeichnis-vollstaendig
     content: "Stufe 1 — Verzeichnis vollständig: alles, was eine Instanz zum Aufbau braucht, liegt als Datei im Library-Ordner (Library-Datei, Vorlagen, Twins, Medien, Embeddings, Veröffentlichungsstand). Server, MongoDB."
@@ -23,6 +23,9 @@ todos:
     status: pending
   - id: a-anmeldung-speicher
     content: "A1–A3 — Co-Creators je Library wählbar mit geliehenem (ADR 0011) oder eigenem Speicherzugang (ADR 0016); Clerk bleibt einzige Anmeldung. A1 Verbindung je Person (OneDrive) und Prüfung, A2 Zugangsart je Library und Rolle daran binden, A3 Nextcloud-Login-Flow."
+    status: pending
+  - id: l-anmeldung-selbst
+    content: "L1–L2 — Anmeldung selbst betrieben (E18): L1 Modus `selbst` in src/lib/auth nach dem Muster NatureScout (Auth.js, Mail-Code, Einladung), L2 Bestand von Clerk übernehmen (Zuordnung über E-Mail), Clerk entfernen."
     status: pending
   - id: stufe-6-smartphone
     content: "Stufe 6 — Smartphone als Oberfläche einer Desktop-Instanz im eigenen Netz (gekoppelt, nicht anonym)."
@@ -99,7 +102,7 @@ man Mitglied sein müsste.
 | Medien (Bilder, Seiten aus PDFs) | im Ordner bei `azure-with-fs-backup`, sonst nur Azure | Pflicht im Ordner; Azure ist nur Auslieferung (O2) |
 | Vorlagen | `/templates/*.md` mit Import/Export, Wahrheit ist MongoDB | Wahrheit wird die Datei |
 | Einstellungen der Library | JSON-Export ohne Geheimnisse (`config-export.ts`), nicht im Ordner | `.knowledgescout/library.json` im Ordner, ohne Geheimnisse |
-| **Embeddings** | nur in der Datenbank | **neu**: eine Datei je Dokument neben dem Twin (E10) |
+| **Embeddings** | nur in der Datenbank | **neu**: eine Datei je Dokument und Modell neben dem Twin, Kopf mit Anbieter, Modell, Dimension (E10, E19) |
 | Veröffentlichungsstand (welche Dokumente im Index, welche öffentlich, Website-Seiten) | nur in der Datenbank | in Frontmatter bzw. `library.json` |
 | Sterne, Kommentare | nur in der Datenbank | im Raum We als Datei je Person (E13); sonst je Instanz |
 | Mitglieder, Sterne, Kommentare, Chats, Fragen, Verbrauch | je Instanz | bleiben zur Laufzeit je Instanz; **bewusster Export** als Instanz-Sicherung je Library und Import in eine neue Instanz (UC14, E16) |
@@ -211,16 +214,33 @@ direktem Mongo-Zugriff hinter Repos), nötig vor Stufe 3.
 | E16 | Ziel des Instanzdaten-Exports | **frei wählbar, standardmäßig nicht der geteilte Library-Ordner**; Sterne dürfen in den Library-Ordner |
 | E17 | Co-Creators über den Speicher | **beides erlauben, je Library wählbar** (`geliehen` / `eigen`); Clerk bleibt einzige Anmeldung; ADR 0016 |
 
-### Neu offen nach der Gegenprüfung (Ziel: souverän by design)
+### Entscheide nach der Gegenprüfung (Owner 05.12.2026)
 
-Aus [`souveraenitaet-gegenpruefung.md`](../../analysis/souveraenitaet-gegenpruefung.md):
+Aus [`souveraenitaet-gegenpruefung.md`](../../analysis/souveraenitaet-gegenpruefung.md).
+**Abgrenzung:** Hier steht nur, was KnowledgeScout verspricht. Was der
+Secretary-Dienst dafür leistet (lokale Modelle, z. B. über Ollama), ist eine
+eigene Entwicklung und wird in einer eigenen Sitzung behandelt.
 
-| # | Frage | Empfehlung |
+| # | Frage | Entscheid |
 |---|---|---|
-| E18 | Anmeldung ohne US-Anbieter: Ziel offen halten | Clerk vorerst; Ziel Modus `selbst` nach dem Muster NatureScout (Auth.js, eigene Benutzer, Mail-Code, Mailjet EU) und/oder OpenID Connect gegen einen europäischen oder selbst betriebenen Anbieter (z. B. Nextcloud). Ohne stillen Fallback beim Sitzungsgeheimnis |
-| E19 | Offenes Embedding-Modell als Standard | ja, **vor** Stufe 1, zweite Welle: offene Gewichte, mehrsprachig, lokal auf Desktop und Server; proprietäre Modelle nur als Wahl je Library. Sonst keine Suche offline |
-| E20 | Was heißt „Offline First“ genau? | Lesen, Stöbern, Suchen, Bearbeiten offline; Antworten und Erschließen mit wählbarem Anbieter: EU direkt (ohne US-Router) oder lokales Modell; Secretary selbst betreibbar und dokumentiert |
-| E21 | Souveränitäts-Probe in CI | ja, ab Stufe 2: Instanz ohne US-Dienste baut eine Beispiel-Library aus dem Ordner auf; wächst mit den Stufen |
+| E18 | Anmeldung ohne US-Anbieter | **selbst betrieben nach dem Muster NatureScout**: neuer Modus `selbst` in `src/lib/auth` (Auth.js, Benutzer in der eigenen Datenbank, Passwort oder 6-stelliger Mail-Code, Einladungs-Token, Mails über einen EU-Dienst). Sitzungsgeheimnis Pflicht, kein Fallback. Clerk läuft bis zur Umstellung weiter und entfällt danach. Wellen L1–L2 |
+| E19 | Embedding-Modell | **je Library wählbar, mehrere Sätze nebeneinander.** Jede Embedding-Datei nennt im Kopf Anbieter, Modell und Dimension; je Dokument dürfen Sätze verschiedener Modelle liegen (z. B. ein Anbieter und ein lokales Modell). Beim Aufbau nimmt die Instanz den Satz, der zum eingestellten Modell passt; fehlt er, meldet sie es (kein stilles Ausweichen). Ein offenes, lokal lauffähiges Modell wird angeboten, nicht erzwungen |
+| E20 | Was verspricht KnowledgeScout bei „Offline First“? | (1) Lesen, Stöbern, Bearbeiten und Aufbauen aus dem Ordner gehen **immer ohne Netz**. (2) Alles, was ein Modell braucht (Vektorsuche, Antworten, Erschließen), läuft über eine je Library oder Instanz **einstellbare Adresse** (Secretary, lokales Modell); KnowledgeScout setzt keinen bestimmten Anbieter voraus. (3) **Volltextsuche ohne Modell** als zweite Ebene, **sichtbar** gekennzeichnet. (4) Ohne Netz zeigt die Oberfläche, was nicht geht, statt still zu scheitern |
+| E21 | Souveränitäts-Probe | **ja, ab Stufe 2 in CI**, blockiert die PR: Instanz ohne Clerk, Azure und US-Dienste baut eine Beispiel-Library aus einem lokalen Ordner auf; wächst mit (Aufbau → Volltextsuche → Vektorsuche mit lokalem Satz) |
+
+### Format der Embedding-Dateien (zu E10, E19)
+
+- Eine Datei je Dokument **und Modell**, neben dem Twin, z. B.
+  `<twin>.emb.<anbieter>-<modell>.bin`.
+- Kopf (lesbar, versioniert): Formatversion, Anbieter, Modell, Dimension,
+  Zahlentyp (z. B. float16), Fingerabdruck des Twins, Liste der
+  Abschnitt-IDs; danach die Vektoren.
+- Passt der Fingerabdruck nicht mehr zum Twin, ist der Satz veraltet; die
+  Instanz meldet das und erzeugt ihn nur auf Anforderung neu.
+- Die Spezifikation kommt als Contract ins Repo (Gegenprüfung S6), damit
+  fremde Software die Dateien lesen kann.
+- Im Index der Instanz bekommt jeder Satz seinen eigenen Vektorraum
+  (Dimension aus dem Kopf); Sätze verschiedener Modelle werden nie gemischt.
 
 E2 (Antworten brauchen ein Sprachmodell übers Netz) gilt weiter: Aufbauen
 geht ohne Sprachmodell, Fragen beantworten nicht.
@@ -244,13 +264,16 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
 1. **Stufe 1, erste Welle (Server, MongoDB):** `.knowledgescout/library.json`
    schreiben und lesen (E11), Vorlagen als Datei maßgeblich,
    `persistToFilesystem` als Pflicht mit Bestands-Export der Twins.
-2. **Vorher E19 entscheiden** (offenes Embedding-Modell), dann
-   **Stufe 1, zweite Welle:** Embedding-Dateien je Dokument (E10),
+2. **Stufe 1, zweite Welle:** Embedding-Dateien je Dokument und Modell
+   mit Kopf (E10, E19; Format oben, Contract dazu),
    Veröffentlichungsstand in Frontmatter bzw. `library.json`,
    `instanzdaten_exportieren` (E16).
 3. **Stufe 2:** `bibliothek_aus_verzeichnis` (Aufbauen und Nachziehen von
    Hand, E14), `instanzdaten_importieren`; Probe: eine bestehende Library in
    einer leeren Instanz aufbauen und vergleichen; Souveränitäts-Probe in CI
    (E21).
-4. Unabhängig davon: **A1–A3** (ADR 0016).
-5. Danach Repo-Naht schließen, Stufe 3 (Desktop), dann E12.
+4. Unabhängig davon: **L1–L2** (Anmeldung selbst betrieben, E18) und
+   **A1–A3** (ADR 0016). L vor A ist sinnvoll: Dann verbinden Co-Creators
+   ihren Speicher gleich am neuen Konto.
+5. Volltextsuche ohne Modell (E20) mit Stufe 2 oder 3.
+6. Danach Repo-Naht schließen, Stufe 3 (Desktop), dann E12.

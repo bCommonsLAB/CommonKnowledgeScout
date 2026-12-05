@@ -288,8 +288,8 @@ Detail (warum, Symptome, Ausnahmen):
   Desktop (Stufe 3), Server-Wechsel nach Stufe 3 entscheiden. Plan
   `docs/plans/geplant/library-lebenszyklus.plan.md`
 - Akzeptiert (05.12.2026, Umsetzung geplant): `docs/adr/0016-co-creators-eigener-speicherzugang-waehlbar.md` —
-  ergaenzt ADR 0011: Clerk bleibt vorerst einzige Anmeldung (Ziel:
-  selbst betrieben/europaeisch, E18); je Library waehlbar,
+  ergaenzt ADR 0011: Clerk bleibt vorerst einzige Anmeldung, abgeloest
+  durch Modus `selbst` (E18, Wellen L1–L2); je Library waehlbar,
   ob Co-Creators mit dem geliehenen Zugang des Owners oder mit eigenem
   Speicher-Konto (Zugangsnachweis, Ordnerfreigabe als Bedingung) schreiben;
   kein stilles Ausweichen. Wellen A1–A3 im Plan `library-lebenszyklus`
