@@ -34,7 +34,11 @@ const SOURCE = { itemId: 'src-1', parentId: 'parent-1', name: 'Startseite.md' }
 const SEITE = '---\ndetailViewType: "website"\ntitle: "Startseite"\nlanguage: "de"\ntargetLanguage: "de"\n---\n<!-- section layout=text-only -->\n## Hi\n<!-- /section -->'
 
 function providerMit(markdown: string): StorageProvider {
-  return { getBinary: vi.fn(async () => ({ blob: new Blob([markdown]), mimeType: 'text/markdown' })) } as unknown as StorageProvider
+  return {
+    getBinary: vi.fn(async () => ({ blob: new Blob([markdown]), mimeType: 'text/markdown' })),
+    listItemsById: vi.fn(async () => []),
+    createFolder: vi.fn(async (_parent: string, name: string) => ({ id: `ordner:${name}`, type: 'folder', metadata: { name } })),
+  } as unknown as StorageProvider
 }
 
 beforeEach(() => {
@@ -48,7 +52,7 @@ describe('publiziereMarkdownQuelle', () => {
     const zeile = await publiziereMarkdownQuelle({
       library: LIB, userEmail: 'a@b.c', provider: providerMit(SEITE), source: SOURCE, zielsprache: 'de', trotzWarnungen: false,
     })
-    expect(h.upsertTwin).toHaveBeenCalledWith({ kind: 'transformation', targetLanguage: 'de', templateName: VORLAGE_WEBSITE, markdown: SEITE })
+    expect(h.upsertTwin).toHaveBeenCalledWith({ kind: 'transformation', targetLanguage: 'de', templateName: VORLAGE_WEBSITE, markdown: SEITE, shadowTwinFolderId: 'ordner:_Startseite.md' })
     expect(h.twinOptions[0]).toMatchObject({ sourceId: 'src-1', sourceName: 'Startseite.md', parentId: 'parent-1' })
     expect(h.ingest).toHaveBeenCalledWith('a@b.c', 'lib-1', 'src-1', 'Startseite.md', SEITE, undefined, undefined, expect.anything())
     expect(h.upsertTwin.mock.invocationCallOrder[0]).toBeLessThan(h.ingest.mock.invocationCallOrder[0])
