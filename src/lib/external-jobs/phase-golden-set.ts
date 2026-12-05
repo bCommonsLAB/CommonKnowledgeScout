@@ -14,6 +14,7 @@
 
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { baueFrageKontext } from '@/lib/chat/golden-set/kontext'
+import { MODELL_HERKUNFT_TEXT } from '@/lib/chat/golden-set/frage-modell'
 import { fahreGoldenSet } from '@/lib/chat/golden-set/lauf'
 import { parseGoldenSet } from '@/lib/chat/golden-set/schema'
 import { getServerProvider } from '@/lib/storage/server-provider'
@@ -37,7 +38,7 @@ export async function runGoldenSetPhase(job: ExternalJob): Promise<void> {
     const { blob } = await provider.getBinary(optionen.setSourceId)
     const set = parseGoldenSet(JSON.parse(await blob.text()))
     const kontext = await baueFrageKontext({ libraryId: job.libraryId, userEmail: job.userEmail, baseline: optionen.baseline, model: optionen.model })
-    await repo.pushLog(job.jobId, { phase: 'golden_set', progress: 0, message: `${set.fragen.length} Fragen, Modell ${kontext.model}${optionen.baseline ? ', BASELINE' : ''}` })
+    await repo.pushLog(job.jobId, { phase: 'golden_set', progress: 0, message: `${set.fragen.length} Fragen, Modell ${kontext.model} (${MODELL_HERKUNFT_TEXT[kontext.modellHerkunft]})${optionen.baseline ? ', BASELINE' : ''}` })
 
     const lauf = await fahreGoldenSet({
       kontext, set, titel: optionen.titel, retriever: optionen.retriever, temperature: optionen.temperature,
@@ -51,7 +52,7 @@ export async function runGoldenSetPhase(job: ExternalJob): Promise<void> {
     const name = berichtDateiname(optionen.setName, optionen.titel, new Date())
     const datei = await provider.uploadFile(optionen.setParentId, new File([`${lauf.markdown}\n`], name, { type: 'text/markdown' }))
     const ergebnis = {
-      titel: optionen.titel, model: lauf.model, baseline: optionen.baseline, richterModel: optionen.richterModel ?? null,
+      titel: optionen.titel, model: lauf.model, modellHerkunft: kontext.modellHerkunft, baseline: optionen.baseline, richterModel: optionen.richterModel ?? null,
       bericht: lauf.bericht, berichtDatei: { id: datei.id, name }, queryIds: lauf.queryIds,
     }
     await repo.appendMeta(job.jobId, { goldenSet: ergebnis }, 'phase-golden-set')

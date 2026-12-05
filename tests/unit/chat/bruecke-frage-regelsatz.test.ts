@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 // Der Kontext zieht Loader, Mongo und Modell-Repo nach; hier zaehlt nur die reine Wahl.
 vi.mock('@/lib/chat/loader', () => ({ loadLibraryChatContext: vi.fn() }))
-vi.mock('@/lib/db/llm-models-repo', () => ({ getDefaultLlmModel: vi.fn() }))
+vi.mock('@/lib/chat/golden-set/frage-modell', () => ({ waehleFrageModell: vi.fn() }))
 vi.mock('@/lib/repositories/vector-repo', () => ({ getCollectionNameForLibrary: vi.fn() }))
 
 import { regeltextFuerFrage } from '@/lib/chat/golden-set/kontext'
