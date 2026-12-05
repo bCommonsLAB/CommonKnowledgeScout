@@ -6,8 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const stub = vi.hoisted(() => ({
   listeTwinFamilien: vi.fn(), ladeIndexStaende: vi.fn(), vermerkeAufbau: vi.fn(), deleteVectorsByFileId: vi.fn(),
-  upsertMarkdown: vi.fn(), befundeDokument: vi.fn(), teppich: vi.fn(),
+  upsertMarkdown: vi.fn(), befundeDokument: vi.fn(), teppich: vi.fn(), quellen: vi.fn(),
 }))
+vi.mock('@/lib/library/aufbau-quellen', () => ({ vermerkeQuellenAusTwin: stub.quellen }))
 vi.mock('@/lib/repositories/twin-familien-seite', () => ({ listeTwinFamilien: stub.listeTwinFamilien }))
 vi.mock('@/lib/repositories/index-aufbau-vermerk', () => ({ ladeIndexStaende: stub.ladeIndexStaende, vermerkeAufbau: stub.vermerkeAufbau }))
 vi.mock('@/lib/repositories/vector-repo', () => ({ deleteVectorsByFileId: stub.deleteVectorsByFileId, getVectorCollectionName: () => 'vektoren' }))
@@ -31,6 +32,7 @@ describe('baueIndexAusVerzeichnis', () => {
     stub.listeTwinFamilien.mockResolvedValue({ familien: [familie('a'), familie('b'), familie('c'), familie('d')], weiterAb: 'd' })
     stub.ladeIndexStaende.mockResolvedValue(new Map())
     stub.upsertMarkdown.mockResolvedValue({ chunksUpserted: 3 })
+    stub.quellen.mockResolvedValue(2)
     stub.befundeDokument.mockImplementation(async ({ doc }: { doc: { sourceId: string } }) => {
       if (doc.sourceId === 'a') return { stand: 'aufzubauen', plan }
       if (doc.sourceId === 'b') return { stand: 'herauszunehmen', grund: 'indexed: false' }
@@ -63,5 +65,19 @@ describe('baueIndexAusVerzeichnis', () => {
     expect(stub.deleteVectorsByFileId).toHaveBeenCalledWith('vektoren', 'b')
     expect(stub.teppich).toHaveBeenCalledTimes(1)
     expect(lauf).toMatchObject({ aufgebaut: 1, herausgenommen: 1 })
+  })
+
+  it('vermerkt die Quellen der Sammeldatei vor dem Ingest', async () => {
+    const lauf = await baueIndexAusVerzeichnis(auftrag(true))
+    expect(stub.quellen).toHaveBeenCalledWith(expect.objectContaining({ libraryId: 'lib-1', sourceId: 'a', parentId: 'eltern', twinMarkdown: 'md' }))
+    expect(stub.quellen.mock.invocationCallOrder[0]).toBeLessThan(stub.upsertMarkdown.mock.invocationCallOrder[0])
+    expect(lauf.zeilen[0]).toMatchObject({ sourceId: 'a', aktion: 'aufgebaut', quellen: 2 })
+  })
+
+  it('baut nicht auf, wenn eine Quelle im Ordner fehlt', async () => {
+    stub.quellen.mockRejectedValue(new Error('Quelle(n) der Sammeldatei nicht im Ordner: x.pdf'))
+    const lauf = await baueIndexAusVerzeichnis(auftrag(true))
+    expect(stub.upsertMarkdown).not.toHaveBeenCalled()
+    expect(lauf.zeilen[0].fehler).toMatch(/nicht im Ordner/)
   })
 })

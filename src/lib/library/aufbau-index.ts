@@ -23,6 +23,7 @@ import { deleteVectorsByFileId, getVectorCollectionName } from '@/lib/repositori
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { befundeDokument, type AufbauBefund, type AufbauStand } from './aufbau-dokument'
+import { vermerkeQuellenAusTwin } from './aufbau-quellen'
 import { embeddingModellDerLibrary, type EmbeddingModell } from './embedding-bestand'
 
 export interface AufbauZeile {
@@ -36,6 +37,8 @@ export interface AufbauZeile {
   /** Nur im Schreiblauf. */
   aktion?: 'aufgebaut' | 'herausgenommen'
   chunks?: number
+  /** Nur im Schreiblauf: Zahl der Quellen der Sammeldatei, vermerkt aus `_source_files` (0 = keine Sammeldatei). */
+  quellen?: number
   fehler?: string
 }
 
@@ -67,6 +70,11 @@ async function schreibe(auftrag: AufbauIndexAuftrag, libraryKey: string, zeile: 
   }
   const plan = befund.plan
   if (befund.stand !== 'aufzubauen' || !plan) return
+  // Sammeldatei: Quellen vor dem Ingest vermerken, sonst fehlen Anhaenge, Folien und Cover aus den Quellen.
+  zeile.quellen = await vermerkeQuellenAusTwin({
+    libraryId: auftrag.library.id, userEmail: auftrag.userEmail, provider: auftrag.provider,
+    sourceId: doc.sourceId, sourceName: doc.sourceName, parentId: doc.parentId, twinMarkdown: plan.twinMarkdown,
+  })
   const meta: Record<string, unknown> = { [INGEST_META_SOURCE_FILE_NAME_KEY]: doc.sourceName, publication: plan.publication }
   const ergebnis = await IngestionService.upsertMarkdown(
     auftrag.userEmail, auftrag.library.id, doc.sourceId, doc.sourceName, plan.twinMarkdown, meta,
