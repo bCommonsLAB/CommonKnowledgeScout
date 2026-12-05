@@ -32,6 +32,7 @@ import { startQueryLog } from '@/lib/logging/query-logger'
 import { findQueryByQuestionAndContext } from '@/lib/db/queries-repo'
 import type { NachpruefungErgebnis } from '@/types/nachpruefung'
 import { baueFrageKontext } from './golden-set/kontext'
+import type { ModellHerkunft } from './golden-set/frage-modell'
 import type { RetrieverWahl } from './golden-set/lauf'
 
 /**
@@ -55,6 +56,8 @@ export interface FrageAntwort {
   antwort: string
   retriever: string
   model: string
+  /** `library` = chat.models.chat der Library; `standard` = Standard-Modell der App, weil die Library keines nennt. */
+  modellHerkunft: ModellHerkunft
   baseline: boolean
   /** Name des gewaehlten Regelsatzes; fehlt = `antwortregeln` der Library. */
   regelsatz?: string
@@ -89,7 +92,7 @@ export async function beantworteFrage(args: {
   if (!frage) throw new Error('frage ist leer')
   const regelsatz = args.regelsatz?.trim() || undefined
   const kontext = await baueFrageKontext({ libraryId, userEmail, baseline: args.baseline, regelsatz })
-  const { ctx, facetDefsFuerModell, antwortregeln, facettenKontext, apiKey, model } = kontext
+  const { ctx, facetDefsFuerModell, antwortregeln, facettenKontext, apiKey, model, modellHerkunft } = kontext
   const wunsch = args.perspektive ?? {}
   const targetLanguage = wunsch.targetLanguage ?? kontext.chatConfig.targetLanguage
   if (targetLanguage === 'global') {
@@ -125,7 +128,7 @@ export async function beantworteFrage(args: {
     })
     if (treffer?.answer?.trim()) {
       return {
-        queryId: treffer.queryId, cacheTreffer: true, antwort: treffer.answer, retriever: treffer.retriever ?? retriever, model, baseline: args.baseline, ...(regelsatz ? { regelsatz } : {}), perspektive,
+        queryId: treffer.queryId, cacheTreffer: true, antwort: treffer.answer, retriever: treffer.retriever ?? retriever, model, modellHerkunft, baseline: args.baseline, ...(regelsatz ? { regelsatz } : {}), perspektive,
         anzahlDokumente: null, dokumente: [], zitiert: (treffer.references ?? []).map((r) => r.number), nachpruefung: treffer.nachpruefung ?? null, timing: null,
       }
     }
@@ -144,7 +147,7 @@ export async function beantworteFrage(args: {
   })
   const gruppen = dokumenteNummerieren(output.sources)
   return {
-    queryId, cacheTreffer: false, antwort: output.answer, retriever, model, baseline: args.baseline, ...(regelsatz ? { regelsatz } : {}), perspektive,
+    queryId, cacheTreffer: false, antwort: output.answer, retriever, model, modellHerkunft, baseline: args.baseline, ...(regelsatz ? { regelsatz } : {}), perspektive,
     anzahlDokumente: gruppen.length,
     dokumente: args.ohneDokumente ? [] : gruppen.map((g) => ({
       nummer: g.nummer, fileId: g.fileId, name: g.fileName ?? null,

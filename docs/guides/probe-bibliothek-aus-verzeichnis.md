@@ -76,9 +76,10 @@ schreiben.
       richten. Den Schlüssel nie ausgeben, nur in eine Datei schreiben.
 - [ ] Nur für `frage_stellen` (Schritt 7): Die leere Datenbank hat keine
       Sprachmodelle. `llm_models` aus Dev oder Prod in die Probe kopieren
-      (dort nur lesen). Achtung: `frage_stellen` nimmt das Standard-Modell
-      der App, nicht `chat.models.chat` der Library — für einen fairen
-      Vergleich dasselbe Modell wie das Original. Dazu der lokale Secretary
+      (dort nur lesen). `frage_stellen` nimmt `chat.models.chat` der
+      Library, ohne dieses das Standard-Modell der App (seit Brücke 2.112.2);
+      für einen fairen Vergleich `model` und `modellHerkunft` beider
+      Antworten vergleichen. Dazu der lokale Secretary
       (127.0.0.1:5001); ohne VPN scheitert dort die Chat-Completion an der
       Namensauflösung, das Embedding läuft.
 - [ ] Ab hier vor jedem Schritt prüfen, dass die Brücke an der

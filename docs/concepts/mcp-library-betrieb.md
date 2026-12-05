@@ -47,8 +47,11 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 - **60-Sekunden-Grenze der Brücke**: alles mit mehr als einem Modellaufruf
   läuft als Job (`golden_set_fahren`); `frage_stellen` ist eine Frage und
   bleibt synchron.
-- **Modell aus der App**, nicht aus dem Aufruf (Standard-Modell; Owner-Entscheid
-  28.08.2026).
+- **Modell aus der Library**, nicht aus dem Aufruf (Owner-Entscheid
+  28.08.2026): `chat.models.chat`, ohne dieses das Standard-Modell der App;
+  die Antwort nennt `modellHerkunft`. Ein abgeschaltetes Library-Modell ist
+  ein Fehler mit den wählbaren Modellen (seit 2.112.2, vorher immer das
+  Standard-Modell).
 
 ## Der Ablauf nach dem Live-Test 07./08.10.
 

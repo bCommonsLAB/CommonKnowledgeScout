@@ -7,7 +7,8 @@
  * dem Archiv, Bericht als Markdown daneben, Stand ueber job_status) und
  * einen Query-Log lesen. `baseline` misst den Stand ohne Woerterbuch und
  * Antwortregeln — auch nachtraeglich, wenn die Settings schon gefuellt sind.
- * Das Modell kommt aus der App (Standard-Modell), nicht aus dem Aufruf.
+ * Das Modell kommt aus der Library (chat.models.chat), ohne dieses aus der App
+ * (Standard-Modell) — nie aus dem Aufruf; die Antwort nennt die Herkunft.
  *
  * @module mcp
  */
@@ -51,7 +52,9 @@ export function registerMessenTools(server: McpServer): void {
         'treffen will, gibt sie mit (z. B. targetLanguage "de"); die Antwort nennt die wirksame perspektive. Dauert 10–40 s (Modellaufruf); fuer ' +
         'ganze Sets golden_set_fahren. regelsatz: ein benannter Regelsatz der Library statt antwortregeln — derselbe Weg wie ein Reiter ' +
         'der Website (rules=<name>); unbekannter Name und regelsatz zusammen mit baseline werden abgewiesen; die Namen nennt konfiguration_lesen ' +
-        '(Bereich antwortregeln). ohneDokumente: true laesst die grosse Dokumentliste weg (anzahlDokumente bleibt). Schreibt nur einen Query-Log-Eintrag.',
+        '(Bereich antwortregeln). Modell: das Chat-Modell der Library (chat.models.chat, konfiguration_lesen Bereich modelle), ' +
+        'ohne dieses das Standard-Modell der App; die Antwort nennt model und modellHerkunft (library | standard); ein in der KS-Liste ' +
+        'abgeschaltetes Library-Modell ist ein Fehler mit den waehlbaren Modellen. ohneDokumente: true laesst die grosse Dokumentliste weg (anzahlDokumente bleibt). Schreibt nur einen Query-Log-Eintrag.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         frage: z.string().min(3).max(2000),
@@ -97,7 +100,8 @@ export function registerMessenTools(server: McpServer): void {
         'Story-Modus — als Job, weil jede Frage einen Modellaufruf kostet. Jede Frage bekommt einen ' +
         'Query-Log (filtersNormalized.goldenSet). Der Bericht (Quote je Fragetyp und je Facettenwert) ' +
         'landet als Markdown NEBEN der Set-Datei und in job_status (ergebnis). baseline misst den ' +
-        'Vorher-Wert; richterModel schaltet die Richter-Rubrik zu. Antwortet sofort mit jobId. ' +
+        'Vorher-Wert; richterModel schaltet die Richter-Rubrik zu. Modell wie frage_stellen (chat.models.chat der Library, sonst ' +
+        'Standard-Modell der App; ergebnis.model und ergebnis.modellHerkunft); ein abgeschaltetes Library-Modell laesst den Job scheitern. Antwortet sofort mit jobId. ' +
         'SCHREIBT; nur nach Bestaetigung.',
       inputSchema: {
         libraryId: LIBRARY_ID,

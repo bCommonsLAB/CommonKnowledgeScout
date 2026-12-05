@@ -4,7 +4,7 @@
  * @description
  * Was der Golden-Set-Laeufer (`scripts/golden-set-run.ts`) und die
  * Bruecken-Werkzeuge `frage_stellen`/`golden_set_fahren` gemeinsam brauchen:
- * Library-Kontext, Facetten, das Modell, die aufgeloesten Antwortregeln und
+ * Library-Kontext, Facetten, das Modell (`frage-modell.ts`), die aufgeloesten Antwortregeln und
  * der Facetten-Kontext fuer den Cache — einmal gebaut, nicht dreimal.
  * `baseline` nimmt dem Modell Woerterbuch und Antwortregeln (Stand vor
  * m1–m4), die Pruefung behaelt das volle Schema.
@@ -17,7 +17,7 @@ import { parseFacetDefs, type FacetDef } from '@/lib/chat/dynamic-facets'
 import { loeseAntwortregelnAuf, waehleAntwortregeln } from '@/lib/chat/antwortregeln'
 import type { AntwortregelnEintrag } from '@ks/contracts'
 import { facettenKontextFuerCache } from '@/lib/chat/quellen-kontext'
-import { getDefaultLlmModel } from '@/lib/db/llm-models-repo'
+import { waehleFrageModell, type ModellHerkunft } from './frage-modell'
 import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import type { NormalizedChatConfig } from '@/lib/chat/config'
 
@@ -35,6 +35,8 @@ export interface FrageKontext {
   facettenKontext: string | undefined
   apiKey: string | undefined
   model: string
+  /** Woher `model` kommt: Aufruf, `chat.models.chat` der Library oder Standard-Modell der App. */
+  modellHerkunft: ModellHerkunft
   baseline: boolean
 }
 
@@ -57,7 +59,7 @@ export async function baueFrageKontext(args: {
   libraryId: string
   userEmail: string
   baseline: boolean
-  /** Weglassen = Standard-Modell der App. */
+  /** Weglassen = Chat-Modell der Library (`chat.models.chat`), ohne dieses das Standard-Modell der App. */
   model?: string
   /** Benannter Regelsatz statt `antwortregeln` (wie `?rules=<name>` der Website). */
   regelsatz?: string
@@ -65,8 +67,7 @@ export async function baueFrageKontext(args: {
   const ctx = await loadLibraryChatContext(args.userEmail, args.libraryId)
   if (!ctx) throw new Error(`Library ${args.libraryId} fuer ${args.userEmail} nicht gefunden`)
   const facetDefs = parseFacetDefs(ctx.library)
-  const model = args.model ?? (await getDefaultLlmModel())?.modelId
-  if (!model) throw new Error('Kein Modell: model fehlt und die App hat kein Standard-Modell')
+  const { model, modellHerkunft } = await waehleFrageModell({ aufruf: args.model, library: ctx.library.config?.chat?.models?.chat })
   const facetDefsFuerModell = args.baseline
     ? facetDefs.map((f) => { const ohne = { ...f }; delete ohne.werte; return ohne })
     : facetDefs
@@ -82,6 +83,7 @@ export async function baueFrageKontext(args: {
     facettenKontext: facettenKontextFuerCache(facetDefsFuerModell),
     apiKey: ctx.library.config?.publicPublishing?.apiKey,
     model,
+    modellHerkunft,
     baseline: args.baseline,
   }
 }
