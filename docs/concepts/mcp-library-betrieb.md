@@ -495,7 +495,12 @@ Plan `docs/plans/webseiten-erschliessen.plan.md`.
   Feld: Die Pipeline verwirft Werte außerhalb des Wörterbuchs und meldet sie
   in `job_status.befunde`.
 - **Vorlagen sind über die Brücke les- und schreibbar** (`vorlage_lesen`,
-  `vorlage_schreiben`), ohne Datei in `templates/`.
+  `vorlage_schreiben`). Seit ADR 0015 schreibt `vorlage_schreiben` erst die
+  Datei `templates/<name>.md`, dann die Datenbank; eine im Ordner geänderte
+  Datei zieht `verzeichnis_schreiben` (`vorlagen: "nachziehen"`) nach.
+- **Was im Ordner liegen muss, ist prüfbar.** `verzeichnis_pruefen` zeigt
+  den Stand von Library-Datei, Vorlagen und Twin-Export;
+  `verzeichnis_schreiben` stellt ihn her. Nichts wird gelöscht.
 - **Eine neue Library ist sofort benutzbar.** `bibliothek_anlegen` legt ihr
   Verzeichnis auf der Speicher-Verbindung an; `speicher_pruefen` sagt, ob die
   Verbindung nicht antwortet oder nur das Verzeichnis fehlt.

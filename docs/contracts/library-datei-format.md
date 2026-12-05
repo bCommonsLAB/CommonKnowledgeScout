@@ -110,6 +110,9 @@ die Datei und wird durchgereicht.
   Abstand danach als `fehlt` oder `veraltet` mit den abweichenden Bereichen.
 - Eine vorhandene, nicht lesbare Datei wird beim Schreiben ersetzt; das
   Ergebnis nennt den Grund in `ersetztUnlesbar`.
+- Von Hand: Brücken-Werkzeuge `verzeichnis_pruefen` (Stand) und
+  `verzeichnis_schreiben` mit `libraryDatei: true`; für den Bestand aller
+  Libraries `scripts/verzeichnis-bestand.ts` (Vorgabe: nur prüfen).
 
 **Stand Stufe 1:** Die Instanz schreibt die Datei aus ihrer Datenbank. Das
 Aufbauen einer Library **aus** der Datei (`bibliothek_aus_verzeichnis`) kommt

@@ -271,9 +271,16 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
 
 ## 10. Nächste Schritte
 
-1. **Stufe 1, erste Welle (Server, MongoDB):** `.knowledgescout/library.json`
-   schreiben und lesen (E11), Vorlagen als Datei maßgeblich,
-   `persistToFilesystem` als Pflicht mit Bestands-Export der Twins.
+1. **Stufe 1, erste Welle (Server, MongoDB) — gebaut 05.12.2026:**
+   `.knowledgescout/library.json` schreiben und lesen (E11; Contract
+   `docs/contracts/library-datei-format.md`), Vorlagen als Datei maßgeblich
+   (`templates-contracts` §6), `persistToFilesystem` als Pflicht mit
+   Bestands-Export der Twins (`shadow-twin-contracts` §4). Bedienung:
+   `verzeichnis_pruefen` / `verzeichnis_schreiben` und
+   `scripts/verzeichnis-bestand.ts`. **Offen beim Owner:** der Bestandslauf
+   in Dev und Prod. Reste: Wizard-Abläufe haben noch kein Dateiformat;
+   `.knowledgescout/` und `templates/` sind vom Quellen-Scan nicht eigens
+   ausgenommen; tote Zweige `!persistToFilesystem` in `external-jobs/`.
 2. **Stufe 1, zweite Welle:** Embedding-Dateien je Dokument und Modell
    mit Kopf (E10, E19; Format oben, Contract dazu),
    Veröffentlichungsstand in Frontmatter bzw. `library.json`,

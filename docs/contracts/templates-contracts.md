@@ -26,7 +26,10 @@ arbeiten.
   - `src/lib/templates/builtin-creation-templates.ts`
 - Service-Layer (mit I/O):
   - `template-service.ts` — File-basierter Legacy-Service
-  - `template-service-mongodb.ts` — Primaere Persistenz
+  - `template-service-mongodb.ts` — abgeleiteter Stand in MongoDB (Lesen)
+  - `template-schreibweg.ts` — einziger Schreibweg (Datei zuerst, §6)
+  - `template-datei.ts`, `template-abgleich.ts`, `template-bestand.ts` —
+    Datei unter `templates/`, Abgleich, Export und Nachziehen (§6)
   - `template-service-client.ts` — Client-Side Wrapper
   - `template-import-export.ts` — Import/Export
   - `library-creation-config.ts` — Library-Creation-Config-Logik
@@ -106,12 +109,34 @@ sollte sich vorzugsweise auf `template-service-client.ts` beschraenken.
 
 ## §6 MongoDB- vs. Filesystem-Vertrag
 
-- **Primaere Quelle**: MongoDB (`template-service-mongodb.ts`).
-  Filesystem-Service ist **Legacy** fuer Import + Migration.
-- Neue Code-Pfade muessen MongoDB nutzen, NICHT Filesystem.
-- `template-service.ts` (Filesystem) bleibt fuer:
-  - `/api/templates/import` (Storage → Mongo)
-  - Backward-Compat in einzelnen UI-Pfaden
+Seit ADR 0015 (Stufe 1, 05.12.2026): **Die Datei `templates/<name>.md` im
+Library-Ordner ist die Wahrheit einer Vorlage, MongoDB ist daraus abgeleitet.**
+
+- **Schreiben** geht ausschliesslich ueber `template-schreibweg.ts`
+  (`legeVorlageAn`, `aendereVorlage`, `loescheVorlage`): Contract pruefen →
+  Konflikt pruefen → **erst die Datei, dann MongoDB**. Scheitert die Datei,
+  bleibt MongoDB unveraendert. Kein Code-Pfad schreibt eine Vorlage direkt
+  ueber `TemplateRepository`, ausser dem Schreibweg und dem Nachziehen.
+- **Lesen** (Pipeline, UI, Bruecke) kommt weiter aus MongoDB
+  (`template-service-mongodb.ts`) — als abgeleiteter Stand.
+- **Konflikt statt Ueberschreiben**: Liegt im Ordner eine Datei, die juenger
+  ist als der MongoDB-Eintrag und inhaltlich abweicht, wirft der Schreibweg
+  `VorlagenDateiKonflikt` (HTTP 409 `vorlagen_datei_konflikt`). Eine aeltere
+  abweichende Datei ist Bestand und wird ersetzt. Ohne Zeitpunkt wird nicht
+  geraten: Konflikt.
+- **Abgleich** (`template-abgleich.ts`, `template-bestand.ts`): je Vorlage
+  `gleich | datei-fehlt | nur-datei | datei-neuer | datenbank-neuer |
+  zeit-unbekannt`. `exportiereVorlagen` (MongoDB → Datei, Bestand) und
+  `zieheVorlagenNach` (Datei → MongoDB, Nachziehen von Hand, E14) schreiben
+  nur die eindeutige Richtung; alles andere braucht `ueberschreiben`. **Kein
+  Schritt loescht.**
+- **Speicherzugriff** nur ueber `template-datei.ts` und das
+  `StorageProvider`-Interface (Namen ohne Gross/Klein; doppelte Namen werfen).
+- **Ausnahme**: Wizard-Ablaeufe (`kind: 'wizard'`) haben noch kein
+  Dateiformat und liegen nur in MongoDB; `pruefeVorlagen` zaehlt sie als
+  `flowEntitaetenOhneDatei`.
+- `template-service.ts` (Filesystem, Legacy) bleibt fuer
+  `/api/templates/import` und Backward-Compat in einzelnen UI-Pfaden.
 
 ## §7 Test-Vertrag
 

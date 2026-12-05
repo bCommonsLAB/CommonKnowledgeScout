@@ -93,6 +93,20 @@ denselben Key fuer dasselbe Artefakt liefern.
   Source of Truth fuer Writes.
 - Mongo-Shadow-Twin-IDs sind virtuelle IDs — siehe
   `shadow-twin-architecture.mdc` und §2: nicht an Provider weiterreichen.
+- **`persistToFilesystem` ist Pflicht** (ADR 0015, Stufe 1, 05.12.2026):
+  `getShadowTwinConfig(library).persistToFilesystem` ist immer `true`, es
+  gibt keinen Schalter mehr. Jeder neue Twin liegt auch als Datei neben der
+  Quelle. Kein Code-Pfad darf das Schreiben der Datei wegen eines
+  gespeicherten `false` ueberspringen.
+- **Gespeichertes `false` ist nur noch ein Marker** fuer „Bestands-Export
+  offen" (`twinBestandExportOffen(library)`): Diese Library fuehrte ihre
+  bisherigen Twins nur in MongoDB. Bis zum Abschluss behaelt sie die
+  bisherige Anzeige (`isFilesystemBacked` ist `false`, Twin-Ordner bleiben
+  sichtbar wie zuvor). Der Bestand wird ueber die Sync-Engine mit dem Preset
+  `export` geschrieben (`src/lib/library/twin-bestand-export.ts`); der Marker
+  faellt erst, wenn ein frischer check-Lauf ueber die GANZE Library keine
+  offene Operation und keinen Fehler zeigt. Ein Vermerk ohne Pruefung ist
+  verboten.
 
 ## §5 Helper statt direkter `library.config.shadowTwin`-Zugriffe
 

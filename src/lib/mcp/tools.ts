@@ -78,6 +78,7 @@ import { registerUebergebenTool } from './tools-uebergeben'
 import { registerStorageTools } from './storage'
 import { registerVorlagenTool } from './tools-vorlagen'
 import { registerVorlageTextTools } from './tools-vorlage-text'
+import { registerVerzeichnisTools } from './tools-verzeichnis'
 import { registerWebsitePublizierenTools } from './tools-website-publizieren'
 import { registerDokumentUebersetzenTool } from './tools-dokument-uebersetzen'
 import { registerBibliothekTexteUebersetzenTool } from './tools-bibliothek-texte-uebersetzen'
@@ -155,6 +156,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
   registerStandTool(server)
   registerThemenTool(server)
   registerProtokollTool(server)
+  // ADR 0015, Stufe 1: Library-Datei, Vorlagen und Twins im Verzeichnis pruefen und schreiben.
+  registerVerzeichnisTools(server)
   registerInfoTool(server)
   server.registerTool(
     'bibliotheken_auflisten',
