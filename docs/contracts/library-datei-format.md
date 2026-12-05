@@ -18,7 +18,8 @@ kennen.
 - UTF-8, JSON (RFC 8259), eingerückt mit zwei Leerzeichen, Zeilenende am
   Schluss. Die Reihenfolge der Schlüssel hat keine Bedeutung.
 - Der Ordner `.knowledgescout/` gehört KnowledgeScout. Weitere Dateien darin
-  (Personen-Dateien) bekommen eigene Contracts. Embedding-Dateien liegen
+  (Personen-Dateien) bekommen eigene Contracts; die Kopien der Medien liegen
+  unter `.knowledgescout/medien/` (§8). Embedding-Dateien liegen
   nicht hier, sondern im Twin-Ordner der Quelle
   ([`embedding-datei-format.md`](embedding-datei-format.md)); der
   Veröffentlichungsstand je Dokument steht im Frontmatter des Twins.
@@ -153,3 +154,47 @@ schreiben, bis sie sie ihrerseits übernimmt — der Konflikt ist sichtbar
    sie beim Lesen an; ein Test je alter Version belegt das.
 3. Diesen Contract um den Abschnitt der neuen Version ergänzen. Die
    Beschreibung alter Versionen bleibt stehen.
+
+## §8 Medien unter `.knowledgescout/medien/` (seit 05.12.2026)
+
+Website-Bilder (Logo, Hintergrund, Bilder der Seiten) und Bilder mit Bereich
+(`books`, `sessions`; aus dem Erfassungs-Wizard und vom Ingest, z. B. Cover)
+liegen in der Medienablage der Instanz (Azure oder lokal). Einstellungen und
+Transformationen verweisen mit Adresse darauf. Damit eine Instanz sie ohne
+die Ablage der anderen aufbauen kann, liegt je verwiesenem Medium eine Kopie
+im Ordner (Plan `library-lebenszyklus`, Entscheid C1 vom 05.12.2026).
+
+- **Pfad:** `.knowledgescout/medien/<pfad>`, `<pfad>` ist der Pfad des
+  Mediums in der Ablage ohne den Library-Teil, z. B.
+  `website/images/logo.png` oder `books/<owner>/<hash>.jpg`. Die Bytes sind
+  die des Mediums, unverändert.
+- **Erkannt** werden Adressen der Form
+  `https://<konto>/<container>/<library>/<bereich>/…` und
+  `/api/media/<library>/<bereich>/…` mit `<bereich>` = `website/images`,
+  `books` oder `sessions` (`src/lib/library/medien/adressen.ts`). Verweise
+  auf eine andere Library zählen nur (`fremd`), es wird nichts kopiert.
+- **Geschrieben** wird nach `bild_veroeffentlichen` und dem Hochladen in den
+  Einstellungen (Website-Bilder, ersetzt die Kopie) und nach dem Ingest (alle
+  Verweise der Transformation des Dokuments). Bilder aus dem Wizard kommen
+  erst mit dem Ingest in den Ordner: Die Erfassung schreibt nie in den
+  Speicher der Library (ADR 0004). Scheitert die Kopie, bleibt das Medium
+  gültig; Antwort (`verzeichnis`) und Log nennen den Grund.
+- **Bestand:** `verzeichnis_pruefen` (`medienPruefen`) und
+  `verzeichnis_schreiben` (`medien: true`). Stände: `aktuell`, `keine`
+  (kein Verweis), `fehlt` (Kopie fehlt, das Medium liegt in der Ablage),
+  `medium-fehlt` (weder Kopie noch Medium — der Verweis zeigt ins Leere,
+  nicht herzustellen), `nicht-zuordenbar`, `fehler`. Die Einstellungen
+  stehen als Zeile mit `fileId: null`. Es wird nie gelöscht.
+- **Aufbau:** `bibliothek_aus_verzeichnis`, Schritt `medien` (nach
+  `einstellungen`), lädt jede Kopie in die Medienablage dieser Instanz, unter
+  der Kennung dieser Library, und schreibt die Adressen in den Einstellungen
+  um (danach wird `library.json` neu geschrieben). Der Schritt `index`
+  schreibt danach die Adressen im Meta-Dokument jedes Dokuments um
+  (Zeilenfeld `medien`). Umgeschrieben wird nur eine Adresse, deren Kopie im
+  Ordner liegt **und** in der eigenen Ablage angekommen ist; sonst bleibt sie
+  stehen und erscheint als `ohneKopie` bzw. `nichtHochgeladen`.
+- **Grenzen:** Die Twin-Dateien behalten die Adressen der Instanz, die sie
+  geschrieben hat; umgeschrieben wird nur in der Datenbank. Texte der
+  Abschnitte im Suchindex behalten sie ebenso. Ein Cover, das der Ingest aus
+  einem Bild im Twin-Ordner erzeugt, liegt als Kopie doppelt im Ordner
+  (einmal als Twin-Bild, einmal unter `medien/`).
