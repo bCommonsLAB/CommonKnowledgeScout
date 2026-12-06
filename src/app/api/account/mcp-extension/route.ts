@@ -55,7 +55,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     // Key erst NACH dem Einsammeln der Bundle-Teile — scheitert das Lesen,
     // entsteht kein verwaister Key.
-    const apiKey = await createMcpAccountKey(userEmail, body?.label)
+    // Die Erweiterung ist die volle Bruecke — Beleg-Schluessel gibt es nur ueber ../mcp-key.
+    const apiKey = await createMcpAccountKey(userEmail, body?.label, 'voll')
 
     const zip = new JSZip()
     zip.file('manifest.json', bakeManifest(rawManifest, serverUrl, apiKey))

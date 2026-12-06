@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { Card, CardContent } from '@ks/ui'
+import { McpBelegKeyBlock } from "./mcp-beleg-key-block"
 import { McpConnectorBlock } from "./mcp-connector-block"
 import { McpExtensionBlock } from "./mcp-extension-block"
 import { McpKeyList } from "./mcp-key-list"
@@ -75,6 +76,7 @@ export function McpBridgeSection() {
 
         <McpConnectorBlock {...blockProps} />
         <McpExtensionBlock {...blockProps} />
+        <McpBelegKeyBlock {...blockProps} />
       </CardContent>
     </Card>
   )
