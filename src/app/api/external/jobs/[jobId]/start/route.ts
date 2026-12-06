@@ -411,8 +411,8 @@ export async function POST(
     // Wenn Job fehlgeschlagen ist, lösche processId, damit neue Callbacks akzeptiert werden
     if (isFailed && job.processId) {
       try {
-        const col = await (await import('@/lib/mongodb-service')).getCollection<import('@/types/external-job').ExternalJob>('external_jobs')
-        await col.updateOne({ jobId }, { $unset: { processId: '' }, $set: { updatedAt: new Date() } })
+        const { loescheProcessIdFuerNeustart } = await import('@/lib/repositories/external-jobs-wartung-repo')
+        await loescheProcessIdFuerNeustart(jobId)
         FileLogger.info('start-route', 'Fehlgeschlagener Job wird neu gestartet', {
           jobId,
           oldProcessId: job.processId

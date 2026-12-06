@@ -21,7 +21,7 @@
 import type { Collection } from 'mongodb'
 import { FileLogger } from '@/lib/debug/logger'
 import type { ExternalJob } from '@/types/external-job'
-import { toLibraryKey, type QueuedLibraryHead, type RunningLibraryCount } from './fair-share'
+import { toLibraryKey, type QueuedLibraryHead, type RunningLibraryCount } from '@/lib/external-jobs/fair-share'
 
 interface QueuedHeadRow {
   _id: unknown

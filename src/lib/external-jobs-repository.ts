@@ -31,7 +31,7 @@ import { getCollection } from '@/lib/mongodb-service';
 import { startLockFreiFilter, type StartLock } from '@/lib/external-jobs/start-lock';
 import { unberuehrtFilter } from '@/lib/external-jobs/job-unberuehrt-filter';
 import { pickNextLibrary } from '@/lib/external-jobs/fair-share';
-import { loadQueuedHeads, loadRunningCounts } from '@/lib/external-jobs/fair-share-queries';
+import { loadQueuedHeads, loadRunningCounts } from '@/lib/repositories/external-jobs-fair-share-queries';
 import { currentWorkerPoolMongoMatch, getJobsWorkerPoolId } from '@/lib/env';
 import { ExternalJob, ExternalJobStatus, ExternalJobStep, ExternalJobIngestionInfo } from '@/types/external-job';
 

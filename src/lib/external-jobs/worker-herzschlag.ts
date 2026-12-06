@@ -22,24 +22,12 @@
 
 import { randomUUID } from 'crypto'
 import { hostname } from 'os'
-import { getCollection } from '@/lib/mongodb-service'
 import { getJobsWorkerPoolId } from '@/lib/env'
 import { FileLogger } from '@/lib/debug/logger'
+import { findeLebendeWorkerIds, upsertHerzschlag } from '@/lib/repositories/worker-herzschlag-repo'
 
-export const HERZSCHLAG_COLLECTION = 'worker_heartbeats'
 export const VORGABE_HERZSCHLAG_INTERVALL_MS = 10_000
 export const VORGABE_TOT_NACH_MS = 60_000
-/** Alte Herzschlaege raeumt Mongo selbst weg (TTL); ein fehlender gilt ohnehin als tot. */
-const HERZSCHLAG_TTL_SEKUNDEN = 7 * 24 * 3600
-
-export interface WorkerHerzschlag {
-  workerId: string
-  pool: string
-  pid: number
-  host: string
-  startedAt: Date
-  lastSeen: Date
-}
 
 /** Liest eine Dauer in ms aus der Umgebung. Ungueltige Werte werfen statt still zu weichen. */
 export function leseMsAusEnv(name: string, vorgabe: number): number {
@@ -86,30 +74,8 @@ export function prozessKennung(): string {
   return g.__ksJobsProzessKennung__
 }
 
-let indexBereit: Promise<unknown> | null = null
-
-export async function herzschlagCollection() {
-  const col = await getCollection<WorkerHerzschlag>(HERZSCHLAG_COLLECTION)
-  if (!indexBereit) {
-    indexBereit = Promise.all([
-      col.createIndex({ workerId: 1 }, { unique: true, name: 'workerId_unique' }),
-      col.createIndex({ lastSeen: 1 }, { expireAfterSeconds: HERZSCHLAG_TTL_SEKUNDEN, name: 'lastSeen_ttl' }),
-    ])
-  }
-  await indexBereit
-  return col
-}
-
 export async function schreibeHerzschlag(jetzt: Date = new Date()): Promise<void> {
-  const col = await herzschlagCollection()
-  await col.updateOne(
-    { workerId: prozessKennung() },
-    {
-      $set: { pool: getJobsWorkerPoolId(), pid: process.pid, host: hostname(), lastSeen: jetzt },
-      $setOnInsert: { startedAt: jetzt },
-    },
-    { upsert: true },
-  )
+  await upsertHerzschlag(prozessKennung(), { pool: getJobsWorkerPoolId(), pid: process.pid, host: hostname() }, jetzt)
 }
 
 /**
@@ -136,10 +102,5 @@ export function starteHerzschlag(): void {
 /** Welche der genannten Prozess-Kennungen haben einen Herzschlag juenger als `totNachMs`? */
 export async function lebendeWorkerIds(ids: string[], totNachMs: number, jetzt: Date): Promise<Set<string>> {
   if (ids.length === 0) return new Set()
-  const col = await herzschlagCollection()
-  const cutoff = new Date(jetzt.getTime() - totNachMs)
-  const rows = await col
-    .find({ workerId: { $in: ids }, lastSeen: { $gte: cutoff } }, { projection: { workerId: 1, _id: 0 } })
-    .toArray()
-  return new Set(rows.map((r) => r.workerId))
+  return findeLebendeWorkerIds(ids, new Date(jetzt.getTime() - totNachMs))
 }
