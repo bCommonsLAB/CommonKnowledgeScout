@@ -670,3 +670,63 @@ Fassaden behalten Namen und Signaturen: `source-user-states-repo`,
   Server-Werkzeuge der Ausnahmeliste in §11.4, Instanzdaten-Export und
   -Import sowie `storage-remap`, die diese Sammlungen direkt lesen.
 - **Offen für O3:** wer die Migrationen beim Start einspielt (wie P1, P2).
+
+### 11.8 Welle P4 (06.12.2026)
+
+`external_jobs` und `worker_heartbeats` haben je zwei Umsetzungen hinter
+einer Schnittstelle (`external-jobs-speicher.ts`,
+`worker-herzschlag-speicher.ts`; Umsetzungen `*-mongo*.ts` und `*-sql*.ts`).
+`ExternalJobsRepository` liegt jetzt unter `src/lib/repositories/` (mit der
+Basisklasse für Lesen und Worker); `src/lib/external-jobs-repository.ts`
+leitet nur weiter, damit die rund 95 Aufrufer bleiben, wie sie sind. Die
+Fassaden `worker-herzschlag-repo` und `external-jobs-wartung-repo` behalten
+Namen und Signaturen. Die Ausnahme für `external-jobs-repository` und
+`start-lock` im Wächter `mongo-naht.test.ts` entfällt (§11.4). Die
+Event-Domäne (ADR 0001) bleibt unberührt.
+
+- **Schema:** `src/lib/db/schema/external-jobs.ts`, Migration
+  `drizzle/0004_p4_auftraege.sql` (vom Generator; von Hand nur die
+  Kopfzeilen). **Eigene Spalten** bekommt, was der Worker zum Holen,
+  Sperren und Aufräumen filtert oder sortiert: Kennung, Art, Status,
+  Pool (`worker_pool_id`, Pflicht), Worker (`worker_id`), `claimed_at`,
+  Start-Sperre (`start_lock`, JSON), Nutzer, Library, `created_at`,
+  `updated_at`. **JSON bleibt** der Rest des Auftrags in `daten`
+  (Schritte, Trace, Log, Parameter, Ergebnis, Fehler, Meta): Er wird
+  nur ganz gelesen und von der Pipeline frei erweitert. Die fünf Felder,
+  nach denen Listen und „neuester Auftrag“ suchen (Quelle-ID und -Name,
+  Ergebnis-ID, Batch-ID und -Name), sind **generierte Spalten** aus
+  `daten`, damit Indizes greifen, ohne dass sie doppelt geschrieben
+  werden. Datumswerte in `daten` tragen die Form `{ "$date": ISO }`, damit
+  sie als `Date` zurückkommen. `worker_heartbeats`: Worker, Pool, PID,
+  Rechner, Beginn, letztes Lebenszeichen.
+- **Holen ohne Doppelvergabe:** In SQL ein einziger Ausdruck: Köpfe je
+  Library wählen (wenigste laufende, am längsten wartend, Library-Kennung
+  nach Bytes, ohne Library zuletzt, wie `pickNextLibrary`), die Zeile mit
+  `FOR UPDATE SKIP LOCKED` sperren und im selben Ausdruck auf `running`
+  setzen. Läuft auf PostgreSQL und PGlite gleich. Die Start-Sperre ist ein
+  bewachtes `UPDATE … WHERE start_lock IS NULL OR status = 'failed'`,
+  wie der Mongo-Filter `startLockFreiFilter` (zog von `start-lock.ts` in
+  `external-jobs-mongo-sammlung.ts`).
+- **Gewollte Abweichungen in SQL:** Greifen zwei Worker zugleich nach zwei
+  wartenden Aufträgen, bekommt in SQL jeder einen; in MongoDB kann der
+  zweite leer ausgehen und holt beim nächsten Takt. Doppelt vergeben wird
+  in keiner Umsetzung. Mehrteilige Änderungen (Status mit Span, Meta,
+  Schritte) laufen in einer Transaktion. Der Pool ist Pflicht und wird auf
+  Gleichheit geprüft (kein Altbestand ohne Pool). Der Herzschlag hat
+  keinen TTL-Index; alte Einträge (über 7 Tage) löscht das Schreiben.
+  Gleichstände in Listen ordnet zusätzlich die Auftrags-Kennung. Leere
+  Felder fehlen im gelesenen Auftrag, MongoDB liefert dort teils `null`.
+  „Geändert“ heißt in SQL „Zeile getroffen“.
+- **Contract-Tests:** `external-jobs-vertrag` (Schreiben, Start-Sperre
+  gleichzeitig, Neuversuch, Trace), `external-jobs-lesen-vertrag` (Listen,
+  Filter, Zähler) und `external-jobs-worker-vertrag` (gerechte Verteilung,
+  „zwei Worker greifen gleichzeitig zu, nur einer bekommt den Auftrag“,
+  Pools, hängende Aufträge, Herzschlag, verwaiste Aufträge über
+  `raeumeVerwaisteJobs`), gegen die Mongo-Attrappe und PGlite, mit
+  `KS_TEST_POSTGRES_URL` auch gegen PostgreSQL 18. Die Attrappe kennt
+  dafür Pipeline-Updates, `arrayFilters` und `findOneAndUpdate`
+  (`tests/unit/db/mongo-attrappe-p4.ts`).
+- **Build:** Die Fassade zieht die SQL-Umsetzung nur auf dem Server; im
+  Browser-Bündel lagert `next.config.js` die Treiber seit P2 aus.
+- **Offen für O3:** eigener Pool je Installation (`JOBS_WORKER_POOL_ID`),
+  Start des Workers in der Desktop-App, Migrationen beim Start.
