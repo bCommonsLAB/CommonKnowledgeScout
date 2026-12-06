@@ -21,7 +21,7 @@
  * - src/lib/storage/filesystem-client.ts: Client calls this API
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/services/library-service: Library service for validation
  * - @/lib/storage/types: Storage types
  * - @/types/library: Library types
@@ -36,7 +36,7 @@ import mime from 'mime-types';
 import { StorageItem } from '@/lib/storage/types';
 import { Library as LibraryType } from '@/types/library';
 import { LibraryService } from '@/lib/services/library-service';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { AuthLogger } from '@/lib/debug/logger';
 
 // Force dynamic rendering - verhindert Caching
@@ -1034,8 +1034,8 @@ export async function DELETE(request: NextRequest) {
       const isPdf = absolutePath.toLowerCase().endsWith('.pdf')
       if (isPdf) {
         // Prüfe ob Azure Storage konfiguriert ist
-        const { getAzureStorageConfig } = await import('@/lib/config/azure-storage')
-        const azureConfig = getAzureStorageConfig()
+        const { resolveMediaConfig } = await import('@/lib/media/create-media-store')
+        const azureConfig = resolveMediaConfig()
         if (azureConfig) {
           const { AzureStorageService } = await import('@/lib/services/azure-storage-service')
           const azureStorage = new AzureStorageService()

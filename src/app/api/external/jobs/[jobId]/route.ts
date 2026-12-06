@@ -19,7 +19,7 @@
  * - src/lib/external-jobs-worker.ts: Worker triggers job execution
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/external-jobs-repository: Job repository
  * - @/lib/external-jobs: All orchestration modules
  * - @/lib/storage/server-provider: Storage provider creation
@@ -27,8 +27,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuth } from '@clerk/nextjs/server';
-import { currentUser } from '@clerk/nextjs/server';
+import { getAuth } from '@/lib/auth/server';
+import { currentUser } from '@/lib/auth/server';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 // import { FileSystemProvider } from '@/lib/storage/filesystem-provider';
 // import { ImageExtractionService } from '@/lib/transform/image-extraction-service';

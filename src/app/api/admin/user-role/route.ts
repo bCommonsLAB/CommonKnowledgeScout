@@ -9,7 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser, clerkClient } from '@clerk/nextjs/server';
+import { auth, currentUser, clerkClient } from '@/lib/auth/server';
 
 /**
  * PUT /api/admin/user-role

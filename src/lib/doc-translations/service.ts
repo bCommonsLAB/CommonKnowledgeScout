@@ -12,6 +12,7 @@
 import { SUPPORTED_LOCALES } from '@ks/i18n'
 import type { Library } from '@/types/library'
 import { getCollectionNameForLibrary, getMetaByFileId, setDocTranslationForLocale } from '@/lib/repositories/vector-repo'
+import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 import { patchDocMetaJson } from '@/lib/repositories/doc-translation-overrides-repo'
 import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-translations'
 import { buildLocaleState } from './state'
@@ -112,6 +113,8 @@ export async function mutateDocTranslation(args: {
   for (const [path, hash] of Object.entries(mutation.sourceSet)) patch.set[`translationSource.${args.locale}.${path}`] = hash
   const written = await patchDocMetaJson(doc.libraryKey, args.fileId, patch)
   if (!written) throw new Error('Galerie-Eintrag konnte nicht geschrieben werden')
+  // ADR 0015: Korrekturen sind Menschenarbeit — sie gehoeren in uebersetzungen.json. Wirft nicht; Abstand zeigt verzeichnis_pruefen.
+  await zieheVerzeichnisNach({ library: args.library, userEmail: args.userEmail, fileIds: [args.fileId], anlass: 'uebersetzt' })
 }
 
 /** Startet den Uebersetzungs-Job einer Sprache neu. Hand-Korrekturen bleiben stehen. */

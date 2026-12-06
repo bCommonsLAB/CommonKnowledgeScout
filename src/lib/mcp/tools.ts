@@ -78,9 +78,13 @@ import { registerUebergebenTool } from './tools-uebergeben'
 import { registerStorageTools } from './storage'
 import { registerVorlagenTool } from './tools-vorlagen'
 import { registerVorlageTextTools } from './tools-vorlage-text'
+import { registerInstanzdatenTools } from './tools-instanzdaten'
+import { registerVerzeichnisTools } from './tools-verzeichnis'
+import { registerBibliothekAusVerzeichnisTools } from './tools-bibliothek-aus-verzeichnis'
 import { registerWebsitePublizierenTools } from './tools-website-publizieren'
 import { registerDokumentUebersetzenTool } from './tools-dokument-uebersetzen'
-import { registerUebersetzungTools } from './tools-uebersetzung'
+import { registerBibliothekTexteUebersetzenTool } from './tools-bibliothek-texte-uebersetzen'
+import { registerUebersetzungKorrigierenTools } from './tools-uebersetzung-korrigieren'
 import { registerWebsiteFelderTool } from './tools-website-felder'
 import { registerWebsitePruefenTool } from './tools-website-pruefen'
 import { registerWebsiteBilderTools } from './tools-website-bilder'
@@ -101,7 +105,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
   registerVorlageTextTools(server)
   registerWebsitePublizierenTools(server)
   registerDokumentUebersetzenTool(server)
-  registerUebersetzungTools(server)
+  registerBibliothekTexteUebersetzenTool(server)
+  registerUebersetzungKorrigierenTools(server)
   registerWebsiteFelderTool(server)
   registerWebsitePruefenTool(server)
   registerWebsiteBilderTools(server)
@@ -155,6 +160,11 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
   registerStandTool(server)
   registerThemenTool(server)
   registerProtokollTool(server)
+  // ADR 0015, Stufe 1: Library-Datei, Vorlagen und Twins im Verzeichnis pruefen und schreiben.
+  registerVerzeichnisTools(server)
+  registerBibliothekAusVerzeichnisTools(server)
+  // ADR 0015, UC14: Instanzdaten einer Library bewusst sichern (E16).
+  registerInstanzdatenTools(server)
   registerInfoTool(server)
   server.registerTool(
     'bibliotheken_auflisten',

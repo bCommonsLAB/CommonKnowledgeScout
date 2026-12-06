@@ -56,7 +56,7 @@ const jahr = (monateBekannt: number, betragEur: number | null, fragenEur: number
 const KEIN_BELEG: AufbewahrenAntwort = { monat: '2026-11', zustand: 'kein_beleg', betragEur: null, jahr: jahr(0, null, null) }
 
 function zeige(searchParams: string) {
-  return render(<NuqsTestingAdapter searchParams={searchParams}><VerbrauchAnsicht slug="testarchiv" /></NuqsTestingAdapter>)
+  return render(<NuqsTestingAdapter searchParams={searchParams}><VerbrauchAnsicht quelle={{ art: 'slug', slug: 'testarchiv' }} /></NuqsTestingAdapter>)
 }
 const reiter = (c: HTMLElement) => c.querySelector('[data-verbrauch]')?.getAttribute('data-verbrauch-reiter')
 const text = (c: HTMLElement) => (c.textContent ?? '').replace(/\s/g, ' ')

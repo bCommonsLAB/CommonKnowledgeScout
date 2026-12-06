@@ -10,7 +10,7 @@
  */
 
 import { STORY_TOC_QUESTION } from '@ks/contracts'
-import { getQueriesCollection } from './queries-repo'
+import { fragenSpeicher } from './queries-repo'
 
 export interface PopulaereFrage {
   question: string
@@ -49,10 +49,7 @@ export function zaehleFragen(zeilen: ReadonlyArray<FrageZeile>, limit: number): 
 const MAX_ZEILEN = 2000
 
 export async function listPopularQuestions(args: { libraryId: string; tage: number; limit: number }): Promise<PopulaereFrage[]> {
-  const col = await getQueriesCollection()
   const seit = new Date(Date.now() - args.tage * 24 * 60 * 60 * 1000)
-  const rows = (await col
-    .find({ libraryId: args.libraryId, createdAt: { $gte: seit } }, { projection: { _id: 0, question: 1, queryType: 1, 'cacheParams.queryType': 1 }, sort: { createdAt: -1 }, limit: MAX_ZEILEN })
-    .toArray()) as unknown as FrageZeile[]
+  const rows = await (await fragenSpeicher()).fragenSeit(args.libraryId, seit, MAX_ZEILEN)
   return zaehleFragen(rows, args.limit)
 }

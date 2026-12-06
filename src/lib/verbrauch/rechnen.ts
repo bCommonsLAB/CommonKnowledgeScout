@@ -45,7 +45,7 @@ export function aktuellerMonat(jetzt: Date = new Date()): string {
   return `${jetzt.getUTCFullYear()}-${String(jetzt.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
-/** Was je Frage aus dem Fragen-Log gelesen wird. */
+/** Was je Frage (auch je Themenuebersicht) aus dem Fragen-Log gelesen wird. */
 export interface VerbrauchZeile {
   createdAt: Date | string
   userEmail?: string
@@ -55,7 +55,9 @@ export interface VerbrauchZeile {
   /** Das Modell, das geantwortet hat (auch nach einem Ersatz, siehe `chat-ausweich.ts`). */
   prompt?: { model?: string }
   /** Das Modell der Anfrage (Cache-Kontext) — fuer Antworten aus dem Speicher, die keinen Prompt haben. */
-  cacheParams?: { llmModel?: string }
+  cacheParams?: { llmModel?: string; queryType?: string }
+  /** Art des Eintrags: `toc` = Themenuebersicht, sonst eine Frage. */
+  queryType?: string
 }
 
 /** Wer fragt — fuer „Meine Sitzung" und die Markierung eigener Zeilen. */
@@ -74,6 +76,8 @@ export interface VerbrauchEintrag {
   energieWh: number | null
   /** Antwort kam aus dem Antwort-Speicher: keine neuen Kosten, keine neue Energie. */
   ausSpeicher: boolean
+  /** Der Eintrag ist eine Themenuebersicht — fuer die Kosten eine Frage wie jede andere (Owner 04.12.2026). */
+  themenuebersicht: boolean
   eigen: boolean
 }
 
@@ -101,6 +105,11 @@ export function zeilenModell(z: Pick<VerbrauchZeile, 'prompt' | 'cacheParams'>):
   return z.prompt?.model?.trim() || z.cacheParams?.llmModel?.trim() || null
 }
 
+/** Themenuebersicht? Die Art steht im Cache-Kontext, bei aelteren Eintraegen am Eintrag selbst. */
+export function istThemenuebersicht(z: Pick<VerbrauchZeile, 'queryType' | 'cacheParams'>): boolean {
+  return (z.cacheParams?.queryType ?? z.queryType) === 'toc'
+}
+
 function istEigen(z: VerbrauchZeile, b: Betrachter): boolean {
   if (b.userEmail) return z.userEmail === b.userEmail
   if (b.sessionId) return !z.userEmail && z.sessionId === b.sessionId
@@ -121,13 +130,14 @@ export function verbrauchAuswerten(
     const eigen = istEigen(z, o.betrachter)
     if (o.nurEigen && !eigen) continue
     const ausSpeicher = (z.retrieval ?? []).some((r) => r.cacheFound === true)
+    const themenuebersicht = istThemenuebersicht(z)
     const zeit = new Date(z.createdAt)
     zeit.setUTCSeconds(0, 0)
     let eintrag: VerbrauchEintrag
     summen.fragen += 1
     if (ausSpeicher) {
       summen.ausSpeicher += 1
-      eintrag = { zeit: zeit.toISOString(), modell: zeilenModell(z), tokens: null, kostenEur: o.kurs === null ? null : 0, energieWh: null, ausSpeicher, eigen }
+      eintrag = { zeit: zeit.toISOString(), modell: zeilenModell(z), tokens: null, kostenEur: o.kurs === null ? null : 0, energieWh: null, ausSpeicher, themenuebersicht, eigen }
     } else {
       summen.neuBerechnet += 1
       const tokens = typeof z.tokenUsage?.totalTokens === 'number' ? z.tokenUsage.totalTokens : null
@@ -137,7 +147,7 @@ export function verbrauchAuswerten(
       else { summen.tokens += tokens; summen.energieWh += energieWh(tokens) }
       if (usd === null) summen.ohnePreis += 1
       else if (summen.kostenEur !== null && kostenEur !== null) summen.kostenEur += kostenEur
-      eintrag = { zeit: zeit.toISOString(), modell: zeilenModell(z), tokens, kostenEur, energieWh: tokens === null ? null : energieWh(tokens), ausSpeicher, eigen }
+      eintrag = { zeit: zeit.toISOString(), modell: zeilenModell(z), tokens, kostenEur, energieWh: tokens === null ? null : energieWh(tokens), ausSpeicher, themenuebersicht, eigen }
     }
     if (eintraege.length < o.limit) eintraege.push(eintrag)
   }

@@ -6,9 +6,12 @@
  * geraten. Ohne Bezeichnung bleibt ein Regelsatz über `rules=<name>` nutzbar.
  *
  * Form eines Eintrags, rückwärtskompatibel: reiner Text (wie bisher) ODER
- * `{ text, label?, description? }`. Einsprachig je Library, wie die
- * Eintrags-Bezeichnungen der Galerie. Pure Helper, keine Seiteneffekte.
+ * `{ text, label?, description?, localized? }`. Bezeichnung und Erklärung
+ * haben je Oberflächensprache eine Fassung in `localized` (ADR 0014); die
+ * Grundfassung entscheidet, ob ein Regelsatz zur Wahl steht. Pure Helper.
  */
+
+import { pickLocalized, type LocalizedTexts } from './localized-texts'
 
 /** Regelsatz mit Bezeichnung für die Auswahl „Art der Antwort". */
 export interface AntwortregelnVariante {
@@ -18,6 +21,8 @@ export interface AntwortregelnVariante {
   label?: string
   /** Ein Satz Erklärung (Tooltip der Auswahl). */
   description?: string
+  /** Fassungen von Bezeichnung und Erklärung je Oberflächensprache (ADR 0014). */
+  localized?: LocalizedTexts<'label' | 'description'>
 }
 
 /** Ein Eintrag in `antwortregelnVarianten`: reiner Text oder Objekt mit Bezeichnung. */
@@ -51,12 +56,18 @@ export function regelsatzLabel(eintrag: AntwortregelnEintrag): string | undefine
  * in der Reihenfolge der Konfiguration. Ohne Regeltext — das ist die Sicht,
  * die an den Browser geht.
  */
-export function antwortArtenAus(varianten: Record<string, AntwortregelnEintrag> | undefined | null): AntwortArt[] {
+export function antwortArtenAus(
+  varianten: Record<string, AntwortregelnEintrag> | undefined | null,
+  locale?: string,
+): AntwortArt[] {
   const arten: AntwortArt[] = []
   for (const [name, eintrag] of Object.entries(varianten ?? {})) {
-    const label = regelsatzLabel(eintrag)
+    // Ob der Regelsatz zur Wahl steht, entscheidet die Grundfassung.
+    if (!regelsatzLabel(eintrag)) continue
+    const sicht = typeof eintrag === 'string' || !locale ? eintrag : pickLocalized(eintrag, locale)
+    const label = regelsatzLabel(sicht)
     if (!label) continue
-    const description = typeof eintrag === 'string' ? undefined : eintrag.description?.trim()
+    const description = typeof sicht === 'string' ? undefined : sicht.description?.trim()
     arten.push({ name, label, ...(description ? { description } : {}) })
   }
   return arten

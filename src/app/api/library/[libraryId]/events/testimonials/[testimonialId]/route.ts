@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { getServerProvider } from '@/lib/storage/server-provider'

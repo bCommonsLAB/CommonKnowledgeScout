@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { alsProfilPerspektive } from '@ks/contracts'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { FileLogger } from '@/lib/debug/logger'

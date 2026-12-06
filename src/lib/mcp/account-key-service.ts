@@ -10,15 +10,17 @@
  * Hash. Secret der Signatur ist `MCP_API_KEY` (dient zugleich weiter als
  * Legacy-Pilot-Key, siehe `auth.ts`).
  *
- * Jeder Key handelt mit den vollen Rechten seines Kontos (keine Scopes,
- * offene Kante aus ADR 0008). Co-Creators erzeugen ihre Keys im EIGENEN
- * Konto; was sie erreichen, entscheidet ihre Mitgliedschaft.
+ * Ein Key handelt als sein Konto, im Umfang `voll` (alle Werkzeuge der
+ * Bruecke) oder `belege` (nur die Upload-Adresse fuer Sitzungsbelege, siehe
+ * `key-umfang.ts`). Co-Creators erzeugen ihre Keys im EIGENEN Konto; was sie
+ * erreichen, entscheidet ihre Mitgliedschaft.
  *
  * @module mcp
  */
 
 import { randomBytes } from 'node:crypto'
 import { buildMcpAccountKey, sha256Hex, verifyMcpAccountKey } from './account-key'
+import { istMcpKeyUmfang, umfangAusEintrag, type McpKeyUmfang } from './key-umfang'
 import {
   deleteMcpAccountKey,
   findMcpAccountKeyDoc,
@@ -38,7 +40,14 @@ export interface McpAccountKeyInfo {
   id: string
   /** `null` = Eintrag aus der Zeit vor den benannten Keys. */
   label: string | null
+  umfang: McpKeyUmfang
   createdAt: string
+}
+
+/** Ein aufgeloester Key: wer handelt, in welchem Umfang. */
+export interface McpAccountKeyInhaber {
+  userEmail: string
+  umfang: McpKeyUmfang
 }
 
 /** Fachlicher Eingabefehler (Route antwortet 400 statt 500). */
@@ -64,13 +73,20 @@ export function normalizeMcpKeyLabel(label: unknown): string {
   return trimmed
 }
 
+/** Prueft den gewuenschten Umfang; wirft bei fehlend/unbekannt (kein stiller Vollzugriff). */
+export function normalizeMcpKeyUmfang(umfang: unknown): McpKeyUmfang {
+  if (!istMcpKeyUmfang(umfang)) throw new McpKeyInputError('Umfang des Schlüssels fehlt oder ist unbekannt (voll | belege)')
+  return umfang
+}
+
 /**
  * Legt einen WEITEREN Account-Key an und speichert seinen Hash.
  * Rueckgabe ist der einzige Moment, in dem der Klartext existiert.
  */
-export async function createMcpAccountKey(userEmail: string, label: unknown): Promise<string> {
+export async function createMcpAccountKey(userEmail: string, label: unknown, umfang: unknown): Promise<string> {
   const secret = requireSecret()
   const cleanLabel = normalizeMcpKeyLabel(label)
+  const cleanUmfang = normalizeMcpKeyUmfang(umfang)
   const existing = await listMcpAccountKeyDocs(userEmail)
   if (existing.length >= MAX_MCP_KEYS_PER_ACCOUNT) {
     throw new McpKeyInputError(
@@ -79,20 +95,21 @@ export async function createMcpAccountKey(userEmail: string, label: unknown): Pr
   }
   const nonceHex = randomBytes(16).toString('hex')
   const key = await buildMcpAccountKey({ userEmail, nonceHex, secret })
-  await insertMcpAccountKey({ userEmail, keyHash: await sha256Hex(key), label: cleanLabel })
+  await insertMcpAccountKey({ userEmail, keyHash: await sha256Hex(key), label: cleanLabel, umfang: cleanUmfang })
   return key
 }
 
 /**
  * Loest ein Bearer-Token als Account-Key auf: Signatur pruefen, dann Hash
  * gegen die Datenbank (Widerruf). `null` = kein gueltiger Account-Key.
+ * Ob der Umfang zur Adresse passt, entscheidet der Aufrufer (`auth.ts`).
  */
-export async function resolveMcpAccountKey(token: string): Promise<string | null> {
+export async function resolveMcpAccountKey(token: string): Promise<McpAccountKeyInhaber | null> {
   const secret = process.env.MCP_API_KEY?.trim() ?? ''
   const userEmail = await verifyMcpAccountKey(token, secret)
   if (userEmail === null) return null
   const doc = await findMcpAccountKeyDoc(userEmail, await sha256Hex(token))
-  return doc ? userEmail : null
+  return doc ? { userEmail, umfang: umfangAusEintrag(doc) } : null
 }
 
 /** Liste fuer die Konto-Seite — ohne Key-Material. */
@@ -101,6 +118,7 @@ export async function listMcpAccountKeys(userEmail: string): Promise<McpAccountK
   return docs.map((doc) => ({
     id: doc.keyHash.slice(0, KEY_ID_LENGTH),
     label: doc.label ?? null,
+    umfang: umfangAusEintrag(doc),
     createdAt: doc.createdAt,
   }))
 }

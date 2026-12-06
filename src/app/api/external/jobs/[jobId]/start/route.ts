@@ -16,7 +16,7 @@
  * - src/lib/external-jobs-worker.ts: Worker calls this endpoint to start jobs
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/external-jobs-repository: Job repository
  * - @/lib/external-jobs/preprocess: Job preprocessing
  * - @/lib/external-jobs/auth: Internal authorization check
@@ -25,7 +25,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth, currentUser } from '@clerk/nextjs/server'
+import { getAuth, currentUser } from '@/lib/auth/server'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { resolveJobProvider } from '@/lib/external-jobs/provider'
 import { getPublicAppUrl, isElectronMode, getJobsWorkerPoolId } from '@/lib/env'
@@ -41,6 +41,7 @@ import { setJobCompleted } from '@/lib/external-jobs/complete'
 import { isInternalAuthorized } from '@/lib/external-jobs/auth'
 import { FileLogger } from '@/lib/debug/logger'
 import { neueStartLock } from '@/lib/external-jobs/start-lock'
+import { prozessKennung, starteHerzschlag } from '@/lib/external-jobs/worker-herzschlag'
 import { prepareSecretaryRequest } from '@/lib/external-jobs/secretary-request'
 import { resolveAudioJobContext } from '@/lib/external-jobs/audio-context'
 import { resolveLibrarySecretaryConfig } from '@/lib/external-jobs/secretary-url'
@@ -227,7 +228,10 @@ export async function POST(
     // nicht doppelt anlaufen. Fehlgeschlagene Jobs duerfen neu gestartet werden.
     const startRequestId = request.headers.get('x-start-request-id') || request.headers.get('x-request-id') || null
     const workerIdFromHeader = request.headers.get('x-worker-id') || null
-    const sperre = await repo.acquireStartLock(jobId, neueStartLock({ startRequestId, workerId: workerIdFromHeader, pid: process.pid }))
+    // Dieser Prozess haelt ab jetzt den Job: Herzschlag sicherstellen (auch ohne eigenen Worker),
+    // sonst hielte die Neustart-Erkennung ihn fuer tot (verwaiste-jobs.ts).
+    starteHerzschlag()
+    const sperre = await repo.acquireStartLock(jobId, neueStartLock({ startRequestId, workerId: workerIdFromHeader, pid: process.pid }), prozessKennung())
     if (sperre === 'held') {
       FileLogger.warn('start-route', 'Doppelstart abgelehnt - Job laeuft bereits', {
         jobId, jobStatus: job.status, startLock: job.startLock, workerId: workerIdFromHeader, startRequestId, pid: process.pid,
@@ -407,8 +411,8 @@ export async function POST(
     // Wenn Job fehlgeschlagen ist, lösche processId, damit neue Callbacks akzeptiert werden
     if (isFailed && job.processId) {
       try {
-        const col = await (await import('@/lib/mongodb-service')).getCollection<import('@/types/external-job').ExternalJob>('external_jobs')
-        await col.updateOne({ jobId }, { $unset: { processId: '' }, $set: { updatedAt: new Date() } })
+        const { loescheProcessIdFuerNeustart } = await import('@/lib/repositories/external-jobs-wartung-repo')
+        await loescheProcessIdFuerNeustart(jobId)
         FileLogger.info('start-route', 'Fehlgeschlagener Job wird neu gestartet', {
           jobId,
           oldProcessId: job.processId

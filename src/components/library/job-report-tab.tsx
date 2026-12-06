@@ -53,7 +53,9 @@ import { safeParseStringArray, type JobDto } from './job-report-tab/helpers'
 // ausgegliedert (Welle 3-II-Hooks-b, Schritt 2/4).
 import { useFrontmatterEditor } from '@/hooks/library/job-report-tab/use-frontmatter-editor'
 import { useDocTranslations } from '@/hooks/library/job-report-tab/use-doc-translations'
-import { TranslationsTab } from './job-report-tab/translations/translations-tab'
+import { TranslationsTab, type TranslationFocus } from './job-report-tab/translations/translations-tab'
+import { StoryPreviewLanguageBar } from './job-report-tab/translations/story-preview-language-bar'
+import { buildTranslatedPreview } from '@/lib/doc-translations/preview'
 
 interface JobReportTabProps {
   libraryId: string
@@ -157,6 +159,13 @@ export function JobReportTab({
   // Reiter „Uebersetzungen": nur in der Datei-Vorschau (metaOnly) und nur fuer echte Dateien,
   // nicht fuer die Vorlagen-Vorschau mit Rohinhalt.
   const docTranslations = useDocTranslations(libraryId, fileId, viewMode === 'metaOnly' && !rawContent)
+  // Story-Vorschau in einer Zielsprache (null = Original) und Sprung zur Korrektur.
+  const [previewLocale, setPreviewLocale] = useState<string | null>(null)
+  const [translationFocus, setTranslationFocus] = useState<TranslationFocus | null>(null)
+  const jumpToTranslation = useCallback((locale: string, rowId?: string) => {
+    setTranslationFocus({ locale, rowId, nonce: Date.now() })
+    setActiveTab('translations')
+  }, [])
   const [displayedFileName, setDisplayedFileName] = useState<string | null>(null)
   // State für aufgelöste coverImageUrl in Story-Vorschau
   const [resolvedCoverImageUrl, setResolvedCoverImageUrl] = useState<string | undefined>(undefined)
@@ -1655,7 +1664,7 @@ export function JobReportTab({
           </TabsContent>
 
           <TabsContent value="translations" className="mt-3">
-            <TranslationsTab handle={docTranslations} />
+            <TranslationsTab handle={docTranslations} focus={translationFocus} />
           </TabsContent>
 
           <TabsContent value="media" className="mt-3">
@@ -1699,18 +1708,24 @@ export function JobReportTab({
                 // DetailViewType direkt aus Frontmatter/Library-Config lesen (Single Source of Truth)
                 const effectivePreviewType = getDetailViewType(cm, libraryConfig)
                 
-                const body = debouncedContent ? stripFrontmatter(debouncedContent) : ''
-                
+                const originalBody = debouncedContent ? stripFrontmatter(debouncedContent) : ''
+
+                // Vorschau in einer Zielsprache: wirksame Uebersetzung (maschinell + Hand-Korrekturen).
+                const previewLocaleState = previewLocale ? docTranslations.state?.locales.find((l) => l.locale === previewLocale) : undefined
+                const translated = previewLocaleState ? buildTranslatedPreview(cm, originalBody, previewLocaleState) : null
+                const shownMeta = translated ? translated.meta : cm
+                const body = translated ? translated.markdown : originalBody
+
                 // Metadaten mit aufgelöster coverImageUrl (wird durch useEffect aktualisiert)
                 const cmWithResolvedImage = resolvedCoverImageUrl !== undefined
-                  ? { ...cm, coverImageUrl: resolvedCoverImageUrl }
-                  : cm
+                  ? { ...shownMeta, coverImageUrl: resolvedCoverImageUrl }
+                  : shownMeta
                 
                 // Mapping für DocumentCard (Teaser-Vorschau)
                 const docCardMeta: DocCardMeta = {
                   id: fileId,
-                  title: typeof cm.title === 'string' ? cm.title : '',
-                  shortTitle: typeof cm.shortTitle === 'string' ? cm.shortTitle : undefined,
+                  title: typeof shownMeta.title === 'string' ? shownMeta.title : '',
+                  shortTitle: typeof shownMeta.shortTitle === 'string' ? shownMeta.shortTitle : undefined,
                   fileName: fileName || '',
                   slug: typeof cm.slug === 'string' ? cm.slug : undefined,
                   year: typeof cm.year === 'number' ? cm.year : (typeof cm.year === 'string' ? parseInt(cm.year, 10) || undefined : undefined),
@@ -1758,6 +1773,16 @@ export function JobReportTab({
                 
                 return (
                   <div className="space-y-6">
+                    {docTranslations.state?.exists && docTranslations.state.locales.length > 0 ? (
+                      <StoryPreviewLanguageBar
+                        state={docTranslations.state}
+                        locale={previewLocaleState ? previewLocale : null}
+                        onLocaleChange={setPreviewLocale}
+                        onCorrect={jumpToTranslation}
+                        untranslated={translated?.untranslated ?? []}
+                        rows={previewLocaleState?.rows ?? []}
+                      />
+                    ) : null}
                     {/* 1. Story Layout (aus Frontmatter, änderbar im Metadaten-Tab) */}
                     <div className="space-y-2">
                       <h4 className="text-sm font-semibold text-muted-foreground">

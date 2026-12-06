@@ -8,10 +8,15 @@
  * Ingest-Pipeline). Die URLs sind anonym lesbar — genau das braucht die
  * Landingpage (Contract website-landingpage §5).
  *
+ * Seit Welle O2 ueber die Medienablage (`createWebsiteMediaStore`): im Modus
+ * `KS_MEDIA_MODE=lokal` liegen die Bilder im Ordner der App, die Adresse ist
+ * dann relativ (`/api/media/<libraryId>/website/images/<name>`).
+ *
  * @module services
  */
 
-import { BlobServiceClient } from '@azure/storage-blob'
+import { createWebsiteMediaStore } from '@/lib/media/create-media-store'
+import type { MediaStore } from '@/lib/media/media-store'
 
 export const BILD_CONTENT_TYPES: Readonly<Record<string, string>> = {
   jpg: 'image/jpeg',
@@ -29,31 +34,22 @@ export function bildContentType(dateiname: string): string | null {
 }
 
 export interface WebsiteBildZiel {
-  container: ReturnType<BlobServiceClient['getContainerClient']>
+  store: MediaStore
   containerName: string
-  accountName: string
   prefix: string
 }
 
 /**
- * Verbindung aus der Prozess-Umgebung. Fehlt der Schluessel, ist das ein
- * Fehler mit Namen der Variable — kein stiller Rueckfall auf lokale Pfade.
+ * Ablage der Website-Bilder einer Library. Im Modus `azure` ist ein fehlender
+ * Schluessel ein Fehler mit Namen der Variable — kein stiller Rueckfall auf lokale Pfade.
  */
 export function websiteBildZiel(libraryId: string): WebsiteBildZiel {
-  const conn = process.env.AZURE_STORAGE_CONNECTION_STRING
-  if (!conn) throw new Error('AZURE_STORAGE_CONNECTION_STRING ist auf dem Server nicht gesetzt — Bilder koennen nicht veroeffentlicht werden')
-  const containerName = process.env.AZURE_STORAGE_CONTAINER_NAME || 'knowledgescout'
-  const svc = BlobServiceClient.fromConnectionString(conn)
-  return {
-    container: svc.getContainerClient(containerName),
-    containerName,
-    accountName: svc.accountName,
-    prefix: `${libraryId}/website/images`,
-  }
+  const store = createWebsiteMediaStore()
+  return { store, containerName: store.containerName, prefix: `${libraryId}/website/images` }
 }
 
 export function websiteBildUrl(ziel: WebsiteBildZiel, dateiname: string): string {
-  return `https://${ziel.accountName}.blob.core.windows.net/${ziel.containerName}/${ziel.prefix}/${dateiname}`
+  return ziel.store.getBlobUrl(`${ziel.prefix}/${dateiname}`)
 }
 
 export interface BildVeroeffentlichung {
@@ -74,24 +70,22 @@ export async function veroeffentlicheWebsiteBild(args: {
   const { ziel, dateiname, buffer, ueberschreiben } = args
   const contentType = bildContentType(dateiname)
   if (!contentType) throw new Error(`"${dateiname}" hat kein bekanntes Bildformat (${Object.keys(BILD_CONTENT_TYPES).join(', ')})`)
-  const blockBlob = ziel.container.getBlockBlobClient(`${ziel.prefix}/${dateiname}`)
+  const pfad = `${ziel.prefix}/${dateiname}`
   const url = websiteBildUrl(ziel, dateiname)
-  if (!ueberschreiben && (await blockBlob.exists())) {
+  if (!ueberschreiben && (await ziel.store.exists(pfad))) {
     return { dateiname, url, bytes: buffer.length, vorhanden: true }
   }
-  await blockBlob.uploadData(buffer, {
-    blobHTTPHeaders: { blobContentType: contentType, blobCacheControl: 'public, max-age=31536000' },
-  })
+  await ziel.store.uploadBuffer(pfad, buffer, contentType, { cacheControl: 'public, max-age=31536000' })
   return { dateiname, url, bytes: buffer.length, vorhanden: false }
 }
 
 /** Alle Website-Bilder der Library im Blob, mit URL und Groesse. */
 export async function listeWebsiteBilder(ziel: WebsiteBildZiel): Promise<Array<{ dateiname: string; url: string; bytes: number }>> {
   const bilder: Array<{ dateiname: string; url: string; bytes: number }> = []
-  for await (const blob of ziel.container.listBlobsFlat({ prefix: `${ziel.prefix}/` })) {
+  for await (const blob of ziel.store.listFlat(`${ziel.prefix}/`)) {
     const dateiname = blob.name.slice(ziel.prefix.length + 1)
     if (!dateiname) continue
-    bilder.push({ dateiname, url: websiteBildUrl(ziel, dateiname), bytes: blob.properties.contentLength ?? 0 })
+    bilder.push({ dateiname, url: websiteBildUrl(ziel, dateiname), bytes: blob.size })
   }
   return bilder
 }

@@ -6,9 +6,10 @@
  * schon, passiert nichts.
  *
  * Die Kern-Logik nimmt einen schmalen Repo-Port (Dependency Injection) und ist
- * damit OHNE MongoDB unit-testbar. Die DB-gebundene Bequemfunktion
- * `seedStandardCaptureFlowForLibrary` adaptiert das echte `TemplateRepository`
- * (lazy importiert, damit reine Tests keinen Mongo-Graph laden).
+ * damit OHNE Datenbank unit-testbar. Die DB-gebundene Bequemfunktion
+ * `seedStandardCaptureFlowForLibrary` liegt in `flow-seed-server.ts`: Diese
+ * Datei erreicht auch Client-Seiten (ueber `builtin-creation-templates`), und
+ * dort darf kein Pfad zur Datenhaltung haengen (Build, Welle P1).
  *
  * Bewusst NICHT automatisch aufgerufen: dieser Schritt liefert nur die
  * Faehigkeit. Das Verdrahten (Wizard loest den Flow aus der Entitaet auf) folgt
@@ -58,20 +59,4 @@ export async function seedStandardCaptureFlow(
   if (await repo.exists(STANDARD_CAPTURE_FLOW_ID, args.libraryId)) return 'exists'
   await repo.create(buildStandardCaptureFlowDoc(args.libraryId, args.userEmail))
   return 'created'
-}
-
-/**
- * Bequemfunktion: seedet ueber das echte `TemplateRepository` (DB-gebunden).
- * Lazy-Import haelt den reinen Test-Modulgraph frei von MongoDB.
- */
-export async function seedStandardCaptureFlowForLibrary(
-  libraryId: string,
-  userEmail: string,
-): Promise<FlowSeedResult> {
-  const { TemplateRepository } = await import('@/lib/repositories/template-repo')
-  const port: FlowSeedRepoPort = {
-    exists: (name, lib) => TemplateRepository.exists(name, lib),
-    create: (doc) => TemplateRepository.create(doc),
-  }
-  return seedStandardCaptureFlow(port, { libraryId, userEmail })
 }

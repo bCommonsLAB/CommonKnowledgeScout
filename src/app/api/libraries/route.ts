@@ -18,15 +18,16 @@
  * - src/contexts/storage-context.tsx: Storage context loads libraries from this API
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/services/library-service: Library service for CRUD operations
  * - @/types/library: Library type definitions
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { LibraryService } from '@/lib/services/library-service';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { Library } from '@/types/library';
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 /**
  * Hilfsfunktion zum Abrufen der Benutzer-E-Mail-Adresse
@@ -195,9 +196,12 @@ export async function POST(request: NextRequest) {
     const success = await libraryService.updateLibrary(email, libraryData);
     
     if (success) {
+      // ADR 0015: Einstellungen ohne Geheimnisse als Datei in den Library-Ordner.
+      const libraryDatei = await libraryDateiNachSpeichern(email, libraryData.id);
       return NextResponse.json({ 
         success: true,
-        message: 'Bibliothek erfolgreich gespeichert'
+        message: 'Bibliothek erfolgreich gespeichert',
+        libraryDatei,
       });
     } else {
       return NextResponse.json({ 

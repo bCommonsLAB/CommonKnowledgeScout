@@ -17,7 +17,7 @@
  * - All pages: Inherit layout structure and providers
  * 
  * @dependencies
- * - @clerk/nextjs: Clerk authentication provider
+ * - @/lib/auth/provider: Anmelde-Schicht (Clerk oder lokaler Besitzer, Welle O1)
  * - @ks/shell/providers: Theme- und Query-Provider der Schale
  * - @/contexts/storage-context: Storage context provider
  * - @/components/layouts/app-layout: Main application layout
@@ -34,7 +34,8 @@ import { Toaster } from "sonner"
 // aber nie eingehaengt — jede Meldung daraus (kopiert, gespeichert,
 // Fehler) verschwand still (Befund 27.08.2026). Beide bleiben stehen,
 // bis eine Zusammenfuehrung ansteht.
-import { ClerkProvider } from "@clerk/nextjs"
+import { AuthProvider } from "@/lib/auth/provider"
+import { getAuthMode } from "@/lib/auth/mode"
 import { StorageContextProvider } from '@/contexts/storage-context'
 import { JotaiLocaleProvider, LocaleGate } from '@ks/i18n/react'
 import { AppLayout } from "@/components/layouts/app-layout"
@@ -55,10 +56,8 @@ export const metadata = {
   description: "Wissen entdecken und organisieren",
 }
 
-// Prüfen, ob wir im Build-Prozess sind
-// Während des Builds ist NEXT_RUNTIME="build" oder es gibt keine/dummy Clerk Keys
-const isBuildTime = process.env.NEXT_RUNTIME === 'build' || 
-  !process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+// Fehlender oder Platzhalter-Clerk-Key: dann wird ohne Clerk gerendert (wie bisher).
+const clerkKeyMissing = !process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY === 'dummy_pk_test_placeholder' ||
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY === '';
 
@@ -74,19 +73,16 @@ export default async function RootLayout({
   const cookieValue = cookieStore.get('locale')?.value
   const acceptLanguage = headersList.get('accept-language') || undefined
   const serverLocale = (headerLocale as Locale) || getLocale(undefined, cookieValue, acceptLanguage)
-  // Wrapper-Komponente für Clerk
-  const ClerkWrapper = ({ children }: { children: React.ReactNode }) => {
-    // Wenn kein Clerk-Key vorhanden ist, ohne Clerk rendern
-    if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
-      return <>{children}</>;
-    }
-    
-    return (
-      <ClerkProvider>
-        {children}
-      </ClerkProvider>
-    );
-  };
+  // Anmelde-Modus (KS_AUTH_MODE, Welle O1): fehlt er, wirft getAuthMode() laut.
+  // Erst nach headers()/cookies() gelesen: Beim Build bricht Next vorher als
+  // dynamische Seite ab, so wie zuvor beim Zugriff auf Clerk.
+  const authMode = getAuthMode()
+
+  // Prüfen, ob wir im Build-Prozess sind
+  // Während des Builds ist NEXT_RUNTIME="build" oder es gibt (im Modus clerk)
+  // keine/dummy Clerk Keys. Der Modus lokal braucht keinen Clerk-Key.
+  const isBuildTime = process.env.NEXT_RUNTIME === 'build' ||
+    (authMode === 'clerk' && clerkKeyMissing);
 
   // Während des Builds ein minimales Layout ohne Clerk rendern
   if (isBuildTime) {
@@ -138,7 +134,7 @@ export default async function RootLayout({
   const rootLandingSlug = (await getRootLandingTargetForHost(rootLandingHost))?.slug ?? null
 
   return (
-    <ClerkWrapper>
+    <AuthProvider mode={authMode}>
       <html lang={serverLocale} suppressHydrationWarning>
         <body className={GeistSans.className}>
           <ThemeProvider
@@ -182,6 +178,6 @@ export default async function RootLayout({
           </ThemeProvider>
         </body>
       </html>
-    </ClerkWrapper>
+    </AuthProvider>
   )
 }

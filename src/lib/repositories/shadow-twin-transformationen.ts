@@ -13,7 +13,45 @@
  * @module repositories
  */
 
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection } from './shadow-twin-repo'
+import { sqlShadowTwinPflege } from './shadow-twin-pflege-sql'
+import type { ShadowTwinAbfragen, ShadowTwinPflege } from './shadow-twin-speicher'
+
+type TransformationenSpeicher = Pick<ShadowTwinAbfragen, 'transformationenNachVorlage'> & Pick<ShadowTwinPflege, 'setzeQuellFrontmatter'>
+
+/** MongoDB: Aggregation mit Projektion (Welle P5: SQL in `shadow-twin-pflege-sql.ts`). */
+const mongo: TransformationenSpeicher = {
+  async transformationenNachVorlage({ libraryId, template, language, sourceIds }) {
+    const pfad = `artifacts.transformation.${template}.${language}`
+    const col = await getShadowTwinCollection(libraryId)
+    const nurQuellen = sourceIds === undefined ? {} : { sourceId: { $in: sourceIds } }
+    return col
+      .aggregate<TransformationRoh>([
+        { $match: { libraryId, [pfad]: { $exists: true }, ...nurQuellen } },
+        {
+          $project: {
+            _id: 0,
+            sourceId: 1,
+            sourceName: 1,
+            parentId: 1,
+            sourceFrontmatter: 1,
+            frontmatter: `$${pfad}.frontmatter`,
+            updatedAt: `$${pfad}.updatedAt`,
+          },
+        },
+        { $sort: { sourceName: 1 } },
+      ])
+      .toArray()
+  },
+  async setzeQuellFrontmatter(libraryId, sourceId, wert, jetzt) {
+    const col = await getShadowTwinCollection(libraryId)
+    const r = await col.updateOne({ libraryId, sourceId }, { $set: { sourceFrontmatter: wert, updatedAt: jetzt } })
+    return r.matchedCount > 0
+  },
+}
+
+const speicher = () => waehleUmsetzung<TransformationenSpeicher>({ mongodb: () => mongo, postgres: sqlShadowTwinPflege })
 
 /** Gemerkter Kopf der Quelldatei (siehe `ShadowTwinDocument.sourceFrontmatter`). */
 export interface QuellFrontmatter {
@@ -34,7 +72,7 @@ export interface TransformationZeile {
   sourceFrontmatter: QuellFrontmatter | null
 }
 
-interface TransformationRoh {
+export interface TransformationRoh {
   sourceId?: unknown
   sourceName?: unknown
   parentId?: unknown
@@ -94,26 +132,10 @@ export async function findeTransformationenNachVorlage(args: {
   if (args.sourceIds !== undefined && args.sourceIds.length === 0) {
     throw new Error('findeTransformationenNachVorlage: sourceIds ist leer — weglassen heisst alle')
   }
-  const pfad = `artifacts.transformation.${args.template}.${args.language}`
-  const col = await getShadowTwinCollection(args.libraryId)
-  const nurQuellen = args.sourceIds === undefined ? {} : { sourceId: { $in: [...args.sourceIds] } }
-  const rohe = await col
-    .aggregate<TransformationRoh>([
-      { $match: { libraryId: args.libraryId, [pfad]: { $exists: true }, ...nurQuellen } },
-      {
-        $project: {
-          _id: 0,
-          sourceId: 1,
-          sourceName: 1,
-          parentId: 1,
-          sourceFrontmatter: 1,
-          frontmatter: `$${pfad}.frontmatter`,
-          updatedAt: `$${pfad}.updatedAt`,
-        },
-      },
-      { $sort: { sourceName: 1 } },
-    ])
-    .toArray()
+  const rohe = await (await speicher()).transformationenNachVorlage({
+    libraryId: args.libraryId, template: args.template, language: args.language,
+    sourceIds: args.sourceIds === undefined ? undefined : [...args.sourceIds],
+  })
   return rohe.map(zeileAus)
 }
 
@@ -129,11 +151,7 @@ export async function setzeQuellFrontmatter(args: {
   sourceModifiedAt: string | null
 }): Promise<void> {
   if (!args.sourceId) throw new Error('setzeQuellFrontmatter: sourceId fehlt')
-  const col = await getShadowTwinCollection(args.libraryId)
   const now = new Date().toISOString()
-  const r = await col.updateOne(
-    { libraryId: args.libraryId, sourceId: args.sourceId },
-    { $set: { sourceFrontmatter: { fields: args.fields, sourceModifiedAt: args.sourceModifiedAt, readAt: now }, updatedAt: now } },
-  )
-  if (r.matchedCount === 0) throw new Error(`setzeQuellFrontmatter: kein Twin fuer ${args.sourceId}`)
+  const wert = { fields: args.fields, sourceModifiedAt: args.sourceModifiedAt, readAt: now }
+  if (!(await (await speicher()).setzeQuellFrontmatter(args.libraryId, args.sourceId, wert, now))) throw new Error(`setzeQuellFrontmatter: kein Twin fuer ${args.sourceId}`)
 }

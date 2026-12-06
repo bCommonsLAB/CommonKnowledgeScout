@@ -22,6 +22,7 @@
 
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
+import type { McpKeyUmfang } from '@/lib/mcp/key-umfang'
 
 export interface McpAccountKeyDoc {
   userEmail: string
@@ -29,6 +30,8 @@ export interface McpAccountKeyDoc {
   keyHash: string
   /** Name der Verbindung; fehlt bei Eintraegen vor den Mehrfach-Keys. */
   label?: string
+  /** Fehlt bei Eintraegen vor dem 06.12.2026 (= voll, siehe `key-umfang.ts`). */
+  umfang?: McpKeyUmfang
   createdAt: string
   updatedAt: string
 }
@@ -85,13 +88,14 @@ export async function insertMcpAccountKey(args: {
   userEmail: string
   keyHash: string
   label: string
+  umfang: McpKeyUmfang
 }): Promise<void> {
   const userEmail = requireEmail(args.userEmail)
   const keyHash = requireHash(args.keyHash)
   await ensureIndexes()
   const col = await getCol()
   const now = new Date().toISOString()
-  await col.insertOne({ userEmail, keyHash, label: args.label, createdAt: now, updatedAt: now })
+  await col.insertOne({ userEmail, keyHash, label: args.label, umfang: args.umfang, createdAt: now, updatedAt: now })
 }
 
 /** Alle Key-Eintraege eines Accounts, aelteste zuerst. */

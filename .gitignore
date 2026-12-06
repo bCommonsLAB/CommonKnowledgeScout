@@ -35,6 +35,8 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
+# Electron: oeffentliche Build-Werte, im Workflow electron-build erzeugt
+electron/public.env
 
 
 # vercel

@@ -30,6 +30,7 @@ import { stelleZielordnerSicher } from './bibliothek-zielordner'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { errorResult, jsonResult, mcpUserEmail } from './tool-shared'
 import { uebernimmAusLibrary } from './vorlage-uebernahme'
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 export function registerBibliothekAnlegenTool(server: McpServer): void {
   server.registerTool(
@@ -115,6 +116,8 @@ export function registerBibliothekAnlegenTool(server: McpServer): void {
 
           // Verzeichnis auf der Verbindung anlegen — sonst scheitert schon speicher_pruefen an der fehlenden Wurzel.
           const zielordner = await stelleZielordnerSicher({ userEmail, libraryId, verzeichnis: entwurf.path, hatVerbindung: Boolean(verbindung) })
+          // ADR 0015: Einstellungen als Datei in den (jetzt vorhandenen) Library-Ordner.
+          const libraryDatei = await libraryDateiNachSpeichern(userEmail, libraryId)
           const vorlagen = vorlageVon && vorlagenKopieren
             ? await uebernimmAusLibrary({ vonLibraryId: vorlageVon, zielLibraryId: libraryId, userEmail, namen: eingabe.vorlagenNamen, ueberschreiben: false })
             : null
@@ -130,6 +133,7 @@ export function registerBibliothekAnlegenTool(server: McpServer): void {
             spaeterInDenSettings: pruefung.alle.filter((s) => s.gewicht === 'spaeter' && s.status === 'offen').map((s) => s.titel),
             ...(vorlageVon ? { vorlageVon, uebernommen: uebernahme?.uebernommen ?? [], nichtUebernommen: NICHT_UEBERNOMMEN } : {}),
             zielordner,
+            libraryDatei,
             ...(vorlagen ? { vorlagen } : {}),
             naechsterSchritt: zielordner.status === 'fehler'
               ? `Das Verzeichnis liess sich nicht anlegen (${zielordner.grund}) — speicher_pruefen nennt, ob die Verbindung antwortet`

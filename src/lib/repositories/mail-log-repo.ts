@@ -77,3 +77,17 @@ export async function logMailAttempt(
     console.error('[mail-log] Schreiben des Mail-Logs fehlgeschlagen:', error)
   }
 }
+
+/**
+ * Gibt es fuer diese Versandart einen ERFOLGREICHEN Versand mit genau diesem
+ * Kontext-Wert? Fuer Mails, die nur einmal rausgehen sollen (z.B. Abschluss-
+ * Mail von `sitzung_eintragen`, Schluessel `context.mailSchluessel`).
+ * Anders als `logMailAttempt` wirft diese Abfrage — sonst ginge die Mail
+ * unbemerkt doppelt raus oder gar nicht.
+ */
+export async function mailSchonGesendet(kind: string, kontextFeld: string, wert: string): Promise<boolean> {
+  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(kontextFeld)) throw new Error(`mailSchonGesendet: ungueltiges Kontext-Feld "${kontextFeld}"`)
+  const col = await getCol()
+  const treffer = await col.findOne({ kind, status: 'sent', [`context.${kontextFeld}`]: wert }, { projection: { _id: 1 } })
+  return treffer !== null
+}

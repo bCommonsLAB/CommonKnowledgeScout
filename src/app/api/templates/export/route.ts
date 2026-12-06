@@ -2,11 +2,12 @@
  * @fileoverview Template Export API Route
  * 
  * @description
- * API route for exporting templates from MongoDB to Storage.
+ * Schreibt eine Vorlage aus der Datenbank als Datei `templates/<name>.md`
+ * (ADR 0015: die Datei ist die Wahrheit; Bestand ohne Datei wird so nachgeholt).
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { exportTemplateToStorage } from '@/lib/templates/template-import-export'
 import { getServerProvider } from '@/lib/storage/server-provider'
 
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { templateId, libraryId } = body
+    const { templateId, libraryId, ueberschreiben } = body
     
     if (!templateId || !libraryId) {
       return NextResponse.json(
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
     // TODO: Admin-Check implementieren
     const isAdmin = false
 
-    const result = await exportTemplateToStorage(provider, templateId, libraryId, userEmail, isAdmin)
+    const result = await exportTemplateToStorage(provider, templateId, libraryId, userEmail, isAdmin, ueberschreiben === true)
     
     return NextResponse.json(result)
   } catch (error) {

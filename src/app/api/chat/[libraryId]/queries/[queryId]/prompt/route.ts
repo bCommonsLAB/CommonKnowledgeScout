@@ -8,7 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { getLocale } from '@ks/i18n'
 import { explorerGate } from '@ks/module-explorer'
 import { loadLibraryChatContext } from '@/lib/chat/loader'

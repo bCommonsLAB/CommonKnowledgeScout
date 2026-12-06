@@ -7,7 +7,12 @@
  * EINMAL im Klartext zurueck, zusammen mit der Server-Adresse: das ist der
  * Weg fuer Claude-Konnektoren (Web/Mobil), die Adresse und Request-Header von
  * Hand bekommen. Bestehende Keys bleiben gueltig. Der zweite Weg zum Klartext
- * ist der Download der Desktop-Erweiterung (`../mcp-extension`). Widerruf
+ * ist der Download der Desktop-Erweiterung (`../mcp-extension`).
+ *
+ * `umfang` (Pflicht): `voll` = Bruecke (Antwort wie oben); `belege` = nur
+ * die Upload-Adresse fuer Sitzungsbelege aus Cloud-Sitzungen (Weg B) — die
+ * Antwort nennt dann `belegUrl` und den Schluessel selbst, weil er als
+ * Umgebungsvariable in die Cloud-Umgebung kommt, nicht als Header. Widerruf
  * einzelner Keys: `./[keyId]`. Account-Domaene: Auth via Clerk, Wirkung
  * haengt an der User-Email (projektweite Konvention).
  *
@@ -15,14 +20,14 @@
  */
 
 import { NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { FileLogger } from '@/lib/debug/logger'
 import {
   createMcpAccountKey,
   listMcpAccountKeys,
   McpKeyInputError,
 } from '@/lib/mcp/account-key-service'
-import { requireMcpServerUrl } from '@/lib/mcp/server-url'
+import { requireBelegUploadUrl, requireMcpServerUrl } from '@/lib/mcp/server-url'
 
 async function requireUserEmail(): Promise<string | NextResponse> {
   const { userId } = await auth()
@@ -54,11 +59,15 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     const userEmail = await requireUserEmail()
     if (userEmail instanceof NextResponse) return userEmail
-    const body = (await request.json().catch(() => null)) as { label?: unknown } | null
-    // Adresse VOR dem Anlegen: fehlt die Konfiguration, entsteht kein verwaister Key.
+    const body = (await request.json().catch(() => null)) as { label?: unknown; umfang?: unknown } | null
+    // Adressen VOR dem Anlegen: fehlt die Konfiguration, entsteht kein verwaister Key.
     const serverUrl = requireMcpServerUrl()
-    const key = await createMcpAccountKey(userEmail, body?.label)
-    FileLogger.info('account-mcp-key', 'Key fuer Konnektor angelegt', { userEmail })
+    const belegUrl = requireBelegUploadUrl()
+    const key = await createMcpAccountKey(userEmail, body?.label, body?.umfang)
+    FileLogger.info('account-mcp-key', 'Key angelegt', { userEmail, umfang: body?.umfang })
+    if (body?.umfang === 'belege') {
+      return NextResponse.json({ belegUrl, schluessel: key }, { headers: { 'Cache-Control': 'no-store' } })
+    }
     return NextResponse.json(
       { serverUrl, headerName: 'Authorization', headerValue: `Bearer ${key}` },
       { headers: { 'Cache-Control': 'no-store' } },

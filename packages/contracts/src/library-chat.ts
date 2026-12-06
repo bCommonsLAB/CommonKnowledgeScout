@@ -18,6 +18,7 @@ import type {
 } from './chat-vocabulary'
 import type { DetailViewType } from './detail-view-type'
 import type { AntwortregelnEintrag } from './antwort-arten'
+import type { LocalizedField, LocalizedTexts } from './localized-texts'
 
 /**
  * Generische Graph-Modus-Konfiguration pro Library
@@ -89,6 +90,9 @@ export interface LibraryChatConfig {
   /** Footer-Text unterhalb des Chats */
   footerText?: string;
 
+  /** Fassungen von placeholder, maxCharsWarningMessage, footerText je Oberflächensprache (ADR 0014) */
+  localized?: LocalizedTexts<LocalizedField<'chat'>>;
+
   /**
    * Antwortregeln der Library (Markdown): wie das Modell über die Inhalte
    * sprechen darf. Platzhalter `{{facette:<metaKey>}}` (Label) und
@@ -120,6 +124,8 @@ export interface LibraryChatConfig {
 
   /** Embedding-Provider-Konfiguration (Secretary Service RAG API) */
   embeddings?: {
+    /** Anbieter des Modells fuer den Kopf der Embedding-Dateien (ADR 0015, E19); fehlt er, gilt die Tabelle bekannter Modelle. */
+    embeddingProvider?: string;
     /** Embedding-Modell (z.B. 'voyage-3-large', 'text-embedding-3-large') */
     embeddingModel?: string;
     /** Chunk-Größe in Zeichen (Standard: 1000) */
@@ -204,6 +210,8 @@ export interface LibraryChatConfig {
     facets?: Array<{
       metaKey: string;
       label?: string;
+      /** Fassungen der Bezeichnung je Oberflächensprache (ADR 0014) */
+      localized?: LocalizedTexts<LocalizedField<'facet'>>;
       type?: 'string' | 'number' | 'boolean' | 'string[]' | 'date' | 'integer-range';
       multi?: boolean;
       visible?: boolean;
@@ -223,6 +231,8 @@ export interface LibraryChatConfig {
         label: string;
         bedeutung?: string;
         verboten?: string[];
+        /** Fassungen von label und bedeutung je Oberflächensprache (ADR 0014); `wert` bleibt gleich */
+        localized?: LocalizedTexts<LocalizedField<'facetValue'>>;
       }>;
     }>;
     /**

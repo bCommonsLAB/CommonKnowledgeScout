@@ -79,3 +79,12 @@ describe('TranslationsTab', () => {
     expect(screen.getByText(/HTTP 500/)).toBeTruthy()
   })
 })
+
+describe('TranslationsTab: Sprung aus der Story-Vorschau', () => {
+  it('waehlt die Sprache und oeffnet die Zeile zum Korrigieren', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    render(<TranslationsTab handle={handle(true)} focus={{ locale: 'de', rowId: 'section:0', nonce: 1 }} />)
+    await waitFor(() => expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('Sackgasse.'))
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+  })
+})

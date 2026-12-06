@@ -11,22 +11,29 @@
  * geprueft wird er mit demselben Schema wie im Formular
  * (`chat-config-validation.ts`), geschrieben in `tools-konfiguration.ts`.
  *
- * Nicht ueber die Bruecke setzbar: `embeddings`, `vectorStore`, `models`,
- * `userPreferences` — Infrastruktur des Betreibers; eine geaenderte
- * Embedding-Dimension macht den Index unbrauchbar.
+ * Nicht ueber die Bruecke setzbar: `embeddings`, `vectorStore`,
+ * `userPreferences` und `models.embeddings` — Infrastruktur des Betreibers;
+ * eine geaenderte Embedding-Dimension macht den Index unbrauchbar.
+ * Die Sprachmodelle fuer Transformation und Chat setzt seit 03.12.2026 der
+ * eigene Bereich `modelle` (`konfiguration-modelle.ts`): veraltete Modelle
+ * liessen Transformationen beim Anbieter scheitern, und der Owner will die
+ * Einstellung der Library ausdruecklich ueber die Bruecke setzen (nur aktive
+ * Modelle der KS-Liste, kein Modell je Aufruf).
  *
  * @module mcp
  */
 
 import { variantenSicht, wendeVariantenAn, type BezeichnungEingabe } from './konfiguration-varianten'
 
-export const BEREICHE = ['facetten', 'antwortregeln', 'chat', 'galerie', 'veroeffentlichung'] as const
+export const BEREICHE = ['facetten', 'antwortregeln', 'chat', 'galerie', 'veroeffentlichung', 'modelle'] as const
 export type Bereich = (typeof BEREICHE)[number]
 
 /** Schluessel von `config.chat`, die der Bereich `chat` setzen darf. */
 export const CHAT_SETZBAR: ReadonlySet<string> = new Set([
   'placeholder', 'maxChars', 'maxCharsWarningMessage', 'footerText', 'companyLink',
   'targetLanguage', 'character', 'accessPerspective', 'socialContext', 'genderInclusive', 'tocSummaryField',
+  // ADR 0014: Fassungen von placeholder, maxCharsWarningMessage, footerText je Oberflaechensprache (ersetzt als Ganzes)
+  'localized',
 ])
 
 /** Schluessel von `config.chat.gallery`, die der Bereich `galerie` setzen darf (facets gehoeren zu `facetten`). */
@@ -112,7 +119,7 @@ export function wendeKonfigurationAn(
 }
 
 /** Lesesicht je Bereich — Infrastruktur nur als Auskunft, nie als Eingabe. */
-export function chatSicht(chat: unknown, bereich: Exclude<Bereich, 'veroeffentlichung'>): unknown {
+export function chatSicht(chat: unknown, bereich: Exclude<Bereich, 'veroeffentlichung' | 'modelle'>): unknown {
   const c = alsObjekt(chat)
   const galerie = alsObjekt(c.gallery)
   switch (bereich) {

@@ -13,11 +13,12 @@
  */
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { SAME_ORIGIN_API } from '@ks/api-client'
 import { useLibraries } from '@ks/shell/react'
-import type { DocReference } from '@ks/contracts'
+import { pickLocalized, type DocReference } from '@ks/contracts'
+import { useTranslation } from '@ks/i18n/react'
 import { chatReferencesAtom, galleryFiltersAtom, useGalleryData } from '@ks/module-explorer/react'
 import { StoryRoot, type Nachricht, type Perspektive } from '@ks/module-story/react'
 import { useStoryContext } from '@/hooks/use-story-context'
@@ -31,6 +32,7 @@ export function StoryRootMount({ libraryId, filterAnzeige }: { libraryId: string
   const { isSignedIn } = useUser()
   const story = useStoryContext()
   const libraries = useLibraries()
+  const { locale } = useTranslation()
   const { cfg, loading, error } = useLibraryConfig(libraryId)
   const filter = useAtomValue(galleryFiltersAtom)
   const setBelege = useSetAtom(chatReferencesAtom)
@@ -55,12 +57,13 @@ export function StoryRootMount({ libraryId, filterAnzeige }: { libraryId: string
   // der Library stehen seit D10 im Kopf der Seite (StoryModeHeader).
   const kopf = useMemo(() => {
     const library = libraries.find((lib) => lib.id === libraryId)
-    const pub = library?.config?.publicPublishing
+    // ADR 0014: Fassung der Oberflaechensprache
+    const story = pickLocalized(library?.config?.publicPublishing?.story, locale)
     return {
-      themenTitel: pub?.story?.topicsTitle || undefined,
-      themenIntro: pub?.story?.topicsIntro || undefined,
+      themenTitel: story?.topicsTitle || undefined,
+      themenIntro: story?.topicsIntro || undefined,
     }
-  }, [libraries, libraryId])
+  }, [libraries, libraryId, locale])
 
   // N5: Akzent der Antwort-Bausteine (Plakette, umrandete Zitatmarken, „Deine Frage")
   // folgt dem Design-Profil der Library — wie die Website; ohne Profil der Vorlagen-Akzent.

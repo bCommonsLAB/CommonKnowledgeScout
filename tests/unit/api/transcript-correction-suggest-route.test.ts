@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   docs: new Map<string, { sourceId: string; sourceName: string; parentId: string; artifacts: { transcript?: { markdown: string; updatedAt: string; createdAt: string } } }>(),
 }))
 
-vi.mock('@clerk/nextjs/server', () => ({
+vi.mock('@/lib/auth/server', () => ({
   auth: async () => ({ userId: 'user-1' }),
   currentUser: async () => ({ emailAddresses: [{ emailAddress: 'peter@example.com' }] }),
 }))

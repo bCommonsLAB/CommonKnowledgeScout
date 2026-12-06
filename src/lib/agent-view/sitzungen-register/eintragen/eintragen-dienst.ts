@@ -9,7 +9,8 @@
  * (`sitzungen-einsetzen.ts`, dieselben Renderer wie der volle Lauf), zuletzt
  * das Register stempeln. Geschrieben wird versioniert, und nur, wenn sich der
  * Text aendert. Was ohne Scan nicht sicher geht, landet in `offen` — dann
- * nennt die Antwort die vollen Laeufe als Folgeaufrufe.
+ * nennt die Antwort die vollen Laeufe als Folgeaufrufe. Zuletzt die Mail an
+ * den Owner (`ports.melden`, Inhalt aus `abschluss-mail.ts`).
  *
  * @module agent-view/sitzungen-register/eintragen
  */
@@ -185,14 +186,11 @@ export async function trageSitzungEin(sitzungId: string, ports: EintragPorts): P
     block: vorbereitet.length === 0 ? null : await ports.register.nachLauf({ zeilen, sitzungen, berichtet: imBlock, art: 'block' }),
     chronik: !inChronik ? null : await ports.register.nachLauf({ zeilen, sitzungen, berichtet: new Set(zeilen.map((z) => z.sourceId)), art: 'chronik' }),
   }
-  return {
+  const ergebnis: Omit<EintragErgebnis, 'mail'> = {
     sitzungId,
     belege: vorbereitet.map((v) => ({ beleg: v.sitzung.belegName, vorhaben: v.ablage.ordner.pfad, querverweise: v.weitere.map((w) => w.ordner.pfad) })),
-    berichte,
-    chronik,
-    register,
-    offen: p.offen,
-    hinweise: p.hinweise,
+    berichte, chronik, register, offen: p.offen, hinweise: p.hinweise,
     folgeaufrufe: p.offen.length === 0 ? [] : volleLaeufe(doc.libraryId, sitzungId),
   }
+  return { ...ergebnis, mail: await ports.melden({ ergebnis, zeilen }) }
 }

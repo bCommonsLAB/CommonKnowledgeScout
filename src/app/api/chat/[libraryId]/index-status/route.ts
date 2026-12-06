@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getCollectionNameForLibrary, getVectorCollection, getVectorSearchIndexDefinition, VECTOR_SEARCH_INDEX_NAME } from '@/lib/repositories/vector-repo'
+import { getCollectionNameForLibrary, getVectorSearchIndexDefinition, VECTOR_SEARCH_INDEX_NAME } from '@/lib/repositories/vector-repo'
+import { ensureVectorIndex } from '@/lib/repositories/vector-index-verwaltung'
+import { countVectorAndMetaDocs, hasIndexDocs } from '@/lib/repositories/index-abschnitte-repo'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
 
 /**
@@ -58,15 +60,14 @@ export async function GET(
     // Prüfe, ob Vector Search Index existiert
     try {
       // Verwende Library für Index-Setup
-      const col = await getVectorCollection(libraryKey, dimension, ctx.library)
+      await ensureVectorIndex(libraryKey, dimension, ctx.library)
       
       // Hole Index-Definition für Details
       const indexDefinition = await getVectorSearchIndexDefinition(libraryKey, dimension, ctx.library)
       
       if (indexDefinition) {
         // Index existiert - hole Stats
-        const vectorCount = await col.countDocuments({ kind: { $in: ['chunk', 'chapterSummary'] } })
-        const metaCount = await col.countDocuments({ kind: 'meta' })
+        const { vectorCount, metaCount } = await countVectorAndMetaDocs(libraryKey)
         
         // Analysiere Index-Definition für Filter-Felder
         let filterFieldsInfo: { dynamic?: boolean; explicitFields?: string[]; hasKind?: boolean; hasLibraryId?: boolean; hasUser?: boolean } | undefined
@@ -102,7 +103,7 @@ export async function GET(
         console.log('[index-status] Vector Search Index nicht gefunden')
         
         // Prüfe ob Collection existiert
-        const collectionExists = await col.countDocuments({}).then(count => count > 0).catch(() => false)
+        const collectionExists = await hasIndexDocs(libraryKey).catch(() => false)
         
         return NextResponse.json({
           exists: false,

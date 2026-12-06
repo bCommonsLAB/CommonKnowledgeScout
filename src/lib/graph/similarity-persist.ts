@@ -21,8 +21,9 @@
  * - src/lib/external-jobs/phase-doc-similarity.ts
  */
 
-import { getCollectionNameForLibrary, getCollectionOnly, queryDocuments } from '@/lib/repositories/vector-repo'
-import type { AnyBulkWriteOperation, Document } from 'mongodb'
+import { getCollectionNameForLibrary, queryDocuments } from '@/lib/repositories/vector-repo'
+import { findLibraryMetaDocs, findMetaDocsByFileIds } from '@/lib/repositories/index-meta-lesen'
+import { updateMetaFieldsBulk, type MetaFeldUpdate } from '@/lib/repositories/index-meta-schreiben'
 import type { Library } from '@/types/library'
 
 /** Nachbarn je Doc (aus `edgeSources.similarity.topK`, Default 6). */
@@ -79,14 +80,11 @@ export async function computeAndStoreSimilarityNeighbors(
   onProgress?: (done: number, total: number) => Promise<void> | void,
 ): Promise<SimilarityPersistResult> {
   const libraryKey = getCollectionNameForLibrary(library)
-  const col = await getCollectionOnly(libraryKey)
   const topK = resolveTopK(library)
   const stand = new Date().toISOString()
 
   // Alle Seed-fileIds laden (nur fileId — Embeddings kommen batchweise).
-  const idRows = await col
-    .find({ kind: 'meta', libraryId } as unknown as Document, { projection: { _id: 0, fileId: 1 } })
-    .toArray()
+  const idRows = await findLibraryMetaDocs(libraryKey, libraryId, { _id: 0, fileId: 1 })
   const allFileIds = idRows
     .map((r) => (typeof r.fileId === 'string' ? r.fileId : ''))
     .filter((s): s is string => s.length > 0)
@@ -99,13 +97,8 @@ export async function computeAndStoreSimilarityNeighbors(
   for (let offset = 0; offset < allFileIds.length; offset += SEED_BATCH) {
     const batch = allFileIds.slice(offset, offset + SEED_BATCH)
 
-    // Embeddings dieser Batch laden (Meta-_id-Schema: `${fileId}-meta`).
-    const metaRows = await col
-      .find(
-        { _id: { $in: batch.map((id) => `${id}-meta`) }, kind: 'meta' } as unknown as Document,
-        { projection: { _id: 0, fileId: 1, embedding: 1 } },
-      )
-      .toArray()
+    // Embeddings dieser Batch laden.
+    const metaRows = await findMetaDocsByFileIds(libraryKey, batch, { _id: 0, fileId: 1, embedding: 1 })
     const embByFileId = new Map<string, number[]>()
     for (const row of metaRows) {
       const fid = typeof row.fileId === 'string' ? row.fileId : ''
@@ -145,17 +138,15 @@ export async function computeAndStoreSimilarityNeighbors(
     })
 
     // Persistieren: pro Seed die Nachbarliste + Stand (BulkWrite, ein Round-Trip).
-    const ops: AnyBulkWriteOperation<Document>[] = []
+    const ops: MetaFeldUpdate[] = []
     for (const [fileId, neighbors] of neighborsByFileId) {
       ops.push({
-        updateOne: {
-          filter: { _id: `${fileId}-meta`, kind: 'meta' } as unknown as Document,
-          update: { $set: { 'docMetaJson.similarity_neighbors': neighbors, 'docMetaJson.similarity_stand': stand } },
-        },
+        fileId,
+        set: { 'docMetaJson.similarity_neighbors': neighbors, 'docMetaJson.similarity_stand': stand },
       })
     }
     if (ops.length > 0) {
-      const res = await col.bulkWrite(ops, { ordered: false })
+      const res = await updateMetaFieldsBulk(libraryKey, ops)
       processed += res.modifiedCount ?? ops.length
     }
     if (onProgress) await onProgress(Math.min(offset + SEED_BATCH, allFileIds.length), allFileIds.length)

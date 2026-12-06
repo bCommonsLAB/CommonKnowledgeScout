@@ -36,7 +36,10 @@ import { toDate } from './to-date'
  * Der Brief nennt `run-library-sync.ts` als Ort; sie steht hier, weil das Tor
  * sie braucht und ein Import aus dem Orchestrator einen Zyklus ergaebe.
  */
-export const SYNC_ENGINE_VERSION = '2'
+// '3' (ADR 0015): `persistToFilesystem` ist Pflicht — in Libraries mit altem
+// `false` waehlt das repair-Preset jetzt die Spiegel-Operationen aus; die
+// gespeicherten Zeilen tragen noch die alte Auswahl.
+export const SYNC_ENGINE_VERSION = '3'
 
 /** Eine Datei im Fingerabdruck (nur Listing-Felder, kein Inhalt). */
 interface FingerabdruckDatei {

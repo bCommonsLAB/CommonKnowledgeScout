@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from '@ks/i18n/react'
-import type { StoryTopicsData } from '@ks/contracts'
+import type { ChatProcessingStep, StoryTopicsData } from '@ks/contracts'
 import { ANTWORT_LAENGE_STANDARD, useStoryStream, type AnfrageRahmen, type Nachricht } from '@ks/module-story/react'
 import type { WebsiteStoryGastgeber } from './website-story-gastgeber'
 
@@ -22,6 +22,8 @@ export interface WebsiteThemenStand {
   laedt: boolean
   /** Klartext fuer die Seite; die technische Meldung steht in der Konsole. */
   fehler: string | null
+  /** Schritte des laufenden Abrufs — die Ladeanzeige zeigt daran, was der Server gerade tut. */
+  schritte: ChatProcessingStep[]
 }
 
 /** WE3: Instanz, Anmeldung und Perspektive reicht der Gastgeber herein (dieselbe Perspektive wie die Fragen-Sektion). */
@@ -55,7 +57,7 @@ export function useWebsiteThemen(gastgeber: Pick<WebsiteStoryGastgeber, 'instanz
   }, [])
 
   const rahmen = useMemo<AnfrageRahmen>(() => ({ perspektive, antwortLaenge: ANTWORT_LAENGE_STANDARD, chatId: null }), [perspektive])
-  const { laeuft, uebersichtLaden } = useStoryStream({
+  const { laeuft, schritte, uebersichtLaden } = useStoryStream({
     libraryId,
     instanz,
     isSignedIn: angemeldet,
@@ -78,5 +80,5 @@ export function useWebsiteThemen(gastgeber: Pick<WebsiteStoryGastgeber, 'instanz
     void uebersichtLaden()
   }, [stand, perspektive.llmModel, laeuft, uebersichtLaden])
 
-  return { gliederung, laedt, fehler }
+  return { gliederung, laedt, fehler, schritte }
 }

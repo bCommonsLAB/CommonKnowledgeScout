@@ -6,8 +6,9 @@
  * @description
  * Seit dem Alt-Logik-Cleanup (2026-06-12, v2-only Runtime) stark gekuerzt:
  * Modus-Anzeige und Primary-Store-Auswahl sind entfernt — es gilt immer
- * v2 mit Cache als primaerem Speicher. Sichtbar bleiben die optionalen
- * Dateisystem-Flags und die Strategie-Vorschau; Analyse/Export wanderten
+ * v2 mit Cache als Arbeits-Speicher. Seit ADR 0015 liegen Artefakte immer
+ * auch im Ordner (der Schalter „Persist to Filesystem" ist entfallen).
+ * Sichtbar bleiben der Lese-Fallback und die Strategie-Vorschau; Analyse/Export wanderten
  * mit Welle 4 ins Reconcile-Panel (Pruefen & Reparieren). Bestands-
  * Libraries mit legacy-Flag erhalten einen Upgrade-Banner.
  *
@@ -24,8 +25,6 @@ interface ShadowTwinConfigSectionProps {
   activeLibraryId: string | null | undefined;
     // ClientLibrary statt Library: library-form.tsx uebergibt ClientLibrary (kein 'transcription'-Feld).
   activeLibrary: ClientLibrary | undefined;
-  shadowTwinPersistToFilesystem: boolean;
-  setShadowTwinPersistToFilesystem: (v: boolean) => void;
   shadowTwinAllowFilesystemFallback: boolean;
   setShadowTwinAllowFilesystemFallback: (v: boolean) => void;
   azureConfigured: boolean | null;
@@ -39,8 +38,6 @@ interface ShadowTwinConfigSectionProps {
 export function ShadowTwinConfigSection({
   activeLibraryId,
   activeLibrary,
-  shadowTwinPersistToFilesystem,
-  setShadowTwinPersistToFilesystem,
   shadowTwinAllowFilesystemFallback,
   setShadowTwinAllowFilesystemFallback,
   azureConfigured,
@@ -107,7 +104,6 @@ export function ShadowTwinConfigSection({
         ...activeLibrary?.config,
         shadowTwin: {
           ...(activeLibrary?.config?.shadowTwin ?? {}),
-          persistToFilesystem: shadowTwinPersistToFilesystem,
           allowFilesystemFallback: shadowTwinAllowFilesystemFallback,
         },
       },
@@ -158,19 +154,10 @@ export function ShadowTwinConfigSection({
         <div>
           <h4 className="text-sm font-medium">Dateisystem-Optionen</h4>
           <p className="text-xs text-muted-foreground">
-            Artefakte liegen im Cache. Optional können sie zusätzlich ins
-            Dateisystem geschrieben bzw. von dort gelesen werden.
+            Artefakte liegen immer auch als Datei im Ordner der Bibliothek —
+            die Datei ist die Wahrheit, der Cache ist daraus abgeleitet. Das
+            ist nicht abschaltbar.
           </p>
-        </div>
-        <div className="flex items-center justify-between rounded border p-3">
-          <div>
-            <FormLabel className="text-sm">Persist to Filesystem</FormLabel>
-            <FormDescription>Artefakte zusätzlich ins Dateisystem schreiben.</FormDescription>
-          </div>
-          <Switch
-            checked={shadowTwinPersistToFilesystem}
-            onCheckedChange={setShadowTwinPersistToFilesystem}
-          />
         </div>
         <div className="flex items-center justify-between rounded border p-3">
           <div>
@@ -229,7 +216,7 @@ export function ShadowTwinConfigSection({
             {strategy.mode === "unavailable" && (
               <p className="text-xs font-medium text-red-700">
                 Achtung: Bilder können in dieser Konfiguration weder geschrieben noch gelesen werden.
-                Bitte Azure konfigurieren oder „Persist to Filesystem&quot; aktivieren.
+                Bitte Azure konfigurieren.
               </p>
             )}
           </>

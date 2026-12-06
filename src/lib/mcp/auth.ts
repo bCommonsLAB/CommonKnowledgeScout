@@ -9,16 +9,23 @@
  * als sein Inhaber handelt. `MCP_API_KEY` bleibt Pflicht: er ist zugleich
  * das Signatur-Secret der Account-Keys.
  *
+ * Umfang (06.12.2026): ein Account-Key ist `voll` oder `belege`. Jede Route
+ * nennt, welche Umfaenge sie annimmt — die Bruecke nur `voll`, die
+ * Beleg-Adresse `/api/mcp/beleg` beide. Ein Beleg-Schluessel an der Bruecke
+ * ist 403, nicht 401: er ist gueltig, darf dort nur nichts.
+ *
  * Kein stiller Fallback: Fehlt die Konfiguration, ist die Bruecke NICHT
  * offen, sondern antwortet 503 „nicht konfiguriert" (`no-silent-fallbacks`).
  *
  * @module mcp
  */
 
-export type McpAuthFailure = 'not_configured' | 'missing_token' | 'invalid_token'
+import type { McpKeyUmfang } from './key-umfang'
+
+export type McpAuthFailure = 'not_configured' | 'missing_token' | 'invalid_token' | 'scope_denied'
 
 export type McpAuthCheck =
-  | { ok: true; userEmail: string }
+  | { ok: true; userEmail: string; umfang: McpKeyUmfang }
   | { ok: false; reason: McpAuthFailure }
 
 /** Liest das Bearer-Token aus einem Authorization-Header (Schema case-insensitiv). */
@@ -41,7 +48,7 @@ export function checkMcpAuth(args: {
   const token = readBearerToken(args.authorizationHeader)
   if (token === null) return { ok: false, reason: 'missing_token' }
   if (token !== key) return { ok: false, reason: 'invalid_token' }
-  return { ok: true, userEmail }
+  return { ok: true, userEmail, umfang: 'voll' }
 }
 
 /** Pruefung gegen die Prozess-Umgebung (nur Legacy-Env-Key, sync). */
@@ -57,9 +64,12 @@ export function checkMcpRequestAuth(request: Request): McpAuthCheck {
  * Volle Pruefung der Route (Stufe 2): erst Legacy-Env-Key, dann Account-Key
  * aus der Datenbank. Reihenfolge bewusst — der Env-Vergleich ist billig und
  * haelt den Pilot am Leben; alles andere muss ein gueltiger, NICHT rotierter
- * Account-Key sein.
+ * Account-Key sein. `erlaubt`: die Umfaenge, die diese Route annimmt.
  */
-export async function checkMcpRequestAuthWithAccountKeys(request: Request): Promise<McpAuthCheck> {
+export async function checkMcpRequestAuthWithAccountKeys(
+  request: Request,
+  erlaubt: readonly McpKeyUmfang[],
+): Promise<McpAuthCheck> {
   const key = process.env.MCP_API_KEY?.trim() ?? ''
   if (key === '') return { ok: false, reason: 'not_configured' }
 
@@ -70,13 +80,15 @@ export async function checkMcpRequestAuthWithAccountKeys(request: Request): Prom
   if (token === key) {
     // Legacy-Pfad: der Env-Key handelt als MCP_USER_EMAIL — ohne die Email
     // ist er unbrauchbar (kein stiller Default-User).
-    return envEmail === '' ? { ok: false, reason: 'not_configured' } : { ok: true, userEmail: envEmail }
+    if (envEmail === '') return { ok: false, reason: 'not_configured' }
+    return erlaubt.includes('voll') ? { ok: true, userEmail: envEmail, umfang: 'voll' } : { ok: false, reason: 'scope_denied' }
   }
 
   const { resolveMcpAccountKey } = await import('./account-key-service')
-  const accountEmail = await resolveMcpAccountKey(token)
-  if (accountEmail === null) return { ok: false, reason: 'invalid_token' }
-  return { ok: true, userEmail: accountEmail }
+  const inhaber = await resolveMcpAccountKey(token)
+  if (inhaber === null) return { ok: false, reason: 'invalid_token' }
+  if (!erlaubt.includes(inhaber.umfang)) return { ok: false, reason: 'scope_denied' }
+  return { ok: true, userEmail: inhaber.userEmail, umfang: inhaber.umfang }
 }
 
 const FAILURE_RESPONSES: Record<McpAuthFailure, { status: number; error: string }> = {
@@ -89,6 +101,10 @@ const FAILURE_RESPONSES: Record<McpAuthFailure, { status: number; error: string 
     error: 'Nicht authentifiziert — Header "Authorization: Bearer <MCP_API_KEY>" fehlt',
   },
   invalid_token: { status: 401, error: 'Nicht authentifiziert — ungueltiger API-Key' },
+  scope_denied: {
+    status: 403,
+    error: 'Dieser Schluessel gilt hier nicht — ein Beleg-Schluessel darf nur Belege ablegen (/api/mcp/beleg)',
+  },
 }
 
 /** HTTP-Antwort fuer eine fehlgeschlagene Pruefung. */

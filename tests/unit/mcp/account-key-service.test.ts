@@ -8,11 +8,11 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-interface StoredKey { userEmail: string; keyHash: string; label?: string; createdAt: string; updatedAt: string }
+interface StoredKey { userEmail: string; keyHash: string; label?: string; umfang?: 'voll' | 'belege'; createdAt: string; updatedAt: string }
 const store: StoredKey[] = []
 
 vi.mock('@/lib/repositories/mcp-keys-repo', () => ({
-  insertMcpAccountKey: async (args: { userEmail: string; keyHash: string; label: string }) => {
+  insertMcpAccountKey: async (args: { userEmail: string; keyHash: string; label: string; umfang: 'voll' | 'belege' }) => {
     store.push({ ...args, createdAt: `2026-01-01T00:00:0${store.length}Z`, updatedAt: '' })
   },
   listMcpAccountKeyDocs: async (userEmail: string) => store.filter((doc) => doc.userEmail === userEmail),
@@ -32,12 +32,14 @@ import {
   listMcpAccountKeys,
   MAX_MCP_KEYS_PER_ACCOUNT,
   normalizeMcpKeyLabel,
+  normalizeMcpKeyUmfang,
   resolveMcpAccountKey,
   revokeMcpAccountKey,
 } from '@/lib/mcp/account-key-service'
 
 const OWNER = 'owner@example.org'
 const OTHER = 'cocreator@example.org'
+const VOLL = { userEmail: OWNER, umfang: 'voll' }
 
 beforeEach(() => {
   store.length = 0
@@ -46,52 +48,54 @@ beforeEach(() => {
 
 describe('mehrere Keys pro Konto', () => {
   it('ein zweiter Key laesst den ersten gueltig (Erweiterung + Konnektor zugleich)', async () => {
-    const desktop = await createMcpAccountKey(OWNER, 'Windows-PC')
-    const mobile = await createMcpAccountKey(OWNER, 'Claude-Konnektor')
+    const desktop = await createMcpAccountKey(OWNER, 'Windows-PC', 'voll')
+    const mobile = await createMcpAccountKey(OWNER, 'Claude-Konnektor', 'voll')
     expect(desktop).not.toBe(mobile)
-    expect(await resolveMcpAccountKey(desktop)).toBe(OWNER)
-    expect(await resolveMcpAccountKey(mobile)).toBe(OWNER)
+    expect(await resolveMcpAccountKey(desktop)).toEqual(VOLL)
+    expect(await resolveMcpAccountKey(mobile)).toEqual(VOLL)
   })
 
   it('Widerruf trifft genau einen Key', async () => {
-    const desktop = await createMcpAccountKey(OWNER, 'Windows-PC')
-    const mobile = await createMcpAccountKey(OWNER, 'Claude-Konnektor')
+    const desktop = await createMcpAccountKey(OWNER, 'Windows-PC', 'voll')
+    const mobile = await createMcpAccountKey(OWNER, 'Claude-Konnektor', 'voll')
     const [first] = await listMcpAccountKeys(OWNER)
     expect(first.label).toBe('Windows-PC')
     expect(await revokeMcpAccountKey(OWNER, first.id)).toBe(true)
     expect(await resolveMcpAccountKey(desktop)).toBeNull()
-    expect(await resolveMcpAccountKey(mobile)).toBe(OWNER)
+    expect(await resolveMcpAccountKey(mobile)).toEqual(VOLL)
   })
 
   it('ein Konto kann Keys eines anderen Kontos weder sehen noch widerrufen', async () => {
-    const key = await createMcpAccountKey(OWNER, 'Windows-PC')
+    const key = await createMcpAccountKey(OWNER, 'Windows-PC', 'voll')
     const [info] = await listMcpAccountKeys(OWNER)
     expect(await listMcpAccountKeys(OTHER)).toEqual([])
     expect(await revokeMcpAccountKey(OTHER, info.id)).toBe(false)
-    expect(await resolveMcpAccountKey(key)).toBe(OWNER)
+    expect(await resolveMcpAccountKey(key)).toEqual(VOLL)
   })
 
   it('die Liste enthaelt kein Key-Material, nur Kennung, Name und Zeitpunkt', async () => {
-    const key = await createMcpAccountKey(OWNER, '  Büro   PC ')
+    const key = await createMcpAccountKey(OWNER, '  Büro   PC ', 'voll')
     const [info] = await listMcpAccountKeys(OWNER)
-    expect(Object.keys(info).sort()).toEqual(['createdAt', 'id', 'label'])
+    expect(Object.keys(info).sort()).toEqual(['createdAt', 'id', 'label', 'umfang'])
     expect(info.label).toBe('Büro PC')
     expect((await sha256Hex(key)).startsWith(info.id)).toBe(true)
     expect(info.id).toHaveLength(16)
   })
 
   it('Alt-Eintrag ohne Namen gilt weiter und ist widerrufbar', async () => {
-    const key = await createMcpAccountKey(OWNER, 'wird entfernt')
+    const key = await createMcpAccountKey(OWNER, 'wird entfernt', 'voll')
     delete store[0].label
+    delete store[0].umfang
     const [info] = await listMcpAccountKeys(OWNER)
     expect(info.label).toBeNull()
-    expect(await resolveMcpAccountKey(key)).toBe(OWNER)
+    expect(info.umfang).toBe('voll')
+    expect(await resolveMcpAccountKey(key)).toEqual(VOLL)
     expect(await revokeMcpAccountKey(OWNER, info.id)).toBe(true)
   })
 
   it('Obergrenze je Konto: der naechste Key wird abgelehnt, nicht still ersetzt', async () => {
-    for (let i = 0; i < MAX_MCP_KEYS_PER_ACCOUNT; i += 1) await createMcpAccountKey(OWNER, `Gerät ${i}`)
-    await expect(createMcpAccountKey(OWNER, 'eins zu viel')).rejects.toThrow('Höchstens')
+    for (let i = 0; i < MAX_MCP_KEYS_PER_ACCOUNT; i += 1) await createMcpAccountKey(OWNER, `Gerät ${i}`, 'voll')
+    await expect(createMcpAccountKey(OWNER, 'eins zu viel', 'voll')).rejects.toThrow('Höchstens')
     expect(store).toHaveLength(MAX_MCP_KEYS_PER_ACCOUNT)
   })
 
@@ -99,7 +103,23 @@ describe('mehrere Keys pro Konto', () => {
     expect(() => normalizeMcpKeyLabel('   ')).toThrow('fehlt')
     expect(() => normalizeMcpKeyLabel(undefined)).toThrow('fehlt')
     expect(() => normalizeMcpKeyLabel('x'.repeat(61))).toThrow('zu lang')
-    await expect(createMcpAccountKey(OWNER, '')).rejects.toThrow('fehlt')
+    await expect(createMcpAccountKey(OWNER, '', 'voll')).rejects.toThrow('fehlt')
     await expect(revokeMcpAccountKey(OWNER, 'nicht-hex')).rejects.toThrow('Kennung')
+  })
+})
+
+describe('Umfang: Beleg-Schluessel (Weg B, 06.12.2026)', () => {
+  it('ein Beleg-Schluessel loest mit Umfang belege auf, ein voller bleibt voll', async () => {
+    const beleg = await createMcpAccountKey(OWNER, 'Cloud-Sitzungen', 'belege')
+    const voll = await createMcpAccountKey(OWNER, 'Konnektor', 'voll')
+    expect(await resolveMcpAccountKey(beleg)).toEqual({ userEmail: OWNER, umfang: 'belege' })
+    expect(await resolveMcpAccountKey(voll)).toEqual(VOLL)
+    expect((await listMcpAccountKeys(OWNER)).map((k) => k.umfang)).toEqual(['belege', 'voll'])
+  })
+
+  it('ohne oder mit unbekanntem Umfang entsteht kein Schluessel (kein stiller Vollzugriff)', async () => {
+    expect(() => normalizeMcpKeyUmfang(undefined)).toThrow('Umfang')
+    await expect(createMcpAccountKey(OWNER, 'x', 'admin')).rejects.toThrow('Umfang')
+    expect(store).toHaveLength(0)
   })
 })

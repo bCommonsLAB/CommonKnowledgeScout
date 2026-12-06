@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuth } from '@clerk/nextjs/server';
+import { getAuth } from '@/lib/auth/server';
 import { cookies } from 'next/headers';
 import { getSecretaryConfig } from '@/lib/env';
 

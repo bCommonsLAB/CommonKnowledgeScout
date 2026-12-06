@@ -2,7 +2,8 @@
 
 > Eine Quelle für die Frage „was ist gemacht, und was ist geplant?".
 > Gepflegt von Hand bei jedem neuen Punkt.
-> Stand: 2026-12-03 (Arbeit vom 29.11. bis 02.12. nachgetragen; halb fertige
+> Stand: 2026-12-06 (Arbeit vom 29.11. bis 02.12. nachgetragen, Stand 03.–06.12.
+> in den Abschnitten von master; halb fertige
 > Punkte am 29.11. gegen den Code und die Rückmeldung des Owners geprüft;
 > volle Durchsicht mit Branches zuletzt 13.10.).
 > Die ausführliche Landkarte mit Legende und Motiven aller Wellen liegt in
@@ -709,6 +710,16 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   die Annahmen aus K6 vom Owner bestätigen lassen (O7, O9), Rechnung als
   Datei; Plan über KS und Secretary:
   [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
+- „Unser Wissen“ statt Auftrags-Panel (Owner 20.11.2026, Plan vom 06.12.):
+  eine Übersicht über alle Libraries einer Person, die die Größe des Wissens
+  zeigt (Dokumente für alle, grober Textumfang aus den Textbausteinen), was
+  es bewirkt, was gerade dazukommt und was auf die Person wartet; der
+  Rechenaufwand steht im Kleingedruckten, ein Anzeiger in der Kopfleiste ist
+  auf jeder Seite da. Gemacht: Entwurf in Figma (Variante C), gerechte
+  Platzvergabe je Library (#466), Plan. Kein Code. Geplant: Wellen W1–W6,
+  das alte Panel fällt erst mit W6 weg; Entscheide O1–O6 beim Owner, W1 und
+  W2 brauchen keinen davon. Plan:
+  [`unser-wissen`](plans/geplant/unser-wissen.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
   der stille Sprach-Rückfall A1 aus `docs/refactor/shadow-twin-deterministic/`
 - Erfassung (reserviert für Vorhaben 3): ADR 0003, Welle 3-VI, Alt-Endpunkte, Roadmap Plan 2a
@@ -723,6 +734,38 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Job-Modus für Scans über dem 60-Sekunden-Limit (Q7) — der Twin-Fingerabdruck (Zwischenschnitt) nimmt den meisten Läufen den Grund; danach neu messen
 - Modularisierung: M6 Oldies-SiteConfig, M7 `@ks/module-agent-view`, M8
   Föderation (ADR 0009) + Retrieval-Profile (ADR 0010), `apps/`-Ebene
+- **Library-Lebenszyklus, die Datei ist die Wahrheit** (ADR 0015, Owner 05.12.):
+  [`plans/geplant/library-lebenszyklus.plan.md`](plans/geplant/library-lebenszyklus.plan.md).
+  Gemacht (Stufe 1, erste Welle, 05.12.): Library-Datei
+  `.knowledgescout/library.json` mit Contract `library-datei-format`,
+  Vorlagen-Datei unter `templates/` maßgeblich, `persistToFilesystem`
+  Pflicht, Brücke 2.110 (`verzeichnis_pruefen`, `verzeichnis_schreiben`).
+  Gemacht (Stufe 1, zweite Welle, 05.12.): Embedding-Dateien
+  `emb-<anbieter>-<modell>.bin` im Twin-Ordner mit Contract
+  `embedding-datei-format`, Veröffentlichungsstand im Frontmatter der Twins
+  (`indexed`, `publication_status` …), `instanzdaten_exportieren` mit Contract
+  `instanzdaten-export-format`, Brücke 2.111.
+  Gemacht (Reste aus Stufe 1 und Stufe 2, 05.12.): Ingest und Publizieren
+  ziehen Embedding-Datei und Frontmatter selbst nach, Alt-Reste neben der
+  Quelle melden und auf Schalter aufräumen, `bibliothek_aus_verzeichnis`
+  (Einstellungen, Vorlagen, Twins, Index ohne Sprachmodell) und
+  `instanzdaten_importieren`, Brücke 2.112.
+  Geplant: Bestandslauf in Dev und Prod (`scripts/verzeichnis-bestand.ts`,
+  Owner), Probe „bestehende Library in leerer Instanz aufbauen und
+  vergleichen", Souveränitäts-Probe in CI (E21)
+  Gemacht (Stufe 3, 06.12.): Domänen der Desktop-Instanz festgelegt und
+  Repo-Naht geschlossen (Plan §11, #573); Welle P1: `templates`,
+  `llm_models`, `erschliessung_verbrauch` mit zweiter Umsetzung in SQL
+  hinter denselben Repos, Wahl über `KS_DB_MODE` (Server `mongodb`);
+  Welle P2: `libraries` in SQL (Konto und Library mit Besitzer), geteilter
+  Zugang als Fähigkeit (Plan §11.6, #581); Wellen P3–P5 in einem
+  Sammel-PR: Sterne, Kommentare, Chats, Fragen-Log, Story-Perspektiven
+  und Erfassungs-Assistent (§11.7), Aufträge und Worker-Herzschlag mit
+  Holen ohne Doppelvergabe (§11.8), Twin-Index und Transkript-Abschnitte
+  (§11.9); Migrationen 0003–0005.
+  Geplant: P6 (Index, Vektorsuche, Galerie-Abfrage mit Sternen,
+  Retriever-Filter ohne MongoDB-Form), dann O3 (App startet lokal,
+  spielt die Migrationen ein)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),
   Wellen Z1–Z4; nimmt A4 des Speicher-Zwischenschnitts auf und löst ADR 0005
@@ -790,10 +833,10 @@ Durchreichen der Video-Anmeldung in KnowledgeScout ist gebaut) · **Reiter
 laufender Feinschliff bis 29.11.) · **Teppich der Dokumente** auf der
 Startseite (T0b–T4).
 
-Gebaut 29.11. (Brücke 2.108.0, gemergt nach 2.107.0): **Übersetzungen über die Brücke ansehen und
-gezielt korrigieren** (`uebersetzung_lesen`, `uebersetzung_korrigieren`;
-derselbe Dienst wie der Reiter „Übersetzungen" im Archiv, für Dokumente und
-Seiten der Website). Live-Abnahme nach dem Deploy offen.
+Übersetzungen über die Brücke ansehen und gezielt korrigieren: auf master
+als `uebersetzungen_lesen` und `uebersetzung_korrigieren` gebaut (2.114.0,
+03.12.); ein früherer Entwurf dieser Werkzeuge vom 29.11. ist damit überholt
+und nicht gemergt.
 
 Gebaut und gemergt vom 29.11. bis 02.12. (#520–#547; Abnahme durch Nutzung
 nicht vermerkt, außer wo genannt):
@@ -851,6 +894,7 @@ Archiv, die einen systematischen Durchlauf brauchen.
 | 0010 | Retrieval-Profil je Library: Zugang, Strategie, Sprachen | geplant |
 | 0011 | Zusammenarbeit in Stufen: Co-Creators arbeiten sichtbar mit dem Speicherzugang des Owners, Urheberschaft am Artefakt | akzeptiert 2026-10-16, Umsetzung geplant (Z1–Z4; am 29.11. kein Code) |
 | 0012 | Sterne-Zahl öffentlich, Namen privat; Fokus aus Sternen | akzeptiert 2026-10-16, gebaut (F1–F4) |
+| 0015 | Die Datei im Library-Ordner ist die Wahrheit, die Datenbank je Instanz ist abgeleitet | akzeptiert 2026-12-05, Stufe 1 gebaut (beide Wellen) |
 
 ## Pflege
 

@@ -13,6 +13,8 @@
  */
 
 import * as z from 'zod'
+import { LOCALIZED_FIELDS, type LocalizedField, type LocalizedTexts } from '@ks/contracts'
+import { localizedSchema } from './localized-schema'
 
 /** Facetten-Typen, die ein Wörterbuch tragen dürfen (kategoriale Werte). */
 export const WERTE_FAEHIGE_TYPEN: ReadonlySet<string> = new Set(['string', 'string[]'])
@@ -27,6 +29,8 @@ export interface FacetWert {
   bedeutung?: string
   /** Formulierungen, die bei diesem Wert nicht in der Antwort stehen dürfen. */
   verboten?: string[]
+  /** Fassungen von label und bedeutung je Oberflächensprache (ADR 0014); `wert` bleibt gleich. */
+  localized?: LocalizedTexts<LocalizedField<'facetValue'>>
 }
 
 export const facetWertSchema = z.object({
@@ -34,6 +38,7 @@ export const facetWertSchema = z.object({
   label: z.string().trim().min(1, 'Label darf nicht leer sein'),
   bedeutung: z.string().trim().min(1).optional(),
   verboten: z.array(z.string().trim().min(1)).optional(),
+  localized: localizedSchema(LOCALIZED_FIELDS.facetValue),
 })
 
 /**

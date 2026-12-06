@@ -1,4 +1,4 @@
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
@@ -11,6 +11,7 @@ import { explorerGate } from '@ks/module-explorer'
 import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { sternFilterAnhaengen, sternFilterAusQuery } from '@/lib/documents/stern-filter'
 import { sortiereFacettenWerte } from '@/lib/chat/facet-sortierung'
+import { facetValueLabels, localizeFacetDefs, requestLocale } from '@/lib/public-texts/localize-library-texts'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ libraryId: string }> }) {
   // Site-Gate (Modul-Landkarte §3): Ist `explorer` fuer diese Site
@@ -127,11 +128,23 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ lib
       visibleDefs.map((d) => ({ metaKey: d.metaKey, type: d.type, label: d.label })),
       facetSelections
     )
+    // ADR 0014: Bezeichnung der Facette und ihrer Werte in der Oberflaechensprache;
+    // `value` bleibt der kanonische Filterwert (URL und Index unveraendert).
+    const locale = requestLocale(_req)
+    const rohFacetten = ctx.library.config?.chat?.gallery?.facets
+    const sprachFacetten = localizeFacetDefs(rohFacetten, locale)
     const out = visibleDefs.map((d) => {
       const options = counts[d.metaKey] || []
       // Reihenfolge, Richtung und Obergrenze je Facette (facet-sortierung.ts).
       const limited = sortiereFacettenWerte(options, d)
-      return { metaKey: d.metaKey, label: d.label || d.metaKey, type: d.type, options: limited, columns: d.columns || 1 }
+      const roh = rohFacetten?.find((f) => f.metaKey === d.metaKey)
+      const labels = facetValueLabels(roh, locale)
+      const mitLabel = labels.size === 0 ? limited : limited.map((o) => {
+        const label = labels.get(String(o.value))
+        return label ? { ...o, label } : o
+      })
+      const label = sprachFacetten?.find((f) => f.metaKey === d.metaKey)?.label || d.label || d.metaKey
+      return { metaKey: d.metaKey, label, type: d.type, options: mitLabel, columns: d.columns || 1 }
     })
     // A4a: vorhandene Typen + aktuelle Wahl mitliefern (UI-Leitfilter).
     return NextResponse.json(

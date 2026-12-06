@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { reaktionAufAntwort, reaktionAufFehler } from '@/lib/external-jobs/dispatch-reaktion'
-import { neueStartLock, startLockFreiFilter } from '@/lib/external-jobs/start-lock'
+import { neueStartLock } from '@/lib/external-jobs/start-lock'
+import { startLockFreiFilter } from '@/lib/repositories/external-jobs-mongo-sammlung'
 
 /**
  * Befund 11.10.2026: Job 707873f4 lief zweimal, weil der Worker sein eigenes

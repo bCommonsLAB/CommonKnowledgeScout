@@ -17,6 +17,7 @@
 import type { StorageProviderType, TranslationsConfig, CaptureWizardsConfig } from './library-config'
 import type { LibraryChatConfig } from './library-chat'
 import type { SiteTheme } from './site-theme'
+import type { LocalizedField, LocalizedTexts } from './localized-texts'
 
 /**
  * Client-side library representation.
@@ -151,6 +152,8 @@ export interface ClientLibrary {
       slugName: string;
       publicName: string;
       description: string;
+      /** Fassungen von publicName/description je Oberflächensprache (ADR 0014) */
+      localized?: LocalizedTexts<LocalizedField<'publicPublishing'>>;
       icon?: string;
       isPublic: boolean;
       /** Siehe serverseitiges Feld `publicPublishing.showOnHomepage` (fehlend => true) */
@@ -181,11 +184,13 @@ export interface ClientLibrary {
          * Bezeichnung EINES Eintrags dieser Library in der Website-Story-Sektion
          * (Owner 09.11.2026), z. B. „Vortrag" / „Talk" — für Plakette, Knopf,
          * Spaltentitel, Verweis und Blatt-Titel statt des technischen „Quelle".
-         * Einsprachig je Library (kein i18n); leer = heutige Texte.
+         * Fassungen je Sprache in `localized` (ADR 0014); leer = heutige Texte.
          */
         itemLabel?: string;
         /** Mehrzahl zu `itemLabel`, z. B. „Vorträge" / „Talks"; leer = heutige Texte. */
         itemLabelPlural?: string;
+        /** Fassungen je Oberflächensprache (ADR 0014) */
+        localized?: LocalizedTexts<LocalizedField<'gallery'>>;
       };
       /** Story-Modus-spezifische Texte für die öffentliche Ansicht */
       story?: {
@@ -197,6 +202,10 @@ export interface ClientLibrary {
         topicsTitle?: string;
         /** Erklärungstext zur Themenübersicht */
         topicsIntro?: string;
+        /** Untertitel unter der Überschrift */
+        subtitle?: string;
+        /** Fassungen je Oberflächensprache (ADR 0014) */
+        localized?: LocalizedTexts<LocalizedField<'story'>>;
       };
       /**
        * Mitreden-Band im geführten Galerie-Profil (Plan galerie-buergeransicht, G5):
@@ -208,6 +217,8 @@ export interface ClientLibrary {
         text?: string;
         buttonLabel?: string;
         href?: string;
+        /** Fassungen je Oberflächensprache (ADR 0014) */
+        localized?: LocalizedTexts<LocalizedField<'mitreden'>>;
       };
       /** Website-Landingpage am Slug (siehe serverseitiges publicPublishing.siteEnabled) */
       siteEnabled?: boolean;

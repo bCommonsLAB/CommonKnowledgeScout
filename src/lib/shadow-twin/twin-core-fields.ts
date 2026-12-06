@@ -57,6 +57,17 @@ export const TWIN_REVISION_FIELDS = ['revised_by', 'revised_at', 'revision_note'
 
 export type TwinRevisionField = (typeof TWIN_REVISION_FIELDS)[number]
 
+/**
+ * Veroeffentlichungsstand (ADR 0015, Stufe 1): ob die Transformation im Index
+ * der Instanz steht und ob sie fuer Besucher sichtbar ist. Gepflegt von
+ * `library/veroeffentlichung-bestand.ts` aus dem Stand des Index — nie vom
+ * Generator und nie von der Kuration. `publication_status` fehlt, wenn die
+ * Instanz keinen Status fuehrt (dann gilt: sichtbar).
+ */
+export const TWIN_PUBLICATION_FIELDS = ['indexed', 'indexed_at', 'publication_status', 'published_at', 'published_by'] as const
+
+export type TwinPublicationField = (typeof TWIN_PUBLICATION_FIELDS)[number]
+
 /** Erlaubte Werte fuer `twin_status` (Const-Array statt Enum, siehe .cursorrules). */
 /**
  * `flagged` = ein Mensch hat das Artefakt als fehlerhaft markiert (ADR 0006,

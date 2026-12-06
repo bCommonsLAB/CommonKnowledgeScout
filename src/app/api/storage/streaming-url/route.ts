@@ -26,20 +26,20 @@
  *   als provider-agnostische Binary-URL fuer <img>, <audio>, etc.
  *
  * @dependencies
- * - @clerk/nextjs/server: Authentifizierung
+ * - @/lib/auth/server: Authentifizierung
  * - @/lib/storage/server-provider: getServerProvider
  * - @/lib/repositories/shadow-twin-repo: Mongo-Lookup-First
  * - @/lib/services/library-service + media-storage-strategy: Strategie-Auswertung
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { getRequestPublicOrigin } from '@/lib/http/request-public-origin'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { findBinaryFragmentInLibraryByLookupName, getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import { matchBinaryFragmentByLookupName } from '@/lib/shadow-twin/binary-fragment-lookup'
 import { LibraryService } from '@/lib/services/library-service'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { getMediaStorageStrategy } from '@/lib/shadow-twin/media-storage-strategy'
 import { FileLogger } from '@/lib/debug/logger'
 
@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
 
     // ─── Strategie pruefen: ist Filesystem-Fallback ueberhaupt erlaubt? ────────
     const library = await LibraryService.getInstance().getLibraryById(libraryId)
-    const azureConfigured = resolveAzureStorageConfig(library?.config) !== null
+    const azureConfigured = resolveMediaConfig(library?.config) !== null
     const strategy = getMediaStorageStrategy(library, azureConfigured)
 
     if (lookupName && looksLikeImage(lookupName) && !strategy.allowFilesystemFallbackOnRead) {

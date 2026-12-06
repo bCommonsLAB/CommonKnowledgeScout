@@ -2,23 +2,25 @@
  * @fileoverview Vorlagen zwischen Libraries uebernehmen (Handover Library-Anlage, W2).
  *
  * @description
- * Vorlagen leben je Library in MongoDB (`templates`, `_id = <libraryId>:<name>`).
- * Eine Datei im Ordner `templates/` wirkt erst, wenn sie importiert wurde —
- * daher liefen im Brueckentest Mongo (07.10.) und Datei (05.10.) auseinander.
- * Zwei Quellen, ein Schreibweg:
- * - aus einer anderen Library (Mongo → Mongo), wie der Klon im Anlege-Dialog;
- * - aus einer Datei im Storage der Ziel-Library, wie der Import-Knopf
- *   (`template-import-export.ts`), aber mit Aktualisieren statt Abbruch,
- *   wenn `ueberschreiben` gesetzt ist.
- * Geschrieben wird ueber `saveTemplateToMongoDB`/`updateTemplateInMongoDB`,
- * also hinter demselben Konsistenz-Contract wie Formular und Import.
+ * ADR 0015: Die Datei `templates/<name>.md` im Library-Ordner ist die Wahrheit
+ * einer Vorlage, der Eintrag in MongoDB (`_id = <libraryId>:<name>`) ist daraus
+ * abgeleitet. Zwei Quellen, ein Schreibweg:
+ * - aus einer anderen Library, wie der Klon im Anlege-Dialog;
+ * - aus einer Datei im Storage der Ziel-Library (irgendein Pfad), mit
+ *   Aktualisieren statt Abbruch, wenn `ueberschreiben` gesetzt ist.
+ * Geschrieben wird ueber `template-schreibweg.ts`: erst die Datei in
+ * `templates/` der Ziel-Library, dann die Datenbank — hinter demselben
+ * Konsistenz-Contract wie das Formular.
  *
  * @module mcp
  */
 
 import type { StorageProvider } from '@/lib/storage/types'
 import { parseTemplate } from '@/lib/templates/template-parser'
-import { listTemplatesFromMongoDB, saveTemplateToMongoDB, updateTemplateInMongoDB } from '@/lib/templates/template-service-mongodb'
+import { listTemplatesFromMongoDB } from '@/lib/templates/template-service-mongodb'
+import { aendereVorlage, legeVorlageAn } from '@/lib/templates/template-schreibweg'
+import type { VorlagenDateiProvider } from '@/lib/templates/template-datei'
+import { getServerProvider } from '@/lib/storage/server-provider'
 import type { TemplateDocument } from '@/lib/templates/template-types'
 import { resolveItemByPath } from './resolve-folder'
 
@@ -43,6 +45,8 @@ function findeNachName(vorlagen: TemplateDocument[], name: string): TemplateDocu
 
 /** Legt an oder aktualisiert (nur mit `ueberschreiben`) — wirft, wenn die Vorlage schon da ist. */
 export async function schreibeVorlage(args: {
+  /** Speicher der ZIEL-Library — dorthin geht die Datei in `templates/`. */
+  provider: VorlagenDateiProvider
   inhalt: VorlagenInhalt
   zielLibraryId: string
   userEmail: string
@@ -52,18 +56,19 @@ export async function schreibeVorlage(args: {
   const vorhanden = findeNachName(args.zielBestand, args.inhalt.name)
   const { name, metadata, systemprompt, markdownBody, creation, kind } = args.inhalt
   if (!vorhanden) {
-    await saveTemplateToMongoDB({
-      name, libraryId: args.zielLibraryId, user: args.userEmail, metadata, systemprompt, markdownBody,
-      ...(creation ? { creation } : {}), ...(kind ? { kind } : {}),
+    await legeVorlageAn({
+      provider: args.provider, libraryId: args.zielLibraryId, userEmail: args.userEmail,
+      inhalt: { name, metadata, systemprompt, markdownBody, ...(creation ? { creation } : {}), ...(kind ? { kind } : {}) },
     })
     return 'angelegt'
   }
   if (!args.ueberschreiben) {
     throw new Error(`Vorlage "${vorhanden.name}" gibt es in der Ziel-Library schon (Stand ${standIso(vorhanden.updatedAt) ?? 'unbekannt'}) — ueberschreiben: true setzen, um sie zu ersetzen`)
   }
-  const ergebnis = await updateTemplateInMongoDB(vorhanden.name, args.zielLibraryId, {
-    metadata, systemprompt, markdownBody, ...(creation ? { creation } : {}),
-  }, args.userEmail)
+  const ergebnis = await aendereVorlage({
+    provider: args.provider, templateId: vorhanden.name, libraryId: args.zielLibraryId, userEmail: args.userEmail,
+    updates: { metadata, systemprompt, markdownBody, ...(creation ? { creation } : {}) },
+  })
   if (!ergebnis) throw new Error(`Vorlage "${vorhanden.name}" konnte nicht aktualisiert werden`)
   return 'aktualisiert'
 }
@@ -81,6 +86,14 @@ export async function uebernimmAusLibrary(args: {
   const zielBestand = (await listTemplatesFromMongoDB(args.zielLibraryId, args.userEmail)).filter((v) => v.libraryId === args.zielLibraryId)
   const auswahl = args.namen && args.namen.length > 0 ? args.namen : quelle.map((v) => v.name)
   const zeilen: Array<UebernahmeZeile | { name: string; fehler: string }> = []
+  // Ohne Speicher der Ziel-Library gibt es keine Datei und damit keine Vorlage — je Zeile gemeldet.
+  let provider: VorlagenDateiProvider
+  try {
+    provider = await getServerProvider(args.userEmail, args.zielLibraryId)
+  } catch (error) {
+    const grund = `Speicher der Ziel-Library nicht erreichbar (${error instanceof Error ? error.message : String(error)}) — Vorlagen liegen als Datei in templates/`
+    return auswahl.map((name) => ({ name, fehler: grund }))
+  }
   for (const name of auswahl) {
     const vorlage = findeNachName(quelle, name)
     if (!vorlage) {
@@ -88,7 +101,7 @@ export async function uebernimmAusLibrary(args: {
       continue
     }
     try {
-      const aktion = await schreibeVorlage({ inhalt: vorlage, zielLibraryId: args.zielLibraryId, userEmail: args.userEmail, ueberschreiben: args.ueberschreiben, zielBestand })
+      const aktion = await schreibeVorlage({ provider, inhalt: vorlage, zielLibraryId: args.zielLibraryId, userEmail: args.userEmail, ueberschreiben: args.ueberschreiben, zielBestand })
       zeilen.push({
         name: vorlage.name, aktion, felder: vorlage.metadata?.fields?.length ?? 0,
         quelle: { art: 'library', libraryId: args.vonLibraryId, stand: standIso(vorlage.updatedAt) },
@@ -118,6 +131,7 @@ export async function uebernimmAusDatei(args: {
   }
   const zielBestand = (await listTemplatesFromMongoDB(args.zielLibraryId, args.userEmail)).filter((v) => v.libraryId === args.zielLibraryId)
   const aktion = await schreibeVorlage({
+    provider: args.provider,
     inhalt: { name: template.name, metadata: template.metadata, systemprompt: template.systemprompt, markdownBody: template.markdownBody, creation: template.creation },
     zielLibraryId: args.zielLibraryId, userEmail: args.userEmail, ueberschreiben: args.ueberschreiben, zielBestand,
   })

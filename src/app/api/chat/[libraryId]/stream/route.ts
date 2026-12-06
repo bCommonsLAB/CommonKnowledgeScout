@@ -17,7 +17,7 @@
  * - src/components/library/chat: Chat components call this endpoint
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/chat/loader: Library chat context loading
  * - @/lib/chat/orchestrator: Chat orchestration
  * - @/lib/chat/common/question-analyzer: Question analysis
@@ -26,7 +26,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import * as z from 'zod'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getLocale } from '@ks/i18n'
@@ -234,16 +234,12 @@ export async function POST(
         // Mappe shortTitle zu fileIds über MongoDB Vector Search (kind: 'meta')
         // WICHTIG: facetsSelected wird für MongoDB modifiziert, aber facetsSelectedForCache behält shortTitle für Cache
         if (facetsSelected.shortTitle && Array.isArray(facetsSelected.shortTitle) && facetsSelected.shortTitle.length > 0) {
-          const { getCollectionNameForLibrary, getCollectionOnly } = await import('@/lib/repositories/vector-repo')
+          const { findMetaDocsByShortTitles } = await import('@/lib/repositories/index-meta-lesen')
           const libraryKey = getCollectionNameForLibrary(ctx.library)
-          const col = await getCollectionOnly(libraryKey)
-          
+
           const shortTitles = facetsSelected.shortTitle as string[]
           // Exakte Suche nach shortTitle in Meta-Dokumenten (kind: 'meta')
-          const docs = await col.find(
-            { kind: 'meta', 'docMetaJson.shortTitle': { $in: shortTitles } },
-            { projection: { fileId: 1, 'docMetaJson.shortTitle': 1, _id: 0 } }
-          ).toArray()
+          const docs = await findMetaDocsByShortTitles(libraryKey, shortTitles)
           
           const fileIds = docs
             .map(d => typeof d.fileId === 'string' ? d.fileId : null)

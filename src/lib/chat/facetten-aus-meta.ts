@@ -17,8 +17,7 @@
  * Meta-Dokument in Mongo ohnehin die Quelle der Wahrheit.
  */
 
-import type { Document } from 'mongodb'
-import { getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { findLibraryMetaDocsOfFiles, type IndexZeile } from '@/lib/repositories/index-meta-lesen'
 import { fileIdVonQuelle } from '@/lib/chat/common/zitatmarken'
 import { extractFacetMetadata } from '@/lib/chat/retrievers/metadata-extractor'
 import type { FacetDef } from '@/lib/chat/dynamic-facets'
@@ -34,7 +33,7 @@ export interface FacettenErgaenzung {
 }
 
 /** Facettenwerte eines Meta-Dokuments: `docMetaJson` zuerst, Top-Level-Felder (z. B. Backfill) haben Vorrang. */
-function facettenDesMetaDokuments(doc: Document, facetDefs: ReadonlyArray<FacetDef>): Record<string, unknown> {
+function facettenDesMetaDokuments(doc: IndexZeile, facetDefs: ReadonlyArray<FacetDef>): Record<string, unknown> {
   const defs = [...facetDefs]
   const ausJson = extractFacetMetadata(doc.docMetaJson as Record<string, unknown> | undefined, defs)
   const topLevel = extractFacetMetadata(doc as Record<string, unknown>, defs)
@@ -57,10 +56,9 @@ export async function ergaenzeFacettenAusMeta(
   const fileIds = [...new Set(sources.filter(fehlt).map(fileIdVonQuelle))]
   if (fileIds.length === 0) return { dokumenteMitLuecke: 0, metaGefunden: 0, ergaenzt: 0 }
 
-  const col = await getCollectionOnly(libraryKey)
   const projection: Record<string, 1> = { fileId: 1, docMetaJson: 1 }
   for (const k of keys) projection[k] = 1
-  const docs = await col.find({ kind: 'meta', libraryId, fileId: { $in: fileIds } }, { projection }).toArray()
+  const docs = await findLibraryMetaDocsOfFiles(libraryKey, libraryId, fileIds, projection)
   const werteJeDatei = new Map<string, Record<string, unknown>>()
   for (const doc of docs) {
     if (typeof doc.fileId === 'string') werteJeDatei.set(doc.fileId, facettenDesMetaDokuments(doc, facetDefs))

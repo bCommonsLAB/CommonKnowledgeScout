@@ -18,7 +18,7 @@ import { Globe } from 'lucide-react'
  * und ermöglicht die Sprachauswahl
  */
 export function LanguageSwitcher() {
-  const { locale } = useTranslation()
+  const { locale, t } = useTranslation()
   const setLocale = useSetLocale()
 
   // Sprachnamen für die Anzeige
@@ -35,7 +35,7 @@ export function LanguageSwitcher() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="h-9 w-9">
           <Globe className="h-4 w-4" />
-          <span className="sr-only">Sprache ändern</span>
+          <span className="sr-only">{t('common.changeLanguage')}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

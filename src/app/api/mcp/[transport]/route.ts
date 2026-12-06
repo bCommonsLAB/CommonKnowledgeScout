@@ -39,7 +39,8 @@ const handler = createMcpHandler(
 )
 
 async function authenticated(request: Request): Promise<Response> {
-  const auth = await checkMcpRequestAuthWithAccountKeys(request)
+  // Nur volle Schluessel: ein Beleg-Schluessel (Cloud-Sitzung) darf die Werkzeuge nicht nutzen.
+  const auth = await checkMcpRequestAuthWithAccountKeys(request, ['voll'])
   if (!auth.ok) return mcpAuthFailureResponse(auth.reason)
   return runWithMcpUser(auth.userEmail, () => handler(request))
 }

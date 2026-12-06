@@ -12,7 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { FileLogger } from '@/lib/debug/logger'
 import { getTranscriptSegments } from '@/lib/repositories/transcript-segments-repo'
 import { LibraryService } from '@/lib/services/library-service'

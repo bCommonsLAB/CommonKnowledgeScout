@@ -22,7 +22,10 @@
  */
 
 import type { Document } from 'mongodb'
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection } from './shadow-twin-repo'
+import type { ShadowTwinAbfragen } from './shadow-twin-speicher'
+import { sqlShadowTwinZaehlungen } from './shadow-twin-sql-abfragen'
 import { getCollectionOnly } from './vector-repo'
 
 /** Obergrenze fuer die Zaehlung der Chunks einer Library; danach gilt der Umfang als nicht bekannt. */
@@ -101,8 +104,12 @@ function twinZeile(roh: Document): TwinUmfangZeile {
 /** Umfang je Quelle; `sourceIds: null` zaehlt alle Twins der Library. Eine leere Liste fragt nicht an. */
 export async function zaehleTwinUmfang(libraryId: string, sourceIds: ReadonlyArray<string> | null): Promise<Map<string, TwinUmfangZeile>> {
   if (sourceIds !== null && sourceIds.length === 0) return new Map()
-  const col = await getShadowTwinCollection(libraryId)
-  const roh = await col.aggregate<Document>(twinUmfangPipeline(libraryId, sourceIds)).toArray()
+  // MongoDB: Pipeline oben; SQL (Welle P5) in `shadow-twin-sql-abfragen.ts`.
+  const speicher = await waehleUmsetzung<Pick<ShadowTwinAbfragen, 'umfang'>>({
+    mongodb: () => ({ umfang: async (id, ids) => (await getShadowTwinCollection(id)).aggregate<Document>(twinUmfangPipeline(id, ids)).toArray() }),
+    postgres: sqlShadowTwinZaehlungen,
+  })
+  const roh = await speicher.umfang(libraryId, sourceIds)
   return new Map(roh.map(twinZeile).map((z) => [z.sourceId, z]))
 }
 

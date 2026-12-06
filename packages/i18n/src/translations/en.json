@@ -85,7 +85,8 @@
       "learnMore": "Learn more",
       "contentGenerated": "⚠️ This content was formulated with AI.",
       "learnMoreAboutAI": "Learn more about AI-generated content"
-    }
+    },
+    "changeLanguage": "Change language"
   },
   "navigation": {
     "verbrauch": "Usage",
@@ -1114,6 +1115,7 @@
     "energieSpalte": "Energy",
     "deineSitzung": "your session",
     "ausSpeicher": "from the answer cache",
+    "themenuebersicht": "topic overview",
     "ohnePreis": "no price given",
     "leer": "No questions yet this month.",
     "leerSitzung": "You have not asked a question this month.",
@@ -1252,5 +1254,25 @@
       "umweltverbaende": "Environmental groups",
       "sozial": "Social sector"
     }
+  },
+  "jobMonitor": {
+    "title": "Secretary Jobs",
+    "liveStop": "Pause live updates",
+    "liveStart": "Start live updates",
+    "hideAll": "Hide all",
+    "close": "Close",
+    "queued": "Queued",
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed",
+    "workerRunning": "Worker running",
+    "workerStopped": "Worker stopped",
+    "all": "All",
+    "allBatches": "All batches",
+    "filter": "Filter",
+    "restartFiltered": "Restart (filtered)",
+    "noJobs": "No jobs",
+    "loadOlder": "Load older",
+    "inProgress": "Running…"
   }
 }

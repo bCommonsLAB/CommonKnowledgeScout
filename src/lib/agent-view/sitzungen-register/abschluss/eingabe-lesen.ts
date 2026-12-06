@@ -6,7 +6,8 @@
  * wird daraus die getypte Eingabe. Je Gruppe genau EIN Weg — Ort (Pfad,
  * folderId oder `ohneVorhaben`) und Beleg (Text mit Name, Pfad oder
  * sourceId). Zwei Wege oder keiner sind ein benannter Fehler, kein stiller
- * Vorrang. E8: Text ueber {@link BELEG_TEXT_MAX_BYTES} wird abgewiesen.
+ * Vorrang. E8: Text ueber {@link BELEG_TEXT_MAX_BYTES} wird abgewiesen;
+ * die Upload-Adresse (Weg B) setzt ihre eigene Grenze (`textGrenzeBytes`).
  *
  * @module agent-view/sitzungen-register/abschluss
  */
@@ -51,14 +52,14 @@ function leseOrt(r: AbschlussRoh): AbschlussOrt {
   return { art: 'ohneVorhaben' }
 }
 
-function leseBeleg(r: AbschlussRoh): AbschlussBeleg {
+function leseBeleg(r: AbschlussRoh, textGrenzeBytes: number): AbschlussBeleg {
   const weg = genauEins('Beleg', [['belegText', r.belegText !== undefined], ['belegPfad', r.belegPfad !== undefined], ['belegSourceId', r.belegSourceId !== undefined]])
   if (weg === 'belegPfad') return { art: 'pfad', pfad: r.belegPfad as string }
   if (weg === 'belegSourceId') return { art: 'sourceId', sourceId: r.belegSourceId as string }
   const text = r.belegText as string
   const bytes = Buffer.byteLength(text, 'utf-8')
-  if (bytes > BELEG_TEXT_MAX_BYTES) {
-    throw new SitzungsAbschlussError('beleg_zu_gross', `Beleg-Text hat ${bytes} Bytes (Grenze ${BELEG_TEXT_MAX_BYTES}). Datei ueber den Speicher ablegen und belegPfad angeben`)
+  if (bytes > textGrenzeBytes) {
+    throw new SitzungsAbschlussError('beleg_zu_gross', `Beleg-Text hat ${bytes} Bytes (Grenze ${textGrenzeBytes}). Datei ueber den Speicher ablegen und belegPfad angeben`)
   }
   const name = r.belegName
   if (name === undefined) throw new SitzungsAbschlussError('eingabe_ungueltig', 'belegText braucht belegName (JJJJ-MM-TT Code|Chat <Titel>.md)')
@@ -68,7 +69,10 @@ function leseBeleg(r: AbschlussRoh): AbschlussBeleg {
   return { art: 'text', text, name }
 }
 
-export function leseAbschlussEingabe(r: AbschlussRoh): AbschlussEingabe {
+export function leseAbschlussEingabe(
+  r: AbschlussRoh,
+  optionen: { textGrenzeBytes: number } = { textGrenzeBytes: BELEG_TEXT_MAX_BYTES },
+): AbschlussEingabe {
   try {
     pruefeKennung(r.sitzungId)
   } catch (error) {
@@ -84,7 +88,7 @@ export function leseAbschlussEingabe(r: AbschlussRoh): AbschlussEingabe {
     sitzungId: r.sitzungId,
     quelle: r.quelle,
     ort: leseOrt(r),
-    beleg: leseBeleg(r),
+    beleg: leseBeleg(r, optionen.textGrenzeBytes),
     nrAlt: nrAlt ?? null,
     nebenvorhaben: r.nebenvorhaben ?? [],
     zugbereich: r.zugbereich ?? null,

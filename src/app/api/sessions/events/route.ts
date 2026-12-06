@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@clerk/nextjs/server';
+import { auth } from '@/lib/auth/server';
 import { SessionRepository } from '@/lib/session-repository';
 
 // Next.js Route Segment Config: Kein Caching für Events

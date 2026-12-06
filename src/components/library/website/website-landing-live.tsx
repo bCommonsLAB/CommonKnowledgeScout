@@ -22,7 +22,8 @@ import { usePathname, useRouter } from "next/navigation"
 import { useQueryState } from "nuqs"
 import { useLibraries } from "@ks/shell/react"
 import { SAME_ORIGIN_API } from "@ks/api-client"
-import type { SiteTheme } from "@ks/contracts"
+import { pickLocalized, type SiteTheme } from "@ks/contracts"
+import { useTranslation } from "@ks/i18n/react"
 import { appNavigation, type WebsiteSection } from "@ks/module-website"
 import { WebsiteLanding, type WebsiteSlotKontext } from "@ks/module-website/react"
 import { SITE_FONT_FAMILIES } from "@/lib/website/site-fonts"
@@ -99,7 +100,10 @@ export function WebsiteLandingLive({
   // kann das Atom leer sein — dann greift der Standard-Text „mehr Inhalte".
   const libraries = useLibraries()
   const publicPublishing = libraries.find((lib) => lib.id === libraryId)?.config?.publicPublishing
-  const moreLinkLabel = publicPublishing?.gallery?.moreLinkLabel || "mehr Inhalte"
+  // ADR 0014: Galerie-Texte in der Fassung der Oberflaechensprache
+  const { locale } = useTranslation()
+  const galleryTexte = React.useMemo(() => pickLocalized(publicPublishing?.gallery, locale), [publicPublishing?.gallery, locale])
+  const moreLinkLabel = galleryTexte?.moreLinkLabel || "mehr Inhalte"
 
   // Seitenwechsel via URL (`?site=<slug>`), history: push -> Browser-Back
   // wechselt zwischen Website-Seiten.
@@ -131,10 +135,10 @@ export function WebsiteLandingLive({
         headingCase={headingCase}
         theme={theme}
         navigation={navigation}
-        galleryTexte={publicPublishing?.gallery}
+        galleryTexte={galleryTexte}
       />
     ),
-    [libraryId, navigation, publicPublishing?.gallery],
+    [libraryId, navigation, galleryTexte],
   )
 
   return (

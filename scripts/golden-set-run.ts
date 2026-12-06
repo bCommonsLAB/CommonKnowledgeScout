@@ -25,7 +25,8 @@
  *     [--model=<llm-id>] [--richterModel=<llm-id>] [--titel=Baseline] [--nur=id1,id2] \
  *     [--retriever=auto|chunk|summary] [--temperature=0.3] [--out=golden-set-laeufe]
  *
- *   Ohne `--model` gilt das Standard-Modell der App (`getDefaultLlmModel`);
+ *   Ohne `--model` gilt das Chat-Modell der Library (`chat.models.chat`), ohne
+ *   dieses das Standard-Modell der App; ein abgeschaltetes Library-Modell bricht ab;
  *   ohne `--richterModel` läuft nur die deterministische Ebene.
  *   `--baseline` nimmt dem Modell Wörterbuch und Antwortregeln weg (Stand vor
  *   m1–m4), die Prüfung nutzt weiter das volle Schema — so lässt sich der
@@ -40,6 +41,7 @@ import path from 'node:path'
 import { closeDatabaseConnection } from '@/lib/mongodb-service'
 import { parseGoldenSet } from '@/lib/chat/golden-set/schema'
 import { baueFrageKontext } from '@/lib/chat/golden-set/kontext'
+import { MODELL_HERKUNFT_TEXT } from '@/lib/chat/golden-set/frage-modell'
 import { fahreGoldenSet, RETRIEVER_WAHL, type RetrieverWahl } from '@/lib/chat/golden-set/lauf'
 
 function arg(name: string): string | undefined {
@@ -75,7 +77,7 @@ async function main(): Promise<void> {
 
   const set = parseGoldenSet(JSON.parse(await readFile(setPfad, 'utf8')))
   const kontext = await baueFrageKontext({ libraryId, userEmail, baseline, model: arg('model') })
-  console.log(`[golden-set] ${titel}: Modell ${kontext.model}, Richter ${richterModel ?? 'keiner'}, Regeln ${kontext.antwortregeln ? 'ja' : 'nein'}${baseline ? ', BASELINE (ohne Wörterbuch und Regeln)' : ''}`)
+  console.log(`[golden-set] ${titel}: Modell ${kontext.model} (${MODELL_HERKUNFT_TEXT[kontext.modellHerkunft]}), Richter ${richterModel ?? 'keiner'}, Regeln ${kontext.antwortregeln ? 'ja' : 'nein'}${baseline ? ', BASELINE (ohne Wörterbuch und Regeln)' : ''}`)
 
   const lauf = await fahreGoldenSet({
     kontext, set, titel, retriever: retrieverArg as RetrieverWahl, temperature, nur, richterModel,
@@ -86,7 +88,7 @@ async function main(): Promise<void> {
 
   await mkdir(out, { recursive: true })
   const stamm = path.join(out, `${new Date().toISOString().replace(/[:.]/g, '-')}-${titel.replace(/[^\w-]+/g, '_')}`)
-  await writeFile(`${stamm}.json`, JSON.stringify({ titel, libraryId, model: lauf.model, richterModel, set: setPfad, bericht: lauf.bericht, eintraege: lauf.eintraege }, null, 2), 'utf8')
+  await writeFile(`${stamm}.json`, JSON.stringify({ titel, libraryId, model: lauf.model, modellHerkunft: kontext.modellHerkunft, richterModel, set: setPfad, bericht: lauf.bericht, eintraege: lauf.eintraege }, null, 2), 'utf8')
   await writeFile(`${stamm}.md`, `${lauf.markdown}\n`, 'utf8')
   console.log(`\n${lauf.markdown}\n\n[golden-set] geschrieben: ${stamm}.json / .md`)
 }

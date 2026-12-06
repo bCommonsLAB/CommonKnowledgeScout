@@ -9,11 +9,14 @@ import type { VerbrauchSicht } from './use-verbrauch'
 
 export function VerbrauchListe({ eintraege, sicht, begrenzt }: { eintraege: VerbrauchEintrag[]; sicht: VerbrauchSicht; begrenzt: boolean }) {
   const { t, locale } = useTranslation()
-  const hinweis = (e: VerbrauchEintrag): string => {
+  const zusatz = (e: VerbrauchEintrag): string => {
     if (e.ausSpeicher) return t('verbrauch.ausSpeicher')
     if (e.kostenEur === null && e.tokens !== null) return t('verbrauch.ohnePreis')
     return sicht === 'all' && e.eigen ? t('verbrauch.deineSitzung') : ''
   }
+  /** Letzte Spalte: Eine Themenuebersicht wird als solche benannt, dahinter der uebliche Zusatz. */
+  const hinweis = (e: VerbrauchEintrag): string =>
+    [e.themenuebersicht ? t('verbrauch.themenuebersicht') : '', zusatz(e)].filter((teil) => teil !== '').join(' · ')
 
   return (
     <section className="mt-6 overflow-hidden rounded-xl border border-neutral-200 bg-white">
@@ -38,7 +41,7 @@ export function VerbrauchListe({ eintraege, sicht, begrenzt }: { eintraege: Verb
             </thead>
             <tbody>
               {eintraege.map((e, i) => (
-                <tr key={`${e.zeit}-${i}`} className="border-b border-neutral-100 last:border-b-0" data-verbrauch-zeile>
+                <tr key={`${e.zeit}-${i}`} className="border-b border-neutral-100 last:border-b-0" data-verbrauch-zeile data-verbrauch-art={e.themenuebersicht ? 'themenuebersicht' : 'frage'}>
                   <td className="whitespace-nowrap px-5 py-3">{zeitpunkt(e.zeit, locale)}</td>
                   {/* Kurzform ohne Anbieter; die ganze Kennung steht im Tooltip. */}
                   <td className="whitespace-nowrap px-5 py-3 text-xs text-neutral-600" title={e.modell ?? undefined} data-verbrauch-modell>{e.modell === null ? '–' : modellKurz(e.modell)}</td>

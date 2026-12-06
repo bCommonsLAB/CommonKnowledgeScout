@@ -128,6 +128,12 @@ export function buildTopNavConfig({
       name: 'Story',
       href: '/library/gallery?mode=story',
     },
+    // Owner 04.12.2026: „Verbrauch" fuer JEDE Library, nicht nur fuer oeffentliche
+    // (dort steht er im Explore-Kontext) — wie dort als letzter Punkt.
+    {
+      name: t('navigation.verbrauch'),
+      href: '/library/verbrauch',
+    },
   ] : []
 
   const secondaryNavItems: NavItem[] = isCreator ? [

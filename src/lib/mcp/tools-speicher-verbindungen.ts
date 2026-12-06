@@ -23,6 +23,7 @@ import type { Library } from '@/types/library'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { pruefeZuweisung, verbindungsZeile, waehleVerbindung } from './speicher-verbindung-wahl'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireOwner } from './tool-shared'
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 const VERBINDUNG = z.string().min(1).describe('Id oder Bezeichnung der Speicher-Verbindung (speicher_verbindungen_auflisten)')
 
@@ -131,6 +132,7 @@ export function registerSpeicherVerbindungenTools(server: McpServer): void {
           }
           if (!(await service.updateLibrary(userEmail, neu))) throw new Error('Library konnte nicht gespeichert werden')
           return jsonResult({
+            libraryDatei: await libraryDateiNachSpeichern(userEmail, libraryId),
             libraryId,
             name: library.label,
             vorher: {

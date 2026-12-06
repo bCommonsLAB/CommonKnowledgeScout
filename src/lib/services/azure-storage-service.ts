@@ -1,9 +1,14 @@
-import { BlobServiceClient, ContainerClient } from '@azure/storage-blob'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
 import type { StorageConfig } from '@/types/library'
 import { FileLogger } from '@/lib/debug/logger'
 import crypto from 'crypto'
-import * as fs from 'fs'
+import { createMediaStore } from '@/lib/media/create-media-store'
+import { blobContentType } from '@/lib/media/content-type'
+import type { MediaStore } from '@/lib/media/media-store'
+import { AzureMediaStore } from '@/lib/media/azure-media-store'
+import { getMediaMode } from '@/lib/media/mode'
+
+// Seit Welle O2 in der Medienablage; hier weiter exportiert fuer bestehende Importe.
+export { blobContentType }
 
 /**
  * Sanitized Library-ID für Azure Storage-Unterordner
@@ -33,76 +38,54 @@ export function calculateImageHash(buffer: Buffer): string {
 }
 
 /**
- * Azure Storage Service für Bild-Uploads
- * Unterstützt Hash-basierte Deduplizierung und Library-spezifische Unterordner
+ * Pfade und Adressen der Ingest-Medien (Bilder, PDFs, Texte) einer Library.
+ *
+ * Der Name ist historisch: Seit Welle O2 schreibt der Dienst ueber die
+ * Medienablage (`src/lib/media`). Im Modus `KS_MEDIA_MODE=azure` ist das Azure
+ * Blob wie zuvor (gleiche Pfade, gleiche URLs); im Modus `lokal` ein Ordner auf
+ * dem Geraet mit relativen Adressen `/api/media/...`.
+ *
+ * Der Parameter `containerName` der Methoden bleibt fuer die Aufrufer; er muss
+ * der eingerichteten Ablage entsprechen (`resolveMediaConfig(...).containerName`).
  */
-/**
- * Content-Type fuer einen Blob. Ein bekannter MIME-Typ gewinnt; sonst die
- * Endung. Unbekannte Endungen werden NICHT als Bild etikettiert: Bis zum
- * 23.09.2026 lieferte diese Tabelle fuer alles Unbekannte `image/jpeg` —
- * PDF-Anhaenge lagen so mit Bild-Etikett im Blob-Speicher, und Browser
- * zeigten sie nicht als PDF an (Befund commoning-methods, Library AECED).
- */
-export function blobContentType(extension: string, mimeType?: string): string {
-  const mime = mimeType?.trim().toLowerCase()
-  if (mime && mime.includes('/') && mime !== 'application/octet-stream') return mime
-  const ext = extension.replace(/^\./, '').toLowerCase()
-  const contentTypes: Record<string, string> = {
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    png: 'image/png',
-    gif: 'image/gif',
-    webp: 'image/webp',
-    svg: 'image/svg+xml',
-    avif: 'image/avif',
-    pdf: 'application/pdf',
-    mp3: 'audio/mpeg',
-    m4a: 'audio/mp4',
-    wav: 'audio/wav',
-    ogg: 'audio/ogg',
-    mp4: 'video/mp4',
-    webm: 'video/webm',
-    md: 'text/markdown',
-    txt: 'text/plain',
-    json: 'application/json',
-  }
-  return contentTypes[ext] ?? 'application/octet-stream'
-}
-
 export class AzureStorageService {
-  private blobServiceClient: BlobServiceClient | null = null
-  private config: ReturnType<typeof resolveAzureStorageConfig> = null
+  private readonly store: MediaStore
 
   /**
    * @param libraryConfig Optional: Library.config — bei gesetztem ingestionStorage.useCustomConfig
    * werden Connection String und Container aus MongoDB verwendet, sonst Prozess-ENV.
    */
   constructor(libraryConfig?: StorageConfig | null) {
-    this.config = resolveAzureStorageConfig(libraryConfig ?? undefined)
-    if (!this.config) {
-      FileLogger.warn('AzureStorageService', 'Azure Storage nicht konfiguriert')
-      return
-    }
-
-    try {
-      this.blobServiceClient = BlobServiceClient.fromConnectionString(
-        this.config.connectionString
-      )
-    } catch (error) {
-      FileLogger.error('AzureStorageService', 'Fehler beim Initialisieren', error)
-      this.blobServiceClient = null
+    this.store = AzureStorageService.openStore(libraryConfig)
+    if (!this.store.isConfigured()) {
+      FileLogger.warn('AzureStorageService', 'Medienablage nicht konfiguriert')
     }
   }
 
   /**
-   * Prüft ob Azure Storage konfiguriert ist
+   * Wie vor Welle O2: Ein Connection String, den der Azure-Client nicht annimmt,
+   * macht den Dienst "nicht konfiguriert" (mit Fehler im Log), statt zu werfen.
+   * Ein fehlender oder unbekannter Modus und Fehler der lokalen Ablage werfen.
+   */
+  private static openStore(libraryConfig?: StorageConfig | null): MediaStore {
+    try {
+      return createMediaStore(libraryConfig)
+    } catch (error) {
+      if (getMediaMode() !== 'azure') throw error
+      FileLogger.error('AzureStorageService', 'Fehler beim Initialisieren', error)
+      return new AzureMediaStore(null)
+    }
+  }
+
+  /**
+   * Prüft ob die Medienablage konfiguriert ist
    */
   isConfigured(): boolean {
-    return this.config !== null && this.blobServiceClient !== null
+    return this.store.isConfigured()
   }
 
   /**
-   * Prüft ob ein Container existiert
+   * Prüft ob der Container (bzw. die lokale Ablage) existiert
    * @param containerName Name des Containers
    * @returns true wenn Container existiert, false wenn nicht
    */
@@ -110,33 +93,36 @@ export class AzureStorageService {
     if (!this.isConfigured()) return false
 
     try {
-      const containerClient = this.getContainerClient(containerName)
-      if (!containerClient) return false
-
-      const exists = await containerClient.exists()
-      return exists
+      this.assertContainer(containerName)
+      return await this.store.containerExists()
     } catch (error) {
       FileLogger.error('AzureStorageService', 'Fehler beim Prüfen ob Container existiert', error)
       return false
     }
   }
 
-  /**
-   * Gibt Container Client für einen Container zurück
-   */
-  private getContainerClient(containerName: string): ContainerClient | null {
-    if (!this.blobServiceClient) return null
-    return this.blobServiceClient.getContainerClient(containerName)
+  /** Der Aufrufer nennt den Container; er muss der eingerichteten Ablage entsprechen. */
+  private assertContainer(containerName: string): void {
+    if (containerName !== this.store.containerName) {
+      throw new Error(
+        `Container "${containerName}" passt nicht zur eingerichteten Medienablage "${this.store.containerName}"`
+      )
+    }
+  }
+
+  private uploadDir(): string {
+    // Wie resolveAzureStorageConfig: UPLOAD_DIR, sonst 'sessions' (alte Struktur)
+    return process.env.UPLOAD_DIR || 'sessions'
   }
 
   /**
    * Generiert Blob-Pfad für ein Bild (alte Struktur für Rückwärtskompatibilität)
    */
   private getBlobPath(libraryId: string, hash: string, extension: string): string {
-    if (!this.config) throw new Error('Azure Storage nicht konfiguriert')
+    if (!this.isConfigured()) throw new Error('Azure Storage nicht konfiguriert')
     const sanitizedLibraryId = sanitizeLibraryId(libraryId)
     const filename = `${hash}.${extension}`
-    return `${sanitizedLibraryId}/${this.config.uploadDir}/${filename}`
+    return `${sanitizedLibraryId}/${this.uploadDir()}/${filename}`
   }
 
   /**
@@ -153,7 +139,7 @@ export class AzureStorageService {
     hash: string,
     extension: string
   ): string {
-    if (!this.config) throw new Error('Azure Storage nicht konfiguriert')
+    if (!this.isConfigured()) throw new Error('Azure Storage nicht konfiguriert')
     const sanitizedLibraryId = sanitizeLibraryId(libraryId)
     const sanitizedOwnerId = sanitizeLibraryId(ownerId) // Verwende sanitizeLibraryId auch für ownerId
     const filename = `${hash}.${extension}`
@@ -166,9 +152,9 @@ export class AzureStorageService {
    * Generiert öffentliche Azure Blob URL
    */
   getImageUrl(containerName: string, libraryId: string, hash: string, extension: string): string {
-    if (!this.config) throw new Error('Azure Storage nicht konfiguriert')
-    const blobPath = this.getBlobPath(libraryId, hash, extension)
-    return `${this.config.baseUrl}/${blobPath}`
+    if (!this.isConfigured()) throw new Error('Azure Storage nicht konfiguriert')
+    this.assertContainer(containerName)
+    return this.store.getBlobUrl(this.getBlobPath(libraryId, hash, extension))
   }
 
   /**
@@ -183,14 +169,8 @@ export class AzureStorageService {
     if (!this.isConfigured()) return false
 
     try {
-      const containerClient = this.getContainerClient(containerName)
-      if (!containerClient) return false
-
-      const blobPath = this.getBlobPath(libraryId, hash, extension)
-      const blobClient = containerClient.getBlockBlobClient(blobPath)
-
-      const exists = await blobClient.exists()
-      return exists
+      this.assertContainer(containerName)
+      return await this.store.exists(this.getBlobPath(libraryId, hash, extension))
     } catch (error) {
       FileLogger.error('AzureStorageService', 'Fehler beim Prüfen ob Bild existiert', error)
       return false
@@ -236,23 +216,15 @@ export class AzureStorageService {
     }
 
     try {
-      const containerClient = this.getContainerClient(containerName)
-      if (!containerClient) {
-        throw new Error('Container Client konnte nicht erstellt werden')
-      }
+      this.assertContainer(containerName)
 
       const blobPath = this.getBlobPath(libraryId, hash, extension)
-      const blockBlobClient = containerClient.getBlockBlobClient(blobPath)
 
       // MIME-Type basierend auf Extension bestimmen
       const contentType = this.getContentType(extension)
 
-      await blockBlobClient.uploadData(buffer, {
-        blobHTTPHeaders: {
-          blobContentType: contentType,
-          blobCacheControl: 'public, max-age=31536000', // 1 Jahr Cache für statische Bilder
-        },
-      })
+      // 1 Jahr Cache für statische Bilder
+      await this.store.uploadBuffer(blobPath, buffer, contentType, { cacheControl: 'public, max-age=31536000' })
 
       const url = this.getImageUrl(containerName, libraryId, hash, extension)
       FileLogger.info('AzureStorageService', 'Bild hochgeladen', {
@@ -283,9 +255,9 @@ export class AzureStorageService {
     hash: string,
     extension: string
   ): string {
-    if (!this.config) throw new Error('Azure Storage nicht konfiguriert')
-    const blobPath = this.getBlobPathWithScope(libraryId, scope, ownerId, hash, extension)
-    return `${this.config.baseUrl}/${blobPath}`
+    if (!this.isConfigured()) throw new Error('Azure Storage nicht konfiguriert')
+    this.assertContainer(containerName)
+    return this.store.getBlobUrl(this.getBlobPathWithScope(libraryId, scope, ownerId, hash, extension))
   }
 
   /**
@@ -302,14 +274,8 @@ export class AzureStorageService {
     if (!this.isConfigured()) return false
 
     try {
-      const containerClient = this.getContainerClient(containerName)
-      if (!containerClient) return false
-
-      const blobPath = this.getBlobPathWithScope(libraryId, scope, ownerId, hash, extension)
-      const blobClient = containerClient.getBlockBlobClient(blobPath)
-
-      const exists = await blobClient.exists()
-      return exists
+      this.assertContainer(containerName)
+      return await this.store.exists(this.getBlobPathWithScope(libraryId, scope, ownerId, hash, extension))
     } catch (error) {
       FileLogger.error('AzureStorageService', 'Fehler beim Prüfen ob Bild existiert', error)
       return false
@@ -363,22 +329,14 @@ export class AzureStorageService {
     }
 
     try {
-      const containerClient = this.getContainerClient(containerName)
-      if (!containerClient) {
-        throw new Error('Container Client konnte nicht erstellt werden')
-      }
+      this.assertContainer(containerName)
 
       const blobPath = this.getBlobPathWithScope(libraryId, scope, ownerId, hash, extension)
-      const blockBlobClient = containerClient.getBlockBlobClient(blobPath)
 
       const contentType = this.getContentType(extension, mimeType)
 
-      await blockBlobClient.uploadData(buffer, {
-        blobHTTPHeaders: {
-          blobContentType: contentType,
-          blobCacheControl: 'public, max-age=31536000', // 1 Jahr Cache für statische Bilder
-        },
-      })
+      // 1 Jahr Cache für statische Bilder
+      await this.store.uploadBuffer(blobPath, buffer, contentType, { cacheControl: 'public, max-age=31536000' })
 
       const url = this.getImageUrlWithScope(containerName, libraryId, scope, ownerId, hash, extension)
       FileLogger.info('AzureStorageService', 'Bild hochgeladen (mit Scope)', {
@@ -418,10 +376,7 @@ export class AzureStorageService {
     }
 
     try {
-      const containerClient = this.getContainerClient(containerName)
-      if (!containerClient) {
-        throw new Error('Container Client konnte nicht erstellt werden')
-      }
+      this.assertContainer(containerName)
 
       const sanitizedLibraryId = sanitizeLibraryId(libraryId)
       const sanitizedOwnerId = sanitizeLibraryId(ownerId)
@@ -435,13 +390,7 @@ export class AzureStorageService {
         prefix,
       })
 
-      // Liste alle Blobs mit diesem Prefix
-      let deletedCount = 0
-      for await (const blob of containerClient.listBlobsFlat({ prefix })) {
-        const blobClient = containerClient.getBlockBlobClient(blob.name)
-        await blobClient.delete()
-        deletedCount++
-      }
+      const deletedCount = await this.store.deletePrefix(prefix)
 
       FileLogger.info('AzureStorageService', 'Bilder gelöscht', {
         libraryId,
@@ -469,7 +418,7 @@ export class AzureStorageService {
     ownerId: string,
     originalFileName: string
   ): string {
-    if (!this.config) throw new Error('Azure Storage nicht konfiguriert')
+    if (!this.isConfigured()) throw new Error('Azure Storage nicht konfiguriert')
     const sanitizedLibraryId = sanitizeLibraryId(libraryId)
     const sanitizedOwnerId = sanitizeLibraryId(ownerId)
     
@@ -493,9 +442,9 @@ export class AzureStorageService {
     ownerId: string,
     originalFileName: string
   ): string {
-    if (!this.config) throw new Error('Azure Storage nicht konfiguriert')
-    const blobPath = this.getPdfBlobPathWithScope(libraryId, scope, ownerId, originalFileName)
-    return `${this.config.baseUrl}/${blobPath}`
+    if (!this.isConfigured()) throw new Error('Azure Storage nicht konfiguriert')
+    this.assertContainer(containerName)
+    return this.store.getBlobUrl(this.getPdfBlobPathWithScope(libraryId, scope, ownerId, originalFileName))
   }
 
   /**
@@ -511,14 +460,8 @@ export class AzureStorageService {
     if (!this.isConfigured()) return false
 
     try {
-      const containerClient = this.getContainerClient(containerName)
-      if (!containerClient) return false
-
-      const blobPath = this.getPdfBlobPathWithScope(libraryId, scope, ownerId, originalFileName)
-      const blobClient = containerClient.getBlockBlobClient(blobPath)
-
-      const exists = await blobClient.exists()
-      return exists
+      this.assertContainer(containerName)
+      return await this.store.exists(this.getPdfBlobPathWithScope(libraryId, scope, ownerId, originalFileName))
     } catch (error) {
       FileLogger.error('AzureStorageService', 'Fehler beim Prüfen ob PDF existiert', error)
       return false
@@ -549,27 +492,15 @@ export class AzureStorageService {
     }
 
     try {
-      const containerClient = this.getContainerClient(containerName)
-      if (!containerClient) {
-        throw new Error('Container Client konnte nicht erstellt werden')
-      }
+      this.assertContainer(containerName)
 
       const blobPath = this.getPdfBlobPathWithScope(libraryId, scope, ownerId, originalFileName)
-      const blockBlobClient = containerClient.getBlockBlobClient(blobPath)
 
       // PDF Content-Type
       const contentType = 'application/pdf'
 
-      // Erstelle Readable Stream vom Dateisystem
-      const fileStream = fs.createReadStream(filePath)
-
-      // Upload via Stream (speicher-effizient für große Dateien)
-      await blockBlobClient.uploadStream(fileStream, undefined, undefined, {
-        blobHTTPHeaders: {
-          blobContentType: contentType,
-          blobCacheControl: 'public, max-age=31536000', // 1 Jahr Cache
-        },
-      })
+      // Upload via Stream (speicher-effizient für große Dateien), 1 Jahr Cache
+      await this.store.uploadFromFile(blobPath, filePath, contentType, { cacheControl: 'public, max-age=31536000' })
 
       const url = this.getPdfUrlWithScope(containerName, libraryId, scope, ownerId, originalFileName)
       FileLogger.info('AzureStorageService', 'PDF hochgeladen (mit Scope, via Stream)', {
@@ -615,23 +546,14 @@ export class AzureStorageService {
     }
 
     try {
-      const containerClient = this.getContainerClient(containerName)
-      if (!containerClient) {
-        throw new Error('Container Client konnte nicht erstellt werden')
-      }
+      this.assertContainer(containerName)
 
       const blobPath = this.getPdfBlobPathWithScope(libraryId, scope, ownerId, originalFileName)
-      const blockBlobClient = containerClient.getBlockBlobClient(blobPath)
 
       // PDF Content-Type
       const contentType = 'application/pdf'
 
-      await blockBlobClient.uploadData(buffer, {
-        blobHTTPHeaders: {
-          blobContentType: contentType,
-          blobCacheControl: 'public, max-age=31536000', // 1 Jahr Cache
-        },
-      })
+      await this.store.uploadBuffer(blobPath, buffer, contentType, { cacheControl: 'public, max-age=31536000' })
 
       const url = this.getPdfUrlWithScope(containerName, libraryId, scope, ownerId, originalFileName)
       FileLogger.info('AzureStorageService', 'PDF hochgeladen (mit Scope)', {
@@ -666,12 +588,11 @@ export class AzureStorageService {
     text: string
   ): Promise<string> {
     if (!this.isConfigured()) throw new Error('Azure Storage nicht konfiguriert')
-    const containerClient = this.getContainerClient(containerName)
-    if (!containerClient) throw new Error('Container Client konnte nicht erstellt werden')
+    this.assertContainer(containerName)
     const blobPath = this.getPdfBlobPathWithScope(libraryId, scope, ownerId, fileName)
     try {
-      await containerClient.getBlockBlobClient(blobPath).uploadData(Buffer.from(text, 'utf-8'), {
-        blobHTTPHeaders: { blobContentType: 'text/plain; charset=utf-8', blobCacheControl: 'public, max-age=300' },
+      await this.store.uploadBuffer(blobPath, Buffer.from(text, 'utf-8'), 'text/plain; charset=utf-8', {
+        cacheControl: 'public, max-age=300',
       })
     } catch (error) {
       FileLogger.error('AzureStorageService', 'Fehler beim Upload des Textdokuments', error)

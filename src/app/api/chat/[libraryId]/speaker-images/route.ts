@@ -1,8 +1,8 @@
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
-import type { Document } from 'mongodb'
+import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { findMetaDoc } from '@/lib/repositories/index-meta-lesen'
 import { explorerGate } from '@ks/module-explorer'
 
 /**
@@ -52,21 +52,15 @@ export async function GET(
     // Verwende Collection-Name aus Config (deterministisch, keine Owner-Email-Ermittlung mehr)
     const libraryKey = getCollectionNameForLibrary(ctx.library)
     console.log('[API][speaker-images] MongoDB Collection:', { libraryKey })
-    const col = await getCollectionOnly(libraryKey)
 
     // Lade nur speakers_image_url für das spezifische Meta-Dokument
-    const doc = await col.findOne(
-      { _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>,
-      {
-        projection: {
-          _id: 0,
-          fileId: 1,
-          speakers_image_url: 1,
-          'docMetaJson.speakers_image_url': 1,
-          'docMetaJson': 1, // Temporär: Lade komplettes docMetaJson für Debugging
-        }
-      }
-    )
+    const doc = await findMetaDoc(libraryKey, fileId, {
+      _id: 0,
+      fileId: 1,
+      speakers_image_url: 1,
+      'docMetaJson.speakers_image_url': 1,
+      'docMetaJson': 1, // Temporär: Lade komplettes docMetaJson für Debugging
+    })
 
     console.log('[API][speaker-images] Dokument gefunden:', { 
       found: !!doc, 

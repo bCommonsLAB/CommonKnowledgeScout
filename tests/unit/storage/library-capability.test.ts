@@ -48,7 +48,7 @@ describe('isFilesystemBacked', () => {
     expect(isFilesystemBacked(makeLibrary({ primaryStore: 'mongo' }))).toBe(true)
   })
 
-  it('liefert false nur bei explizitem persistToFilesystem=false', () => {
+  it('liefert false nur fuer Bestand mit persistToFilesystem=false (Twin-Export offen, ADR 0015)', () => {
     expect(
       isFilesystemBacked(makeLibrary({ primaryStore: 'mongo', persistToFilesystem: false })),
     ).toBe(false)

@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({
   listeLibraryModellWerte: vi.fn(), listeAlleModelle: vi.fn(),
 }))
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/auth/user-email', async (importActual) => ({
   ...(await importActual<typeof import('@/lib/auth/user-email')>()),
   getPreferredUserEmail: h.getPreferredUserEmail,

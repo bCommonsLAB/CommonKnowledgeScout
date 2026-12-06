@@ -6,7 +6,9 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { buildChatMessages } from '@/lib/chat/common/prompt'
+import { buildChatMessages, buildTOCMessages } from '@/lib/chat/common/prompt'
+import { tocPromptOptionen } from '@/lib/chat/common/toc-prompt-optionen'
+import type { NormalizedChatConfig } from '@/lib/chat/config'
 import {
   languageInstruction,
   promptSprache,
@@ -66,6 +68,47 @@ describe('Folge en → da → en', () => {
     const zweite = buildChatMessages(FRAGE, [], 'mittel', { targetLanguage: 'da', chatHistory: VERLAUF.slice(0, 1) })
     expect(zweite.map((m) => m.content).join('\n')).not.toContain(ANTWORT_EN)
     expect(zweite[0].content).toContain('Respond in Danish (ISO 639-1: da).')
+  })
+})
+
+/**
+ * Befund 03.12.2026: Die Themenuebersicht nannte die Sprache nur in der
+ * System-Message; nach ~100.000 Token Quellen schrieb das Modell sie deutsch,
+ * gespeichert unter dem Cache-Schluessel fuer Englisch.
+ */
+describe('Themenuebersicht', () => {
+  const stelle = (content: string, text: string) => {
+    const i = content.indexOf(text)
+    expect(i).toBeGreaterThan(content.indexOf('Sources:'))
+    expect(i).toBeLessThan(content.indexOf('Output Format:'))
+  }
+
+  it('wiederholt die Zielsprache nach den Quellen, vor dem Ausgabeformat', () => {
+    const [system, user] = buildTOCMessages('lib', [], { targetLanguage: 'en' })
+    expect(system.content).toContain('Respond in English (ISO 639-1: en).')
+    stelle(user.content, 'English (ISO 639-1: en)')
+  })
+
+  it('"global" folgt in beiden Messages der Sprache der Oberflaeche', () => {
+    const [system, user] = buildTOCMessages('lib', [], { targetLanguage: 'global', uiLocale: 'en' })
+    expect(system.content).toContain('Respond in English (ISO 639-1: en).')
+    stelle(user.content, 'English (ISO 639-1: en)')
+    expect(user.content).not.toContain('German')
+  })
+})
+
+/**
+ * Befund 04.12.2026: Der Wiederholungslauf mit gekuerzten Quellen baute seine
+ * Optionen ohne `uiLocale` — bei 'global' hiess der Prompt "Respond in German",
+ * der Cache-Schluessel aber trug die Sprache der Oberflaeche.
+ */
+describe('Optionen der Themenuebersicht', () => {
+  it('reichen die Sprache der Oberflaeche durch — fuer jeden Lauf dieselben', () => {
+    const optionen = tocPromptOptionen({ chatConfig: { targetLanguage: 'global' } as NormalizedChatConfig, uiLocale: 'en' }, undefined)
+    expect(optionen.uiLocale).toBe('en')
+    const [system, user] = buildTOCMessages('lib', [], optionen)
+    expect(system.content).toContain('Respond in English (ISO 639-1: en).')
+    expect(user.content).toContain('English (ISO 639-1: en)')
   })
 })
 

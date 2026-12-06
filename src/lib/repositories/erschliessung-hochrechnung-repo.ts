@@ -1,7 +1,7 @@
 /**
  * @fileoverview Nachtrag und Hochrechnung am Verbrauch der Erschliessung
- * (MongoDB, Welle K5). Nachbar von `erschliessung-verbrauch-repo.ts`, dieselbe
- * Sammlung `erschliessung_verbrauch__<libraryId>`.
+ * (Welle K5). Nachbar von `erschliessung-verbrauch-repo.ts`, dieselbe Domaene;
+ * gespeichert wird ueber deren Schnittstelle (MongoDB oder SQL, Welle P1).
  *
  * Hochgerechnete Eintraege sind eigene Dokumente (`herkunft: 'hochgerechnet'`,
  * `aufrufe: []`, Block `hochrechnung`). Ein neuer Lauf ersetzt die aelteren:
@@ -9,22 +9,21 @@
  * geloescht. Scheitert das Schreiben, bleibt die alte Schaetzung stehen;
  * scheitert das Loeschen, stehen beide da und der Fehler nennt es — gemessene
  * Eintraege fasst keine der Funktionen an.
- *
- * Die Lesewege gehen OHNE `createIndex` an die Sammlung: Vorschau und
- * Stichprobe lesen jede Library der Plattform und duerfen dort nichts anlegen.
+ * In SQL laeuft das Ersetzen in einer Transaktion (alles oder nichts).
  */
 
 import type { VerbrauchAufruf, VerbrauchSchritt } from '@/lib/verbrauch/erschliessung-typen'
 import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'
 import {
-  VERBRAUCH_AUSWERTUNG_MAX, getErschliessungVerbrauchCollection, getErschliessungVerbrauchCollectionNurLesen,
-  type ErschliessungVerbrauchDocument,
+  VERBRAUCH_AUSWERTUNG_MAX, erschliessungVerbrauchSpeicher, type ErschliessungVerbrauchDocument,
 } from './erschliessung-verbrauch-repo'
+import type { HochrechnungErsetzt } from './erschliessung-verbrauch-speicher'
+
+export type { HochrechnungErsetzt } from './erschliessung-verbrauch-speicher'
 
 /** `process_id` aller gemessenen Aufrufe einer Library — ueber alle Jobs und Schritte. */
 export async function leseGespeicherteProzessIds(libraryId: string): Promise<Set<string>> {
-  const col = await getErschliessungVerbrauchCollectionNurLesen(libraryId)
-  const ids = await col.distinct('aufrufe.prozessId', { herkunft: 'gemessen' })
+  const ids = await (await erschliessungVerbrauchSpeicher()).leseProzessIds(libraryId)
   return new Set(ids.filter((id): id is string => typeof id === 'string' && id !== ''))
 }
 
@@ -37,19 +36,14 @@ export interface GemessenerVerbrauch {
 
 /** Gemessene Eintraege einer Library als Grundlage fuer Preise und „schon gemessen". */
 export async function leseGemessenenVerbrauch(libraryId: string): Promise<{ eintraege: GemessenerVerbrauch[]; abgeschnitten: boolean }> {
-  const col = await getErschliessungVerbrauchCollectionNurLesen(libraryId)
-  const docs = await col
-    .find({ herkunft: 'gemessen' }, { projection: { _id: 0, jobId: 1, schritt: 1, sourceItemId: 1, aufrufe: 1 } })
-    .limit(VERBRAUCH_AUSWERTUNG_MAX + 1)
-    .toArray()
+  const docs = await (await erschliessungVerbrauchSpeicher()).leseGemessene(libraryId, VERBRAUCH_AUSWERTUNG_MAX + 1)
   const eintraege = docs.slice(0, VERBRAUCH_AUSWERTUNG_MAX).map((d) => ({ jobId: d.jobId, schritt: d.schritt, sourceItemId: d.sourceItemId ?? null, aufrufe: d.aufrufe }))
   return { eintraege, abgeschnitten: docs.length > VERBRAUCH_AUSWERTUNG_MAX }
 }
 
 /** Hochgerechnete Eintraege einer Library (alle Laeufe, die noch stehen). */
 export async function leseHochrechnungen(libraryId: string): Promise<ErschliessungVerbrauchDocument[]> {
-  const col = await getErschliessungVerbrauchCollectionNurLesen(libraryId)
-  return col.find({ herkunft: 'hochgerechnet' }, { projection: { _id: 0 } }).toArray()
+  return (await erschliessungVerbrauchSpeicher()).leseHochrechnungen(libraryId)
 }
 
 /** Ein Posten der Hochrechnung, wie er gespeichert wird. */
@@ -72,14 +66,6 @@ export function hochrechnungJobId(h: Pick<VerbrauchHochrechnung, 'lauf' | 'art' 
   return teile.join(':')
 }
 
-export interface HochrechnungErsetzt {
-  geschrieben: number
-  /** Dokumente frueherer Laeufe, die entfernt wurden. */
-  ersetzt: number
-  /** Kennungen der abgeloesten Laeufe. */
-  ersetzteLaeufe: string[]
-}
-
 /**
  * Schreibt die Posten eines Laufs und loescht danach die hochgerechneten
  * Dokumente AELTERER Laeufe. Gemessene Eintraege bleiben unberuehrt (jeder
@@ -91,44 +77,18 @@ export interface HochrechnungErsetzt {
  * Sichten zaehlen ohnehin nur den juengsten.
  *
  * Scheitert das Schreiben mittendrin, wird der eigene Teil-Lauf wieder
- * entfernt; die Schaetzung des Vorgaengers bleibt dann die gueltige. Ein Lauf
+ * entfernt (SQL: Transaktion); die Schaetzung des Vorgaengers bleibt dann die gueltige. Ein Lauf
  * ohne Posten ersetzt seinen Vorgaenger ebenfalls.
  */
 export async function ersetzeHochrechnung(libraryId: string, lauf: string, posten: ReadonlyArray<HochrechnungSchreiben>): Promise<HochrechnungErsetzt> {
   if (!libraryId || !lauf) throw new Error('Hochrechnung speichern: libraryId und lauf sind Pflicht')
   const fremd = posten.find((p) => p.hochrechnung.lauf !== lauf)
   if (fremd) throw new Error(`Hochrechnung speichern: Posten gehoert zu Lauf "${fremd.hochrechnung.lauf}", nicht zu "${lauf}"`)
-  const col = await getErschliessungVerbrauchCollection(libraryId)
   const jetzt = new Date().toISOString()
   const docs = posten.map((p): ErschliessungVerbrauchDocument => ({
     libraryId, jobId: hochrechnungJobId(p.hochrechnung), schritt: p.schritt, sourceItemId: null,
     herkunft: 'hochgerechnet', nachtragLauf: lauf, hochrechnung: p.hochrechnung,
     zeit: p.hochrechnung.datum, aufrufe: [], createdAt: jetzt, updatedAt: jetzt,
   }))
-  const grund = (error: unknown) => (error instanceof Error ? error.message : String(error))
-  if (docs.length > 0) {
-    try {
-      await col.insertMany(docs)
-    } catch (error) {
-      // Ein Teil kann schon stehen: wieder entfernen, sonst zaehlten die Sichten eine halbe Schaetzung als die juengste.
-      try {
-        await col.deleteMany({ herkunft: 'hochgerechnet', nachtragLauf: lauf })
-      } catch (aufraeumen) {
-        throw new Error(`Hochrechnung ${lauf}: Schreiben gescheitert (${grund(error)}), und der Teil-Lauf liess sich nicht entfernen (${grund(aufraeumen)}). Die Schaetzung dieser Library ist bis zum naechsten gelungenen Lauf unvollstaendig.`)
-      }
-      throw new Error(`Hochrechnung ${lauf}: Schreiben gescheitert (${grund(error)}). Der Teil-Lauf ist wieder entfernt; die Schaetzung des Vorgaengers gilt weiter.`)
-    }
-  }
-
-  const aeltere = { herkunft: 'hochgerechnet' as const, nachtragLauf: { $lt: lauf } }
-  try {
-    const ersetzteLaeufe = (await col.distinct('nachtragLauf', aeltere)).filter((l): l is string => typeof l === 'string').sort()
-    const geloescht = await col.deleteMany(aeltere)
-    return { geschrieben: docs.length, ersetzt: geloescht.deletedCount, ersetzteLaeufe }
-  } catch (error) {
-    throw new Error(
-      `Hochrechnung ${lauf}: ${docs.length} neue Eintraege sind geschrieben, die frueherer Laeufe liessen sich nicht entfernen (${grund(error)}). ` +
-      'Die Sichten zaehlen nur den juengsten Lauf; der naechste gelungene Lauf raeumt auf.',
-    )
-  }
+  return (await erschliessungVerbrauchSpeicher()).ersetzeHochrechnung(libraryId, lauf, docs)
 }

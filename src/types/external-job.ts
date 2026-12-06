@@ -111,6 +111,16 @@ export interface ExternalJob {
    * Route den Job angenommen hat. Ein zweiter Start erhaelt 409, solange der Job nicht `failed` ist.
    */
   startLock?: import('@/lib/external-jobs/start-lock').StartLock;
+  /**
+   * Kennung des Prozesses, der den Job haelt (`prozessKennung`, gesetzt beim Claim und in der
+   * Start-Route). Hat sie keinen frischen Herzschlag mehr, ist der Job verwaist
+   * (`external-jobs/verwaiste-jobs.ts`). Fehlt bei Altbestand.
+   */
+  workerId?: string;
+  /** Zeitpunkt, zu dem `workerId` gesetzt wurde. */
+  claimedAt?: Date;
+  /** Wie oft der Job nach dem Tod seines Prozesses neu eingereiht wurde. */
+  restartRequeues?: number;
   libraryId: string;
   userEmail: string;
   /**

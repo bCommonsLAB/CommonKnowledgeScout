@@ -16,6 +16,7 @@ import type { HeadingCase, WebsiteSection, SiteThemeResolved } from '..'
 import { websiteStoryFrageAtom } from './website-story-frage-atom'
 import { ThemenKarten, WebsiteThemenRahmen } from './website-themen-rahmen'
 import { useWebsiteThemen } from './use-website-themen'
+import { WebsiteThemenLaden } from './website-themen-laden'
 import type { WebsiteStoryGastgeber } from './website-story-gastgeber'
 
 export interface WebsiteThemenSektionProps {
@@ -34,7 +35,7 @@ export function WebsiteThemenSektion(p: WebsiteThemenSektionProps) {
 
   let inhalt
   if (s.fehler) inhalt = <p className="mt-6 text-sm text-destructive" role="alert">{s.fehler}</p>
-  else if (s.laedt || !s.gliederung) inhalt = <p className="mt-6 text-sm opacity-70" data-themen-laden>{t('website.story.themenLaden')}</p>
+  else if (s.laedt || !s.gliederung) inhalt = <WebsiteThemenLaden schritte={s.schritte} />
   else {
     inhalt = (
       <>

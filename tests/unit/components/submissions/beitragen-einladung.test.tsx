@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { BeitragenEinladung } from '@/components/submissions/beitragen-einladung'
 
 let mockUser = { isSignedIn: false, isLoaded: true }
-vi.mock('@clerk/nextjs', () => ({
+vi.mock('@/lib/auth/client', () => ({
   useUser: () => mockUser,
   SignInButton: ({ children }: { children: ReactNode }) => <div data-testid="sign-in">{children}</div>,
 }))

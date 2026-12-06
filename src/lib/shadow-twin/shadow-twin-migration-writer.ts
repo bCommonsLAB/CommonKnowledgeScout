@@ -12,7 +12,7 @@ import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
 import { buildArtifactName } from '@/lib/shadow-twin/artifact-naming'
 import { upsertShadowTwinArtifact, getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import { AzureStorageService, calculateImageHash } from '@/lib/services/azure-storage-service'
-import { getAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { stampTwinCoreFrontmatter } from '@/lib/shadow-twin/twin-core-stamp'
 import { FileLogger } from '@/lib/debug/logger'
@@ -403,7 +403,7 @@ export async function prepareSourceArtifacts(args: {
   }
 
   // Azure-Service initialisieren
-  const azureConfig = getAzureStorageConfig()
+  const azureConfig = resolveMediaConfig()
   const azureStorage = azureConfig ? new AzureStorageService() : null
   const containerName = azureConfig?.containerName ?? null
 

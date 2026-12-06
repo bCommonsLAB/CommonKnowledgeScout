@@ -1,9 +1,9 @@
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
-import type { Document } from 'mongodb'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { maybePublicationFilter } from '@/lib/chat/publication-filter'
-import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { findIndexDocsByFilter } from '@/lib/repositories/index-meta-lesen'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { TEPPICH_PROJEKTION, type TeppichMetaZeile } from '@/lib/graph/teppich-felder'
 import { baueTeppichAntwort } from '@/lib/graph/teppich-antwort'
@@ -39,10 +39,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     const pubFilter = await maybePublicationFilter(libraryId, userEmail)
     if (pubFilter) Object.assign(filter, pubFilter)
 
-    const col = await getCollectionOnly(getCollectionNameForLibrary(ctx.library))
-    const zeilen = await col
-      .find(filter as unknown as Document, { projection: TEPPICH_PROJEKTION })
-      .toArray() as unknown as TeppichMetaZeile[]
+    const zeilen = await findIndexDocsByFilter(
+      getCollectionNameForLibrary(ctx.library), filter, TEPPICH_PROJEKTION,
+    ) as unknown as TeppichMetaZeile[]
 
     return NextResponse.json(baueTeppichAntwort(zeilen), {
       headers: { 'Cache-Control': 'private, max-age=60' },

@@ -7,7 +7,7 @@
  */
 
 import { AzureStorageService } from '@/lib/services/azure-storage-service'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { LibraryService } from '@/lib/services/library-service'
 import { calculateImageHash } from '@/lib/services/azure-storage-service'
 // ImageProcessor wird für zukünftige Erweiterungen importiert
@@ -76,7 +76,7 @@ export async function uploadImagesFromZipDirectly(
   const libraryDoc = await LibraryService.getInstance().getLibraryById(libraryId)
   const libraryConfig = libraryDoc?.config
 
-  const azureConfig = resolveAzureStorageConfig(libraryConfig)
+  const azureConfig = resolveMediaConfig(libraryConfig)
   if (!azureConfig) {
     throw new Error('Azure Storage nicht konfiguriert')
   }

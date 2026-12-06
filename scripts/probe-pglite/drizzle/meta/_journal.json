@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796423192843,
+      "tag": "0000_erweiterungen",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796423197480,
+      "tag": "0001_doc_chunks",
+      "breakpoints": true
+    }
+  ]
+}
