@@ -55,6 +55,7 @@ function aufbau(o: { vorhaben?: string[]; dateien?: Record<string, string>; noti
   const nachLauf = vi.fn<EintragPorts['register']['nachLauf']>(async () => ({
     angelegt: 0, aktualisiert: 1, fehler: [], geplant: { neu: 0, aenderungen: 1 }, hinweise: [],
   }))
+  const melden = vi.fn<EintragPorts['melden']>(async () => ({ status: 'gesendet', an: 'owner@example.org', betreff: 'b' }))
   const ports: EintragPorts = {
     register: { holeNachKennung: async () => (o.register === undefined ? doc() : o.register), nachLauf },
     notizen: async () => o.notizen ?? [notiz],
@@ -67,8 +68,9 @@ function aufbau(o: { vorhaben?: string[]; dateien?: Record<string, string>; noti
     chronik: async () => 'chronik',
     datei: { lesen: async (id) => ({ text: dateien[id], version: `v-${id}` }), ersetzen },
     jetzt: () => NOW,
+    melden,
   }
-  return { ports, dateien, ersetzen, nachLauf }
+  return { ports, dateien, ersetzen, nachLauf, melden }
 }
 
 describe('trageSitzungEin', () => {
@@ -87,6 +89,17 @@ describe('trageSitzungEin', () => {
     expect(dateien.chronik).toContain('anzahl_sitzungen: 2\nanzahl_vorhaben: 2\nanzahl_querverweise: 2\n')
     expect(ersetzen).toHaveBeenCalledTimes(3)
     expect(nachLauf.mock.calls.map((c) => [c[0].art, [...c[0].berichtet]])).toEqual([['block', ['s-1']], ['chronik', ['s-1']]])
+  })
+
+  it('meldet zuletzt: melden bekommt Ergebnis und Notiz mit frischem Beleg-Kopf, mail steht in der Antwort', async () => {
+    const { ports, melden } = aufbau()
+    const r = await trageSitzungEin(K1, ports)
+    expect(melden).toHaveBeenCalledTimes(1)
+    const { ergebnis, zeilen } = melden.mock.calls[0][0]
+    expect(ergebnis).toMatchObject({ sitzungId: K1, chronik: 'geschrieben' })
+    expect(ergebnis).not.toHaveProperty('mail')
+    expect(zeilen.map((z) => z.sourceFrontmatter?.fields.session_id)).toEqual([K1])
+    expect(r.mail).toEqual({ status: 'gesendet', an: 'owner@example.org', betreff: 'b' })
   })
 
   it('zweiter Aufruf: alles unveraendert, nichts geschrieben', async () => {

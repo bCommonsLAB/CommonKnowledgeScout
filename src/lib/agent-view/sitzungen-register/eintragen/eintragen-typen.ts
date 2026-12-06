@@ -73,6 +73,21 @@ export interface EintragPorts {
     ersetzen: (id: string, text: string, version: string | null) => Promise<void>
   }
   jetzt: () => Date
+  /** Abschluss-Mail an den Owner (`abschluss-melden.ts`); wirft nicht, Fehler stehen im Status. */
+  melden: (args: { ergebnis: Omit<EintragErgebnis, 'mail'>; zeilen: readonly TransformationZeile[] }) => Promise<MailMeldung>
+}
+
+/** `einmal`: nur, wenn fuer diese Belege noch keine Mail rausging; `erneut`: immer; `aus`: nie. */
+export const MAIL_MODI = ['einmal', 'erneut', 'aus'] as const
+export type MailModus = (typeof MAIL_MODI)[number]
+
+export interface MailMeldung {
+  status: 'gesendet' | 'schon_gesendet' | 'abgeschaltet' | 'uebersprungen' | 'fehler'
+  /** Empfaenger (Owner der Library); null, wenn keiner ermittelt wurde. */
+  an: string | null
+  betreff: string | null
+  /** Grund bei fehler/uebersprungen. */
+  grund?: string
 }
 
 export type ChronikStatus = 'geschrieben' | 'unveraendert' | 'nicht_lesbar' | 'fehlt' | 'fehler' | 'uebersprungen'
@@ -89,4 +104,5 @@ export interface EintragErgebnis {
   hinweise: string[]
   /** Nur wenn `offen` nicht leer ist: die vollen Laeufe. */
   folgeaufrufe: Folgeaufruf[]
+  mail: MailMeldung
 }
