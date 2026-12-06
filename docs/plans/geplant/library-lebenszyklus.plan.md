@@ -361,7 +361,8 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
 
 ## 11. Domänen der Desktop-Instanz (Stufe 3)
 
-Stand 06.12.2026, **Entwurf zur Freigabe durch den Owner.** Legt fest,
+Stand 06.12.2026, **vom Owner freigegeben am 06.12.2026** (mit dem
+Erfassungs-Assistenten auch lokal, ohne Wartekorb). Legt fest,
 welche Sammlungen eine Desktop-Instanz im Raum Me braucht (UC6 aufbauen,
 UC7 stöbern und fragen, UC8 lokal erschließen) und damit den Umfang von
 P1–P6 für Stufe 3. ADR 0015: SQL nur für die Domänen, die eine Instanz
@@ -412,7 +413,8 @@ Tabelle folgen die Sammlungen in 11.1 und 11.2.
 | Speicher-Verbindungen OneDrive und Nextcloud am Konto | ✓ | | | Desktop arbeitet in Stufe 3 mit einem lokalen Ordner (auch einem von OneDrive gespiegelten); `storage_connections` |
 | MCP-Brücke für Claude | ✓ | | | Brücke zur Desktop-Instanz ist Stufe 4; `mcp_account_keys`, `aktions_protokoll` |
 | Werkbank, Agentensicht, Sitzungs-Register | ✓ | | | Arbeitsfläche des Wissensarchivs, bedient über die Brücke (Stufe 4); `agent_view_*` |
-| Erfassungs-Assistent (Creation-Wizard, Wartekorb) | ✓ | | | **Frage an den Owner**; gebaut für Beiträge anderer (ADR 0004), Umbau in Vorhaben 3, noch kein Dateiformat; `wizard_*` |
+| Erfassungs-Assistent (Creation-Wizard) | | ✓ | | Owner 06.12.: Der Assistent vereinfacht die Erfassung, auch für den Besitzer selbst; `wizard_sessions` |
+| Wartekorb des Assistenten (Einreichung, Freigabe, Promotion) | ✓ | | | Owner 06.12.: lokal nicht nötig; im Raum Me schreibt der Assistent direkt in den Ordner (Nachtrag zu ADR 0004, Umsetzung mit O3); `wizard_submissions` |
 | Graph-Modus mit Unterstützungs-Kanten | ✓ | | | Kanten berechnet ein Sprachmodell, sie liegen nicht im Ordner; `doc_relations__` |
 | Überschneidungs- und Synergie-Bericht | ✓ | | | eigener Job mit Sprachmodell, nicht im Ordner; `overlap_reports` |
 | Videos mit Anmeldung abrufen (Cookie-Datei) | ✓ | | | mit `webseite_erschliessen` auf dem Desktop später; `video_logins` |
@@ -454,13 +456,14 @@ Tabelle folgen die Sammlungen in 11.1 und 11.2.
 | `video_logins` * | nein | — | Cookie-Datei für Video-Abrufe; mit `webseite_erschliessen` auf dem Desktop nachziehen |
 | `app_config` | nein | — | nur `rootLibrarySlug` der öffentlichen Startseite |
 | `event_jobs`, `event_batches`, `event_sessions` | nein | — | Event-Monitor und Session-Manager (ADR 0001), Alt-Weg des Servers |
-| `wizard_sessions`, `wizard_submissions` | nein (**Frage an den Owner**) | — | Erfassung über den Wartekorb (ADR 0004) ist für Beiträge anderer gebaut; wird in Vorhaben 3 umgebaut; Wizard-Abläufe haben noch kein Dateiformat (Abschnitt 10.1) |
+| `wizard_sessions` | **ja** | P3 | Owner 06.12.: Erfassungs-Assistent auch lokal; Zwischenstand eines Durchlaufs |
+| `wizard_submissions` | nein | — | Owner 06.12.: kein Wartekorb lokal; der Assistent schreibt im Raum Me direkt in den Ordner (Nachtrag zu ADR 0004) |
 | `overlap_reports` | nein | — | eigener Berichts-Job mit Sprachmodell, nicht im Ordner |
 | `kostenbelege` *, `speicher_schnappschuesse` * | nein | — | Kostenverteilung und Speichermessung des Servers (Admin) |
 | `library_verifications`, `integration_tests` | nein | — | Prüf- und Reparaturläufe des Servers |
 
-**Ergebnis:** 14 Sammlungen kommen auf den Desktop (P1: 3, P2: 1, P3: 5,
-P4: 2, P5: 2, P6: 1), 23 nicht. P1 schrumpft gegenüber der Analyse auf
+**Ergebnis:** 15 Sammlungen kommen auf den Desktop (P1: 3, P2: 1, P3: 6,
+P4: 2, P5: 2, P6: 1), 22 nicht. P1 schrumpft gegenüber der Analyse auf
 `templates`, `llm_models` und `erschliessung_verbrauch`; die übrigen
 Blattdomänen der Analyse (`app_config`, `mail_log`, `aktions_protokoll`,
 `mcp_account_keys`, `overlap_reports`, `integration_tests`,

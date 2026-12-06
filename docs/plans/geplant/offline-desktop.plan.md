@@ -46,7 +46,7 @@ Abgleich nur über das Dateisystem. Lebenszyklus als Anwendungsfälle und
 Stufen in [`library-lebenszyklus.plan.md`](library-lebenszyklus.plan.md),
 Entscheid in [ADR 0015](../../adr/0015-datei-ist-die-wahrheit.md). Wo dieser
 Plan von „Umzug“ und P7 spricht, gilt die Erweiterung: Der Desktop braucht P1–P6 (Stufe 3), der Server bleibt auf MongoDB.
-Welche Sammlungen P1–P6 für den Desktop umfassen (14 von 37), steht in
+Welche Sammlungen P1–P6 für den Desktop umfassen (15 von 37, freigegeben 06.12.2026), steht in
 [`library-lebenszyklus.plan.md` §11](library-lebenszyklus.plan.md#11-domänen-der-desktop-instanz-stufe-3).
 
 ## 1. Ziel
