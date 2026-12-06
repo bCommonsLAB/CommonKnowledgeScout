@@ -612,3 +612,66 @@ ihre Namen und Signaturen; Aufrufer ändern sich nicht.
   heute protokolliert und mit einer leeren Liste beantwortet. Die Route
   blendet die geteilten Libraries mit der Fähigkeit der Anmelde-Schicht
   aus (O3).
+
+### 11.9 Welle P5 (06.12.2026)
+
+Twin-Index (`shadow_twins__<libraryId>`) und Transkript-Abschnitte
+(`transcript_segments__<libraryId>`) haben je zwei Umsetzungen. Der Kern
+liegt hinter `shadow-twin-speicher.ts` (`ShadowTwinSpeicher`,
+`ShadowTwinPflege`, `ShadowTwinAbfragen`) mit `shadow-twin-mongo.ts` und
+`shadow-twin-sql.ts` (dazu `-sql-hilfen`, `-sql-abfragen`, `-pflege-sql`);
+die Abschnitte hinter `transcript-segments-speicher.ts`. Die Fassaden
+`shadow-twin-repo` und `transcript-segments-repo` behalten Namen und
+Signaturen; Prüfung, Auswahl der Artefakte und das Abflachen bleiben dort.
+Die kleinen Twin-Repos (`shadow-twin-check-stand`, `-location`,
+`-index-vermerk`, `-sammeldatei`, `-suche`, `-transformationen`,
+`-uebergabe`, `twin-familien-seite`, `bestand-zaehlen`,
+`textumfang-zaehlen`) behalten ihren MongoDB-Code an Ort und Stelle und
+wählen über `waehleUmsetzung()` die SQL-Schwester; `src/lib/shadow-twin/**`
+ändert sich nicht. `ArtifactKey` bleibt, wie er ist.
+
+- **Schema:** `src/lib/db/schema/shadow-twins.ts`, Migration
+  `drizzle/0003_p5_twins.sql`. Je Domäne eine Tabelle mit Spalte
+  `library_id`, Primärschlüssel `(library_id, source_id)` wie der
+  eindeutige Index in MongoDB. Eigene Spalten mit Index für das, was
+  gefiltert, sortiert oder eindeutig gehalten wird: `parent_id`,
+  `source_name`, `source_content_hash`, `composite_sources` (Textliste,
+  GIN-Index). Artefakte, Bild-Fragmente, Sync-Stand, Prüfstand und
+  Quell-Frontmatter bleiben JSON (`jsonb`). Die Quell-Kennung ist eine
+  einfache Textspalte ohne Annahme, dass sie stabil bleibt.
+- **Anlegen oder ersetzen wie in MongoDB:** Ein Artefakt schreiben ist
+  `INSERT … ON CONFLICT (library_id, source_id) DO UPDATE`; der Kopf
+  (Besitzer, Name, Ordner) kommt nur beim Anlegen hinein wie `$setOnInsert`.
+  Das Artefakt wird am Pfad `artifacts.<art>.<vorlage>.<sprache>` in einem
+  Ausdruck eingesetzt, ohne die übrigen Artefakte zu lesen; zwei Läufe an
+  verschiedenen Artefakten derselben Quelle überschreiben sich nicht.
+- **Gewollte Abweichungen in SQL:**
+  - Ein Bild-Fragment ersetzen ist ein Ausdruck statt `$pull` und `$push`.
+  - Wo MongoDB in natürlicher Reihenfolge liefert (alle Twins, Fragment-
+    und Korrektur-Suche), sortiert SQL nach Anlage und Quell-Kennung.
+  - Sortieren nach Namen und Blättern nach Kennung vergleichen Bytes
+    (`COLLATE "C"`) wie MongoDB; fehlende Namen kommen zuerst.
+  - Die Fragment-Suche vergleicht klein geschrieben (`lower()`) statt mit
+    einem Muster ohne Groß-/Kleinschreibung; Sonderzeichen im Namen wirken
+    nicht als Muster.
+  - Die Prüfung „Text unverändert“ vor einem Neuschreiben liest nur den
+    Markdown-Text des Artefakts.
+  - Vorlagen-Namen mit Punkt landen verschachtelt wie unter MongoDB.
+  - Zählungen und Korrektur-Suche gehen mit Frontmatter, das kein Objekt
+    ist, nachsichtiger um (es zählt als leer).
+  - `undefined` wird wie bei BSON zu `null`.
+- **Contract-Tests:** `shadow-twins-vertrag` (Aufbau aus dem Ordner,
+  Erschließen) und `shadow-twins-umzug-vertrag` (Umbenennen, Verschieben
+  mit neuer Kennung, Transkript-Korrektur, Sammeldatei, Suche, Übergabe)
+  gegen Mongo-Attrappe und PGlite. Die Attrappe lernt dafür `$unset`,
+  `$pull`, `updateMany`, `$gt`, Pfad-Projektion und mehr Aggregation
+  (`tests/unit/db/mongo-attrappe-p5.ts`). Korrektur-Suche, Index-Vermerke,
+  Bestand und Textumfang laufen über Aggregationen, die die Attrappe nicht
+  kennt; `shadow-twins-zaehlungen-sql` prüft sie nur gegen PGlite mit den
+  Werten, die die MongoDB-Abfrage liefert.
+- **Bleibt auf MongoDB:** Server-Werkzeuge, die die Sammlung direkt lesen:
+  `storage-remap/**` (Umschlüsseln und Sicherung),
+  `speicher/library-aufschluesseln`, `image/thumbnail-repair-service`.
+- **Offen:** Wechselnde Datei-Kennungen (Z2) sind nicht gelöst; die
+  Tabelle verlässt sich auf keine stabile Kennung. Wer die Migration
+  einspielt, entscheidet O3.
