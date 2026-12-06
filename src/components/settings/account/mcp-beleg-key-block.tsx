@@ -8,8 +8,12 @@
  * erreichen den Speicher des Owners nicht. Mit diesem Schluessel schicken sie ihren
  * Sitzungsbeleg an `/api/mcp/beleg`; der Server legt ihn ins Vorhaben und
  * schliesst die Sitzung ab. Der Schluessel darf NUR das — die Werkzeuge der
- * Bruecke lehnt er ab (Umfang `belege`). Angezeigt GENAU EINMAL, als zwei
- * Zeilen fuer die Umgebungsvariablen der Cloud-Umgebung.
+ * Bruecke lehnt er ab (Umfang `belege`).
+ *
+ * Angezeigt GENAU EINMAL, aufgeteilt auf die Felder, die Claude Code im Web
+ * dafuer anbietet: ein Secret „Bearer" (erlaubte Website, Pfad-Praefix,
+ * Schluessel als Wert — die Umgebung haengt ihn selbst an, die Sitzung sieht
+ * ihn nie) und die Umgebungsvariable `KS_BELEG_URL` (nicht geheim).
  */
 
 import { useState } from "react"
@@ -22,22 +26,30 @@ interface BelegCredentials {
   schluessel: string
 }
 
+interface BelegAnzeige extends BelegCredentials {
+  host: string
+  pfad: string
+}
+
 function isBelegCredentials(value: unknown): value is BelegCredentials {
   if (typeof value !== "object" || value === null) return false
   const record = value as Record<string, unknown>
   return typeof record.belegUrl === "string" && typeof record.schluessel === "string"
 }
 
-function hostVon(url: string): string {
+/** Zerlegt die Adresse fuer die Secret-Felder; eine kaputte Adresse ist ein Fehler, kein Ersatzwert. */
+function zuAnzeige(credentials: BelegCredentials): BelegAnzeige {
+  let url: URL
   try {
-    return new URL(url).host
+    url = new URL(credentials.belegUrl)
   } catch {
-    return url
+    throw new Error(`Der Server nennt keine gültige Beleg-Adresse („${credentials.belegUrl}“)`)
   }
+  return { ...credentials, host: url.host, pfad: url.pathname }
 }
 
 export function McpBelegKeyBlock({ disabled, onWorkingChange, onError, onChanged }: McpBlockProps) {
-  const [credentials, setCredentials] = useState<BelegCredentials | null>(null)
+  const [anzeige, setAnzeige] = useState<BelegAnzeige | null>(null)
   const [label, setLabel] = useState("Cloud-Sitzungen (Belege)")
 
   const handleCreate = async () => {
@@ -52,7 +64,7 @@ export function McpBelegKeyBlock({ disabled, onWorkingChange, onError, onChanged
       if (!response.ok) throw new Error(await readApiError(response, "Erzeugen fehlgeschlagen"))
       const body: unknown = await response.json()
       if (!isBelegCredentials(body)) throw new Error("Unerwartete Antwort des Servers — Adresse oder Schlüssel fehlt")
-      setCredentials(body)
+      setAnzeige(zuAnzeige(body))
       await onChanged()
     } catch (createError) {
       onError(createError instanceof Error ? createError.message : String(createError))
@@ -84,27 +96,39 @@ export function McpBelegKeyBlock({ disabled, onWorkingChange, onError, onChanged
         </Button>
       </div>
 
-      {credentials && (
+      {anzeige && (
         <div className="rounded-lg border border-amber-500/50 bg-amber-500/5 p-3 space-y-3">
           <p className="text-xs font-medium">
             Jetzt kopieren — der Schlüssel wird nur dieses eine Mal angezeigt.
           </p>
-          <CopyRow label="Umgebungsvariable 1" value={`KS_BELEG_URL=${credentials.belegUrl}`} onError={onError} />
-          <CopyRow label="Umgebungsvariable 2" value={`KS_BELEG_KEY=${credentials.schluessel}`} onError={onError} />
-          <CopyRow label="Erlaubte Domain (Netzwerkzugriff)" value={hostVon(credentials.belegUrl)} onError={onError} />
+          <p className="text-xs text-muted-foreground">Ins Fenster „Secret hinzufügen“ (Secret-Typ Bearer):</p>
+          <CopyRow label="Erlaubte Websites" value={anzeige.host} onError={onError} />
+          <CopyRow label="Pfad-Präfixe" value={anzeige.pfad} onError={onError} />
+          <CopyRow label="Wert (Header Authorization, Präfix Bearer)" value={anzeige.schluessel} onError={onError} />
+          <p className="text-xs text-muted-foreground">Unter Umgebungsvariablen derselben Umgebung (nicht geheim):</p>
+          <CopyRow label="Umgebungsvariable" value={`KS_BELEG_URL=${anzeige.belegUrl}`} onError={onError} />
         </div>
       )}
 
       <ol className="list-decimal pl-5 space-y-1 text-muted-foreground">
         <li>Schlüssel erzeugen (Knopf oben).</li>
-        <li>In Claude Code im Web die Umgebung bearbeiten, in der deine Sitzungen laufen.</li>
-        <li>Unter <strong>Umgebungsvariablen</strong> die beiden Zeilen von oben einfügen.</li>
         <li>
-          Unter <strong>Netzwerkzugriff</strong> die Domain von oben erlauben (sonst erreicht die
-          Sitzung KnowledgeScout nicht).
+          In Claude: Einstellungen → Code → die Umgebung bearbeiten, in der deine Sitzungen laufen →
+          <strong> „Secret hinzufügen“</strong>.
+        </li>
+        <li>
+          Secret-Typ <strong>Bearer</strong>; erlaubte Website, Pfad-Präfix und Wert von oben eintragen.
+          Header-Name <code>Authorization</code>, Präfix <code>Bearer</code> — der Wert ist nur der Schlüssel.
+        </li>
+        <li>
+          Unter <strong>Umgebungsvariablen</strong> die Zeile <code>KS_BELEG_URL=…</code> einfügen.
         </li>
         <li>Ab der nächsten Sitzung legt „Sitzung abschließen“ den Beleg selbst ab.</li>
       </ol>
+      <p className="text-xs text-muted-foreground">
+        Den Schlüssel nicht als Umgebungsvariable eintragen: Dort könnte die Sitzung ihn lesen. Als Secret
+        hängt Claude ihn nur an Anfragen an diese eine Adresse an.
+      </p>
     </div>
   )
 }
