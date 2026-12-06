@@ -28,6 +28,7 @@
  */
 
 import { getCollection } from '@/lib/mongodb-service';
+import { verlangeMongoDb } from '@/lib/db/umsetzung';
 import { LibraryService } from '@/lib/services/library-service';
 import type { Collection } from 'mongodb';
 import type { LibraryMember, LibraryRole } from '@/types/library-members';
@@ -40,6 +41,8 @@ const COLLECTION_NAME = 'library_members';
  * Gibt die MongoDB-Collection für Library Members zurück und erstellt Indizes
  */
 async function getMembersCollection(): Promise<Collection<LibraryMember>> {
+  // Domaene „nein“ fuer SQL (Plan library-lebenszyklus §11.2): unter postgres ein Fehler.
+  verlangeMongoDb(COLLECTION_NAME);
   const col = await getCollection<LibraryMember>(COLLECTION_NAME);
   try {
     await Promise.all([

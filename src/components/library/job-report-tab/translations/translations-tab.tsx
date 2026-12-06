@@ -32,10 +32,23 @@ function summary(l: LocaleState): string {
   return parts.filter((p): p is string => p !== null).join(' · ')
 }
 
-export function TranslationsTab({ handle }: { handle: DocTranslationsHandle }) {
+/** Sprung aus der Story-Vorschau: Sprache waehlen, optional eine Zeile oeffnen. `nonce` macht jeden Sprung neu. */
+export interface TranslationFocus {
+  locale: string
+  rowId?: string
+  nonce: number
+}
+
+export function TranslationsTab({ handle, focus }: { handle: DocTranslationsHandle; focus?: TranslationFocus | null }) {
   const { state, loading, error, busy, act } = handle
-  const [active, setActive] = useState<string | null>(null)
+  const [active, setActive] = useState<string | null>(focus?.locale ?? null)
   const [onlyOpen, setOnlyOpen] = useState(false)
+
+  useEffect(() => {
+    if (!focus) return
+    setActive(focus.locale)
+    setOnlyOpen(false)
+  }, [focus])
 
   // Erste Sprache waehlen, sobald Daten da sind — und neu, wenn die gewaehlte verschwindet.
   useEffect(() => {
@@ -133,6 +146,7 @@ export function TranslationsTab({ handle }: { handle: DocTranslationsHandle }) {
                     onSave={(value) => act(current.locale, 'save', target, value)}
                     onDiscard={() => void act(current.locale, 'discard', target)}
                     onKeep={() => void act(current.locale, 'keep', target)}
+                    focusNonce={focus && focus.locale === current.locale && focus.rowId === row.id ? focus.nonce : undefined}
                   />
                 )
               })

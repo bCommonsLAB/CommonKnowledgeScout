@@ -5,7 +5,7 @@
  * nach oben. Gespeichert wird ausschliesslich ueber die Server-Route.
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Loader2, Pencil } from 'lucide-react'
 import { Button, Textarea } from '@ks/ui'
 import type { TranslationRow as Row } from '@/lib/doc-translations/types'
@@ -18,6 +18,8 @@ interface TranslationRowProps {
   onSave: (value: string) => Promise<boolean>
   onDiscard: () => void
   onKeep: () => void
+  /** Wechselt der Wert, springt die Zeile ins Bild und oeffnet sich zum Korrigieren (Sprung aus der Story-Vorschau). */
+  focusNonce?: number
 }
 
 function formatDate(iso: string): string {
@@ -25,8 +27,17 @@ function formatDate(iso: string): string {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString('de-DE')
 }
 
-export function TranslationRow({ row, canEdit, busy, onSave, onDiscard, onKeep }: TranslationRowProps) {
+export function TranslationRow({ row, canEdit, busy, onSave, onDiscard, onKeep, focusNonce }: TranslationRowProps) {
   const [draft, setDraft] = useState<string | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (focusNonce === undefined) return
+    rootRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (canEdit && row.translation !== null) setDraft(row.translation)
+    // Nur auf einen neuen Sprung reagieren, nicht auf jede neue Fassung der Zeile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusNonce])
   const editing = draft !== null
   const isLong = row.kind === 'section' || row.original.length > 120
 
@@ -36,7 +47,7 @@ export function TranslationRow({ row, canEdit, busy, onSave, onDiscard, onKeep }
   }
 
   return (
-    <div className={`grid grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-t px-3 py-3 ${editing ? 'bg-muted/30' : ''}`}>
+    <div ref={rootRef} className={`grid grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-t px-3 py-3 ${editing ? 'bg-muted/30' : ''}`}>
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium break-words">{row.label}</span>
         <StatusPill status={row.status} />

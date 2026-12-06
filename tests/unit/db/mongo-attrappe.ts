@@ -2,12 +2,15 @@
  * MongoDB-Attrappe fuer die Contract-Tests der Repos (Welle P1).
  *
  * Bildet genau die Teile der Treiber-API nach, die die Mongo-Umsetzungen der
- * P1-Domaenen nutzen: Filter mit Gleichheit (auch in Listen ueber Punkt-Pfade),
- * `$or`, `$exists`, `$ne`, `$in`, `$gte`, `$lt`; Updates mit `$set`, `$push`,
- * `$setOnInsert` und Upsert; eindeutige Indizes (Fehler mit `code: 11000`);
- * Projektion, Sortierung, Limit. Was sie nicht kennt, wirft — so faellt eine
- * neue Abfrage im Repo auf, statt still falsch zu laufen.
+ * P1/P2-Domaenen nutzen: Filter mit Gleichheit (auch in Listen ueber Punkt-Pfade),
+ * `$or`, `$exists`, `$ne`, `$in`, `$nin`, `$gte`, `$lt`, `$regex`; Updates mit
+ * `$set` (auch Punkt-Pfade mit `$`), `$push`, `$setOnInsert` und Upsert;
+ * eindeutige Indizes (Fehler mit `code: 11000`); Projektion, Sortierung, Limit;
+ * Aggregation (`mongo-attrappe-stufen.ts`). Was sie nicht kennt, wirft — so
+ * faellt eine neue Abfrage im Repo auf, statt still falsch zu laufen.
  */
+import { aggregiere, setzePfad } from './mongo-attrappe-stufen'
+
 type Doc = Record<string, unknown>
 type Filter = Record<string, unknown>
 
@@ -32,6 +35,9 @@ function bedingung(vorhanden: unknown[], soll: unknown): boolean {
       case '$exists': return (vorhanden.length > 0) === arg
       case '$ne': return !vorhanden.some((v) => gleich(v, arg))
       case '$in': return vorhanden.some((v) => (arg as unknown[]).some((a) => gleich(v, a)))
+      // Wie MongoDB: `$nin` mit null schliesst auch fehlende Felder aus.
+      case '$nin': return vorhanden.length === 0 ? !(arg as unknown[]).includes(null) : !vorhanden.some((v) => (arg as unknown[]).some((a) => gleich(v, a)))
+      case '$regex': return vorhanden.some((v) => typeof v === 'string' && (arg as RegExp).test(v))
       case '$gte': return vorhanden.some((v) => vergleich(v, arg) >= 0)
       case '$lt': return vorhanden.some((v) => vergleich(v, arg) < 0)
       default: throw new Error(`Attrappe kennt den Operator ${op} nicht`)
@@ -113,11 +119,12 @@ export class AttrappenSammlung {
     const alle = this.docs.filter((d) => passt(d, filter)).flatMap((d) => werte(d, feld.split('.')).filter((w) => !Array.isArray(w)))
     return alle.filter((w, i) => alle.findIndex((x) => gleich(x, w)) === i)
   }
-  private anwenden(doc: Doc, update: Doc, eingefuegt: boolean): Doc {
+  private anwenden(doc: Doc, update: Doc, eingefuegt: boolean, filter: Filter = {}): Doc {
     const neu = structuredClone(doc)
     for (const [op, felder] of Object.entries(update)) {
       for (const [feld, wert] of Object.entries(felder as Doc)) {
-        if (op === '$set' || (op === '$setOnInsert' && eingefuegt)) neu[feld] = structuredClone(wert)
+        if (op === '$set' && feld.includes('.')) setzePfad(neu, feld, wert, filter, passt)
+        else if (op === '$set' || (op === '$setOnInsert' && eingefuegt)) neu[feld] = structuredClone(wert)
         else if (op === '$push') neu[feld] = [...((neu[feld] as unknown[]) ?? []), structuredClone(wert)]
         else if (op !== '$setOnInsert') throw new Error(`Attrappe kennt das Update ${op} nicht`)
       }
@@ -127,15 +134,16 @@ export class AttrappenSammlung {
   async updateOne(filter: Filter, update: Doc, optionen?: { upsert?: boolean }) {
     const index = this.docs.findIndex((d) => passt(d, filter))
     if (index >= 0) {
-      const neu = this.anwenden(this.docs[index], update, false)
+      const neu = this.anwenden(this.docs[index], update, false, filter)
       this.pruefeEindeutig(neu, this.docs[index])
+      const modifiedCount = gleich(neu, this.docs[index]) ? 0 : 1
       this.docs[index] = neu
-      return { matchedCount: 1, upsertedCount: 0 }
+      return { acknowledged: true, matchedCount: 1, modifiedCount, upsertedCount: 0 }
     }
-    if (!optionen?.upsert) return { matchedCount: 0, upsertedCount: 0 }
+    if (!optionen?.upsert) return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 0 }
     const basis = Object.fromEntries(Object.entries(filter).filter(([f, w]) => !f.startsWith('$') && !f.includes('.') && (w === null || typeof w !== 'object')))
     this.einfuegen(this.anwenden(basis, update, true))
-    return { matchedCount: 0, upsertedCount: 1 }
+    return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 1 }
   }
   async findOneAndUpdate(filter: Filter, update: Doc) {
     const index = this.docs.findIndex((d) => passt(d, filter))
@@ -147,6 +155,9 @@ export class AttrappenSammlung {
     let matchedCount = 0
     for (const { updateOne } of schritte) matchedCount += (await this.updateOne(updateOne.filter, updateOne.update)).matchedCount
     return { matchedCount }
+  }
+  aggregate(pipeline: Doc[]) {
+    return { toArray: async () => aggregiere(this.docs, pipeline, passt) }
   }
   async deleteOne(filter: Filter) {
     const index = this.docs.findIndex((d) => passt(d, filter))

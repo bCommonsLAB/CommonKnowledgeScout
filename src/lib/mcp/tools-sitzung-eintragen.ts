@@ -8,7 +8,7 @@
  * `sitzung_abschliessen` (Befund 16.11.2026: je 90–100 s, ueber der
  * 80-s-Grenze des Geraets; der Teilbaum-Lauf loeschte Querverweise).
  * E7 bleibt: der Skill ruft es nach `job_status: completed`. Ablauf:
- * `eintragen-dienst.ts`, Anschluesse: `sitzung-eintragen-ports.ts`. Seit 2.114.0
+ * `eintragen-dienst.ts`, Anschluesse: `sitzung-eintragen-ports.ts`. Seit 2.115.0
  * schickt es zuletzt die Abschluss-Mail an den Owner (vorher Skill, Outlook).
  *
  * @module mcp
