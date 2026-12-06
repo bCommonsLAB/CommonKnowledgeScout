@@ -1,379 +1,124 @@
 /**
- * @fileoverview Template Repository - MongoDB Repository for Templates
- * 
- * @description
- * Repository for managing templates in MongoDB. Handles CRUD operations for templates,
- * supports library-based filtering, and provides admin/user permission checks.
- * 
+ * @fileoverview Template Repository: Fassade der Domaene `templates`.
+ *
+ * Die Vorlagen-Datei im Library-Ordner ist maszgeblich (templates-contracts §6);
+ * dieses Repo haelt ihren Index. Die Daten liegen je nach `KS_DB_MODE` in
+ * MongoDB oder PostgreSQL/PGlite (Welle P1, Schnittstelle `template-speicher.ts`).
+ * Die Fassade traegt die Regeln, die fuer beide gelten: Kennung
+ * `<libraryId>:<name>`, Altbestand mit Kennung `<name>`, Library-Grenze fuer
+ * Nicht-Admins.
+ *
  * @module repositories
- * 
- * @exports
- * - TemplateRepository: Repository class for template operations
  */
 
-import type { Collection, Filter } from 'mongodb'
-import { getCollection } from '@/lib/mongodb-service'
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { TemplateDocument, TemplateDocKind } from '@/lib/templates/template-types'
+import { mongoTemplates } from './template-mongo'
+import { sqlTemplates } from './template-sql'
+import type { TemplateSpeicher } from './template-speicher'
 
-const COLLECTION_NAME = 'templates'
-let collectionCache: Collection<TemplateDocument> | null = null
+function speicher(): Promise<TemplateSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoTemplates, postgres: sqlTemplates })
+}
+
+/** Kennung aus Library und Name; diese Kombination ist je Library eindeutig. */
+function generateTemplateId(libraryId: string, name: string): string {
+  return `${libraryId}:${name}`
+}
 
 /**
- * Template Repository
- * 
- * Verwaltet Templates in MongoDB mit Library-basierter Filterung und Berechtigungsprüfung.
+ * Prueft, ob ein Benutzer Admin ist.
+ * TODO: Admin-Check (Admin-Liste oder Clerk-Metadaten); bis dahin ist niemand Admin.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+async function isAdmin(_unused_userEmail: string): Promise<boolean> {
+  return false
+}
+
+/** Library-Grenze: Admins sehen alles (`undefined`), alle anderen nur ihre Library. */
+async function grenze(libraryId: string, userEmail: string, admin?: boolean): Promise<string | undefined> {
+  return (admin ?? await isAdmin(userEmail)) ? undefined : libraryId
+}
+
+const debug = (...args: unknown[]) => {
+  if (process.env.NODE_ENV === 'development') console.debug('[TemplateRepository]', ...args)
+}
+
+/** Verwaltet Vorlagen mit Library-basierter Filterung und Berechtigungspruefung. */
 export class TemplateRepository {
-  /**
-   * Holt die MongoDB Collection für Templates
-   */
-  private static async getCollection(): Promise<Collection<TemplateDocument>> {
-    if (collectionCache) {
-      return collectionCache
-    }
-    const col = await getCollection<TemplateDocument>(COLLECTION_NAME)
-    await this.ensureIndexes(col)
-    collectionCache = col
-    return col
+  /** Alle Vorlagen einer Library (Admin: alle), neueste Aenderung zuerst. */
+  static async findByLibraryId(libraryId: string, userEmail: string, isAdmin?: boolean): Promise<TemplateDocument[]> {
+    return (await speicher()).liste({ libraryId: await grenze(libraryId, userEmail, isAdmin) })
   }
 
   /**
-   * Generiert eine Template-ID aus Library-ID und Name
-   * Diese Kombination ist eindeutig pro Library
+   * Vorlagen einer Library nach `kind` (W-A). Bestand OHNE `kind` zaehlt als
+   * `schema` (siehe `resolveTemplateDocKind`).
    */
-  private static generateTemplateId(libraryId: string, name: string): string {
-    return `${libraryId}:${name}`
+  static async findByLibraryIdAndKind(libraryId: string, kind: TemplateDocKind): Promise<TemplateDocument[]> {
+    return (await speicher()).liste({ libraryId, kind })
   }
 
   /**
-   * Stellt sicher, dass alle benötigten Indizes existieren
+   * Eine Vorlage nach Kennung: `<libraryId>:<name>` oder nur `<name>`. Findet
+   * auch Altbestand, dessen Kennung nur der Name ist (vor der libraryId-Migration).
    */
-  private static async ensureIndexes(collection: Collection<TemplateDocument>): Promise<void> {
-    try {
-      await Promise.all([
-        // Unique Index: Template-Namen pro Library eindeutig
-        // Dieser Index stellt sicher, dass name + libraryId zusammen eindeutig sind
-        collection.createIndex(
-          { libraryId: 1, name: 1 },
-          { unique: true, name: 'libraryId_name_unique' }
-        ),
-        // Index für Library-Filterung
-        collection.createIndex(
-          { libraryId: 1 },
-          { name: 'libraryId' }
-        ),
-        // Index für User-Filterung
-        collection.createIndex(
-          { user: 1 },
-          { name: 'user' }
-        ),
-        // Index für updatedAt (Sortierung)
-        collection.createIndex(
-          { updatedAt: -1 },
-          { name: 'updatedAt_desc' }
-        ),
-      ])
-    } catch (error) {
-      // Index-Erstellung kann fehlschlagen, wenn Index bereits existiert - ignorieren
-      console.debug('[TemplateRepository] Index-Erstellung:', error instanceof Error ? error.message : String(error))
-    }
-  }
-
-  /**
-   * Prüft, ob ein Benutzer Admin ist
-   * 
-   * TODO: Implementiere Admin-Check basierend auf deiner Admin-Logik
-   * Für jetzt: Gibt false zurück (alle User sind normale User)
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  private static async isAdmin(_unused_userEmail: string): Promise<boolean> {
-    // TODO: Implementiere Admin-Check
-    // Beispiel: Prüfe gegen Admin-Liste oder Clerk Metadata
-    return false
-  }
-
-  /**
-   * Lädt alle Templates einer Library
-   * 
-   * @param libraryId Library-ID
-   * @param userEmail User-Email für Berechtigungsprüfung
-   * @param isAdmin Optional: Ob User Admin ist (wenn nicht gesetzt, wird automatisch geprüft)
-   * @returns Array von Templates
-   */
-  static async findByLibraryId(
-    libraryId: string,
-    userEmail: string,
-    isAdmin?: boolean
-  ): Promise<TemplateDocument[]> {
-    const col = await this.getCollection()
-    const admin = isAdmin ?? await this.isAdmin(userEmail)
-    
-    // Admin sieht alle Templates, normale User nur Templates ihrer Library
-    const filter = admin ? {} : { libraryId }
-
-    return await col.find(filter).sort({ updatedAt: -1 }).toArray()
-  }
-
-  /**
-   * Lädt Template-Dokumente einer Library, gefiltert nach `kind` (W-A).
-   * Bestands-Dokumente OHNE `kind` zählen als `schema` (siehe
-   * `resolveTemplateDocKind`) — daher matcht `schema` auch fehlende Felder.
-   *
-   * @param libraryId Library-ID
-   * @param kind `'schema'` (inkl. Bestand) oder `'wizard'` (Flow-Entitäten)
-   */
-  static async findByLibraryIdAndKind(
-    libraryId: string,
-    kind: TemplateDocKind
-  ): Promise<TemplateDocument[]> {
-    const col = await this.getCollection()
-    const filter: Filter<TemplateDocument> =
-      kind === 'schema'
-        ? { libraryId, $or: [{ kind: 'schema' }, { kind: { $exists: false } }] }
-        : { libraryId, kind }
-    return await col.find(filter).sort({ updatedAt: -1 }).toArray()
-  }
-
-  /**
-   * Lädt ein einzelnes Template nach ID
-   * 
-   * @param templateId Template-ID (kann entweder kombinierte ID `${libraryId}:${name}` oder nur `name` sein)
-   * @param libraryId Library-ID für Berechtigungsprüfung
-   * @param userEmail User-Email für Berechtigungsprüfung
-   * @param isAdmin Optional: Ob User Admin ist
-   * @returns Template oder null wenn nicht gefunden
-   */
-  static async findById(
-    templateId: string,
-    libraryId: string,
-    userEmail: string,
-    isAdmin?: boolean
-  ): Promise<TemplateDocument | null> {
-    const col = await this.getCollection()
-    const admin = isAdmin ?? await this.isAdmin(userEmail)
-    
-    // Wenn templateId bereits die kombinierte Form hat (enthält ':'), verwende sie direkt
-    // Sonst generiere die kombinierte ID aus libraryId und templateId (name)
-    const actualId = templateId.includes(':') 
-      ? templateId 
-      : this.generateTemplateId(libraryId, templateId)
-    
-    // Debug-Logging für Template-Suche
-    if (process.env.NODE_ENV === 'development') {
-      console.debug('[TemplateRepository] findById:', {
-        templateId,
-        libraryId,
-        actualId,
-        admin,
-      })
-    }
-    
-    // Admin kann alle Templates sehen, normale User nur Templates ihrer Library
-    const filter = admin 
-      ? { _id: actualId }
-      : { _id: actualId, libraryId }
-    
-    let result = await col.findOne(filter)
-    
-    // Fallback: Alte _id-Struktur (nur name, ohne libraryId-Prefix)
-    // Templates die vor der libraryId-Migration erstellt wurden, haben _id = name
+  static async findById(templateId: string, libraryId: string, userEmail: string, isAdmin?: boolean): Promise<TemplateDocument | null> {
+    const s = await speicher()
+    const g = await grenze(libraryId, userEmail, isAdmin)
+    const actualId = templateId.includes(':') ? templateId : generateTemplateId(libraryId, templateId)
+    let result = await s.finde(actualId, g)
     if (!result && !templateId.includes(':')) {
-      const oldFilter = admin
-        ? { _id: templateId, libraryId }
-        : { _id: templateId, libraryId }
-      result = await col.findOne(oldFilter)
-      if (result && process.env.NODE_ENV === 'development') {
-        console.debug('[TemplateRepository] findById: Gefunden mit alter _id, Migration empfohlen')
-      }
+      // Altbestand: Kennung = Name; immer innerhalb der Library gesucht.
+      result = await s.finde(templateId, libraryId)
+      if (result) debug('findById: Gefunden mit alter _id, Migration empfohlen')
     }
-    
-    // Debug-Logging für Ergebnis
-    if (process.env.NODE_ENV === 'development') {
-      console.debug('[TemplateRepository] findById result:', {
-        templateId,
-        libraryId,
-        actualId,
-        found: !!result,
-        resultId: result?._id,
-        resultLibraryId: result?.libraryId,
-        filter,
-      })
-      
-      // Wenn nicht gefunden, suche nach libraryId allein, um zu sehen, welche Templates existieren
-      if (!result) {
-        const byLibraryId = await col.find({ libraryId }).toArray()
-        console.debug('[TemplateRepository] findById - Templates mit dieser libraryId:', {
-          count: byLibraryId.length,
-          templates: byLibraryId.map(t => ({ _id: t._id, name: t.name, libraryId: t.libraryId }))
-        })
-      }
+    debug('findById:', { templateId, libraryId, actualId, admin: g === undefined, found: !!result })
+    if (!result && process.env.NODE_ENV === 'development') {
+      const vorhanden = await s.liste({ libraryId })
+      debug('findById - Templates mit dieser libraryId:', vorhanden.map((t) => ({ _id: t._id, name: t.name })))
     }
-    
     return result
   }
 
-  /**
-   * Erstellt ein neues Template
-   * 
-   * @param template Template-Dokument (ohne _id, createdAt, updatedAt, version)
-   * @returns Erstelltes Template
-   */
+  /** Legt eine Vorlage an; Kennung `<libraryId>:<name>`, Version 1. */
   static async create(template: Omit<TemplateDocument, '_id' | 'createdAt' | 'updatedAt' | 'version'>): Promise<TemplateDocument> {
-    const col = await this.getCollection()
     const now = new Date()
-    
-    // Generiere eindeutige _id aus libraryId und name
-    const templateId = this.generateTemplateId(template.libraryId, template.name)
-    
     const document: TemplateDocument = {
-      _id: templateId, // Kombiniere libraryId und name für eindeutige _id
+      _id: generateTemplateId(template.libraryId, template.name),
       ...template,
       createdAt: now,
       updatedAt: now,
       version: 1,
     }
-    
-    await col.insertOne(document)
+    await (await speicher()).legeAn(document)
     return document
   }
 
-  /**
-   * Aktualisiert ein bestehendes Template
-   * 
-   * @param templateId Template-ID (kann entweder kombinierte ID `${libraryId}:${name}` oder nur `name` sein)
-   * @param libraryId Library-ID für Berechtigungsprüfung
-   * @param updates Teilweise Updates (ohne _id, createdAt, version)
-   * @param userEmail User-Email für Berechtigungsprüfung
-   * @param isAdmin Optional: Ob User Admin ist
-   * @returns Aktualisiertes Template oder null wenn nicht gefunden
-   */
+  /** Aendert eine Vorlage; null, wenn sie fehlt oder ausserhalb der Library liegt. */
   static async update(
     templateId: string,
     libraryId: string,
     updates: Partial<Omit<TemplateDocument, '_id' | 'createdAt' | 'version'>>,
     userEmail: string,
-    isAdmin?: boolean
+    isAdmin?: boolean,
   ): Promise<TemplateDocument | null> {
-    const col = await this.getCollection()
-    const admin = isAdmin ?? await this.isAdmin(userEmail)
-    
-    // Prüfe Berechtigung
-    const existing = await this.findById(templateId, libraryId, userEmail, admin)
-    if (!existing) {
-      return null
-    }
-    
-    const updateDoc = {
-      ...updates,
-      updatedAt: new Date(),
-    }
-    
-    // Verwende die tatsächliche _id aus dem gefundenen Dokument
-    const filter = admin 
-      ? { _id: existing._id }
-      : { _id: existing._id, libraryId }
-    
-    const result = await col.findOneAndUpdate(
-      filter,
-      { $set: updateDoc },
-      { returnDocument: 'after' }
-    )
-    
-    return result || null
+    const g = await grenze(libraryId, userEmail, isAdmin)
+    const existing = await this.findById(templateId, libraryId, userEmail, g === undefined)
+    if (!existing) return null
+    return (await speicher()).aendere(existing._id, g, { ...updates, updatedAt: new Date() })
   }
 
-  /**
-   * Löscht ein Template
-   * 
-   * @param templateId Template-ID (kann entweder kombinierte ID `${libraryId}:${name}` oder nur `name` sein)
-   * @param libraryId Library-ID für Berechtigungsprüfung
-   * @param userEmail User-Email für Berechtigungsprüfung
-   * @param isAdmin Optional: Ob User Admin ist
-   * @returns true wenn gelöscht, false wenn nicht gefunden oder keine Berechtigung
-   */
-  static async delete(
-    templateId: string,
-    libraryId: string,
-    userEmail: string,
-    isAdmin?: boolean
-  ): Promise<boolean> {
-    const col = await this.getCollection()
-    const admin = isAdmin ?? await this.isAdmin(userEmail)
-    
-    // Prüfe Berechtigung
-    const existing = await this.findById(templateId, libraryId, userEmail, admin)
-    if (!existing) {
-      return false
-    }
-    
-    // Verwende die tatsächliche _id aus dem gefundenen Dokument
-    const filter = admin 
-      ? { _id: existing._id }
-      : { _id: existing._id, libraryId }
-    
-    const result = await col.deleteOne(filter)
-    return result.deletedCount > 0
+  /** Loescht eine Vorlage; false, wenn sie fehlt oder ausserhalb der Library liegt. */
+  static async delete(templateId: string, libraryId: string, userEmail: string, isAdmin?: boolean): Promise<boolean> {
+    const g = await grenze(libraryId, userEmail, isAdmin)
+    const existing = await this.findById(templateId, libraryId, userEmail, g === undefined)
+    if (!existing) return false
+    return (await speicher()).loesche(existing._id, g)
   }
 
-  /**
-   * Prüft, ob ein Template mit gegebenem Namen in einer Library existiert
-   * 
-   * @param name Template-Name
-   * @param libraryId Library-ID
-   * @returns true wenn existiert
-   */
+  /** Gibt es in der Library eine Vorlage mit diesem Namen (Kennung `<libraryId>:<name>`)? */
   static async exists(name: string, libraryId: string): Promise<boolean> {
-    const col = await this.getCollection()
-    const templateId = this.generateTemplateId(libraryId, name)
-    const result = await col.findOne({ _id: templateId })
-    return result !== null
-  }
-
-  /**
-   * Migriert ein Template von alter _id-Struktur (nur name) zu neuer Struktur (libraryId:name)
-   * 
-   * @param name Template-Name
-   * @param libraryId Library-ID
-   * @returns true wenn Migration erfolgreich war, false wenn Template nicht gefunden oder bereits migriert
-   */
-  static async migrateTemplateId(name: string, libraryId: string): Promise<boolean> {
-    const col = await this.getCollection()
-    
-    // Prüfe, ob Template mit alter _id existiert
-    const oldTemplate = await col.findOne({ _id: name, libraryId })
-    if (!oldTemplate) {
-      // Template existiert nicht oder wurde bereits migriert
-      return false
-    }
-    
-    // Prüfe, ob Template mit neuer _id bereits existiert
-    const newId = this.generateTemplateId(libraryId, name)
-    const newTemplate = await col.findOne({ _id: newId })
-    if (newTemplate) {
-      // Template wurde bereits migriert, lösche alte Version
-      await col.deleteOne({ _id: name, libraryId })
-      return true
-    }
-    
-    // Erstelle neues Template mit korrekter _id
-    const migratedTemplate: TemplateDocument = {
-      ...oldTemplate,
-      _id: newId,
-      updatedAt: new Date(),
-    }
-    
-    // Speichere neues Template und lösche altes
-    await col.insertOne(migratedTemplate)
-    await col.deleteOne({ _id: name, libraryId })
-    
-    return true
+    return (await (await speicher()).finde(generateTemplateId(libraryId, name), undefined)) !== null
   }
 }
-
-
-
-
-
-
-
-

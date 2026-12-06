@@ -100,6 +100,15 @@ if (!dev && !process.env.KS_MEDIA_MODE) {
   console.log('[Config] KS_MEDIA_MODE=azure gesetzt (Desktop-App bis Welle O3)');
 }
 
+// Datenhaltung (Welle P1): bis Welle O3 MongoDB wie der Server. Ohne KS_DB_MODE
+// scheitern Vorlagen, Sprachmodelle und Verbrauch laut; die paketierte App setzt
+// ihn deshalb wie die beiden Modi oben. `postgres` (mit DATABASE_URL=pglite:<ordner>
+// im Datenordner) kommt mit Welle O3.
+if (!dev && !process.env.KS_DB_MODE) {
+  process.env.KS_DB_MODE = 'mongodb';
+  console.log('[Config] KS_DB_MODE=mongodb gesetzt (Desktop-App bis Welle O3)');
+}
+
 // INTERNAL_TEST_TOKEN wird für Self-Callbacks im Offline-Modus benötigt
 // (SSE completed → postToSelfCallback → /api/external/jobs/{jobId}).
 // Falls nicht in .env vorhanden, generieren wir ein zufälliges Token.

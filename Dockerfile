@@ -29,6 +29,8 @@ ENV MONGODB_COLLECTION_NAME=${MONGODB_COLLECTION_NAME:-dummy}
 ENV KS_AUTH_MODE=clerk
 # Medienablage (Welle O2): Das Server-Image legt Medien in Azure Blob ab.
 ENV KS_MEDIA_MODE=azure
+# Datenhaltung (Welle P1): Der Server bleibt auf MongoDB (E12).
+ENV KS_DB_MODE=mongodb
 
 # Build-Zeit Flag setzen
 ENV NEXT_RUNTIME=build
@@ -102,6 +104,9 @@ ENV KS_AUTH_MODE=clerk
 # Medienablage (Welle O2): Prod und Kundenserver legen Medien in Azure Blob ab.
 # Ausdruecklich gesetzt; ohne KS_MEDIA_MODE scheitert jeder Medienzugriff laut.
 ENV KS_MEDIA_MODE=azure
+# Datenhaltung (Welle P1): Prod und Kundenserver bleiben auf MongoDB (E12).
+# Ausdruecklich gesetzt; ohne KS_DB_MODE scheitern Vorlagen, Sprachmodelle und Verbrauch laut.
+ENV KS_DB_MODE=mongodb
 
 # pnpm installieren
 RUN corepack enable && corepack prepare pnpm@9.15.3 --activate

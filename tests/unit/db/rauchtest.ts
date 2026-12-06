@@ -5,7 +5,9 @@
 import { sql } from 'drizzle-orm'
 import { expect } from 'vitest'
 import type { DatenbankVerbindung } from '@/lib/db/postgres'
-import { zeilen } from './test-datenbank'
+import { MIGRATIONEN, zeilen } from './test-datenbank'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const ERWARTETE_ERWEITERUNGEN = ['btree_gin', 'citext', 'pg_trgm', 'unaccent', 'vector']
 
@@ -25,7 +27,8 @@ export async function rauchtest(verbindung: DatenbankVerbindung): Promise<void> 
   const migrationen = zeilen<{ n: number }>(
     await db.execute(sql`SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations`)
   )
-  expect(migrationen[0].n).toBe(1)
+  const journal = JSON.parse(readFileSync(join(MIGRATIONEN, 'meta', '_journal.json'), 'utf8')) as { entries: unknown[] }
+  expect(migrationen[0].n).toBe(journal.entries.length)
 
   // Eine Tabelle nur fuer diesen Test; TEMP verschwindet mit der Sitzung.
   await db.execute(sql`

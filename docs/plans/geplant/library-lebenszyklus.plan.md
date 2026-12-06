@@ -519,3 +519,38 @@ Die übrigen Ja-Domänen (P1, P3, P5) lagen schon vorher hinter Repos.
   Routen `db-test`, `debug-libraries` und die Atlas-Diagnose
   `index-status-extended` (der Desktop braucht in P6 eine eigene).
 - Später: `instanzdaten-format`, `instanzdaten-import` (Owner 06.12.2026).
+
+### 11.5 Welle P1 (06.12.2026)
+
+`templates`, `llm_models` und `erschliessung_verbrauch__` haben je zwei
+Umsetzungen hinter einer Schnittstelle in `src/lib/repositories/`
+(`*-speicher.ts`; Umsetzungen `*-mongo.ts` und `*-sql.ts`). Die Fassaden
+(`TemplateRepository`, `db/llm-models-repo`, `db/llm-models-admin-repo`,
+`erschliessung-verbrauch-repo`, `erschliessung-hochrechnung-repo`) behalten
+ihre Namen und Signaturen; Aufrufer ändern sich nicht.
+
+- **Treiberwahl:** `KS_DB_MODE` (`mongodb` | `postgres`), ausdrücklich
+  gesetzt wie `KS_AUTH_MODE` und `KS_MEDIA_MODE` (`src/lib/db/modus.ts`,
+  Wahl in `src/lib/db/umsetzung.ts`). Server, CI, Vitest und die heutige
+  Desktop-App stehen auf `mongodb`; O3 setzt `postgres` mit
+  `DATABASE_URL=pglite:<datenordner>`. Unter `postgres` gehen nur die
+  Domänen mit SQL-Umsetzung über `src/lib/db/`, alle anderen bleiben bis
+  zu ihrer Welle auf MongoDB.
+- **Schema:** `src/lib/db/schema/` je Domäne, Migration
+  `drizzle/0001_p1_blattdomaenen.sql`. Der Verbrauch ist eine Tabelle mit
+  Spalte `library_id` statt einer Sammlung je Library. Zeitangaben, die
+  MongoDB als ISO-Text hält, bleiben Text (Filter vergleichen Text wie
+  dort); `templates` nutzt `timestamptz`.
+- **Gewollte Abweichungen in SQL:** Reihenfolge der Sprachmodelle und
+  Hochrechnung schreiben in einer Transaktion (alles oder nichts); der
+  Verbrauchs-Aufruf ist ein einziger Ausdruck (`ON CONFLICT … WHERE NOT
+  aufrufe @> …`) statt Upsert mit Wiederholung.
+- **Contract-Tests:** `tests/unit/repositories/*-vertrag.test.ts` fahren
+  dieselben Fälle über die Fassaden gegen eine Mongo-Attrappe
+  (`tests/unit/db/mongo-attrappe.ts`) und PGlite im Speicher; mit
+  `KS_TEST_POSTGRES_URL` zusätzlich gegen PostgreSQL 18.
+- **Entfernt:** `TemplateRepository.migrateTemplateId` (ohne Aufrufer; lief
+  in MongoDB ohnehin in den eindeutigen Index).
+- **Offen für O3:** Wer die Migrationen beim Start einspielt
+  (`migrieren()` aus `postgres.ts`) und wie die Sprachmodell-Liste auf den
+  Desktop kommt (Tabelle 11.2).

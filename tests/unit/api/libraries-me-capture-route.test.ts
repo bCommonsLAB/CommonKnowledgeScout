@@ -22,7 +22,7 @@ vi.mock('@/lib/auth/user-email', async (importActual) => ({
 vi.mock('@/lib/submissions/capture-access', () => ({ resolveCaptureRole: h.resolveCaptureRole }));
 // W-A Stufe 1: Die Route seedet bei Erfass-Recht den Standard-Ablauf — ohne
 // Mock lief hier der ECHTE Seed gegen MongoDB und hing bis zum Test-Timeout.
-vi.mock('@/lib/creation/flow-seed', () => ({
+vi.mock('@/lib/creation/flow-seed-server', () => ({
   seedStandardCaptureFlowForLibrary: h.seedStandardCaptureFlowForLibrary,
 }));
 
