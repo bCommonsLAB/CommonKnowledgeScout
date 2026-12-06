@@ -74,7 +74,8 @@ async function main(): Promise<void> {
           format: einstellungen.format === 'schema' ? schemaAusFeldern(prompt.felder) : 'json',
           kontext: einstellungen.kontext,
           temperatur: einstellungen.temperatur,
-          zeitlimitMs: 30 * 60_000,
+          // Owner-Vorgabe: was laenger als 15 min je Quelle braucht, ist fuer den Betrieb wertlos.
+          zeitlimitMs: 15 * 60_000,
           denken: einstellungen.denken,
         })
         if (antwort.abgeschnitten) {

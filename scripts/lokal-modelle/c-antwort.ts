@@ -92,7 +92,8 @@ export async function beantworte(args: {
       format: JSON.parse(chatAnswerSchemaJson) as Record<string, unknown>,
       kontext: args.kontext,
       temperatur: args.temperatur,
-      zeitlimitMs: 20 * 60_000,
+      // Owner-Vorgabe: was laenger als 15 min je Frage braucht, ist fuer den Betrieb wertlos.
+      zeitlimitMs: 15 * 60_000,
       denken: args.denken,
     })
     if (antwort.abgeschnitten) return { ...basis, status: 'abgeschnitten', messung: antwort.messung }
