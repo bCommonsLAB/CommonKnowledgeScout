@@ -598,6 +598,11 @@ ihre Namen und Signaturen; Aufrufer ändern sich nicht.
   über `LibraryService`; Fähigkeit; Nein-Domänen). Die Mongo-Attrappe kennt
   dafür Aggregation, `$regex`, `$nin` und `$set` mit positionalem `$`
   (`tests/unit/db/mongo-attrappe-stufen.ts`).
+- **Build:** `LibraryService` liegt per dynamischem Import im Client-Graphen
+  der `StorageFactory` (`storage-factory` → `onedrive/token-db`). Wie MongoDB
+  lagert `next.config.js` im Browser-Bündel deshalb auch die SQL-Treiber
+  (`postgres`, `@electric-sql/pglite`, `drizzle-orm/pglite|postgres-js`) und
+  `node:`-Module aus; der Server-Build bleibt unverändert.
 - **Bleibt auf MongoDB:** die Server-Werkzeuge der Ausnahmeliste in §11.4,
   die `libraries` direkt lesen (`admin/alle-libraries`,
   `public/public-library-owner`, `storage-remap/**`, Routen `db-test`,
