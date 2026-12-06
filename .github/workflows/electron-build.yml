@@ -115,6 +115,8 @@ jobs:
           KS_AUTH_MODE: clerk
           # Medienablage (Welle O2): bis O3 Azure Blob wie der Server.
           KS_MEDIA_MODE: azure
+          # Datenhaltung (Welle P1): bis O3 MongoDB wie der Server.
+          KS_DB_MODE: mongodb
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
           NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
