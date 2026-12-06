@@ -17,7 +17,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { OrdnerNichtGefundenError } from '@/lib/agent-view/bericht-laden'
 import { baueIndexPorts } from '@/lib/agent-view/stand-ausfuehren'
 import { KeinIndexError } from '@/lib/agent-view/stand-plan'

@@ -12,10 +12,10 @@
  */
 
 import { NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { getPreferredUserEmail } from '@/lib/auth/user-email';
 import { resolveCaptureRole } from '@/lib/submissions/capture-access';
-import { seedStandardCaptureFlowForLibrary } from '@/lib/creation/flow-seed';
+import { seedStandardCaptureFlowForLibrary } from '@/lib/creation/flow-seed-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

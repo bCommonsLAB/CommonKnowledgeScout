@@ -18,6 +18,7 @@
 import { IngestionService } from '@/lib/chat/ingestion-service'
 import { deleteVectorsByFileId, getCollectionNameForLibrary, getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
+import { ensureShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { getEffectiveDocumentNavigationSlug } from '@ks/util'
@@ -76,11 +77,16 @@ export async function publiziereMarkdownQuelle(args: {
   const twin = new ShadowTwinService({
     library, userEmail, sourceId: source.itemId, sourceName: source.name, parentId: source.parentId, provider,
   })
+  // Twin-Datei in den Twin-Ordner (ADR 0015): ohne Ordner-Id schreibt der Service
+  // sie neben die Quelle (Alt-Form), und Embedding-Datei wie
+  // Veroeffentlichungsstand finden dann keinen Ort (Befund 05.12.2026).
+  const twinOrdner = await ensureShadowTwinFolder(provider, source.parentId, source.name)
   await twin.upsertMarkdown({
     kind: 'transformation',
     targetLanguage: zielsprache,
     templateName: vorlageFuer(pruefung.detailViewType),
     markdown,
+    shadowTwinFolderId: twinOrdner.id,
   })
   const ingest = await IngestionService.upsertMarkdown(
     userEmail, library.id, source.itemId, source.name, markdown, undefined, undefined, provider,

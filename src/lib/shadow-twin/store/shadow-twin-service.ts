@@ -29,7 +29,7 @@ import { getServerProvider } from '@/lib/storage/server-provider'
 import { upsertShadowTwinBinaryFragment } from '@/lib/repositories/shadow-twin-repo'
 import { isMongoShadowTwinId, parseMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { AzureStorageService, calculateImageHash } from '@/lib/services/azure-storage-service'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { FileLogger } from '@/lib/debug/logger'
 import { matchBinaryFragmentByLookupName } from '@/lib/shadow-twin/binary-fragment-lookup'
 import { isAbsoluteLoopbackMediaUrl } from '@/lib/storage/non-portable-media-url'
@@ -464,7 +464,7 @@ export class ShadowTwinService {
     // MongoDB-Modus: Upload nach Azure
     if (this.config.primaryStore === 'mongo') {
       const libCfg = this.options.library?.config
-      const azureConfig = resolveAzureStorageConfig(libCfg)
+      const azureConfig = resolveMediaConfig(libCfg)
       if (!azureConfig) {
         throw new Error('Azure Storage nicht konfiguriert für MongoDB-Modus')
       }

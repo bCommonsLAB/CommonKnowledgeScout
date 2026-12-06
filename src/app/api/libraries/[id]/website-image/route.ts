@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
-import { BlobServiceClient } from '@azure/storage-blob';
+import { auth, currentUser } from '@/lib/auth/server';
+import { createWebsiteMediaStore } from '@/lib/media/create-media-store';
 import { LibraryService } from '@/lib/services/library-service';
+import { websiteBildKopieAblegen } from '@/lib/library/medien-nachziehen';
 
 /**
  * POST /api/libraries/[id]/website-image
  * Lädt ein Website-Bild (Logo/Hintergrund) in den ÖFFENTLICH lesbaren
- * Azure-Blob-Container und liefert die anonym ladbare URL zurück.
+ * Azure-Blob-Container und liefert die anonym ladbare URL zurück. Im Modus
+ * `KS_MEDIA_MODE=lokal` (Welle O2) in die Ablage auf dem Gerät, Adresse relativ.
  *
  * Blob-Konvention (wie scripts/mirror-website-images-to-blob.ts):
  * `<container>/<libraryId>/website/images/<dateiname>` — gleicher Dateiname
@@ -87,29 +89,19 @@ export async function POST(
       );
     }
 
-    const conn = process.env.AZURE_STORAGE_CONNECTION_STRING;
-    if (!conn) {
-      // Kein stiller Fallback: ohne Blob-Config ist das Feature nicht nutzbar.
-      return NextResponse.json(
-        { error: 'AZURE_STORAGE_CONNECTION_STRING ist nicht konfiguriert' },
-        { status: 500 }
-      );
-    }
-    const containerName = process.env.AZURE_STORAGE_CONTAINER_NAME || 'knowledgescout';
+    // Ohne Azure-Schluessel wirft die Ablage mit Variablennamen (kein stiller Fallback).
+    const store = createWebsiteMediaStore();
 
     const fileName = sanitizeFileName(file.name, ext);
     const blobPath = `${libraryId}/website/images/${fileName}`;
 
-    const svc = BlobServiceClient.fromConnectionString(conn);
-    const container = svc.getContainerClient(containerName);
-    const blockBlob = container.getBlockBlobClient(blobPath);
     const buffer = Buffer.from(await file.arrayBuffer());
-    await blockBlob.uploadData(buffer, {
-      blobHTTPHeaders: { blobContentType: file.type },
-    });
+    await store.uploadBuffer(blobPath, buffer, file.type);
 
-    const url = `https://${svc.accountName}.blob.core.windows.net/${containerName}/${blobPath}`;
-    return NextResponse.json({ url, fileName });
+    const url = store.getBlobUrl(blobPath);
+    // Kopie in den Ordner (ADR 0015); scheitert sie, bleibt der Upload gueltig, die Antwort nennt den Grund.
+    const verzeichnis = await websiteBildKopieAblegen({ userEmail, libraryId, dateiname: fileName, buffer, contentType: file.type, ersetzen: true });
+    return NextResponse.json({ url, fileName, verzeichnis });
   } catch (error) {
     console.error('[website-image] Upload-Fehler:', error);
     return NextResponse.json(

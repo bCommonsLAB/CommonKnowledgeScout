@@ -26,7 +26,8 @@ import type { ChatRetriever, RetrieverInput, RetrieverOutput, RetrievedSource } 
 import { getBaseBudget } from '@/lib/chat/common/budget'
 import { markStepStart, markStepEnd, appendRetrievalStep as logAppend } from '@/lib/logging/query-logger'
 import { extractFacetMetadata } from './metadata-extractor'
-import { findDocs, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { findDocs } from '@/lib/repositories/vector-repo'
+import { findChunksOfFiles } from '@/lib/repositories/index-abschnitte-repo'
 import { getRetrieverContext } from '@/lib/chat/retriever-context'
 
 const env = {
@@ -100,16 +101,10 @@ export const chunkSummaryRetriever: ChatRetriever = {
     })
     
     // Direkte MongoDB-Abfrage ohne Vector Search
-      const col = await getCollectionOnly(libraryKey)
-    const chunks = await col.find(
+    const chunks = await findChunksOfFiles(
+      libraryKey,
+      { libraryId: input.libraryId, user: input.userEmail || '', fileIds },
       {
-        kind: 'chunk',
-        libraryId: input.libraryId,
-        user: input.userEmail || '',
-        fileId: { $in: fileIds },
-      },
-      {
-        projection: {
           _id: 1,
           fileId: 1,
           fileName: 1,
@@ -135,12 +130,8 @@ export const chunkSummaryRetriever: ChatRetriever = {
           chapterTitle: 1,
           chapterOrder: 1,
           chapterId: 1,
-        },
-      }
+      },
     )
-    .sort({ fileId: 1, chunkIndex: 1 })
-    .limit(10000)
-    .toArray()
     
     // Konvertiere zu Array<{ id: string; metadata: Record<string, unknown> }>
     const allChunks = chunks.map(doc => ({

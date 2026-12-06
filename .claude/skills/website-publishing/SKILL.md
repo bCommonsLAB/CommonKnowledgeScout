@@ -225,7 +225,7 @@ Erweiterung in den Einstellungen aus- und einschalten.
    `erzwingen: true`. Stand mit `job_status`; danach die Seite in der anderen
    Sprache ansehen. Eine falsche Wendung korrigierst du mit
    `uebersetzungen_lesen` (Zeile finden) und `uebersetzung_korrigieren`
-   (ab 2.108.0); die Korrektur bleibt beim Neu-Übersetzen stehen.
+   (ab 2.114.0); die Korrektur bleibt beim Neu-Übersetzen stehen.
 6. **Zurücknehmen.** `dokument_depublizieren` entfernt nur den Eintrag;
    Datei und Twin bleiben.
 

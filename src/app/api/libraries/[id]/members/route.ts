@@ -10,7 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { addMember, removeMember, listMembers, updateMemberInviteToken } from '@/lib/repositories/library-members-repo';
 import { LibraryService } from '@/lib/services/library-service';
 import { MailjetService } from '@/lib/services/mailjet-service';

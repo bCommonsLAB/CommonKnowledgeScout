@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-vi.mock('@clerk/nextjs/server', () => ({
+vi.mock('@/lib/auth/server', () => ({
   auth: vi.fn(),
   currentUser: vi.fn(),
 }))
@@ -32,7 +32,7 @@ describe('DELETE /api/library/[libraryId]/events/testimonials/[testimonialId]', 
   })
 
   it('returns 401 when not authenticated', async () => {
-    const { auth } = await import('@clerk/nextjs/server')
+    const { auth } = await import('@/lib/auth/server')
     ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ userId: null })
 
     const { DELETE } = await import('@/app/api/library/[libraryId]/events/testimonials/[testimonialId]/route')
@@ -42,7 +42,7 @@ describe('DELETE /api/library/[libraryId]/events/testimonials/[testimonialId]', 
   })
 
   it('returns 403 when user is not owner/moderator', async () => {
-    const { auth, currentUser } = await import('@clerk/nextjs/server')
+    const { auth, currentUser } = await import('@/lib/auth/server')
     ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ userId: 'user-1' })
     ;(currentUser as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ emailAddresses: [{ emailAddress: 'u@example.com' }] })
 
@@ -59,7 +59,7 @@ describe('DELETE /api/library/[libraryId]/events/testimonials/[testimonialId]', 
   })
 
   it('returns 400 when eventFileId is missing', async () => {
-    const { auth, currentUser } = await import('@clerk/nextjs/server')
+    const { auth, currentUser } = await import('@/lib/auth/server')
     ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ userId: 'user-1' })
     ;(currentUser as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ emailAddresses: [{ emailAddress: 'u@example.com' }] })
 

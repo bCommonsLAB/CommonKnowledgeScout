@@ -8,18 +8,24 @@
  * `varianten` bleibt `{ name: text }`, die Bezeichnungen fuer Besucher
  * („Art der Antwort" in der Fragen-Sektion) stehen daneben unter
  * `bezeichnungen`. Ein Text-Update laesst die Bezeichnung stehen, ein
- * Bezeichnungs-Update den Text.
+ * Bezeichnungs-Update den Text. Fassungen je Oberflaechensprache (ADR 0014)
+ * stehen als `localized` an der Bezeichnung und gehen bei beiden Updates mit.
  *
  * @module mcp
  */
 
-import { regelsatzLabel, regelsatzText, type AntwortregelnEintrag } from '@ks/contracts'
+import { regelsatzLabel, regelsatzText, type AntwortregelnEintrag, type LocalizedTexts } from '@ks/contracts'
+import { mergeLocalized } from '@/lib/services/public-publishing-fassungen'
+
+type Fassungen = LocalizedTexts<'label' | 'description'>
 
 export interface BezeichnungEingabe {
   /** Bezeichnung fuer Besucher; leerer String nimmt den Regelsatz aus der Auswahl. */
   label: string
   /** Ein Satz Erklaerung; leer oder weggelassen = keine. */
   description?: string
+  /** ADR 0014: Fassungen je Sprache { fr: { label, description } }, feldweise; "" loescht eine Fassung. */
+  localized?: Fassungen
 }
 
 type Varianten = Record<string, AntwortregelnEintrag>
@@ -29,9 +35,13 @@ function alsVarianten(wert: unknown): Varianten {
 }
 
 /** Speicherform: ohne Bezeichnung reiner Text (wie bisher), sonst das Objekt. */
-function alsEintrag(text: string, label: string | undefined, description: string | undefined): AntwortregelnEintrag {
+function alsEintrag(text: string, label: string | undefined, description: string | undefined, localized?: Fassungen): AntwortregelnEintrag {
   if (!label) return text
-  return { text, label, ...(description ? { description } : {}) }
+  return { text, label, ...(description ? { description } : {}), ...(localized ? { localized } : {}) }
+}
+
+function fassungen(eintrag: AntwortregelnEintrag | undefined): Fassungen | undefined {
+  return eintrag === undefined || typeof eintrag === 'string' ? undefined : eintrag.localized
 }
 
 function beschreibung(eintrag: AntwortregelnEintrag | undefined): string | undefined {
@@ -48,7 +58,8 @@ export function variantenSicht(roh: unknown): { varianten: Record<string, string
     varianten[name] = regelsatzText(eintrag)
     const label = regelsatzLabel(eintrag)
     const d = beschreibung(eintrag)
-    if (label) bezeichnungen[name] = { label, ...(d ? { description: d } : {}) }
+    const f = fassungen(eintrag)
+    if (label) bezeichnungen[name] = { label, ...(d ? { description: d } : {}), ...(f ? { localized: f } : {}) }
   }
   return { varianten, bezeichnungen }
 }
@@ -71,7 +82,7 @@ export function wendeVariantenAn(
     const vorher = altV[name]
     if ((vorher === undefined ? undefined : regelsatzText(vorher)) !== (text === '' ? undefined : text)) geaendert.push(`varianten.${name}`)
     if (text === '') delete neu[name]
-    else neu[name] = alsEintrag(text, vorher === undefined ? undefined : regelsatzLabel(vorher), beschreibung(vorher))
+    else neu[name] = alsEintrag(text, vorher === undefined ? undefined : regelsatzLabel(vorher), beschreibung(vorher), fassungen(vorher))
   }
   for (const [name, wert] of Object.entries(bezeichnungen ?? {})) {
     const eintrag = neu[name]
@@ -81,8 +92,9 @@ export function wendeVariantenAn(
     const label = wert.label.trim()
     const d = wert.description?.trim() ?? ''
     if (!label && d) throw new Error(`bezeichnungen.${name}: Erklaerung ohne Bezeichnung`)
-    const naechster = alsEintrag(regelsatzText(eintrag), label || undefined, d || undefined)
-    if (JSON.stringify(naechster) !== JSON.stringify(alsEintrag(regelsatzText(eintrag), regelsatzLabel(eintrag), beschreibung(eintrag)))) geaendert.push(`bezeichnungen.${name}`)
+    const f = wert.localized === undefined ? fassungen(eintrag) : mergeLocalized(fassungen(eintrag), wert.localized)
+    const naechster = alsEintrag(regelsatzText(eintrag), label || undefined, d || undefined, f)
+    if (JSON.stringify(naechster) !== JSON.stringify(alsEintrag(regelsatzText(eintrag), regelsatzLabel(eintrag), beschreibung(eintrag), fassungen(eintrag)))) geaendert.push(`bezeichnungen.${name}`)
     neu[name] = naechster
   }
   return { varianten: neu, geaendert }

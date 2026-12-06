@@ -17,13 +17,13 @@
  * - src/app/event-monitor: Event monitor pages query jobs
  * 
  * @dependencies
- * - @clerk/nextjs/server: Authentication utilities
+ * - @/lib/auth/server: Authentication utilities
  * - @/lib/external-jobs-repository: Job repository for queries
  * - @/types/external-job: External job type definitions
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuth, currentUser } from '@clerk/nextjs/server';
+import { getAuth, currentUser } from '@/lib/auth/server';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import type { ExternalJob, ExternalJobStatus } from '@/types/external-job';
 

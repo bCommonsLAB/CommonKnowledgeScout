@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796426704673,
+      "tag": "0000_erweiterungen",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796547995281,
+      "tag": "0001_p1_blattdomaenen",
+      "breakpoints": true
+    }
+  ]
+}

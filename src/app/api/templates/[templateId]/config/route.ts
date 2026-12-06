@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { loadTemplateFromMongoDB } from '@/lib/templates/template-service-mongodb'
 import { getBuiltinCreationTemplate } from '@/lib/templates/builtin-creation-templates'
 

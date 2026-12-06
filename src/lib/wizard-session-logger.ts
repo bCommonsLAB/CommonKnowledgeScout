@@ -8,7 +8,7 @@
 import crypto from 'crypto'
 import type { NextRequest } from 'next/server'
 import type { WizardSessionEvent, WizardSessionError } from '@/types/wizard-session'
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth/server'
 
 export interface WizardUserIdentifier {
   userId?: string

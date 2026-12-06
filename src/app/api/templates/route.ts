@@ -2,18 +2,17 @@
  * @fileoverview Templates API Route - MongoDB Template Management
  * 
  * @description
- * API route handler for template CRUD operations in MongoDB.
- * Handles authentication and user email extraction.
+ * API route handler for template CRUD operations.
+ * ADR 0015: Geschrieben wird zuerst die Datei `templates/<name>.md` im
+ * Library-Ordner, danach der abgeleitete Eintrag in der Datenbank
+ * (`template-schreibweg.ts`). Gelesen wird aus der Datenbank.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
-import {
-  listTemplatesFromMongoDB,
-  saveTemplateToMongoDB,
-  updateTemplateInMongoDB,
-  deleteTemplateFromMongoDB,
-} from '@/lib/templates/template-service-mongodb'
+import { auth, currentUser } from '@/lib/auth/server'
+import { listTemplatesFromMongoDB } from '@/lib/templates/template-service-mongodb'
+import { VorlagenDateiKonflikt, aendereVorlage, legeVorlageAn, loescheVorlage } from '@/lib/templates/template-schreibweg'
+import { getServerProvider } from '@/lib/storage/server-provider'
 import { TemplateRepository } from '@/lib/repositories/template-repo'
 import {
   isBuiltinDefaultTemplateName,
@@ -22,8 +21,15 @@ import {
 } from '@/lib/templates/default-templates'
 import { TemplateIntegrityError } from '@/lib/templates/template-integrity'
 
-/** Mappt einen Konsistenz-Contract-Verstoss auf HTTP 422 (sonst null). */
+/**
+ * Mappt einen Konsistenz-Contract-Verstoss auf HTTP 422 und einen Konflikt mit
+ * der Datei in templates/ auf 409 (sonst null). ADR 0015: Die Datei ist die
+ * Wahrheit — eine ausserhalb geaenderte Datei wird nicht still ersetzt.
+ */
 function integrityErrorResponse(error: unknown): NextResponse | null {
+  if (error instanceof VorlagenDateiKonflikt) {
+    return NextResponse.json({ error: error.message, code: 'vorlagen_datei_konflikt' }, { status: 409 })
+  }
   if (!(error instanceof TemplateIntegrityError)) return null
   return NextResponse.json(
     { error: error.message, details: error.errors, warnings: error.warnings },
@@ -137,14 +143,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const template = await saveTemplateToMongoDB({
-      name,
+    // Erst die Datei in templates/, dann die Datenbank (template-schreibweg.ts).
+    const provider = await getServerProvider(userEmail, libraryId)
+    const template = await legeVorlageAn({
+      provider,
       libraryId,
-      user: userEmail,
-      metadata: metadata || { fields: [], rawFrontmatter: '' },
-      systemprompt: systemprompt || '',
-      markdownBody: markdownBody || '',
-      creation,
+      userEmail,
+      inhalt: {
+        name,
+        metadata: metadata || { fields: [], rawFrontmatter: '' },
+        systemprompt: systemprompt || '',
+        markdownBody: markdownBody || '',
+        creation,
+      },
     })
     
     return NextResponse.json({ template })
@@ -206,13 +217,8 @@ export async function PUT(request: NextRequest) {
     if (markdownBody !== undefined) updates.markdownBody = markdownBody
     if (creation !== undefined) updates.creation = creation
 
-    const template = await updateTemplateInMongoDB(
-      templateId,
-      libraryId,
-      updates,
-      userEmail,
-      isAdmin
-    )
+    const provider = await getServerProvider(userEmail, libraryId)
+    const template = await aendereVorlage({ provider, templateId, libraryId, userEmail, updates, isAdmin })
     
     if (!template) {
       return NextResponse.json(
@@ -272,7 +278,8 @@ export async function DELETE(request: NextRequest) {
     // TODO: Admin-Check implementieren
     const isAdmin = false
 
-    const deleted = await deleteTemplateFromMongoDB(templateId, libraryId, userEmail, isAdmin)
+    const provider = await getServerProvider(userEmail, libraryId)
+    const deleted = await loescheVorlage({ provider, templateId, libraryId, userEmail, isAdmin })
     
     if (!deleted) {
       return NextResponse.json(
@@ -283,6 +290,8 @@ export async function DELETE(request: NextRequest) {
     
     return NextResponse.json({ success: true })
   } catch (error) {
+    const integrity = integrityErrorResponse(error)
+    if (integrity) return integrity
     console.error('[API][Templates] Fehler beim Löschen:', error)
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },

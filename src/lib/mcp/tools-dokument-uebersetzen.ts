@@ -20,6 +20,7 @@ import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-tr
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { planeUebersetzung } from './dokument-uebersetzen'
+import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 
 const MAX_STAPEL = 30
 
@@ -99,8 +100,13 @@ export function registerDokumentUebersetzenTool(server: McpServer): void {
                 zeilen.push({ fileId, fehler: error instanceof Error ? error.message : String(error) })
               }
             }
+            // ADR 0015: Veroeffentlichungsstand ins Frontmatter der Twins (wirft nicht, Ergebnis in der Antwort).
+            const verzeichnis = await zieheVerzeichnisNach({
+              library, userEmail, anlass: 'publizieren', fileIds: zeilen.filter((z) => z.jobs).map((z) => z.fileId),
+            })
             return jsonResult({
               zeilen,
+              verzeichnis,
               gestartet: zeilen.filter((z) => z.jobs).length,
               gescheitert: zeilen.filter((z) => z.fehler).length,
               zielsprachenDerLibrary: konfiguriert ?? [],

@@ -2,14 +2,17 @@
  * @fileoverview Template Import/Export Utilities
  * 
  * @description
- * Funktionen zum Importieren von Templates aus Storage nach MongoDB
- * und Exportieren von Templates aus MongoDB nach Storage.
+ * Einzelne Vorlage zwischen Ordner und Datenbank bewegen (Import-/Export-Knopf).
+ * ADR 0015: Die Datei `templates/<name>.md` ist die Wahrheit, MongoDB abgeleitet.
+ * Der Abgleich ganzer Libraries liegt in `template-bestand.ts`.
  */
 
 import type { TemplateServiceProvider } from './template-service'
 import { ensureTemplatesFolderId } from './template-service'
 import { deserializeTemplateFromMarkdown, saveTemplateToMongoDB, loadTemplateFromMongoDB } from './template-service-mongodb'
 import { TemplateRepository } from '@/lib/repositories/template-repo'
+import { exportiereVorlagen } from './template-bestand'
+import type { VorlagenDateiProvider } from './template-datei'
 
 /**
  * Importiert ein Template aus Storage nach MongoDB
@@ -65,45 +68,33 @@ export async function importTemplateFromStorage(
 }
 
 /**
- * Exportiert ein Template aus MongoDB nach Storage
- * 
- * @param provider Storage Provider
- * @param templateId Template-ID
- * @param libraryId Library-ID
- * @param userEmail User-Email
- * @param isAdmin Optional: Ob User Admin ist
- * @returns Exportiertes Template-Dokument
- * @throws Error wenn Template nicht gefunden
+ * Exportiert ein Template aus MongoDB als Datei `templates/<name>.md`.
+ *
+ * ADR 0015: Die Datei ist die Wahrheit. Der Export ist der Weg fuer den
+ * Bestand, der nur in der Datenbank liegt. Eine Datei, die juenger ist als der
+ * Datenbank-Eintrag, wird nicht ersetzt (kein stilles Ueberschreiben) — ausser
+ * mit `ueberschreiben`.
+ *
+ * @throws Error wenn Template nicht gefunden oder die Datei nicht ersetzt werden darf
  */
 export async function exportTemplateToStorage(
-  provider: TemplateServiceProvider,
+  provider: VorlagenDateiProvider,
   templateId: string,
   libraryId: string,
   userEmail: string,
-  isAdmin?: boolean
+  isAdmin?: boolean,
+  ueberschreiben?: boolean,
 ): Promise<{ template: import('@/lib/templates/template-types').TemplateDocument; exported: boolean }> {
-  // 1. Template aus MongoDB laden
   const template = await loadTemplateFromMongoDB(templateId, libraryId, userEmail, isAdmin)
   if (!template) {
     throw new Error(`Template "${templateId}" nicht gefunden`)
   }
-  
-  // TODO: Export zu Storage ist aktuell nicht implementiert, da TemplateServiceProvider
-  // kein uploadFile-Methode hat. Die Funktion sollte erweitert werden, um StorageProvider
-  // direkt zu verwenden oder das TemplateServiceProvider-Interface zu erweitern.
-  // 
-  // Für zukünftige Implementierung:
-  // 1. Zu Markdown serialisieren (mit creation-Block für Export)
-  // const markdownContent = serializeTemplateToMarkdown(template, true)
-  // 2. Templates-Ordner finden oder erstellen
-  // const templatesFolderId = await ensureTemplatesFolderId(provider)
-  // 3. Als .md Datei speichern und hochladen
-  throw new Error('Export zu Storage ist aktuell nicht implementiert. Bitte verwenden Sie die MongoDB-API direkt.')
-  
-  // return {
-  //   template,
-  //   exported: true
-  // }
+  const [zeile] = await exportiereVorlagen({ provider, libraryId, userEmail, namen: [template.name], ueberschreiben })
+  if (!zeile) throw new Error(`Template "${template.name}" ist keine Schema-Vorlage — Flow-Entitaeten haben kein Dateiformat`)
+  if (zeile.aktion === 'fehler' || zeile.aktion === 'uebersprungen') {
+    throw new Error(`Template "${template.name}" nicht exportiert (${zeile.stand}): ${zeile.grund ?? 'ohne Angabe'}`)
+  }
+  return { template, exported: zeile.aktion === 'geschrieben' }
 }
 
 /**

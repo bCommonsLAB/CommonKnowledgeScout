@@ -44,7 +44,7 @@ import {
   transcriptComputeFields,
   wizardPublishCopy,
 } from "@/lib/creation/operating-mode"
-import { useUser } from "@clerk/nextjs"
+import { useUser } from "@/lib/auth/client"
 import type { WizardSessionEvent } from "@/types/wizard-session"
 import {
   createWizardSessionClient,

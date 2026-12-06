@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { IngestionService } from '@/lib/chat/ingestion-service'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { deleteAllIndexDocsOfLibrary } from '@/lib/repositories/index-abschnitte-repo'
 
 export async function POST(
   request: NextRequest,
@@ -28,9 +29,8 @@ export async function POST(
       const ctx = await loadLibraryChatContext(userEmail, libraryId)
       if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
       const libraryKey = getCollectionNameForLibrary(ctx.library)
-      const col = await getCollectionOnly(libraryKey)
       // Alle Vektoren der Library löschen
-      await col.deleteMany({ libraryId })
+      await deleteAllIndexDocsOfLibrary(libraryKey, libraryId)
       return NextResponse.json({ status: 'cleared', collection: libraryKey })
     }
 

@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const created: Array<Record<string, unknown>> = []
 
-vi.mock('@clerk/nextjs/server', () => ({
+vi.mock('@/lib/auth/server', () => ({
   getAuth: () => ({ userId: 'user-1' }),
   currentUser: async () => ({ emailAddresses: [{ emailAddress: 'user@example.com' }] }),
 }))

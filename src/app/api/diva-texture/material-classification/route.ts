@@ -28,7 +28,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import {
   getMetaByFileId,
@@ -43,6 +43,7 @@ import { patchFrontmatter } from '@/lib/markdown/frontmatter-patch'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { applyMaterialPatch, type MaterialPatch } from '@/lib/diva-texture/group-classify'
 import { FileLogger } from '@/lib/debug/logger'
+import { setClassificationFlags } from '@/lib/repositories/index-meta-schreiben'
 
 interface MaterialClassificationBody {
   libraryId?: string
@@ -157,7 +158,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     // Galerie sie sofort sieht (ohne Ingest-Round-Trip).
     if (typeof body.patch.classification_locked === 'boolean' ||
         typeof body.patch.classification_rejected === 'boolean') {
-      await setDocFlags(libraryKey, fileId, {
+      await setClassificationFlags(libraryKey, fileId, {
         classification_locked: body.patch.classification_locked,
         classification_rejected: body.patch.classification_rejected,
       })
@@ -183,34 +184,4 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     })
     return NextResponse.json({ error: message }, { status: 500 })
   }
-}
-
-/**
- * Setzt die reinen Flag-Felder (`classification_locked`,
- * `classification_rejected`) im vector-repo. Bewusst kein eigener Repo-Helper,
- * weil die Aenderungen klein sind und nur die Galerie-Snapshot-Konsistenz
- * sichern (das Artefakt-Markdown ist bereits gepatcht).
- */
-async function setDocFlags(
-  libraryKey: string,
-  fileId: string,
-  flags: { classification_locked?: boolean; classification_rejected?: boolean },
-): Promise<void> {
-  const { getCollectionOnly } = await import('@/lib/repositories/vector-repo')
-  const col = await getCollectionOnly(libraryKey)
-  const set: Record<string, unknown> = {}
-  if (typeof flags.classification_locked === 'boolean') {
-    set['docMetaJson.classification_locked'] = flags.classification_locked
-  }
-  if (typeof flags.classification_rejected === 'boolean') {
-    set['docMetaJson.classification_rejected'] = flags.classification_rejected
-  }
-  if (Object.keys(set).length === 0) return
-  // _id ist im library-collection-Schema ein String (`<fileId>-meta`).
-  // Der MongoDB-Default-Typ ist ObjectId — `unknown`-Cast ist hier bewusst,
-  // analog zu setDocPass1Classification/setDocPublication in vector-repo.ts.
-  await col.updateOne(
-    { _id: `${fileId}-meta`, kind: 'meta' } as unknown as Parameters<typeof col.updateOne>[0],
-    { $set: set },
-  )
 }

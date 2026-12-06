@@ -29,7 +29,7 @@ const h = vi.hoisted(() => {
   }
 })
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: { getInstance: () => ({ getLibrary: h.getLibrary }) },
 }))

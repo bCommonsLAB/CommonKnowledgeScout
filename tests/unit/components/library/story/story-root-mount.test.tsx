@@ -16,7 +16,7 @@ import type { StoryRoot } from '@ks/module-story/react'
 type RootProps = ComponentProps<typeof StoryRoot>
 const empfangen: { props?: RootProps } = {}
 
-vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ isSignedIn: true, isLoaded: true }) }))
+vi.mock('@/lib/auth/client', () => ({ useUser: () => ({ isSignedIn: true, isLoaded: true }) }))
 vi.mock('@ks/i18n/react', () => ({ useTranslation: () => ({ t: (k: string) => k, locale: 'de' }) }))
 vi.mock('@ks/shell/react', () => ({
   useLibraries: () => [{ id: 'lib', label: 'Lib', config: { publicPublishing: { publicName: 'Klimaplan', description: 'Besch', story: { topicsTitle: 'Themen', intro: 'Eigene Erklärung.' } } } }],

@@ -3,7 +3,7 @@ import type { StorageConfig } from '@/types/library'
 import { FileLogger } from '@/lib/debug/logger'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { AzureStorageService, calculateImageHash } from '@/lib/services/azure-storage-service'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { isMongoShadowTwinId, parseMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import {
@@ -686,7 +686,7 @@ export class ImageProcessor {
     _jobId?: string,
     libraryConfig?: StorageConfig | null
   ): Promise<AzureStorageService | null> {
-    const azureConfig = resolveAzureStorageConfig(libraryConfig ?? undefined)
+    const azureConfig = resolveMediaConfig(libraryConfig ?? undefined)
     if (!azureConfig) {
       FileLogger.info('ingestion', 'Azure Storage nicht konfiguriert, überspringe Bild-Upload')
       return null
@@ -709,7 +709,7 @@ export class ImageProcessor {
     throwOnError: boolean = false,
     libraryConfig?: StorageConfig | null
   ): Promise<{ success: boolean; containerName?: string; errorMessage?: string }> {
-    const azureConfig = resolveAzureStorageConfig(libraryConfig ?? undefined)
+    const azureConfig = resolveMediaConfig(libraryConfig ?? undefined)
     if (!azureConfig) {
       return { success: false, errorMessage: 'Azure Storage nicht konfiguriert' }
     }

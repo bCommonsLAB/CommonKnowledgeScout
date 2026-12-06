@@ -23,7 +23,7 @@
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { SAME_ORIGIN_API } from '@ks/api-client'
 import { useLibraries } from '@ks/shell/react'
 import { useTranslation } from '@ks/i18n/react'

@@ -9,7 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { handleOneDriveConnectionCallback, STORAGE_CONNECTIONS_PATH } from '@/lib/storage-connections/onedrive-callback';
 
 /** Base-URL: Umgebung vor Redirect-URI vor Host-Header (wie bisher). */

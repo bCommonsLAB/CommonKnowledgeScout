@@ -27,6 +27,8 @@ import { FileLogger } from '@/lib/debug/logger';
 import { reaktionAufAntwort, reaktionAufFehler } from '@/lib/external-jobs/dispatch-reaktion';
 import { getJobsWorkerPoolId, getPublicAppUrl } from '@/lib/env'
 import { schnappschussBeiBedarf } from '@/lib/speicher/schnappschuss-automatik'
+import { herzschlagSchwellen, prozessKennung, starteHerzschlag } from '@/lib/external-jobs/worker-herzschlag'
+import { maxNeuEinreihungen, raeumeVerwaisteJobs } from '@/lib/external-jobs/verwaiste-jobs'
 
 type WorkerState = 'stopped' | 'running';
 
@@ -79,9 +81,8 @@ class ExternalJobsWorkerSingleton {
     Number(process.env.JOBS_WORKER_REAPER_EVERY_N_TICKS || String(DEFAULT_REAPER_EVERY_N_TICKS));
   private tickCounter: number = 0;
   private stats: WorkerStats = { processed: 0, errors: 0, reaped: 0 };
-  private readonly workerId: string = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
-    ? (crypto as unknown as { randomUUID: () => string }).randomUUID()
-    : `${process.pid || 'p'}-${Math.random().toString(36).slice(2, 8)}`;
+  /** Kennung dieses Prozesses — dieselbe, die die Start-Route und der Herzschlag nutzen. */
+  private readonly workerId: string = prozessKennung();
 
   static getInstance(): ExternalJobsWorkerSingleton {
     if (!this.instance) this.instance = new ExternalJobsWorkerSingleton();
@@ -119,6 +120,12 @@ class ExternalJobsWorkerSingleton {
     if (this.state === 'running') return;
     this.state = 'running';
     this.stats.startedAt = Date.now();
+    try {
+      starteHerzschlag();
+    } catch (err) {
+      // Ohne Herzschlag gelten die Jobs dieses Prozesses anderen Instanzen als verwaist — laut melden.
+      FileLogger.error('jobs-worker', 'Herzschlag nicht gestartet', { err: err instanceof Error ? err.message : String(err), workerId: this.workerId });
+    }
     this.intervalId = setInterval(() => { void this.tick(); }, this.intervalMs);
     // Minimal: nur Start/Stop protokollieren
     FileLogger.info('jobs-worker', 'Worker gestartet', { intervalMs: this.intervalMs, concurrency: this.concurrency, workerId: this.workerId });
@@ -144,6 +151,24 @@ class ExternalJobsWorkerSingleton {
     await this.tick();
   }
 
+  private async raeumeVerwaiste(): Promise<void> {
+    try {
+      const ergebnis = await raeumeVerwaisteJobs({
+        eigeneWorkerId: this.workerId,
+        totNachMs: herzschlagSchwellen().totNachMs,
+        maxNeuEinreihungen: maxNeuEinreihungen(),
+      });
+      if (ergebnis.neuEingereiht.length > 0 || ergebnis.aufgegeben.length > 0) {
+        FileLogger.warn('jobs-worker', 'Verwaiste Jobs nach Neustart behandelt', { ...ergebnis, workerId: this.workerId });
+      }
+    } catch (err) {
+      FileLogger.error('jobs-worker', 'Neustart-Erkennung fehlgeschlagen (Tick laeuft weiter)', {
+        err: err instanceof Error ? err.message : String(err),
+        workerId: this.workerId,
+      });
+    }
+  }
+
   private async tick(): Promise<void> {
     if (this.state !== 'running') return;
     this.stats.lastTickAt = Date.now();
@@ -153,6 +178,11 @@ class ExternalJobsWorkerSingleton {
       const repo = new ExternalJobsRepository();
       const baseUrl = getPublicAppUrl();
 
+      // Neustart-Erkennung: beim ersten Tick und dann im Takt des Reapers verwaiste Jobs
+      // (Prozess ohne Herzschlag) neu einreihen — VOR dem Reaper und der Platzpruefung.
+      if (this.tickCounter === 1 || this.tickCounter % Math.max(1, this.reaperEveryNTicks) === 0) {
+        await this.raeumeVerwaiste();
+      }
       // Reaper: alle N Ticks Karteileichen aufraeumen (statt jeden Tick → Mongo schonen).
       // Laeuft VOR der Concurrency-Pruefung, damit ein erfolgreicher Reap im selben Tick
       // wieder Slots freigibt.
@@ -205,7 +235,7 @@ class ExternalJobsWorkerSingleton {
       const workers = Array.from({ length: availableSlots }).map(async () => {
         let claimed: Awaited<ReturnType<typeof repo.claimNextQueuedJob>> = null;
         try {
-          claimed = await repo.claimNextQueuedJob();
+          claimed = await repo.claimNextQueuedJob(this.workerId);
           if (!claimed) return;
           
           FileLogger.info('jobs-worker', 'Job gefunden und wird gestartet', {

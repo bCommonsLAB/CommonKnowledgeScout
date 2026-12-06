@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useUser } from '@clerk/nextjs';
+import { useUser } from '@/lib/auth/client';
 
 const DebugFooter = dynamic(
   () => import('./debug-footer'),

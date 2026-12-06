@@ -18,7 +18,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { FileLogger } from '@/lib/debug/logger'
 import { ErsetzungNichtEindeutigError, ErsetzungNichtGefundenError, type Ersetzung } from '@/lib/mcp/transkript-korrektur'
 import { LibraryService } from '@/lib/services/library-service'

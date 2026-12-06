@@ -30,12 +30,16 @@ import { buildMetaDocument } from '@/lib/ingestion/meta-document-builder'
 import { hashId } from '@/lib/utils/string-utils'
 import { AzureStorageService } from '@/lib/services/azure-storage-service'
 import { calculateImageHash } from '@/lib/services/azure-storage-service'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import { parseTwinRelativeImageRef } from '@ks/util'
 import { buildDocumentSlugFallback } from '@ks/util'
 import { tryDecodeRelativePathFromFileId } from '@/utils/decode-storage-file-id'
 import { INGEST_META_SOURCE_FILE_NAME_KEY } from '@/lib/ingestion/ingest-meta-keys'
+import { zieheVerzeichnisNach, type VerzeichnisNachzug } from '@/lib/library/verzeichnis-nachziehen'
+import { bewahreUebersetzungen } from '@/lib/ingestion/uebersetzungen-bewahren'
+import type { VorberechneteEinbettung } from '@/lib/ingestion/vorberechnete-einbettung'
+import { baueKapitelVektoren } from '@/lib/ingestion/kapitel-vektoren'
 import * as fs from 'fs/promises'
 
 /**
@@ -118,6 +122,11 @@ export class IngestionService {
     sourceParentId?: string,
     /** Transkripte der verbundenen Quellen — nur fuer den eingebetteten Text, nie fuer die Anzeige. */
     sourceAppendix?: SourceAppendix,
+    /**
+     * ADR 0015, Stufe 2: Abschnitte und Vektoren aus der Embedding-Datei — dann KEIN Embedding-Aufruf,
+     * und der Ordner wird nicht nachgezogen (der Aufbau liest aus dem Ordner, er schreibt nicht hinein).
+     */
+    vorberechnet?: VorberechneteEinbettung,
   ): Promise<{
     chunksUpserted: number
     docUpserted: boolean
@@ -125,6 +134,8 @@ export class IngestionService {
     imageErrors?: Array<{ slideIndex: number; imageUrl: string; error: string }>
     /** Welle J2: Folienbilder, die ueber Twin-/Quellen-Fragmente aufgeloest wurden bzw. ohne Treffer blieben. */
     slideImages?: { resolved: number; unresolved: string[] }
+    /** ADR 0015: Embedding-Datei und Frontmatter im Twin-Ordner nachgezogen? */
+    verzeichnis?: VerzeichnisNachzug
   }> {
     const repo = new ExternalJobsRepository()
     const retrieverCtx = await getRetrieverContext(userEmail, libraryId)
@@ -877,7 +888,7 @@ export class IngestionService {
           // (wichtig für public views ohne Storage-Provider/Session).
           try {
             if (storageProvider) {
-              const azureConfig = resolveAzureStorageConfig(libraryConfig)
+              const azureConfig = resolveMediaConfig(libraryConfig)
               const azureStorage = new AzureStorageService(libraryConfig)
               const scope: 'books' | 'sessions' = isSessionMode ? 'sessions' : 'books'
               const mediaFieldsToPromote = [
@@ -1070,7 +1081,7 @@ export class IngestionService {
           try {
             if (untertitelAnhangErlaubt(metaEffective)) {
               const untertitel = await ladeUntertitelAnhaenge(libraryId, await ladeQuellenTwins())
-              const azureConfigText = resolveAzureStorageConfig(libraryConfig)
+              const azureConfigText = resolveMediaConfig(libraryConfig)
               const veroeffentlicht: Array<{ url: string; name: string }> = []
               if (untertitel.length > 0) {
                 if (!azureConfigText) throw new Error('Azure Storage nicht konfiguriert — Untertitel nicht veroeffentlicht')
@@ -1239,7 +1250,7 @@ export class IngestionService {
                 : `${originalPdfFileName.replace(/\.[^/.]+$/, '')}.pdf`
               
               // Azure Storage Service für PDF-Upload
-              const azureConfig = resolveAzureStorageConfig(libraryConfig)
+              const azureConfig = resolveMediaConfig(libraryConfig)
               if (azureConfig) {
                 const azureStorageInstance = new AzureStorageService(libraryConfig)
                 
@@ -1611,9 +1622,14 @@ export class IngestionService {
       })
       if (jobId) bufferLog(jobId, { phase: 'ingest_rag_start', message: `RAG Embedding gestartet: ${finalMarkdown.length} Zeichen (${metadataPrefix?.length || 0} Zeichen Metadaten-Präfix, ${sourceAppendix?.markdown.length || 0} Zeichen Anhang in ${sourceAppendix?.sections.length || 0} Kapiteln)` })
       
+      if (vorberechnet && vorberechnet.dimension !== retrieverCtx.dimension) {
+        throw new Error(`Embedding-Datei ${vorberechnet.herkunft} hat Dimension ${vorberechnet.dimension}, die Library ${retrieverCtx.dimension}`)
+      }
       let ragResult
       try {
-        ragResult = await embedDocumentWithSecretary(finalMarkdown, ctx, {
+        ragResult = vorberechnet
+          ? { chunks: vorberechnet.chunks, dimensions: vorberechnet.dimension, model: vorberechnet.modell }
+          : await embedDocumentWithSecretary(finalMarkdown, ctx, {
           documentId: fileId,
           meta: {
             fileName,
@@ -1666,6 +1682,12 @@ export class IngestionService {
         FileLogger.info('ingestion', 'MongoDB-Vektoren upsertet', { fileId, chunks: chunksUpserted })
         if (jobId) bufferLog(jobId, { phase: 'ingest_vectors_upserted', message: `${chunksUpserted} Chunks in MongoDB upsertet` })
       }
+      // Aufbau aus dem Ordner: Kapitel-Vektoren der Embedding-Datei (ADR 0015) — sonst bettet der Ingest keine Kapitel ein.
+      if (vorberechnet && vorberechnet.kapitel.length > 0) {
+        const kapitelVektoren = baueKapitelVektoren({ kapitel: vorberechnet.kapitel, fileId, fileName, libraryId, userEmail })
+        await upsertVectors(libraryKey, kapitelVektoren, dimension, retrieverCtx.ctx.library)
+        FileLogger.info('ingestion', 'Kapitel-Vektoren aus der Embedding-Datei', { fileId, herkunft: vorberechnet.herkunft, kapitel: kapitelVektoren.length })
+      }
       
       // Dokument-Embedding für globale Dokumentensuche erstellen
       let documentEmbedding: number[] | undefined = undefined
@@ -1674,7 +1696,11 @@ export class IngestionService {
         const { embedQuestionWithSecretary } = await import('@/lib/chat/rag-embeddings')
         
         const documentText = buildDocumentTextForEmbedding(docMetaJsonObj, mongoDoc, facetDefs)
-        if (documentText.trim().length > 0) {
+        if (vorberechnet) {
+          // Aus der Embedding-Datei; traegt sie keinen Dokument-Vektor, bleibt das Meta-Dokument ohne (wie im Original).
+          documentEmbedding = vorberechnet.dokumentVektor ?? undefined
+          FileLogger.info('ingestion', 'Dokument-Vektor aus der Embedding-Datei', { fileId, herkunft: vorberechnet.herkunft, vorhanden: !!documentEmbedding })
+        } else if (documentText.trim().length > 0) {
           FileLogger.info('ingestion', 'Erstelle Dokument-Embedding für globale Suche', { fileId, textLength: documentText.length })
           if (jobId) bufferLog(jobId, { phase: 'doc_embedding_start', message: 'Erstelle Dokument-Embedding für globale Suche' })
           
@@ -1779,13 +1805,11 @@ export class IngestionService {
       if (docMetaJsonObj.publication === undefined && existingPublication && typeof existingPublication === 'object') {
         docMetaJsonObj.publication = existingPublication
       }
-      // Hand-Korrekturen an Uebersetzungen bewahren: `translations` selbst entsteht beim
-      // naechsten Uebersetzen neu, die Korrekturen eines Menschen aber nicht. Sie werden
-      // dann wieder eingesetzt oder — hat sich das Original geaendert — als ueberholt gezeigt.
-      const existingOverrides = (existingMetaDoc?.docMetaJson as Record<string, unknown> | undefined)?.translationOverrides
-      if (docMetaJsonObj.translationOverrides === undefined && existingOverrides && typeof existingOverrides === 'object') {
-        docMetaJsonObj.translationOverrides = existingOverrides
-      }
+      // Uebersetzungen bewahren (ADR 0015, Owner 05.12.2026): Hand-Korrekturen, wirksame und
+      // maschinelle Fassung, Fingerabdruck und Status. Hat sich das Original geaendert, zeigt
+      // der Reiter „Uebersetzungen" sie als ueberholt, und der naechste Uebersetzungs-Job
+      // uebersetzt neu (`uebersetzungPasstZumOriginal`). Vorher gingen sie hier verloren.
+      bewahreUebersetzungen(docMetaJsonObj, existingMetaDoc?.docMetaJson)
       const publicationStatus = publicationStatusAus(docMetaJsonObj)
 
       // Meta-Dokument erstellen und speichern (ersetzt doc_meta Collection)
@@ -1845,7 +1869,17 @@ export class IngestionService {
       
       FileLogger.info('ingestion', 'Upsert abgeschlossen', { fileId, chunks: chunksUpserted, vectors: vectors.length, imageErrors: imageErrors?.length ?? 0 })
       if (jobId) bufferLog(jobId, { phase: 'ingest_completed', message: `Upsert abgeschlossen: ${chunksUpserted} Chunks (${vectors.length} Vektoren)` })
-      return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages }
+      // ADR 0015: Embedding-Datei und Veroeffentlichungsstand im Twin-Ordner nachziehen. Wirft nicht; der Grund steht im Ergebnis.
+      // Beim Aufbau aus dem Ordner (vorberechnet) nicht: Die Dateien sind dort die Quelle.
+      if (vorberechnet) return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages }
+      const verzeichnis = await zieheVerzeichnisNach({ library: retrieverCtx.ctx.library, userEmail, fileIds: [fileId], anlass: 'ingest', provider })
+      if (jobId) {
+        bufferLog(jobId, {
+          phase: 'verzeichnis_nachgezogen',
+          message: verzeichnis.nachgezogen ? `Verzeichnis nachgezogen (offen: ${verzeichnis.offen})` : `Verzeichnis nicht nachgezogen: ${verzeichnis.grund}`,
+        })
+      }
+      return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages, verzeichnis }
     } catch (err) {
       FileLogger.warn('ingestion', 'Doc‑Meta finales Update fehlgeschlagen', { fileId, err: String(err) })
       if (jobId) {

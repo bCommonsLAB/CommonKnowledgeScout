@@ -25,6 +25,7 @@ import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requ
 import { JOB_HINWEIS, type BatchRow } from './tools-erschliessen-shared'
 import { depubliziereQuelle } from './website-publizieren'
 import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
+import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 
 interface TransformationsRecord { markdown?: string; updatedAt?: string }
 
@@ -169,8 +170,16 @@ export function registerIndexTools(server: McpServer): void {
           const auffrischung = entfernt > 0
             ? await fordereTeppichAuffrischungNachArbeit({ library, libraryId, userEmail: mcpUserEmail(), anlass: 'index_entfernen' })
             : undefined
+          // ADR 0015: `indexed: false` ins Frontmatter der Twins (wirft nicht, Ergebnis in der Antwort).
+          const verzeichnis = entfernt > 0
+            ? await zieheVerzeichnisNach({
+              library, userEmail: mcpUserEmail(), anlass: 'index-entfernt',
+              fileIds: zeilen.filter((z) => z.warPubliziert === true).map((z) => z.sourceId),
+            })
+            : undefined
           return jsonResult({
             auffrischung,
+            verzeichnis,
             entfernt: zeilen.filter((z) => z.warPubliziert === true).length,
             nichtPubliziert: zeilen.filter((z) => z.warPubliziert === false).length,
             gescheitert: zeilen.filter((z) => z.fehler).length,

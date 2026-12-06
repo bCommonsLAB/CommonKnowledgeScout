@@ -32,7 +32,7 @@
 
 import type { StorageProvider } from '@/lib/storage/types'
 import { LibraryService } from '@/lib/services/library-service'
-import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
+import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { ImageProcessor } from '@/lib/ingestion/image-processor'
 import { uploadImagesFromZipDirectly } from './shadow-twin-direct-upload'
 import { getMediaStorageStrategy, type MediaStorageStrategy } from './media-storage-strategy'
@@ -151,7 +151,7 @@ export async function persistOcrImages(
   // 1) Library-Doc + Azure-Verfuegbarkeit aufloesen, daraus Strategie ableiten.
   const libraryDoc = await LibraryService.getInstance().getLibraryById(libraryId)
   const libraryConfig = libraryDoc?.config
-  const azureConfigured = resolveAzureStorageConfig(libraryConfig) !== null
+  const azureConfigured = resolveMediaConfig(libraryConfig) !== null
   const strategy = getMediaStorageStrategy(libraryDoc, azureConfigured)
 
   // Trace: einmal pro Aufruf, mit voller Strategie (statt frueher dutzender Filesystem-Spam-Logs).

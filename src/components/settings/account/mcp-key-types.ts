@@ -2,11 +2,15 @@
  * @fileoverview Gemeinsame Typen der Konto-Seite „Claude-Zugang (MCP)".
  */
 
+import type { McpKeyUmfang } from '@/lib/mcp/key-umfang'
+
 /** Ein Schluessel in der Liste — ohne Schluessel-Material. */
 export interface McpKeyInfo {
   id: string
   /** `null` = Eintrag aus der Zeit vor den benannten Schluesseln. */
   label: string | null
+  /** `belege` = darf nur Sitzungsbelege ablegen (Cloud-Sitzungen), nicht die Bruecke nutzen. */
+  umfang: McpKeyUmfang
   createdAt: string
 }
 

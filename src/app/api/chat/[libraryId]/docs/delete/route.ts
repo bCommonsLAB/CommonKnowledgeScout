@@ -1,9 +1,10 @@
 import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { deleteVectorsByFileId, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 
 /**
  * DELETE /api/chat/[libraryId]/docs/delete
@@ -110,9 +111,18 @@ export async function DELETE(
       await fordereTeppichAuffrischungNachArbeit({ library: ctx.library, libraryId, userEmail, anlass: 'loeschen' })
     }
 
+    // ADR 0015: `indexed: false` ins Frontmatter der Twins (wirft nicht, Ergebnis in der Antwort).
+    const verzeichnis = deletedCount > 0
+      ? await zieheVerzeichnisNach({
+        library: ctx.library, userEmail, anlass: 'index-entfernt',
+        fileIds: fileIds.filter((id) => !errors.some((e) => e.fileId === id)),
+      })
+      : undefined
+
     // Erfolgreiche Antwort mit Anzahl gelöschter Dokumente
     return NextResponse.json({
       success: true,
+      verzeichnis,
       deletedCount,
       totalRequested: fileIds.length,
       errors: errors.length > 0 ? errors : undefined,

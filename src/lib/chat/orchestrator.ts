@@ -29,6 +29,7 @@
  */
 
 import { getSourceDescription, buildChatMessages, buildTOCMessages } from '@/lib/chat/common/prompt'
+import { tocPromptOptionen } from '@/lib/chat/common/toc-prompt-optionen'
 import { callLlmJson, getLlmProviderForLogging } from '@/lib/chat/common/llm'
 import { chatAnswerSchemaJson, chatAnswerZodSchema, storyTopicsSchemaJson, storyTopicsZodSchema } from '@/lib/chat/common/structured-schemas'
 import { normalizeSuggestedQuestionsToSeven } from '@/lib/chat/common/normalize-suggested-questions'
@@ -197,23 +198,19 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
   // dann ist die gespeicherte Konfiguration kaputt — kein stilles Weglassen.
   const antwortregeln = loeseAntwortregelnAuf(run.chatConfig?.antwortregeln, run.facetDefs ?? [])
   
+  // Optionen der Themenuebersicht EINMAL: Der Wiederholungslauf mit gekuerzten Quellen (Prompt
+  // groesser als das Kontextfenster des Modells) baute sie frueher selbst und liess `uiLocale` weg.
+  // Bei Sprache 'global' hiess der Prompt dann "Respond in German" — gespeichert wurde die deutsche
+  // Gliederung unter dem Cache-Schluessel der Oberflaechensprache (Befund 04.12.2026).
+  const tocOptionen = tocPromptOptionen(run, antwortregeln)
+
   // Erstelle Messages-Array (System + History + User)
   let messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>
   let promptForLogging: string
   
   if (run.isTOCQuery && run.libraryId) {
     // TOC: Verwende buildTOCMessages
-    messages = buildTOCMessages(run.libraryId, sources, {
-      targetLanguage: run.chatConfig?.targetLanguage,
-      character: run.chatConfig?.character,
-      accessPerspective: run.chatConfig?.accessPerspective,
-      socialContext: run.chatConfig?.socialContext,
-      genderInclusive: run.chatConfig?.genderInclusive,
-      antwortregeln,
-      filters: run.facetsSelected,
-      facetDefs: run.facetDefs,
-      uiLocale: run.uiLocale,
-    })
+    messages = buildTOCMessages(run.libraryId, sources, tocOptionen)
     // Für Logging: Konvertiere Messages zu String
     promptForLogging = messages.map(m => `${m.role}: ${m.content}`).join('\n\n---\n\n')
   } else {
@@ -404,16 +401,7 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
         
         // Erstelle reduzierte Messages
         const reducedMessages = run.isTOCQuery && run.libraryId
-          ? buildTOCMessages(run.libraryId, reduced, {
-              targetLanguage: run.chatConfig?.targetLanguage,
-              character: run.chatConfig?.character,
-              accessPerspective: run.chatConfig?.accessPerspective,
-              socialContext: run.chatConfig?.socialContext,
-              genderInclusive: run.chatConfig?.genderInclusive,
-      antwortregeln,
-              filters: run.facetsSelected,
-              facetDefs: run.facetDefs,
-            })
+          ? buildTOCMessages(run.libraryId, reduced, tocOptionen)
           : buildChatMessages(run.question, reduced, 'kurz', {
               targetLanguage: run.chatConfig?.targetLanguage,
               character: run.chatConfig?.character,

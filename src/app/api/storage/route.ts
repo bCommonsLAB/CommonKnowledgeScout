@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { StorageFactory } from '@/lib/storage/storage-factory';
 import { LibraryService } from '@/lib/services/library-service';
 import { getSelfBaseUrl } from '@/lib/env';
@@ -250,8 +250,8 @@ export async function DELETE(request: NextRequest) {
       const item = await provider.getItemById(fileId)
       if (item && item.type === 'file' && item.metadata.mimeType === 'application/pdf') {
         // Prüfe ob Azure Storage konfiguriert ist
-        const { getAzureStorageConfig } = await import('@/lib/config/azure-storage')
-        const azureConfig = getAzureStorageConfig()
+        const { resolveMediaConfig } = await import('@/lib/media/create-media-store')
+        const azureConfig = resolveMediaConfig()
         if (azureConfig) {
           const { AzureStorageService } = await import('@/lib/services/azure-storage-service')
           const azureStorage = new AzureStorageService()

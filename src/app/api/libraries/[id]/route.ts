@@ -1,9 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LibraryService } from '@/lib/services/library-service';
 import { formatiereChatKonfigurationFehler, mergeChatKonfiguration, validiereChatKonfiguration } from '@/lib/services/chat-config-validation';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { ClientLibrary, Library } from '@/types/library';
 import { LEGACY_STORAGE_FIELDS } from '@/lib/storage-connections/migration-plan';
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
+
+/**
+ * ADR 0015: Nach dem Speichern die Library-Datei im Ordner fortschreiben. Die
+ * Antwort ist die ClientLibrary selbst; das Ergebnis steht deshalb im Kopf
+ * `X-KS-Library-Datei` (angelegt | aktualisiert | unveraendert | nicht-geschrieben).
+ */
+async function libraryDateiKopf(userEmail: string, libraryId: string): Promise<Record<string, string>> {
+  const ergebnis = await libraryDateiNachSpeichern(userEmail, libraryId)
+  return { 'X-KS-Library-Datei': ergebnis.geschrieben ? ergebnis.aktion : 'nicht-geschrieben' }
+}
 
 /**
  * Speicher-Zugangsdaten gehoeren seit Teil A an die Speicher-Verbindung der
@@ -178,7 +189,7 @@ export async function PUT(
     
     // Aktualisierte Bibliothek zurückgeben
     const updatedClientLibraryResult = libraryService.toClientLibraries([updatedLibrary])[0];
-    return NextResponse.json(updatedClientLibraryResult);
+    return NextResponse.json(updatedClientLibraryResult, { headers: await libraryDateiKopf(userEmail, libraryId) });
   } catch (error) {
     console.error(`[API] Fehler beim Aktualisieren der Bibliothek ${libraryId}:`, error);
     return NextResponse.json(
@@ -364,7 +375,7 @@ export async function PATCH(
     
     console.log(`[API-PATCH] === PATCH END ===\n`);
     
-    return NextResponse.json(updatedClientLibraryResult);
+    return NextResponse.json(updatedClientLibraryResult, { headers: await libraryDateiKopf(userEmail, libraryId) });
   } catch (error) {
     console.error(`[API-PATCH] ❌ Fehler beim Aktualisieren der Bibliothek ${libraryId}:`, {
       name: error instanceof Error ? error.name : 'Unknown',

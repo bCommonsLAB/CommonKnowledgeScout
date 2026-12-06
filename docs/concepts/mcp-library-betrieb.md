@@ -19,8 +19,9 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 | **3 Index nachziehen** | `index_aktualisieren` | schreibt | Pipeline-Route, nur Phase 3: `enqueue-ingest-job.ts`, Start-Route-Pfad `runIngestOnly`; Zaun `batch-zaun.ts` wie der Batch-Dialog |
 | | `index_entfernen` | schreibt | `depubliziereQuelle` (Stapel) |
 | | `dokument_felder_setzen` | schreibt | zusätzlich `patchChunkFelder`: Chunks tragen dieselben Felder wie das Meta-Dokument |
-| **1 Konfigurieren** | `konfiguration_lesen` | liest | `config.chat` je Bereich; Veröffentlichung wie `veroeffentlichung_lesen` |
-| | `konfiguration_setzen` | schreibt | `chat-config-validation.ts` — dasselbe Zod-Schema wie das Settings-Formular, inkl. Platzhalter-Querprüfung; nutzt auch die PATCH-Route |
+| **1 Konfigurieren** | `konfiguration_lesen` | liest | `config.chat` je Bereich; Veröffentlichung wie `veroeffentlichung_lesen`; seit 2.108.0 Bereich `modelle` (Transformation `secretaryService.llmModel`, Chat `chat.models.chat`, Stand zur KS-Liste aus `llm-models/modell-verwendung.ts`) |
+| | `konfiguration_setzen` | schreibt | `chat-config-validation.ts` — dasselbe Zod-Schema wie das Settings-Formular, inkl. Platzhalter-Querprüfung; nutzt auch die PATCH-Route. Seit 2.108.0 `modelle` (Owner 03.12.2026, `konfiguration-modelle.ts`): nur IDs aktiver Modelle der KS-Liste, `""` entfernt das Feld; übrige Felder von `secretaryService` (auch `apiKey`) und `chat.models` (Embeddings, Temperatur) bleiben; nur Owner. Seit 2.109.0 Fassungen je Oberflächensprache (ADR 0014): `chat.localized`, `localized` an Facetten, Wörterbuch-Werten und `bezeichnungen` |
+| | `bibliothek_texte_uebersetzen` | schreibt, Sprachmodell | seit 2.109.0 (ADR 0014): übersetzt alle Besucher-Texte einer Library in die Oberflächensprachen und speichert sie als Fassungen; vorhandene bleiben ohne `ueberschreiben`, `probelauf` listet nur; ein Speichern am Ende nach derselben Prüfung wie Formular und Brücke; nur Owner |
 | **2 Messen** | `frage_stellen` | schreibt Query-Log | Stream-Route: `bruecke-frage.ts` (Filter, Retriever-Entscheidung, Regeln, Nachprüfung, Cache-Hash) |
 | | `golden_set_fahren` | schreibt (Job) | `golden-set/lauf.ts` — derselbe Kern wie `scripts/golden-set-run.ts`; Phase `phase-golden-set.ts` |
 | | `frage_log_lesen` | liest | `getQueryLogById` |
@@ -46,8 +47,11 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 - **60-Sekunden-Grenze der Brücke**: alles mit mehr als einem Modellaufruf
   läuft als Job (`golden_set_fahren`); `frage_stellen` ist eine Frage und
   bleibt synchron.
-- **Modell aus der App**, nicht aus dem Aufruf (Standard-Modell; Owner-Entscheid
-  28.08.2026).
+- **Modell aus der Library**, nicht aus dem Aufruf (Owner-Entscheid
+  28.08.2026): `chat.models.chat`, ohne dieses das Standard-Modell der App;
+  die Antwort nennt `modellHerkunft`. Ein abgeschaltetes Library-Modell ist
+  ein Fehler mit den wählbaren Modellen (seit 2.112.2, vorher immer das
+  Standard-Modell).
 
 ## Der Ablauf nach dem Live-Test 07./08.10.
 
@@ -494,7 +498,20 @@ Plan `docs/plans/webseiten-erschliessen.plan.md`.
   Feld: Die Pipeline verwirft Werte außerhalb des Wörterbuchs und meldet sie
   in `job_status.befunde`.
 - **Vorlagen sind über die Brücke les- und schreibbar** (`vorlage_lesen`,
-  `vorlage_schreiben`), ohne Datei in `templates/`.
+  `vorlage_schreiben`). Seit ADR 0015 schreibt `vorlage_schreiben` erst die
+  Datei `templates/<name>.md`, dann die Datenbank; eine im Ordner geänderte
+  Datei zieht `verzeichnis_schreiben` (`vorlagen: "nachziehen"`) nach.
+- **Was im Ordner liegen muss, ist prüfbar.** `verzeichnis_pruefen` zeigt
+  den Stand von Library-Datei, Vorlagen und Twin-Export;
+  `verzeichnis_schreiben` stellt ihn her. Nichts wird gelöscht.
+  Seit 2.111.0 gehören dazu je Dokument im Index die Embedding-Datei im
+  Twin-Ordner (`embeddings`) und der Veröffentlichungsstand im Frontmatter
+  des Twins (`veroeffentlichung`), seitenweise über `fileIds` oder
+  `ab`/`anzahl`.
+- **Instanzdaten reisen bewusst.** `instanzdaten_exportieren` sichert
+  Mitglieder, Sterne, Kommentare, Chats, Fragen und Verbrauch einer Library
+  als JSONL an ein frei gewähltes Ziel; der Ordner der Library selbst ist es
+  nur auf ausdrücklichen Wunsch (ADR 0015, E16).
 - **Eine neue Library ist sofort benutzbar.** `bibliothek_anlegen` legt ihr
   Verzeichnis auf der Speicher-Verbindung an; `speicher_pruefen` sagt, ob die
   Verbindung nicht antwortet oder nur das Verzeichnis fehlt.

@@ -10,7 +10,7 @@
  */
 
 import { NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { adminStatus } from '@/lib/admin/ks-admin'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { FileLogger } from '@/lib/debug/logger'

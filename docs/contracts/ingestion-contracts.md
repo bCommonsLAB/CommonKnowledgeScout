@@ -191,6 +191,14 @@ Pflicht-Bedingungen:
 - **Verboten** ist hingegen: das Markdown-Quelldokument (oder den
   korrespondierenden Vector-/Meta-Eintrag) aus Filesystem laden, weil
   Mongo "leer" ist. Das verletzt `ingest-mongo-only.mdc` direkt.
+- **Aufbau aus dem Ordner (ADR 0015, Stufe 2) ist kein solcher Fallback:**
+  `bibliothek_aus_verzeichnis` liest die Twin-Datei und die Embedding-Datei
+  bewusst aus dem Twin-Ordner, weil dort die Wahrheit liegt, und reicht sie
+  mit `vorberechnet` an `upsertMarkdown` (`src/lib/ingestion/vorberechnete-einbettung.ts`).
+  Dann gibt es **keinen** Embedding-Aufruf (Chunks und Dokument-Vektor aus
+  der Datei; abweichende Dimension ist ein Fehler) und **keinen** Nachzug in
+  den Ordner. Alles andere — Meta-Dokument, Facetten, Bilder, Spiegel des
+  Veröffentlichungsstands an den Chunks — läuft wie bei jedem Ingest.
 
 ## §7 Code-Review-Checkliste
 

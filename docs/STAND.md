@@ -716,6 +716,30 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Job-Modus für Scans über dem 60-Sekunden-Limit (Q7) — der Twin-Fingerabdruck (Zwischenschnitt) nimmt den meisten Läufen den Grund; danach neu messen
 - Modularisierung: M6 Oldies-SiteConfig, M7 `@ks/module-agent-view`, M8
   Föderation (ADR 0009) + Retrieval-Profile (ADR 0010), `apps/`-Ebene
+- **Library-Lebenszyklus, die Datei ist die Wahrheit** (ADR 0015, Owner 05.12.):
+  [`plans/geplant/library-lebenszyklus.plan.md`](plans/geplant/library-lebenszyklus.plan.md).
+  Gemacht (Stufe 1, erste Welle, 05.12.): Library-Datei
+  `.knowledgescout/library.json` mit Contract `library-datei-format`,
+  Vorlagen-Datei unter `templates/` maßgeblich, `persistToFilesystem`
+  Pflicht, Brücke 2.110 (`verzeichnis_pruefen`, `verzeichnis_schreiben`).
+  Gemacht (Stufe 1, zweite Welle, 05.12.): Embedding-Dateien
+  `emb-<anbieter>-<modell>.bin` im Twin-Ordner mit Contract
+  `embedding-datei-format`, Veröffentlichungsstand im Frontmatter der Twins
+  (`indexed`, `publication_status` …), `instanzdaten_exportieren` mit Contract
+  `instanzdaten-export-format`, Brücke 2.111.
+  Gemacht (Reste aus Stufe 1 und Stufe 2, 05.12.): Ingest und Publizieren
+  ziehen Embedding-Datei und Frontmatter selbst nach, Alt-Reste neben der
+  Quelle melden und auf Schalter aufräumen, `bibliothek_aus_verzeichnis`
+  (Einstellungen, Vorlagen, Twins, Index ohne Sprachmodell) und
+  `instanzdaten_importieren`, Brücke 2.112.
+  Geplant: Bestandslauf in Dev und Prod (`scripts/verzeichnis-bestand.ts`,
+  Owner), Probe „bestehende Library in leerer Instanz aufbauen und
+  vergleichen", Souveränitäts-Probe in CI (E21)
+  Gemacht (Stufe 3, 06.12.): Domänen der Desktop-Instanz festgelegt und
+  Repo-Naht geschlossen (Plan §11, #573); Welle P1: `templates`,
+  `llm_models`, `erschliessung_verbrauch` mit zweiter Umsetzung in SQL
+  hinter denselben Repos, Wahl über `KS_DB_MODE` (Server `mongodb`).
+  Geplant: P2 `libraries`, dann P3–P6 nach Plan §11
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),
   Wellen Z1–Z4; nimmt A4 des Speicher-Zwischenschnitts auf und löst ADR 0005
@@ -775,6 +799,7 @@ Speicher-Verbindungen und Library-Anlage B1, A1–A3, C1–C3 (#390–#394,
 | 0009 | Mehrere Libraries pro Site, Brücken dazwischen | geplant (nur Typfeld `federated?`) |
 | 0010 | Retrieval-Profil je Library: Zugang, Strategie, Sprachen | geplant |
 | 0011 | Zusammenarbeit in Stufen: Co-Creators arbeiten sichtbar mit dem Speicherzugang des Owners, Urheberschaft am Artefakt | akzeptiert 2026-10-16, Umsetzung geplant (Z1–Z4) |
+| 0015 | Die Datei im Library-Ordner ist die Wahrheit, die Datenbank je Instanz ist abgeleitet | akzeptiert 2026-12-05, Stufe 1 gebaut (beide Wellen) |
 
 ## Pflege
 

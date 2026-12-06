@@ -60,6 +60,7 @@ All language-model calls go through the Secretary Service; no model provider key
 
 | Variable | Required | Description |
 |---|---|---|
+| `KS_AUTH_MODE` | Yes | `clerk`: sign-in through Clerk (every server). `lokal`: no sign-in, whoever opens the desktop app is its owner (`lokal@knowledgescout.invalid`). There is no default: a missing or unknown value stops every request with an error. The Docker image sets `clerk`. |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes | Clerk publishable key |
 | `CLERK_SECRET_KEY` | Yes | Clerk secret key |
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | No | Path of the sign-in page |
@@ -75,7 +76,9 @@ Storage access (Nextcloud app password, OneDrive client secret and tokens) belon
 |---|---|---|
 | `CREDENTIALS_ENCRYPTION_KEY` | Yes | 32-byte key, Base64 or hex, for AES-256-GCM encryption of stored credentials. Without it, creating or reading a storage connection fails. Generate one with `openssl rand -base64 32`. |
 | `MS_REDIRECT_URI` | OneDrive | Redirect URI of the OneDrive sign-in |
-| `AZURE_STORAGE_CONNECTION_STRING` | No | Azure Blob Storage for published images and media. A library can set its own values under Settings → Story. |
+| `KS_MEDIA_MODE` | Yes | Where images, PDFs and inbox files are stored. `azure`: Azure Blob, addresses are public blob URLs (every server). `lokal`: a folder on the device (`KS_MEDIA_DIR`), served through `GET /api/media/...` with the library's read rights; addresses are relative and do not depend on host or port. There is no default: a missing or unknown value stops every media access with an error. The Docker image sets `azure`. |
+| `KS_MEDIA_DIR` | With `lokal` | Absolute path of the media folder. Required when `KS_MEDIA_MODE=lokal`, ignored otherwise. |
+| `AZURE_STORAGE_CONNECTION_STRING` | No | Azure Blob Storage for published images and media (`KS_MEDIA_MODE=azure`). A library can set its own values under Settings → Story. |
 | `AZURE_STORAGE_CONTAINER_NAME` | No | Container name for the above |
 
 ## MCP server
@@ -95,8 +98,14 @@ The MCP server is available at `/api/mcp/mcp` (Streamable HTTP). Without configu
 | `JOBS_WORKER_INTERVAL_MS` | No | Polling interval (default `2000`) |
 | `JOBS_WORKER_CONCURRENCY` | No | Number of jobs that run at the same time (default `3`) |
 | `JOBS_WORKER_POOL_ID` | No | Set a different ID per instance when several instances share one MongoDB, so each worker claims only its own jobs |
+| `JOBS_WORKER_REAPER_MAX_AGE_MS` | No | A `running` job without any update for this long is set to `failed` (default `1800000`, 30 minutes) |
+| `JOBS_WORKER_HEARTBEAT_INTERVAL_MS` | No | How often each process writes its heartbeat to `worker_heartbeats` (default `10000`) |
+| `JOBS_WORKER_HEARTBEAT_DEAD_AFTER_MS` | No | A process without a heartbeat for this long counts as dead (default `60000`; must be at least twice the interval) |
+| `JOBS_WORKER_RESTART_MAX_REQUEUES` | No | How often a job whose process died is put back in the queue before it fails (default `2`; `0` fails it at once) |
 
 The slots of `JOBS_WORKER_CONCURRENCY` are shared fairly between libraries. When a slot becomes free, it goes to the library with the fewest running jobs; on a tie, to the library whose oldest queued job has waited longest. A library working alone gets all slots. Running jobs are never interrupted, so a library that queues work later waits only for the next running job to finish, not for another library's whole batch.
+
+After a restart, jobs whose process died are found within about a minute instead of after 30 minutes: every job stores the process that holds it, and every process writes a heartbeat. Only job types that are safe to repeat are put back in the queue; the others wait for the 30-minute reaper. Details: [job-worker-neustart.md](../architecture/job-worker-neustart.md).
 
 ## Capture
 
@@ -112,4 +121,6 @@ The slots of `JOBS_WORKER_CONCURRENCY` are shared fairly between libraries. When
 | `VIMEO_ACCESS_TOKEN` | Access to Vimeo for video transcripts |
 | `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `MAILJET_FROM_EMAIL`, `MAILJET_FROM_NAME` | Sending e-mail, for example invitations |
 | `ELECTRON_MSAL_CLIENT_ID`, `ELECTRON_MSAL_TENANT_ID` | Desktop application only: sign-in for Microsoft Teams recordings |
+
+The desktop installer contains no secrets, only `NEXT_PUBLIC_*` values. On first start the desktop application asks for `CLERK_SECRET_KEY`, `MONGODB_URI`, `MONGODB_DATABASE_NAME` and `MONGODB_COLLECTION_NAME` and stores them in a `.env` in its user data folder; further variables from this page go into the same file. See [Desktop-App einrichten](https://github.com/bCommonsLAB/CommonKnowledgeScout/blob/master/docs/guides/desktop-app-einrichten.md).
 | `DEBUG_FILESYSTEM` | `true` enables debug logging of the local file system provider |

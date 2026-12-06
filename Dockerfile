@@ -24,6 +24,14 @@ ENV MONGODB_URI=${MONGODB_URI:-mongodb://localhost:27017/dummy}
 ENV MONGODB_DATABASE_NAME=${MONGODB_DATABASE_NAME:-dummy}
 ENV MONGODB_COLLECTION_NAME=${MONGODB_COLLECTION_NAME:-dummy}
 
+# Anmelde-Modus (Welle O1, ADR 0013): Das Server-Image laeuft mit Clerk.
+# Ohne KS_AUTH_MODE startet die Anmelde-Schicht nicht (kein stiller Standard).
+ENV KS_AUTH_MODE=clerk
+# Medienablage (Welle O2): Das Server-Image legt Medien in Azure Blob ab.
+ENV KS_MEDIA_MODE=azure
+# Datenhaltung (Welle P1): Der Server bleibt auf MongoDB (E12).
+ENV KS_DB_MODE=mongodb
+
 # Build-Zeit Flag setzen
 ENV NEXT_RUNTIME=build
 
@@ -90,6 +98,15 @@ ENV MONGODB_COLLECTION_NAME=${MONGODB_COLLECTION_NAME}
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_RUNTIME=runtime
+# Anmelde-Modus (Welle O1, ADR 0013): Prod und Kundenserver laufen mit Clerk.
+# Ausdruecklich gesetzt; eine Umgebungsvariable im Deployment ueberschreibt ihn.
+ENV KS_AUTH_MODE=clerk
+# Medienablage (Welle O2): Prod und Kundenserver legen Medien in Azure Blob ab.
+# Ausdruecklich gesetzt; ohne KS_MEDIA_MODE scheitert jeder Medienzugriff laut.
+ENV KS_MEDIA_MODE=azure
+# Datenhaltung (Welle P1): Prod und Kundenserver bleiben auf MongoDB (E12).
+# Ausdruecklich gesetzt; ohne KS_DB_MODE scheitern Vorlagen, Sprachmodelle und Verbrauch laut.
+ENV KS_DB_MODE=mongodb
 
 # pnpm installieren
 RUN corepack enable && corepack prepare pnpm@9.15.3 --activate
@@ -111,6 +128,10 @@ COPY --from=builder /app/node_modules ./node_modules
 # beim Nutzer mit ENOENT — im Repo und im Builder ist alles da, nur hier nicht
 # (Live-Befund 28.08.2026). Nicht entfernen, ohne die Route mit umzustellen.
 COPY --from=builder /app/extensions ./extensions
+
+# Migrationen der PostgreSQL-Datenhaltung (ADR 0013): migrationsOrdner() in
+# src/lib/db/postgres.ts liest sie zur LAUFZEIT aus process.cwd() + drizzle/.
+COPY --from=builder /app/drizzle ./drizzle
 
 # Optional: falls du eine .env.production hast
 # COPY .env.production .env

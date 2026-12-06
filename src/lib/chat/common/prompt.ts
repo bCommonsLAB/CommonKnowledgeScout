@@ -43,7 +43,7 @@ import {
   SocialContext,
 } from '../constants'
 import type { FacetWert } from '../facet-werte'
-import { languageInstruction, languageReminder, verlaufFuerSprache, type VerlaufsPaar } from './sprachanweisung'
+import { languageInstruction, languageReminder, tocLanguageReminder, verlaufFuerSprache, type VerlaufsPaar } from './sprachanweisung'
 import { formatiereQuellenMetadaten, type KontextFacette } from '../quellen-kontext'
 
 /** Überschrift der Regel-Sektion in der System-Message (Chat und TOC). */
@@ -690,10 +690,15 @@ export function buildTOCUserMessage(
   options?: {
     filters?: Record<string, unknown>
     facetDefs?: PromptFacetDef[]
+    /** Zielsprache der Uebersicht: wird NACH den Quellen wiederholt (siehe `tocLanguageReminder`). */
+    targetLanguage?: TargetLanguage
+    uiLocale?: string
   }
 ): ChatMessage {
   const context = buildContext(sources, undefined, options?.facetDefs)
-  
+  // Dieselbe Aufloesung wie in der System-Message — beide Stellen nennen dieselbe Sprache.
+  const sprache = tocLanguageReminder(options?.targetLanguage, options?.uiLocale)
+
   // Create filter text for the prompt
   const filterParts = buildFacetFilterText(options?.filters, options?.facetDefs)
   
@@ -735,6 +740,8 @@ Identify the central topic areas and formulate relevant questions for each topic
 
 Sources:
 ${context}${filterText}
+
+${sprache}
 
 Output Format:
 Respond EXCLUSIVELY as a JSON object with exactly this structure:
@@ -842,6 +849,8 @@ export function buildTOCMessages(
   messages.push(buildTOCUserMessage(libraryId, sources, {
     filters: options?.filters,
     facetDefs: options?.facetDefs,
+    targetLanguage: options?.targetLanguage,
+    uiLocale: options?.uiLocale,
   }))
   
   return messages

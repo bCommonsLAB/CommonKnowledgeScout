@@ -3,7 +3,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuth } from '@clerk/nextjs/server'
+import { getAuth } from '@/lib/auth/server'
 import { randomUUID } from 'crypto'
 import { createUploadSession } from '@/lib/stream-ingest/upload-session-store'
 

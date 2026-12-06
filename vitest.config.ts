@@ -26,6 +26,13 @@ export default defineConfig({
     // echte Performance-Regressions zu verstecken (>15s ist auch
     // dann noch ein klares Smell).
     testTimeout: 15000,
+    // Anmelde-Modus wie auf dem Server (Welle O1): ohne KS_AUTH_MODE wirft die
+    // Anmelde-Schicht laut. Tests fuer den Modus selbst setzen ihn mit vi.stubEnv.
+    // Medienablage wie auf dem Server (Welle O2): azure. Tests fuer den Modus und
+    // die lokale Ablage setzen KS_MEDIA_MODE/KS_MEDIA_DIR mit vi.stubEnv.
+    // Datenhaltung wie auf dem Server (Welle P1): mongodb. Die Contract-Tests der
+    // Repos setzen KS_DB_MODE=postgres mit vi.stubEnv (tests/unit/repositories/vertrag-treiber.ts).
+    env: { KS_AUTH_MODE: 'clerk', KS_MEDIA_MODE: 'azure', KS_DB_MODE: 'mongodb' },
   },
 })
 

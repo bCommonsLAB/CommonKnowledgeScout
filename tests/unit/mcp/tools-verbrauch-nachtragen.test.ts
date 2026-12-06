@@ -242,7 +242,7 @@ describe('verbrauch_nachtragen: Textumfang, Modell und Abzug (2.102.0)', () => {
     expect(hinweise).toMatch(/je Sekunde gerechnet \(extraktion: 1 wegen ohne_dauerverhaeltnis\)/)
     const text = h.registriert.get('verbrauch_nachtragen')?.schema.description ?? ''
     for (const teil of ['mengeAus: "transkriptlaenge"', 'sekundenJeZeichen', 'bestand.dauerAusTranskript', 'ohne_sekundenpreis', 'Pausen und Musik']) expect(text).toContain(teil)
-    // Nicht auf die juengste Version festnageln: sie steigt mit jedem Werkzeug (2.108.0 brach sonst hier).
+    // Nicht auf die juengste Version festnageln: sie steigt mit jedem Werkzeug (2.108.0/2.114.0 brach sonst hier).
     const [haupt, neben] = TOOLSET_VERSION.split('.').map(Number)
     expect(haupt > 2 || (haupt === 2 && neben >= 107)).toBe(true)
     expect(NEU_IN_VERSION.some((e) => /^2\.107\.0: DAUER DER AUFNAHMEN AUS DER TRANSKRIPTLAENGE/.test(e))).toBe(true)

@@ -19,7 +19,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import {
   getCollectionNameForLibrary,
@@ -29,6 +29,7 @@ import {
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-translations'
 import type { Locale } from '@ks/i18n'
+import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 
 /**
  * Request-Body:
@@ -143,6 +144,9 @@ export async function POST(
       )
     }
 
+    // ADR 0015: Veroeffentlichungsstand ins Frontmatter des Twins (wirft nicht, Ergebnis in der Antwort).
+    const verzeichnis = await zieheVerzeichnisNach({ library: ctx.library, userEmail, fileIds: [fileId], anlass: 'publizieren' })
+
     return NextResponse.json({
       success: true,
       fileId,
@@ -151,6 +155,7 @@ export async function POST(
       targetLocales,
       autoTranslate,
       enqueuedJobs: enqueued,
+      verzeichnis,
     })
   } catch (err) {
     console.error('[API] /docs/publish failed:', err)

@@ -14,10 +14,10 @@
  * - src/app/api/library/[libraryId]/enabler-report/recompute/route.ts
  */
 
-import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { findLibraryMetaDocs } from '@/lib/repositories/index-meta-lesen'
 import { runLeveragePass, DEFAULT_LEVERAGE_BETA, type LeverageDocInput } from '@/lib/external-jobs/overlap-report-leverage'
 import { insertOverlapReport, type OverlapReportStats } from '@/lib/repositories/overlap-report-repo'
-import type { Document } from 'mongodb'
 import type { Library } from '@/types/library'
 
 const DEFAULT_GROUP_FIELD = 'dominant_perspektive'
@@ -45,17 +45,16 @@ export async function computeAndStoreEnablerReport(library: Library): Promise<En
 
   // Lean-Query statt findDocs: nur die Felder des Hebel-Passes (kein Embedding,
   // keine Lookups). korrektur_faktor_co2 kommt aus dem letzten Stufe-3-Lauf.
-  const col = await getCollectionOnly(libraryKey)
-  const rows = await col
-    .find({ kind: 'meta', libraryId } as unknown as Document, {
-      projection: {
-        _id: 0, fileId: 1, title: 1, shortTitle: 1, fileName: 1,
-        [`docMetaJson.co2_einsparung_kt`]: 1, [`docMetaJson.massnahme_nr`]: 1,
-        [`docMetaJson.korrektur_faktor_co2`]: 1, [`docMetaJson.${groupField}`]: 1,
-      },
-    })
-    .limit(CATALOG_LIMIT)
-    .toArray()
+  const rows = await findLibraryMetaDocs(
+    libraryKey,
+    libraryId,
+    {
+      _id: 0, fileId: 1, title: 1, shortTitle: 1, fileName: 1,
+      [`docMetaJson.co2_einsparung_kt`]: 1, [`docMetaJson.massnahme_nr`]: 1,
+      [`docMetaJson.korrektur_faktor_co2`]: 1, [`docMetaJson.${groupField}`]: 1,
+    },
+    CATALOG_LIMIT,
+  )
 
   const items: LeverageDocInput[] = []
   const factorCo2ByFileId = new Map<string, number>()

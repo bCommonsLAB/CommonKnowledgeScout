@@ -13,10 +13,11 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@/lib/auth/server';
 import { FileLogger } from '@/lib/debug/logger';
 import { LibraryService } from '@/lib/services/library-service';
 import { ShadowTwinLegacyNotAllowedError } from '@/lib/shadow-twin/errors';
+import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 /**
  * POST /api/library/[libraryId]/shadow-twin-mode
@@ -73,6 +74,7 @@ export async function POST(
     // Dadurch ist die Umschaltung atomar auf Library-Ebene und konsistent zum Rest der API.
     const updatedLibrary = { ...library, config: updatedConfig };
     await LibraryService.getInstance().updateLibrary(userEmail, updatedLibrary);
+    await libraryDateiNachSpeichern(userEmail, libraryId);
 
     FileLogger.info('shadow-twin-mode', 'Shadow-Twin-Modus aktualisiert', {
       libraryId,

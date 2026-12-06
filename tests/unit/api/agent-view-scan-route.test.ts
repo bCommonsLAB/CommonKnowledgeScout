@@ -21,7 +21,7 @@ const h = vi.hoisted(() => ({
   mergeTeilbaumReport: vi.fn(),
 }))
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/agent-view/run-coverage-scan', () => ({ scanLibraryCoverage: h.scanLibraryCoverage }))
 vi.mock('@/lib/repositories/agent-view-coverage-repo', () => ({
   getCoverageReport: h.getCoverageReport,

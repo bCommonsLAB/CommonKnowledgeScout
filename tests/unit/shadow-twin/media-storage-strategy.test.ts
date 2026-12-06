@@ -28,26 +28,24 @@ function makeLibrary(shadowTwin: Partial<{
 }
 
 describe('getMediaStorageStrategy', () => {
-  describe('primaryStore=mongo + persistToFilesystem=false', () => {
-    it('Azure verfuegbar  -> azure-only', () => {
+  // ADR 0015: `persistToFilesystem` ist Pflicht. Ein gespeichertes `false`
+  // (Bestand) schaltet den Ordner nicht mehr ab — Medien gehen auch dorthin.
+  describe('primaryStore=mongo + gespeichertes persistToFilesystem=false (Bestand)', () => {
+    it('Azure verfuegbar -> azure-with-fs-backup, nicht mehr azure-only', () => {
       const lib = makeLibrary({ primaryStore: 'mongo', persistToFilesystem: false })
       const s = getMediaStorageStrategy(lib, true)
-      expect(s.mode).toBe<MediaStorageMode>('azure-only')
+      expect(s.mode).toBe<MediaStorageMode>('azure-with-fs-backup')
       expect(s.writeToAzure).toBe(true)
-      expect(s.writeToFilesystem).toBe(false)
+      expect(s.writeToFilesystem).toBe(true)
       expect(s.readPreferredSource).toBe('azure')
-      expect(s.allowFilesystemFallbackOnRead).toBe(false)
-      expect(s.rationale).toMatch(/azure/i)
     })
 
-    it('Azure NICHT verfuegbar -> unavailable (harter Fehler)', () => {
+    it('Azure NICHT verfuegbar -> filesystem-only, nicht mehr unavailable', () => {
       const lib = makeLibrary({ primaryStore: 'mongo', persistToFilesystem: false })
       const s = getMediaStorageStrategy(lib, false)
-      expect(s.mode).toBe<MediaStorageMode>('unavailable')
+      expect(s.mode).toBe<MediaStorageMode>('filesystem-only')
       expect(s.writeToAzure).toBe(false)
-      expect(s.writeToFilesystem).toBe(false)
-      expect(s.allowFilesystemFallbackOnRead).toBe(false)
-      expect(s.rationale).toMatch(/nicht konfiguriert/i)
+      expect(s.writeToFilesystem).toBe(true)
     })
   })
 

@@ -23,7 +23,7 @@
  * @dependencies
  * - @/lib/storage/storage-factory: Storage provider factory
  * - @/atoms/library-atom: Library state atoms
- * - @clerk/nextjs: Authentication hooks
+ * - @/lib/auth/client: Authentication hooks
  * - @/lib/storage/types: Storage types
  */
 
@@ -35,7 +35,7 @@ import { useActiveLibraryId, useLibraries, useSetActiveLibraryId, useSetLibrarie
 import { StorageFactory } from '@/lib/storage/storage-factory';
 import { ClientLibrary } from "@/types/library";
 import { useStorageProvider } from "@/hooks/use-storage-provider";
-import { useAuth, useUser } from '@clerk/nextjs';
+import { useAuth, useUser } from '@/lib/auth/client';
 import { useUserRole } from '@/hooks/use-user-role';
 import { StorageProvider, StorageItem, StorageError } from '@/lib/storage/types';
 import { AuthLogger } from '@/lib/debug/logger';

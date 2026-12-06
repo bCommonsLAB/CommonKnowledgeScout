@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { countMetaDocs, findMetaDocBySlug, listMetaDocsForSlugScan } from '@/lib/repositories/index-meta-lesen'
 import { canSeeDrafts } from '@/lib/chat/publication-filter'
 import { explorerGate } from '@ks/module-explorer'
 
@@ -64,21 +65,16 @@ export async function GET(
       libraryKey,
     })
     
-    const col = await getCollectionOnly(libraryKey)
-
     // Dokument anhand des Slugs finden (nur Meta-Dokumente)
     // MongoDB unterstützt dot-notation für verschachtelte Felder
     console.log('[doc-by-slug] Suche Dokument mit slug:', slug)
     
     // Prüfe zuerst, wie viele Meta-Dokumente in der Collection sind
-    const totalDocs = await col.countDocuments({ kind: 'meta' })
+    const totalDocs = await countMetaDocs(libraryKey)
     console.log('[doc-by-slug] Anzahl Meta-Dokumente in Collection:', totalDocs)
     
     // Versuche zuerst mit dot-notation (wenn docMetaJson als Objekt gespeichert ist)
-    let doc = await col.findOne(
-      { kind: 'meta', 'docMetaJson.slug': slug },
-      { projection: { _id: 0, fileId: 1, fileName: 1, docMetaJson: 1 } }
-    )
+    let doc = await findMetaDocBySlug(libraryKey, slug)
     
     console.log('[doc-by-slug] Query mit dot-notation Ergebnis:', {
       found: !!doc,
@@ -89,10 +85,7 @@ export async function GET(
     if (!doc) {
       console.log('[doc-by-slug] Dokument nicht mit dot-notation gefunden, versuche String-Suche...')
       // Lade alle Meta-Dokumente und suche manuell
-      const allDocs = await col.find(
-        { kind: 'meta' },
-        { projection: { _id: 0, fileId: 1, fileName: 1, docMetaJson: 1 } }
-      ).limit(1000).toArray()
+      const allDocs = await listMetaDocsForSlugScan(libraryKey, 1000)
       
       console.log('[doc-by-slug] Lade Dokumente für String-Suche:', {
         count: allDocs.length,

@@ -58,6 +58,21 @@ describe('buildTopNavConfig', () => {
     expect(result.primaryProtectedNavItems.map((item) => item.href)).toContain('/library')
   })
 
+  it('zeigt „Verbrauch" im Archiv fuer jede Library als letzten Punkt — auch ohne Website und nicht oeffentlich', () => {
+    const result = buildTopNavConfig({
+      isCreator: true,
+      agentViewEnabled: false,
+      webViewEnabled: false,
+      webViewTestHref: '',
+      t,
+    })
+
+    expect(result.primaryProtectedNavItems.at(-1)).toEqual({
+      name: 'navigation.verbrauch',
+      href: '/library/verbrauch',
+    })
+  })
+
   it('Explore-Kontext MIT Website: Home | Inhalte | Story Mode (auch anonym)', () => {
     const result = buildTopNavConfig({
       isCreator: false,

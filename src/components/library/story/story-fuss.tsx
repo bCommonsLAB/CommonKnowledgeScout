@@ -10,7 +10,7 @@
 
 import { useState } from 'react'
 import { Bug, FileText } from 'lucide-react'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/client'
 import { Button } from '@ks/ui'
 import type { Nachricht } from '@ks/module-story/react'
 import { AIGeneratedNotice } from '@/components/shared/ai-generated-notice'

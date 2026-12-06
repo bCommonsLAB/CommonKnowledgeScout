@@ -19,7 +19,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { MAX_FAMILY_SUMMARIES } from '@/lib/agent-view/family-summaries'
 import { baueKurationsEintraege } from '@/lib/agent-view/kuration-nachladen'
 import { readConventions } from '@/lib/agent-view/run-coverage-scan'

@@ -17,6 +17,7 @@ import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requ
 import { resolveSourceItem } from './tools-erschliessen-shared'
 import { depubliziereQuelle, publiziereMarkdownQuelle, type PublizierZeile } from './website-publizieren'
 import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
+import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 
 const MAX_STAPEL = 30
 
@@ -116,7 +117,11 @@ export function registerWebsitePublizierenTools(server: McpServer): void {
             const auffrischung = ergebnis.warPubliziert
               ? await fordereTeppichAuffrischungNachArbeit({ library, libraryId, userEmail: mcpUserEmail(), anlass: 'dokument_depublizieren' })
               : undefined
-            return jsonResult({ ...ergebnis, auffrischung })
+            // ADR 0015: `indexed: false` ins Frontmatter des Twins (wirft nicht, Ergebnis in der Antwort).
+            const verzeichnis = ergebnis.warPubliziert
+              ? await zieheVerzeichnisNach({ library, userEmail: mcpUserEmail(), fileIds: [sourceId], anlass: 'index-entfernt' })
+              : undefined
+            return jsonResult({ ...ergebnis, auffrischung, verzeichnis })
           },
         )
       } catch (error) {

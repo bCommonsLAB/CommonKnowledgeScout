@@ -122,3 +122,24 @@ export function buildOverridePatch(args: {
   }
   return patch
 }
+
+function sortiert(wert: unknown): unknown {
+  if (Array.isArray(wert)) return wert.map(sortiert)
+  if (typeof wert !== 'object' || wert === null) return wert
+  const obj = wert as Record<string, unknown>
+  return Object.fromEntries(Object.keys(obj).sort().map((k) => [k, sortiert(obj[k])]))
+}
+
+/**
+ * Gilt die Uebersetzung einer Sprache noch fuer das heutige Original? Verglichen
+ * wird der beim Uebersetzen gespeicherte Fingerabdruck (`translationSource`) mit
+ * dem heutigen. Seit der Ingest die Uebersetzungen behaelt (ADR 0015), entscheidet
+ * das, ob der Job neu uebersetzt. Ohne gespeicherten Fingerabdruck (Bestand vor
+ * dem Feld) gilt sie als gueltig — so verhielt sich der Job bisher.
+ */
+export function uebersetzungPasstZumOriginal(docMetaJson: Record<string, unknown>, viewType: string | undefined, locale: string): boolean {
+  const gespeichert = (docMetaJson.translationSource as Record<string, unknown> | undefined)?.[locale]
+  if (gespeichert === undefined || gespeichert === null) return true
+  const heute = buildSourceSnapshot(originalTextFields(docMetaJson, viewType))
+  return JSON.stringify(sortiert(gespeichert)) === JSON.stringify(sortiert(heute))
+}

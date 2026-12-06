@@ -862,13 +862,14 @@ export class StorageFactory {
         // Interner, NUR serverseitig konstruierter Inbox-Provider (ADR-0004 II):
         // duenner, content-adressierter Blob-Bereich; kein Client-Proxy.
         // Dynamischer Import, damit @azure/storage-blob nicht im Client-Bundle landet.
+        // Ablage nach KS_MEDIA_MODE (Welle O2): Azure Blob oder Ordner auf dem Geraet.
         if (!this.serverContext) {
           throw new Error('Inbox-Provider ist nur im Server-Kontext verfügbar (kein Client-Proxy).');
         }
         const { InboxBlobProvider } = await import('./inbox/inbox-blob-provider');
-        const { AzureInboxBlobStore } = await import('./inbox/azure-inbox-blob-store');
+        const { createMediaStore } = await import('@/lib/media/create-media-store');
         const inboxConfig = (library.config as unknown as StorageConfig | undefined) ?? null;
-        provider = new InboxBlobProvider(library.id, new AzureInboxBlobStore(inboxConfig));
+        provider = new InboxBlobProvider(library.id, createMediaStore(inboxConfig));
         break;
       }
       default:

@@ -19,13 +19,13 @@
  * - StorageFactory (client-seitiger Proxy-Provider)
  *
  * @dependencies
- * - @clerk/nextjs/server: Authentifizierung
+ * - @/lib/auth/server: Authentifizierung
  * - @/lib/services/library-service: Library-Lookup
  * - @/lib/storage/nextcloud-provider: WebDAV-Provider
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import { NextcloudProvider } from '@/lib/storage/nextcloud-provider'
 import { loadLibraryConnection } from '@/lib/storage-connections/library-storage'

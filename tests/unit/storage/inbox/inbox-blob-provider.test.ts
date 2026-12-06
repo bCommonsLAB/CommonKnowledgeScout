@@ -20,6 +20,7 @@ import { StorageError } from '@/lib/storage/types';
 class FakeInboxBlobStore implements InboxBlobStore {
   private blobs = new Map<string, { buffer: Buffer; contentType: string; lastModified: Date }>();
   configured = true;
+  readonly containerName = 'fake';
 
   isConfigured(): boolean {
     return this.configured;
@@ -29,6 +30,17 @@ class FakeInboxBlobStore implements InboxBlobStore {
   }
   async uploadBuffer(blobPath: string, data: Buffer, contentType: string): Promise<void> {
     this.blobs.set(blobPath, { buffer: Buffer.from(data), contentType, lastModified: new Date() });
+  }
+  async uploadFromFile(): Promise<void> {
+    throw new Error('fake: uploadFromFile wird von der Inbox nicht genutzt');
+  }
+  async exists(blobPath: string): Promise<boolean> {
+    return this.blobs.has(blobPath);
+  }
+  async *listFlat(prefix: string): AsyncIterable<InboxBlobEntry> {
+    for (const [name, b] of this.blobs) {
+      if (name.startsWith(prefix)) yield { name, size: b.buffer.length, contentType: b.contentType, lastModified: b.lastModified };
+    }
   }
   async downloadBuffer(blobPath: string): Promise<{ buffer: Buffer; contentType: string }> {
     const b = this.blobs.get(blobPath);

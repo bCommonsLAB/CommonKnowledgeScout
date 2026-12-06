@@ -228,6 +228,58 @@ weil `status` im Archiv den Projektlebenszyklus meint
 Abnahme der Transformation ist menschengroß (Felder und Verdichtung prüfen);
 das Transkript wird stichprobenhaft geprüft, nicht seitenweise.
 
+### 3.2b Veröffentlichungsstand (ADR 0015, Stufe 1)
+
+Ob eine Transformation im Index der Instanz steht und ob sie für Besucher
+sichtbar ist, führte bis Dezember 2026 nur die Datenbank. Seit der zweiten
+Welle von Stufe 1 steht es zusätzlich im Frontmatter der Transformation, aus
+der der Index-Eintrag entstand (`TWIN_PUBLICATION_FIELDS` in
+`src/lib/shadow-twin/twin-core-fields.ts`):
+
+| Feld | Wert | Bedeutung |
+|---|---|---|
+| `indexed` | `true` \| `false` | Das Dokument steht im Index (Galerie, Suche). `false`: stand dort, wurde herausgenommen. Fehlt das Feld, wurde der Stand noch nie geschrieben. |
+| `indexed_at` | ISO-8601 | Zeitpunkt des letzten Ingests. |
+| `publication_status` | `draft` \| `published` | Sichtbarkeit für Besucher. **Fehlt das Feld, führt die Instanz keinen Status; dann gilt: sichtbar** (dieselbe Regel wie in der Anwendung). |
+| `published_at` | ISO-8601 | Zeitpunkt der Veröffentlichung. |
+| `published_by` | Text | Wer veröffentlicht hat. |
+
+Regeln:
+
+- Geprüft wird das Frontmatter der **Twin-Datei im Twin-Ordner**, nicht der
+  Stand der Datenbank (seit Stufe 2): Aus der Datei baut
+  `bibliothek_aus_verzeichnis` auf. Liegt dort keine Twin-Datei, heißt der
+  Stand `datei-fehlt`.
+- Die Felder pflegt **nur** `src/lib/library/veroeffentlichung-bestand.ts`,
+  aus dem Stand des Index — nie der Generator, nie die Kuration, nie ein
+  Template. Bedienung: `verzeichnis_pruefen` (`veroeffentlichungPruefen`) und
+  `verzeichnis_schreiben` (`veroeffentlichung: true`).
+- Geschrieben wird wie in §4: Drift-Guard, dann Feld-Patch in Datenbank und
+  Twin-Datei. Der Text bleibt, `generated_*` bleibt. Liegt die Twin-Datei
+  nicht im Twin-Ordner (Alt-Form neben der Quelle, kein Ordner), wird nichts
+  geschrieben, auch nicht in die Datenbank; die Zeile nennt `uebersprungen`
+  und den nächsten Schritt (`twins: "exportieren"`).
+- Der Fingerabdruck einer Embedding-Datei zählt das Frontmatter nicht mit
+  ([`embedding-datei-format.md`](../contracts/embedding-datei-format.md) §6);
+  diese Felder machen einen Satz nicht veraltet.
+- Welche Transformation zum Index-Eintrag gehört, wird nur gewählt, wenn es
+  eindeutig ist (`src/lib/library/index-twin.ts`).
+- Einstellungen der Veröffentlichung für die ganze Library
+  (`publicPublishing`) stehen in `.knowledgescout/library.json`.
+
+**Seit Stufe 2:** Ingest, Publizieren und Zurückziehen (Publish-Routen,
+`dokument_uebersetzen`) sowie das Herausnehmen aus dem Index
+(`dokument_depublizieren`, `index_entfernen`, Löschen in der Galerie) ziehen
+die Felder der betroffenen Dokumente selbst nach
+(`src/lib/library/verzeichnis-nachziehen.ts`). Scheitert das, bleibt die
+Änderung am Index gültig; die Antwort (`verzeichnis`) und das Log nennen den
+Grund, `verzeichnis_pruefen` zeigt den Abstand. Gelesen werden die Felder von
+`bibliothek_aus_verzeichnis`. Übersetzungen eines Dokuments
+(`docMetaJson.translations*`) stehen seit dem 05.12.2026 in
+`uebersetzungen.json` im Twin-Ordner
+([`uebersetzungen-datei-format.md`](../contracts/uebersetzungen-datei-format.md)),
+nicht im Frontmatter.
+
 ### 3.3 Alles Weitere ist Template-Sache
 
 Oberhalb des Kerns definieren Templates frei Felder (`summary`, `topics`,
