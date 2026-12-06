@@ -702,6 +702,16 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   die Annahmen aus K6 vom Owner bestätigen lassen (O7, O9), Rechnung als
   Datei; Plan über KS und Secretary:
   [`verbrauch-der-erschliessung`](plans/geplant/verbrauch-der-erschliessung.plan.md)
+- „Unser Wissen“ statt Auftrags-Panel (Owner 20.11.2026, Plan vom 06.12.):
+  eine Übersicht über alle Libraries einer Person, die die Größe des Wissens
+  zeigt (Dokumente für alle, grober Textumfang aus den Textbausteinen), was
+  es bewirkt, was gerade dazukommt und was auf die Person wartet; der
+  Rechenaufwand steht im Kleingedruckten, ein Anzeiger in der Kopfleiste ist
+  auf jeder Seite da. Gemacht: Entwurf in Figma (Variante C), gerechte
+  Platzvergabe je Library (#466), Plan. Kein Code. Geplant: Wellen W1–W6,
+  das alte Panel fällt erst mit W6 weg; Entscheide O1–O6 beim Owner, W1 und
+  W2 brauchen keinen davon. Plan:
+  [`unser-wissen`](plans/geplant/unser-wissen.plan.md)
 - Mehrsprachigkeit DE/IT/EN (Naturmuseum): ADR 0010 Retrieval-Profile plus
   der stille Sprach-Rückfall A1 aus `docs/refactor/shadow-twin-deterministic/`
 - Erfassung (reserviert für Vorhaben 3): ADR 0003, Welle 3-VI, Alt-Endpunkte, Roadmap Plan 2a
