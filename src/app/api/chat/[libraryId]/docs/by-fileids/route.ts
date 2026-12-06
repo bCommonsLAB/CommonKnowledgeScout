@@ -1,11 +1,11 @@
 import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getByFileIds, getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { getByFileIds, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { findMetaDoc } from '@/lib/repositories/index-meta-lesen'
 import { convertMongoDocToDocCardMeta, type MongoDocForConversion } from '@/lib/repositories/doc-meta-formatter'
 import { canSeeDrafts } from '@/lib/chat/publication-filter'
 import type { DocCardMeta } from '@ks/contracts'
-import type { Document } from 'mongodb'
 import { explorerGate } from '@ks/module-explorer'
 
 /**
@@ -104,16 +104,15 @@ export async function GET(
     }
 
     // Lade vollständige Dokument-Daten für alle Felder (inkl. docMetaJson)
-    const col = await getCollectionOnly(libraryKey)
     
     // Konvertiere alle Dokumente zu DocCardMeta-Format
     const items: DocCardMeta[] = await Promise.all(
       Array.from(docsMap.values()).map(async (doc) => {
         // Lade vollständige Dokument-Daten für docMetaJson (falls benötigt)
-        const fullDoc = await col.findOne(
-          { _id: `${doc.fileId}-meta`, kind: 'meta' } as Partial<Document>,
+        const fullDoc = await findMetaDoc(
+          libraryKey,
+          doc.fileId,
           {
-            projection: {
               _id: 0,
               fileId: 1,
               fileName: 1,
@@ -149,7 +148,6 @@ export async function GET(
               ...(fallbackLocale && fallbackLocale !== headerLocale
                 ? { [`docMetaJson.translations.gallery.${fallbackLocale}`]: 1 }
                 : {}),
-            }
           }
         )
 

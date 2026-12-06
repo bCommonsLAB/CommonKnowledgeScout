@@ -27,10 +27,12 @@
  * @module external-jobs
  */
 
-import { getCollection } from '@/lib/mongodb-service'
-import { currentWorkerPoolMongoMatch } from '@/lib/env'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
-import type { ExternalJob } from '@/types/external-job'
+import {
+  findeVerwaisteKandidaten,
+  gibVerwaistenJobAuf,
+  reiheVerwaistenJobNeuEin,
+} from '@/lib/repositories/external-jobs-wartung-repo'
 import { lebendeWorkerIds } from './worker-herzschlag'
 
 export const VORGABE_MAX_NEU_EINREIHUNGEN = 2
@@ -65,14 +67,6 @@ export interface VerwaistErgebnis {
   demReaperUeberlassen: string[]
 }
 
-interface VerwaistKandidat {
-  jobId: string
-  workerId: string
-  job_type: string
-  operation?: string
-  restartRequeues?: number
-}
-
 export async function raeumeVerwaisteJobs(args: {
   eigeneWorkerId: string
   totNachMs: number
@@ -81,17 +75,10 @@ export async function raeumeVerwaisteJobs(args: {
 }): Promise<VerwaistErgebnis> {
   const jetzt = args.jetzt ?? new Date()
   const ergebnis: VerwaistErgebnis = { neuEingereiht: [], aufgegeben: [], demReaperUeberlassen: [] }
-  const col = await getCollection<ExternalJob>('external_jobs')
   // `claimedAt` aelter als die Tot-Schwelle: ein frisch geclaimter Job eines gerade
   // gestarteten Prozesses (erster Herzschlag noch unterwegs) wird nie verdaechtigt.
   const cutoff = new Date(jetzt.getTime() - args.totNachMs)
-  const kandidaten = (await col
-    .find(
-      { status: 'running', workerId: { $exists: true, $ne: args.eigeneWorkerId }, claimedAt: { $lt: cutoff }, ...currentWorkerPoolMongoMatch() },
-      { projection: { jobId: 1, workerId: 1, job_type: 1, operation: 1, restartRequeues: 1, _id: 0 } },
-    )
-    .limit(50)
-    .toArray()) as unknown as VerwaistKandidat[]
+  const kandidaten = await findeVerwaisteKandidaten(args.eigeneWorkerId, cutoff)
   if (kandidaten.length === 0) return ergebnis
 
   const lebend = await lebendeWorkerIds([...new Set(kandidaten.map((k) => k.workerId))], args.totNachMs, jetzt)
@@ -103,14 +90,9 @@ export async function raeumeVerwaisteJobs(args: {
       continue
     }
     const bisher = job.restartRequeues ?? 0
-    const filter = { jobId: job.jobId, status: 'running' as const, workerId: job.workerId }
+    const schluessel = { jobId: job.jobId, workerId: job.workerId }
     if (bisher < args.maxNeuEinreihungen) {
-      const res = await col.updateOne(filter, {
-        $set: { status: 'queued', updatedAt: jetzt },
-        $inc: { restartRequeues: 1 },
-        $unset: { workerId: '', claimedAt: '', startLock: '' },
-      })
-      if (res.modifiedCount !== 1) continue
+      if (!(await reiheVerwaistenJobNeuEin(schluessel, jetzt))) continue
       ergebnis.neuEingereiht.push(job.jobId)
       await repo.traceAddEvent(job.jobId, {
         spanId: 'job', name: 'requeued_after_restart', level: 'warn',
@@ -122,13 +104,10 @@ export async function raeumeVerwaisteJobs(args: {
     const meldung =
       `Prozess ${job.workerId} lebt nicht mehr; der Job wurde schon ${bisher}-mal nach einem Neustart ` +
       `neu eingereiht (Grenze ${args.maxNeuEinreihungen}) — aufgegeben. Bei Bedarf neu starten.`
-    const res = await col.updateOne(filter, {
-      $set: {
-        status: 'failed', updatedAt: jetzt,
-        error: { code: 'worker_restart_giveup', message: meldung, details: { alteWorkerId: job.workerId, neuEinreihungen: bisher } },
-      },
+    const aufgegeben = await gibVerwaistenJobAuf(schluessel, jetzt, {
+      code: 'worker_restart_giveup', message: meldung, details: { alteWorkerId: job.workerId, neuEinreihungen: bisher },
     })
-    if (res.modifiedCount !== 1) continue
+    if (!aufgegeben) continue
     ergebnis.aufgegeben.push(job.jobId)
     await repo.traceAddEvent(job.jobId, {
       spanId: 'job', name: 'worker_restart_giveup', level: 'error', message: meldung,

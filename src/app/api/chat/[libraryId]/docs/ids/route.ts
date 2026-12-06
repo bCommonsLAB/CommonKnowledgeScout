@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { parseFacetDefs, buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
 import { facetsSelectedToMongoFilter } from '@/lib/chat/common/filters'
-import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { findIndexDocsByFilter } from '@/lib/repositories/index-meta-lesen'
 import { maybePublicationFilter } from '@/lib/chat/publication-filter'
 import { explorerGate } from '@ks/module-explorer'
 import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
@@ -119,8 +120,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     sternFilterAnhaengen(filter, sternFilter.fileIds)
 
     // Hole alle Meta-Dokumente (ohne Pagination)
-    const col = await getCollectionOnly(libraryKey)
-    const metaDocs = await col.find(filter).toArray()
+    const metaDocs = await findIndexDocsByFilter(libraryKey, filter)
 
     // Extrahiere eindeutige fileIds
     const fileIds = Array.from(new Set(

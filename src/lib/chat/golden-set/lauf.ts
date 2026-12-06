@@ -19,7 +19,8 @@ import { callLlmJson } from '@/lib/chat/common/llm'
 import { dokumenteNummerieren } from '@/lib/chat/common/zitatmarken'
 import { ANSWER_LENGTH_DEFAULT } from '@/lib/chat/constants'
 import { startQueryLog } from '@/lib/logging/query-logger'
-import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { findLibraryMetaDocsByFieldValues } from '@/lib/repositories/index-meta-lesen'
 import { pruefeGoldenSetGegenFacetten, type GoldenSet } from './schema'
 import { antwortOhneFussnote, pruefeGoldenSetFrage } from './pruefung'
 import { buildRichterMessages, richterSchemaJson, richterUrteilSchema, werteRichterUrteil, type RichterErgebnis } from './richter'
@@ -54,10 +55,7 @@ export async function loeseKennungenAuf(set: GoldenSet, libraryKey: string, libr
   const kennungen = [...new Set(set.fragen.flatMap((f) => f.erwarteteDokumente.map((d) => d[set.kennungFeld])))]
   const feld = `docMetaJson.${set.kennungFeld}`
   const varianten = kennungen.flatMap((k) => (Number.isFinite(Number(k)) ? [k, Number(k)] : [k]))
-  const col = await getCollectionOnly(libraryKey)
-  const docs = await col
-    .find({ kind: 'meta', libraryId, [feld]: { $in: varianten } }, { projection: { fileId: 1, [feld]: 1, _id: 0 } })
-    .toArray()
+  const docs = await findLibraryMetaDocsByFieldValues(libraryKey, libraryId, feld, varianten)
   const map = new Map<string, string>()
   const doppelt: string[] = []
   for (const doc of docs) {

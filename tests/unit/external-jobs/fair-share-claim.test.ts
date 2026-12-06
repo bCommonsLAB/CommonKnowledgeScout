@@ -1,7 +1,7 @@
 /**
  * Unit-Tests fuer `ExternalJobsRepository.claimNextQueuedJob` mit gerechter
  * Platzvergabe je Library (Owner 20.11.2026) und fuer die Mongo-Abfragen in
- * `external-jobs/fair-share-queries.ts`.
+ * `repositories/external-jobs-fair-share-queries.ts`.
  *
  * Die Collection ist gemockt (Muster wie `reaper.test.ts`). `aggregate` wird
  * zweimal gerufen: einmal fuer wartende Jobs, einmal fuer laufende — der Stub

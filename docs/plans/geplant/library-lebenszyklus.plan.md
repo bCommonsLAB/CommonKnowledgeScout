@@ -356,4 +356,166 @@ geht ohne Sprachmodell, Fragen beantworten nicht.
    **A1–A3** (ADR 0016). L vor A ist sinnvoll: Dann verbinden Co-Creators
    ihren Speicher gleich am neuen Konto.
 5. Volltextsuche ohne Modell (E20) mit Stufe 2 oder 3.
-6. Danach Repo-Naht schließen, Stufe 3 (Desktop), dann E12.
+6. Danach Repo-Naht schließen, Stufe 3 (Desktop), dann E12. **Umfang von
+   P1–P6 für Stufe 3:** Abschnitt 11 (Domänenliste, 06.12.2026).
+
+## 11. Domänen der Desktop-Instanz (Stufe 3)
+
+Stand 06.12.2026, **vom Owner freigegeben am 06.12.2026** (mit dem
+Erfassungs-Assistenten auch lokal, ohne Wartekorb). Legt fest,
+welche Sammlungen eine Desktop-Instanz im Raum Me braucht (UC6 aufbauen,
+UC7 stöbern und fragen, UC8 lokal erschließen) und damit den Umfang von
+P1–P6 für Stufe 3. ADR 0015: SQL nur für die Domänen, die eine Instanz
+braucht; der Server bleibt auf MongoDB (E12), die Domänen mit „ja“ gibt es
+also in zwei Umsetzungen hinter **einer** Repo-Schnittstelle.
+
+Grundlage: Sammlungsliste der
+[Analyse §2.1](../../analysis/mongodb-zu-postgresql-analyse-und-empfehlung.md)
+(22 feste, 6 je Library) und der heutige Code: Seit September sind 9
+Sammlungen dazugekommen (in der Tabelle mit * markiert). Wellen wie in
+Analyse §10; „—“ heißt: keine SQL-Umsetzung in Stufe 3.
+
+**Leitregel für „nein“:** Was im lokalen Modus ausgeblendet ist (O3:
+Mitglieder, Einladungen, Mails, öffentliches Publizieren und Website,
+MCP-Kontoschlüssel), was nur der Betrieb des Servers braucht (Kosten,
+Verwaltung, Prüfläufe), und was ein Sprachmodell berechnet hat, ohne als
+Datei im Ordner zu liegen (eine leere Desktop-Datenbank könnte es nicht
+aufbauen, Leitsatz 2).
+
+### 11.0 Funktionen: online, offline oder beides
+
+„Online“ heißt hier die Web-Instanz auf dem Server (MongoDB), „offline“ die
+Desktop-Instanz mit eigener Datenbank (PGlite, Raum Me). Offline heißt nicht
+„ohne Netz“: Was ein Sprachmodell oder den Secretary braucht, geht auch auf
+dem Desktop nur mit Netz (E2, E20); das steht als „(Netz)“ dabei. Aus dieser
+Tabelle folgen die Sammlungen in 11.1 und 11.2.
+
+| Funktion | nur online | auch offline | nur offline | Begründung |
+|---|:-:|:-:|:-:|---|
+| Library anlegen und einstellen | | ✓ | | Desktop mit Speicher `local`, ein Besitzer (O1); `libraries` |
+| Library aus dem Ordner aufbauen und nachziehen (`bibliothek_aus_verzeichnis`) | | ✓ | | UC6 und UC9, ohne Sprachmodell; schreibt Index, Twins, Vorlagen, Einstellungen |
+| Archiv durchsehen, Datei-Vorschau, Twins ansehen | | ✓ | | Dateien im Ordner, Twin-Index in `shadow_twins__` |
+| Erschließen: transkribieren, transformieren, in den Index aufnehmen | | ✓ (Netz) | | UC8; läuft als Job im Worker der App (`external_jobs`, `worker_heartbeats`), Secretary über das Netz; Verbrauch in `erschliessung_verbrauch__` |
+| Transkript korrigieren | | ✓ | | liest und schreibt `transcript_segments__` |
+| Vorlagen bearbeiten | | ✓ | | Datei maßgeblich, `templates` als Index |
+| Galerie stöbern, Facetten, Volltext- und Feldsuche | | ✓ | | UC7; Index `doc_meta__` |
+| Teppich der Dokumente, ähnliche Dokumente | | ✓ | | aus den Vektoren gerechnet, ohne Sprachmodell; liegt im Index (`teppich_*`, `similarity_neighbors`) |
+| Fragen an die Library (Chat, Story-Modus) | | ✓ (Netz) | | UC7; Vektorsuche lokal, Antwort braucht Sprachmodell; `chats`, `queries`, `llm_models`, `user_story_perspektiven` |
+| Sterne und Notizen an Dokumenten | | ✓ | | eigene im Raum Me; Galerie sortiert danach (ADR 0012); `source_user_states`, `source_comments` |
+| Übersetzungen der Dokumente anzeigen | | ✓ | | liegen im Ordner (`uebersetzungen.json`) und im Index; neu übersetzen braucht Netz |
+| Verbrauch je Library ansehen | | ✓ | | aus `erschliessung_verbrauch__` |
+| Ohne Anmeldung starten (lokaler Besitzer) | | | ✓ | O1 Modus `lokal`; der Server bleibt auf Clerk |
+| Medien im Datenordner der App ablegen | | | ✓ | O2 Modus `lokal`; der Server legt nach Azure |
+| Sicherung durch Kopieren des Datenordners | | | ✓ | O3; der Server sichert über den Datenbank-Betrieb |
+| Mitglieder, Co-Creators, Einladungen, Zugriffsanfragen | ✓ | | | Desktop hat einen Besitzer; im Raum We ist die Ordnerfreigabe die Hürde (O3) |
+| Öffentlich publizieren, Website, öffentliche Startseite | ✓ | | | Besucher erreichen nur die Web-Instanz (Raum Us); `app_config` |
+| Mails (Einladungen, Kontaktformular) | ✓ | | | kein Mail-Versand im lokalen Modus; `mail_log` |
+| Speicher-Verbindungen OneDrive und Nextcloud am Konto | ✓ | | | Desktop arbeitet in Stufe 3 mit einem lokalen Ordner (auch einem von OneDrive gespiegelten); `storage_connections` |
+| MCP-Brücke für Claude | ✓ | | | Brücke zur Desktop-Instanz ist Stufe 4; `mcp_account_keys`, `aktions_protokoll` |
+| Werkbank, Agentensicht, Sitzungs-Register | ✓ | | | Arbeitsfläche des Wissensarchivs, bedient über die Brücke (Stufe 4); `agent_view_*` |
+| Erfassungs-Assistent (Creation-Wizard) | | ✓ | | Owner 06.12.: Der Assistent vereinfacht die Erfassung, auch für den Besitzer selbst; `wizard_sessions` |
+| Wartekorb des Assistenten (Einreichung, Freigabe, Promotion) | ✓ | | | Owner 06.12.: lokal nicht nötig; im Raum Me schreibt der Assistent direkt in den Ordner (Nachtrag zu ADR 0004, Umsetzung mit O3); `wizard_submissions` |
+| Graph-Modus mit Unterstützungs-Kanten | ✓ | | | Kanten berechnet ein Sprachmodell, sie liegen nicht im Ordner; `doc_relations__` |
+| Überschneidungs- und Synergie-Bericht | ✓ | | | eigener Job mit Sprachmodell, nicht im Ordner; `overlap_reports` |
+| Videos mit Anmeldung abrufen (Cookie-Datei) | ✓ | | | mit `webseite_erschliessen` auf dem Desktop später; `video_logins` |
+| Instanzdaten exportieren und importieren | ✓ | | | UC14 zwischen Server-Instanzen; Desktop später (Stufe 4/5) |
+| Sprachmodelle pflegen (Verwaltung) | ✓ | | | Pflege auf dem Server; der Desktop liest die Liste, wie sie dorthin kommt, klärt O3 |
+| Kosten, Speichermessung, Prüf- und Integrationsläufe | ✓ | | | Betrieb des Servers; `kostenbelege`, `speicher_schnappschuesse`, `library_verifications`, `integration_tests` |
+| Event-Monitor, Session-Manager | ✓ | | | Alt-Weg des Servers (ADR 0001); `event_*` |
+| DIVA-Texture (Bildwahl je Archiv-Item) | ✓ | | | Sonderfall einer Library; `archive_item_properties__` |
+
+### 11.1 Je Library (`<domäne>__<libraryId>`)
+
+| Sammlung | Desktop | Welle | Begründung |
+|---|---|---|---|
+| `doc_meta__` / Index-Sammlung (Meta, Abschnitte, Kapitel, Vektoren, Übersetzungs-Korrekturen) | **ja** | P6 | Kern von UC6/UC7: Galerie, Facetten, Retriever, Vektorsuche; Stufe 2 baut ihn aus Twins und Embedding-Dateien |
+| `shadow_twins__` | **ja** | P5 | Twins sind Datei im Ordner, die Datenbank ist ihr Index (Stufe 2, Preset `import`); UC8 schreibt neue Twins |
+| `transcript_segments__` * | **ja** | P5 | Schreibt die Audio-Transkription (UC8), Transkript-Korrektur liest sie; gehört zur Twin-Familie |
+| `erschliessung_verbrauch__` * | **ja** | P1 | Jeder Pipeline-Schritt schreibt den Verbrauch mit; ohne Sammlung bräuchte die Pipeline einen Sonderweg für den lokalen Modus |
+| `doc_relations__` | nein | — | Graph-Kanten aus einer Sprachmodell-Phase, nicht im Ordner; Graph-Modus später, wenn die Kanten als Datei vorliegen |
+| `agent_view_coverage__`, `agent_view_worklists__`, `agent_view_sitzungen__` * | nein | — | Werkbank und Sitzungs-Register des Wissensarchivs; Betrieb über die Brücke (Stufe 4) |
+| `archive_item_properties__` | nein | — | nur DIVA-Texture (Bildwahl je Archiv-Item) |
+
+### 11.2 Fester Name (eine Sammlung je Instanz)
+
+| Sammlung | Desktop | Welle | Begründung |
+|---|---|---|---|
+| `libraries` (`MONGODB_COLLECTION_NAME`) | **ja** | P2 | Library-Konfiguration; auf dem Desktop ein Besitzer (O1), keine geteilten Libraries |
+| `templates` | **ja** | P1 | Vorlagen für UC8; die Datei ist maßgeblich, die Sammlung ihr Index (`templates-contracts` §6) |
+| `llm_models` | **ja** | P1 | Modellwahl für Antworten (UC7, E2) und Transformationen; Befüllung auf dem Desktop klärt O3 |
+| `chats`, `queries` | **ja** | P3 | Fragen und Verlauf (UC7), Antwort-Cache |
+| `source_user_states` (Sterne), `source_comments` | **ja** | P3 | Die Galerie-Abfrage verbindet sie (`$lookup`, Sortierung nach Sternen, ADR 0012); eigene Sterne und Notizen im Raum Me. Im Raum We als Datei je Person (E13, Stufe 5) |
+| `user_story_perspektiven` * | **ja** | P3 | Story-Perspektive der Person (UC7) |
+| `external_jobs` | **ja** | P4 | UC8: Erschließen läuft als Job im Worker der App (O3: eigener Pool je Installation) |
+| `worker_heartbeats` * | **ja** | P4 | Herzschlag des Workers; verwaiste Jobs werden daran erkannt |
+| `library_members`, `library_access_requests` | nein | — | Mitglieder und Einladungen sind im lokalen Modus ausgeblendet (O3); im Raum We ist die Ordnerfreigabe die einzige Hürde |
+| `mcp_account_keys` | nein | — | O3; die Brücke zur Desktop-Instanz bekommt in Stufe 4 einen lokalen Schlüssel |
+| `aktions_protokoll` | nein | — | Begründungen der Brücken-Aktionen; kommt mit Stufe 4 (P1) |
+| `mail_log` | nein | — | keine Mails im lokalen Modus (O3) |
+| `storage_connections` * | nein | — | Zugänge zu OneDrive/Nextcloud am Konto; Stufe 3 arbeitet mit Speicher `local` (ein von OneDrive synchronisierter Ordner ist für die App lokal) |
+| `video_logins` * | nein | — | Cookie-Datei für Video-Abrufe; mit `webseite_erschliessen` auf dem Desktop nachziehen |
+| `app_config` | nein | — | nur `rootLibrarySlug` der öffentlichen Startseite |
+| `event_jobs`, `event_batches`, `event_sessions` | nein | — | Event-Monitor und Session-Manager (ADR 0001), Alt-Weg des Servers |
+| `wizard_sessions` | **ja** | P3 | Owner 06.12.: Erfassungs-Assistent auch lokal; Zwischenstand eines Durchlaufs |
+| `wizard_submissions` | nein | — | Owner 06.12.: kein Wartekorb lokal; der Assistent schreibt im Raum Me direkt in den Ordner (Nachtrag zu ADR 0004) |
+| `overlap_reports` | nein | — | eigener Berichts-Job mit Sprachmodell, nicht im Ordner |
+| `kostenbelege` *, `speicher_schnappschuesse` * | nein | — | Kostenverteilung und Speichermessung des Servers (Admin) |
+| `library_verifications`, `integration_tests` | nein | — | Prüf- und Reparaturläufe des Servers |
+
+**Ergebnis:** 15 Sammlungen kommen auf den Desktop (P1: 3, P2: 1, P3: 6,
+P4: 2, P5: 2, P6: 1), 22 nicht. P1 schrumpft gegenüber der Analyse auf
+`templates`, `llm_models` und `erschliessung_verbrauch`; die übrigen
+Blattdomänen der Analyse (`app_config`, `mail_log`, `aktions_protokoll`,
+`mcp_account_keys`, `overlap_reports`, `integration_tests`,
+`library_verifications`, `archive_item_properties`, `agent_view_*`) bleiben
+auf MongoDB, bis eine spätere Stufe sie braucht.
+
+### 11.3 Folgen für den Code
+
+- Was im lokalen Modus „nein“ ist, darf auf dem Desktop nicht erreicht
+  werden: Oberfläche und Routen blenden es über die Fähigkeit der
+  Anmelde-Schicht aus (O3, „mehrere Nutzer“), nicht über eine
+  Datenbank-Abfrage. Wird eine Nein-Domäne doch erreicht, meldet das Repo
+  einen Fehler (kein stilles Leer-Ergebnis).
+- Repos, die Nein-Domänen mitlesen, bekommen dort eine Fähigkeit statt
+  einer SQL-Umsetzung: `LibraryService.hasSharedAccess` (Mitglieder,
+  Zugriffsanfragen), `instanzdaten-repo` (liest sammlungsübergreifend),
+  die Galerie-Abfrage nur für Sterne und Kommentare (beide „ja“).
+- Zwei Stellen tragen die Mongo-Form über die Repo-Grenze und werden in
+  P6 entschieden: der **Index-Schlüssel** `libraryKey`
+  (`getCollectionNameForLibrary`, heute ein Sammlungsname) und die
+  **Filter der Retriever** (`built.mongo`, Mongo-Filterobjekte aus
+  `src/lib/chat/`). Die Drizzle-Umsetzung übersetzt beide; die Naht
+  verschiebt sie nicht.
+- Wartungsskripte (`src/lib/storage-remap/**`) und Nein-Domänen werden in
+  der Naht nur aufgelistet, nicht umgebaut (Wächter-Test, Ausnahmeliste).
+
+### 11.4 Stand der Naht (06.12.2026)
+
+Die Naht ist geschlossen: Außerhalb von `src/lib/repositories/`,
+`src/lib/db/` und `src/lib/mongodb-service.ts` greift kein Code einer
+Desktop-Domäne mehr direkt auf MongoDB zu. Der Wächter
+`tests/unit/repositories/mongo-naht.test.ts` hält das fest; er meldet
+Treffer außerhalb der Ausnahmeliste und Ausnahmen, die nicht mehr greifen.
+
+| Domäne (Welle) | Neue oder erweiterte Repos | Vorher direkt in |
+|---|---|---|
+| `libraries` (P2) | `libraries-repo`, `libraries-suche-repo`, `library-geteilter-zugang` | `LibraryService`, `chat/loader`, Route `access-request` |
+| `external_jobs`, `worker_heartbeats` (P4) | `worker-herzschlag-repo`, `external-jobs-wartung-repo`, `external-jobs-fair-share-queries` (verschoben) | `external-jobs/worker-herzschlag`, `verwaiste-jobs`, Route `start` |
+| Index (P6) | `index-meta-lesen`, `index-abschnitte-repo`, `index-meta-schreiben`, `vector-index-verwaltung` | 11 Routen unter `api/chat/[libraryId]`, DIVA-Klassifikation, Retriever `chunks`/`chunk-summary`, `facetten-aus-meta`, `golden-set/lauf`, vier Graph-Dienste |
+
+Die übrigen Ja-Domänen (P1, P3, P5) lagen schon vorher hinter Repos.
+
+**Ausnahmen** (mit Grund im Wächter):
+
+- Repos neben dem Ordner: `external-jobs-repository` (mit `start-lock`,
+  P4) und `wizard-session-repository` (P3) ziehen mit ihrer
+  Drizzle-Umsetzung um; `event-job-repository`, `session-repository`
+  gehören zur Event-Domäne (nein).
+- Server-Werkzeuge: `storage-remap/**`, `thumbnail-repair-service`,
+  `speicher/library-aufschluesseln`, `speicher/sammlungen-lesen`,
+  `admin/alle-libraries`, `public/public-library-owner`,
+  `library-verification/document-source`, `integration-tests/validators`,
+  Routen `db-test`, `debug-libraries` und die Atlas-Diagnose
+  `index-status-extended` (der Desktop braucht in P6 eine eigene).
+- Später: `instanzdaten-format`, `instanzdaten-import` (Owner 06.12.2026).

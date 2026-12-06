@@ -118,28 +118,9 @@ export async function POST(
     // Finde Owner und Moderatoren für Benachrichtigung
     const libraryName = library.config.publicPublishing.publicName || library.label;
     
-    // Owner finden: Durchsuche alle UserLibraries-Einträge
-    const { getCollection } = await import('@/lib/mongodb-service');
-    type UserLibraries = {
-      email: string;
-      name: string;
-      libraries: Array<{ id: string }>;
-      lastUpdated: Date;
-    };
-    const collectionName = process.env.MONGODB_COLLECTION_NAME || 'libraries';
-    const collection = await getCollection<UserLibraries>(collectionName);
-    const allEntries = await collection.find({}).toArray();
-    
-    let ownerEmail: string | null = null;
-    for (const entry of allEntries) {
-      if (entry.libraries && Array.isArray(entry.libraries)) {
-        const foundLibrary = entry.libraries.find((lib: { id: string }) => lib.id === libraryId);
-        if (foundLibrary) {
-          ownerEmail = entry.email;
-          break;
-        }
-      }
-    }
+    // Owner finden: Durchlauf aller Konto-Einträge (Repo, Domäne P2)
+    const { getLibrariesCollectionName, scanOwnerEmailByLibraryId } = await import('@/lib/repositories/libraries-repo');
+    const ownerEmail = await scanOwnerEmailByLibraryId(libraryId, getLibrariesCollectionName());
     
     // Moderatoren: Aus Members-Collection
     const moderators = await listMembers(libraryId);

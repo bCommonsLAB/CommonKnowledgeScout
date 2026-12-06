@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { countIndexBreakdown, findMetaLibraryIds } from '@/lib/repositories/index-abschnitte-repo'
 import { parseFacetDefs, buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
 import { explorerGate } from '@ks/module-explorer'
 
@@ -33,7 +34,6 @@ export async function GET(
     }
 
     const libraryKey = getCollectionNameForLibrary(ctx.library)
-    const col = await getCollectionOnly(libraryKey)
 
     // Scope bestimmen: library (Default), user, all
     const urlObj = new URL(_request.url)
@@ -62,27 +62,20 @@ export async function GET(
       }
     }
 
-    // Zähle direkt aus MongoDB
-    const [metaCount, chapterCount, chunkCount] = await Promise.all([
-      col.countDocuments({ ...baseFilter, kind: 'meta' }),
-      col.countDocuments({ ...baseFilter, kind: 'chapterSummary' }),
-      col.countDocuments({ ...baseFilter, kind: 'chunk' }),
-    ])
-
-    // Eindeutige Dokumente zählen (aus Meta-Dokumenten)
-    const uniqueDocs = await col.distinct('fileId', { ...baseFilter, kind: 'meta' })
+    // Zähle Meta-Dokumente, Kapitel, Abschnitte und eindeutige Dokumente
+    const zaehlung = await countIndexBreakdown(libraryKey, baseFilter)
 
     const breakdown = {
-      doc: metaCount,
-      chapterSummary: chapterCount,
-      chunk: chunkCount,
-      uniqueDocs: uniqueDocs.length,
+      doc: zaehlung.meta,
+      chapterSummary: zaehlung.chapterSummary,
+      chunk: zaehlung.chunk,
+      uniqueDocs: zaehlung.uniqueDocs,
     }
 
     let diag: Record<string, unknown> | undefined
     if (wantDebug) {
       // Debug-Info: Prüfe libraryId-Konsistenz
-      const metaDocs = await col.find({ ...baseFilter, kind: 'meta' }, { projection: { libraryId: 1 } }).limit(100).toArray()
+      const metaDocs = await findMetaLibraryIds(libraryKey, baseFilter, 100)
       let match = 0, missing = 0, other = 0
       for (const doc of metaDocs) {
         const lid = doc.libraryId

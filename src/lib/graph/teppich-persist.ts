@@ -17,8 +17,9 @@
  * @usedIn src/lib/external-jobs/phase-doc-teppich.ts
  */
 
-import type { AnyBulkWriteOperation, Document } from 'mongodb'
-import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { findLibraryMetaDocs } from '@/lib/repositories/index-meta-lesen'
+import { updateMetaFieldsBulk, type MetaFeldUpdate } from '@/lib/repositories/index-meta-schreiben'
 import type { Library } from '@/types/library'
 import { berechneTeppichLagen, type TeppichEingabe } from './teppich-lage'
 import { TEPPICH_PROJEKTION, istTeppichInhalt, leseTeppichEingabe, leseWolkeVorher, type TeppichMetaZeile } from './teppich-felder'
@@ -47,10 +48,8 @@ export async function computeAndStoreTeppich(
   libraryId: string,
   onProgress?: (done: number, total: number) => Promise<void> | void,
 ): Promise<TeppichPersistResult> {
-  const col = await getCollectionOnly(getCollectionNameForLibrary(library))
-  const zeilen = await col
-    .find({ kind: 'meta', libraryId } as unknown as Document, { projection: TEPPICH_PROJEKTION })
-    .toArray() as unknown as TeppichMetaZeile[]
+  const libraryKey = getCollectionNameForLibrary(library)
+  const zeilen = await findLibraryMetaDocs(libraryKey, libraryId, TEPPICH_PROJEKTION) as unknown as TeppichMetaZeile[]
 
   let ausgelassenWebsite = 0
   let ohneKennung = 0
@@ -84,28 +83,24 @@ export async function computeAndStoreTeppich(
   const stand = new Date().toISOString()
   let geschrieben = 0
   for (let start = 0; start < ergebnis.lagen.length; start += SCHREIB_BATCH) {
-    const ops: AnyBulkWriteOperation<Document>[] = ergebnis.lagen.slice(start, start + SCHREIB_BATCH).map((l) => {
+    const ops: MetaFeldUpdate[] = ergebnis.lagen.slice(start, start + SCHREIB_BATCH).map((l) => {
       const w = wolkeVon.get(l.fileId)
       if (!w) throw new Error(`Wolke ohne Platz fuer ${l.fileId} — Raster und Wolke muessen dieselben Dokumente haben`)
       return {
-        updateOne: {
-          filter: { _id: `${l.fileId}-meta`, kind: 'meta' } as unknown as Document,
-          update: {
-            $set: {
-              'docMetaJson.teppich_x': l.x,
-              'docMetaJson.teppich_y': l.y,
-              'docMetaJson.teppich_wx': w.wx,
-              'docMetaJson.teppich_wy': w.wy,
-              'docMetaJson.teppich_stand': stand,
-              ...(l.gewicht !== null ? { 'docMetaJson.teppich_gewicht': l.gewicht } : {}),
-            },
-            // Ohne Umfang kein Gewicht — ein altes darf nicht stehen bleiben.
-            ...(l.gewicht === null ? { $unset: { 'docMetaJson.teppich_gewicht': '' } } : {}),
-          },
+        fileId: l.fileId,
+        set: {
+          'docMetaJson.teppich_x': l.x,
+          'docMetaJson.teppich_y': l.y,
+          'docMetaJson.teppich_wx': w.wx,
+          'docMetaJson.teppich_wy': w.wy,
+          'docMetaJson.teppich_stand': stand,
+          ...(l.gewicht !== null ? { 'docMetaJson.teppich_gewicht': l.gewicht } : {}),
         },
+        // Ohne Umfang kein Gewicht — ein altes darf nicht stehen bleiben.
+        ...(l.gewicht === null ? { unset: ['docMetaJson.teppich_gewicht'] } : {}),
       }
     })
-    const res = await col.bulkWrite(ops, { ordered: false })
+    const res = await updateMetaFieldsBulk(libraryKey, ops)
     geschrieben += res.matchedCount
     if (onProgress) await onProgress(Math.min(start + SCHREIB_BATCH, ergebnis.lagen.length), ergebnis.lagen.length)
   }

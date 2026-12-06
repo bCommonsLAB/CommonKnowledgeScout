@@ -5,7 +5,8 @@ import { buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
 import { baueSuchFilter } from '@/lib/chat/docs-suchfilter'
 import { resolveFacetScope } from '@/lib/chat/facet-scope'
 import { facetsSelectedToMongoFilter } from '@/lib/chat/common/filters'
-import { findDocs, findDocsGrouped, distinctViewTypes, getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { findDocs, findDocsGrouped, distinctViewTypes, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { findMetaDoc } from '@/lib/repositories/index-meta-lesen'
 import { maybePublicationFilter } from '@/lib/chat/publication-filter'
 import { isValidDetailViewType, getSummableFields } from '@/lib/detail-view-types/registry'
 import { aggregateDocFieldSums } from '@/lib/repositories/vector-repo-sums'
@@ -15,7 +16,6 @@ import { resolveColumnSort } from '@/lib/documents/column-sort'
 import { buildGallerySort } from '@/lib/documents/gallery-sort'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { sortStarsPruefen, sternFilterAnhaengen, sternFilterAusQuery } from '@/lib/documents/stern-filter'
-import type { Document } from 'mongodb'
 import { explorerGate } from '@ks/module-explorer'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ libraryId: string }> }) {
@@ -295,21 +295,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     // Wenn includeImageUrls=true, lade Image-URLs für alle Dokumente
     // Ansonsten werden sie lazy-loaded über die separate Route
     if (includeImageUrls) {
-      const col = await getCollectionOnly(libraryKey)
       const itemsWithImages = await Promise.all(
         result.items.map(async (item) => {
           if (!item.fileId) return item
           
-          const doc = await col.findOne(
-            { _id: `${item.fileId}-meta`, kind: 'meta' } as Partial<Document>,
-            {
-              projection: {
-                _id: 0,
-                speakers_image_url: 1,
-                'docMetaJson.speakers_image_url': 1,
-              }
-            }
-          )
+          const doc = await findMetaDoc(libraryKey, item.fileId, {
+            _id: 0,
+            speakers_image_url: 1,
+            'docMetaJson.speakers_image_url': 1,
+          })
           
           if (!doc) return item
           
