@@ -8,6 +8,7 @@
  * und der Ablage-Cache des Registers dieselben Namen tragen wie im vollen
  * Lauf. Gelesen wird Version vor Inhalt, geschrieben nur mit `ifVersion` —
  * ein Schreiber dazwischen laesst den Aufruf scheitern statt ihn zu ueberschreiben.
+ * Die Abschluss-Mail geht ueber `dispatchMail` (Mailjet + `mail_log`) an den Owner.
  *
  * @module mcp
  */
@@ -16,17 +17,23 @@ import { BERICHT_FILE_NAME } from '@/lib/agent-view/archive-scan'
 import { toIso } from '@/lib/agent-view/archive-scan-readers'
 import { SITZUNGEN_FILE_NAME, SITZUNGS_SPRACHE, SITZUNGS_VORLAGE } from '@/lib/agent-view/sichten/sitzungen-types'
 import { SICHTEN_ORDNER } from '@/lib/agent-view/sichten/types'
-import type { EintragPorts } from '@/lib/agent-view/sitzungen-register/eintragen/eintragen-typen'
+import { ABSCHLUSS_MAIL_ART, meldeAbschluss } from '@/lib/agent-view/sitzungen-register/eintragen/abschluss-melden'
+import type { EintragPorts, MailModus } from '@/lib/agent-view/sitzungen-register/eintragen/eintragen-typen'
 import { registerNachLauf } from '@/lib/agent-view/sitzungen-register/register-dienst'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { holeNachKennung } from '@/lib/repositories/agent-view-sitzungen-repo'
+import { findOwnerEmailByLibraryId } from '@/lib/repositories/libraries-repo'
+import { mailSchonGesendet } from '@/lib/repositories/mail-log-repo'
 import { findeTransformationenNachVorlage, setzeQuellFrontmatter } from '@/lib/repositories/shadow-twin-transformationen'
+import { dispatchMail } from '@/lib/services/mail-dispatch'
 import { supportsVersioning, type StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { FolderPathNotFoundError } from './resolve-folder'
 import { loeseAdresse } from './storage/adressierung'
 
-export function eintragPorts(args: { library: Library; provider: StorageProvider }): EintragPorts {
+interface MailWahl { modus: MailModus; folgeaufgaben: string | null }
+
+export function eintragPorts(args: { library: Library; provider: StorageProvider; mail: MailWahl }): EintragPorts {
   const { provider } = args
   const libraryId = args.library.id
 
@@ -89,5 +96,23 @@ export function eintragPorts(args: { library: Library; provider: StorageProvider
       },
     },
     jetzt: () => new Date(),
+    melden: (eingabe) =>
+      meldeAbschluss(eingabe, {
+        ...args.mail,
+        owner: () => findOwnerEmailByLibraryId(libraryId),
+        schonGesendet: (schluessel) => mailSchonGesendet(ABSCHLUSS_MAIL_ART, 'mailSchluessel', schluessel),
+        senden: (m, an, kontext) =>
+          dispatchMail(
+            ABSCHLUSS_MAIL_ART,
+            {
+              From: { Email: process.env.MAILJET_FROM_EMAIL, Name: process.env.MAILJET_FROM_NAME || 'KnowledgeScout' },
+              To: [{ Email: an }],
+              Subject: m.betreff,
+              TextPart: m.text,
+              HTMLPart: m.html,
+            },
+            { libraryId, ...kontext },
+          ),
+      }),
   }
 }
