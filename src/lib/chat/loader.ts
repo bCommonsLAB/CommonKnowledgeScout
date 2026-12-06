@@ -19,7 +19,7 @@
  * 
  * @dependencies
  * - @/lib/services/library-service: Library service for loading libraries
- * - @/lib/mongodb-service: MongoDB access for public library lookup
+ * - @/lib/repositories/libraries-repo: Besitzer-Suche fuer die Migration
  * - @/lib/chat/config: Chat configuration normalization
  * - @/types/library: Library type definitions
  */

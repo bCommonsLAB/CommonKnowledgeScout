@@ -489,3 +489,33 @@ auf MongoDB, bis eine spätere Stufe sie braucht.
   verschiebt sie nicht.
 - Wartungsskripte (`src/lib/storage-remap/**`) und Nein-Domänen werden in
   der Naht nur aufgelistet, nicht umgebaut (Wächter-Test, Ausnahmeliste).
+
+### 11.4 Stand der Naht (06.12.2026)
+
+Die Naht ist geschlossen: Außerhalb von `src/lib/repositories/`,
+`src/lib/db/` und `src/lib/mongodb-service.ts` greift kein Code einer
+Desktop-Domäne mehr direkt auf MongoDB zu. Der Wächter
+`tests/unit/repositories/mongo-naht.test.ts` hält das fest; er meldet
+Treffer außerhalb der Ausnahmeliste und Ausnahmen, die nicht mehr greifen.
+
+| Domäne (Welle) | Neue oder erweiterte Repos | Vorher direkt in |
+|---|---|---|
+| `libraries` (P2) | `libraries-repo`, `libraries-suche-repo`, `library-geteilter-zugang` | `LibraryService`, `chat/loader`, Route `access-request` |
+| `external_jobs`, `worker_heartbeats` (P4) | `worker-herzschlag-repo`, `external-jobs-wartung-repo`, `external-jobs-fair-share-queries` (verschoben) | `external-jobs/worker-herzschlag`, `verwaiste-jobs`, Route `start` |
+| Index (P6) | `index-meta-lesen`, `index-abschnitte-repo`, `index-meta-schreiben`, `vector-index-verwaltung` | 11 Routen unter `api/chat/[libraryId]`, DIVA-Klassifikation, Retriever `chunks`/`chunk-summary`, `facetten-aus-meta`, `golden-set/lauf`, vier Graph-Dienste |
+
+Die übrigen Ja-Domänen (P1, P3, P5) lagen schon vorher hinter Repos.
+
+**Ausnahmen** (mit Grund im Wächter):
+
+- Repos neben dem Ordner: `external-jobs-repository` (mit `start-lock`,
+  P4) und `wizard-session-repository` (P3) ziehen mit ihrer
+  Drizzle-Umsetzung um; `event-job-repository`, `session-repository`
+  gehören zur Event-Domäne (nein).
+- Server-Werkzeuge: `storage-remap/**`, `thumbnail-repair-service`,
+  `speicher/library-aufschluesseln`, `speicher/sammlungen-lesen`,
+  `admin/alle-libraries`, `public/public-library-owner`,
+  `library-verification/document-source`, `integration-tests/validators`,
+  Routen `db-test`, `debug-libraries` und die Atlas-Diagnose
+  `index-status-extended` (der Desktop braucht in P6 eine eigene).
+- Später: `instanzdaten-format`, `instanzdaten-import` (Owner 06.12.2026).

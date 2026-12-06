@@ -19,7 +19,7 @@
  * - src/contexts/storage-context.tsx: Storage context uses service
  * 
  * @dependencies
- * - @/lib/mongodb-service: MongoDB connection and collection access
+ * - @/lib/repositories/libraries-repo, libraries-suche-repo: Zugriff auf die Sammlung libraries
  * - @/types/library: Library type definitions
  */
 
