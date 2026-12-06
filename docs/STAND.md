@@ -735,6 +735,11 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Geplant: Bestandslauf in Dev und Prod (`scripts/verzeichnis-bestand.ts`,
   Owner), Probe „bestehende Library in leerer Instanz aufbauen und
   vergleichen", Souveränitäts-Probe in CI (E21)
+  Gemacht (Stufe 3, 06.12.): Domänen der Desktop-Instanz festgelegt und
+  Repo-Naht geschlossen (Plan §11, #573); Welle P1: `templates`,
+  `llm_models`, `erschliessung_verbrauch` mit zweiter Umsetzung in SQL
+  hinter denselben Repos, Wahl über `KS_DB_MODE` (Server `mongodb`).
+  Geplant: P2 `libraries`, dann P3–P6 nach Plan §11
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),
   Wellen Z1–Z4; nimmt A4 des Speicher-Zwischenschnitts auf und löst ADR 0005
