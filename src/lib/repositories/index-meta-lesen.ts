@@ -127,3 +127,13 @@ export async function findIndexDocsByFilter(
   const col = await getCollectionOnly(libraryKey)
   return col.find(filter as unknown as Document, projection ? { projection } : undefined).toArray()
 }
+
+/**
+ * Meta-Dokumente, die zusätzlich zum Filter passen (Welle P3: aus
+ * `queries-repo` hierher, Cache-Hash zählt gefilterte Dokumente). Leerer
+ * Filter zählt alle Meta-Dokumente.
+ */
+export async function countMetaDocsByFilter(libraryKey: string, filter: IndexFilter): Promise<number> {
+  const col = await getCollectionOnly(libraryKey)
+  return col.countDocuments({ kind: 'meta', ...filter })
+}

@@ -750,9 +750,14 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   `llm_models`, `erschliessung_verbrauch` mit zweiter Umsetzung in SQL
   hinter denselben Repos, Wahl über `KS_DB_MODE` (Server `mongodb`);
   Welle P2: `libraries` in SQL (Konto und Library mit Besitzer), geteilter
-  Zugang als Fähigkeit (Plan §11.6, PR offen).
-  Geplant: P3 (Sterne, Kommentare, Chats, Fragen, Erfassungs-Assistent),
-  dann P4–P6 nach Plan §11
+  Zugang als Fähigkeit (Plan §11.6, #581); Wellen P3–P5 in einem
+  Sammel-PR: Sterne, Kommentare, Chats, Fragen-Log, Story-Perspektiven
+  und Erfassungs-Assistent (§11.7), Aufträge und Worker-Herzschlag mit
+  Holen ohne Doppelvergabe (§11.8), Twin-Index und Transkript-Abschnitte
+  (§11.9); Migrationen 0003–0005.
+  Geplant: P6 (Index, Vektorsuche, Galerie-Abfrage mit Sternen,
+  Retriever-Filter ohne MongoDB-Form), dann O3 (App startet lokal,
+  spielt die Migrationen ein)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),
   Wellen Z1–Z4; nimmt A4 des Speicher-Zwischenschnitts auf und löst ADR 0005

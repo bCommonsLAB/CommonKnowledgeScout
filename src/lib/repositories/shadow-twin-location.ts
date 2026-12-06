@@ -13,11 +13,39 @@
  * @module repositories
  */
 
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getCollection } from '@/lib/mongodb-service'
 import {
   getShadowTwinCollectionName,
   type ShadowTwinDocument,
 } from '@/lib/repositories/shadow-twin-repo'
+import { sqlShadowTwinPflege } from './shadow-twin-pflege-sql'
+import type { ShadowTwinPflege } from './shadow-twin-speicher'
+
+type OrtSpeicher = Pick<ShadowTwinPflege, 'gibtEs' | 'setzeOrt'>
+
+/** MongoDB (Welle P5: SQL in `shadow-twin-pflege-sql.ts`). */
+const mongo: OrtSpeicher = {
+  async gibtEs(libraryId, sourceId) {
+    const col = await getCollection<ShadowTwinDocument>(getShadowTwinCollectionName(libraryId))
+    return (await col.countDocuments({ libraryId, sourceId }, { limit: 1 })) > 0
+  },
+  async setzeOrt(libraryId, sourceId, ort, jetzt) {
+    const col = await getCollection<ShadowTwinDocument>(getShadowTwinCollectionName(libraryId))
+    const res = await col.updateOne(
+      { libraryId, sourceId },
+      {
+        $set: {
+          sourceName: ort.sourceName,
+          parentId: ort.parentId,
+          ...(ort.neueSourceId ? { sourceId: ort.neueSourceId } : {}),
+          updatedAt: jetzt,
+        },
+      },
+    )
+    return res.matchedCount > 0
+  },
+}
 
 /**
  * Setzt `sourceName`/`parentId` des Twin-Dokuments; mit `newSourceId` (≠
@@ -34,13 +62,12 @@ export async function updateShadowTwinSourceLocation(args: {
 }): Promise<void> {
   const { libraryId, sourceId, sourceName, parentId } = args
   const newSourceId = args.newSourceId && args.newSourceId !== sourceId ? args.newSourceId : undefined
-  const col = await getCollection<ShadowTwinDocument>(getShadowTwinCollectionName(libraryId))
+  const speicher = await waehleUmsetzung<OrtSpeicher>({ mongodb: () => mongo, postgres: sqlShadowTwinPflege })
 
   if (newSourceId) {
-    // Der Index (libraryId, sourceId) ist unique — ein Duplikat wuerde die
+    // Der Schluessel (libraryId, sourceId) ist eindeutig — ein Duplikat wuerde die
     // Familie zerlegen statt umziehen.
-    const belegt = await col.countDocuments({ libraryId, sourceId: newSourceId }, { limit: 1 })
-    if (belegt > 0) {
+    if (await speicher.gibtEs(libraryId, newSourceId)) {
       throw new Error(
         `updateShadowTwinSourceLocation: unter der neuen sourceId=${newSourceId} liegt schon ein Twin-Dokument — ` +
           'erst twins_pruefen/twins_synchronisieren, dann erneut umziehen',
@@ -48,18 +75,8 @@ export async function updateShadowTwinSourceLocation(args: {
     }
   }
 
-  const res = await col.updateOne(
-    { libraryId, sourceId },
-    {
-      $set: {
-        sourceName,
-        parentId,
-        ...(newSourceId ? { sourceId: newSourceId } : {}),
-        updatedAt: new Date().toISOString(),
-      },
-    },
-  )
-  if (res.matchedCount === 0) {
+  const getroffen = await speicher.setzeOrt(libraryId, sourceId, { sourceName, parentId, neueSourceId: newSourceId }, new Date().toISOString())
+  if (!getroffen) {
     throw new Error(`updateShadowTwinSourceLocation: kein Twin-Dokument fuer sourceId=${sourceId}`)
   }
 }

@@ -1,190 +1,83 @@
 /**
- * @fileoverview Chats Repository - MongoDB Repository for Chat Management
- * 
+ * @fileoverview Chats Repository
+ *
  * @description
- * Repository for managing chats in MongoDB. Handles CRUD operations for chats,
- * supports both authenticated users (userEmail) and anonymous users (sessionId).
- * Provides chat listing, creation, retrieval, and update operations with optimized
- * indexes for performance.
- * 
+ * Fassade der Domaene `chats` (Welle P3, Plan `library-lebenszyklus` §11.7).
+ * Chats gehoeren angemeldeten Personen (E-Mail) oder anonymen Sitzungen
+ * (Session-ID). Die Daten liegen je nach `KS_DB_MODE` in MongoDB oder
+ * PostgreSQL/PGlite; Schnittstelle und Umsetzungen in
+ * `src/lib/repositories/chats-*.ts`.
+ *
  * @module chat
- * 
- * @exports
- * - createChat: Creates a new chat
- * - listChats: Lists chats for a library and user/session
- * - getChatById: Retrieves a chat by ID
- * - touchChat: Updates chat timestamp
- * - deleteChat: Deletes a chat
- * 
+ *
  * @usedIn
  * - src/app/api/chat: Chat API routes use repository
- * - src/components/library/chat: Chat components use repository
- * 
- * @dependencies
- * - @/lib/mongodb-service: MongoDB connection and collection access
- * - @/types/chat: Chat type definitions
- * - mongodb: MongoDB driver types
- * - crypto: UUID generation
  */
 
-import { getCollection } from '@/lib/mongodb-service'
 import crypto from 'crypto'
-import type { Collection, UpdateFilter } from 'mongodb'
 import type { Chat } from '@/types/chat'
+import { waehleUmsetzung } from './umsetzung'
+import { mongoChats } from '@/lib/repositories/chats-mongo'
+import type { ChatBesitz, ChatsSpeicher } from '@/lib/repositories/chats-speicher'
+import { sqlChats } from '@/lib/repositories/chats-sql'
 
-const COLLECTION_NAME = 'chats'
+function chats(): Promise<ChatsSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoChats, postgres: sqlChats })
+}
 
-/**
- * Gibt die MongoDB-Collection für Chats zurück und erstellt Indizes
- */
-async function getChatsCollection(): Promise<Collection<Chat>> {
-  const col = await getCollection<Chat>(COLLECTION_NAME)
-  try {
-    await Promise.all([
-      col.createIndex({ chatId: 1 }, { unique: true, name: 'chatId_unique' }),
-      col.createIndex({ libraryId: 1, userEmail: 1, createdAt: -1 }, { name: 'library_user_createdAt_desc' }),
-      col.createIndex({ libraryId: 1, sessionId: 1, createdAt: -1 }, { name: 'library_session_createdAt_desc' }),
-      col.createIndex({ userEmail: 1, createdAt: -1 }, { name: 'user_createdAt_desc' }),
-      col.createIndex({ sessionId: 1, createdAt: -1 }, { name: 'session_createdAt_desc' }),
-    ])
-  } catch {
-    // Indizes existieren bereits oder Fehler beim Erstellen (ignorieren)
-  }
-  return col
+/** E-Mail-Adresse (enthaelt `@`) oder Session-ID fuer anonyme Nutzer. */
+function besitzVon(userEmailOrSessionId: string): ChatBesitz {
+  return userEmailOrSessionId.includes('@') ? { userEmail: userEmailOrSessionId } : { sessionId: userEmailOrSessionId }
 }
 
 /**
  * Erstellt einen neuen Chat
- * 
+ *
  * @param libraryId Bibliothek-ID
  * @param userEmailOrSessionId E-Mail-Adresse des Benutzers oder Session-ID für anonyme Nutzer
  * @param title Chat-Titel (max. ~60 Zeichen)
  * @returns Chat-ID des erstellten Chats
  */
-export async function createChat(
-  libraryId: string,
-  userEmailOrSessionId: string,
-  title: string
-): Promise<string> {
-  const col = await getChatsCollection()
+export async function createChat(libraryId: string, userEmailOrSessionId: string, title: string): Promise<string> {
   const chatId = crypto.randomUUID()
   const now = new Date()
-  
-  // Prüfe, ob es eine E-Mail-Adresse oder Session-ID ist
-  const isEmail = userEmailOrSessionId.includes('@')
   const payload: Chat = {
     chatId,
     libraryId,
-    ...(isEmail ? { userEmail: userEmailOrSessionId } : { sessionId: userEmailOrSessionId }),
+    ...besitzVon(userEmailOrSessionId),
     title: title.slice(0, 60), // Stelle sicher, dass Titel nicht länger als 60 Zeichen ist
     createdAt: now,
     updatedAt: now,
   }
-  
-  await col.insertOne(payload)
+  await (await chats()).anlegen(payload)
   return chatId
 }
 
 /**
- * Listet alle Chats für eine Bibliothek und einen Benutzer oder eine Session
- * 
- * @param libraryId Bibliothek-ID
- * @param userEmailOrSessionId E-Mail-Adresse des Benutzers oder Session-ID
- * @param limit Maximale Anzahl der zurückgegebenen Chats (Standard: 50)
- * @returns Liste der Chats, sortiert nach createdAt (neueste zuerst)
+ * Listet alle Chats für eine Bibliothek und einen Benutzer oder eine Session,
+ * sortiert nach createdAt (neueste zuerst); höchstens `limit` (Standard 50, 1–100).
  */
-export async function listChats(
-  libraryId: string,
-  userEmailOrSessionId: string,
-  limit?: number
-): Promise<Chat[]> {
-  const col = await getChatsCollection()
+export async function listChats(libraryId: string, userEmailOrSessionId: string, limit?: number): Promise<Chat[]> {
   const lim = Math.max(1, Math.min(100, Number(limit ?? 50)))
-  
-  const isEmail = userEmailOrSessionId.includes('@')
-  const filter = isEmail 
-    ? { libraryId, userEmail: userEmailOrSessionId }
-    : { libraryId, sessionId: userEmailOrSessionId }
-  
-  const cursor = col
-    .find(filter)
-    .sort({ createdAt: -1 })
-    .limit(lim)
-  
-  return await cursor.toArray()
+  return (await chats()).liste(libraryId, besitzVon(userEmailOrSessionId), lim)
 }
 
-/**
- * Lädt einen Chat anhand seiner ID
- * 
- * @param chatId Chat-ID
- * @param userEmailOrSessionId E-Mail-Adresse des Benutzers oder Session-ID (für Sicherheit)
- * @returns Chat oder null, wenn nicht gefunden
- */
-export async function getChatById(
-  chatId: string,
-  userEmailOrSessionId: string
-): Promise<Chat | null> {
-  const col = await getChatsCollection()
-  const isEmail = userEmailOrSessionId.includes('@')
-  const filter = isEmail 
-    ? { chatId, userEmail: userEmailOrSessionId }
-    : { chatId, sessionId: userEmailOrSessionId }
-  return await col.findOne(filter)
+/** Lädt einen Chat anhand seiner ID, nur für dieselbe Person bzw. Session; null, wenn nicht gefunden. */
+export async function getChatById(chatId: string, userEmailOrSessionId: string): Promise<Chat | null> {
+  return (await chats()).lesen(chatId, besitzVon(userEmailOrSessionId))
 }
 
-/**
- * Aktualisiert den Titel eines Chats
- * 
- * @param chatId Chat-ID
- * @param title Neuer Chat-Titel (max. ~60 Zeichen)
- */
-export async function updateChatTitle(
-  chatId: string,
-  title: string
-): Promise<void> {
-  const col = await getChatsCollection()
-  const update: UpdateFilter<Chat> = {
-    $set: {
-      title: title.slice(0, 60), // Stelle sicher, dass Titel nicht länger als 60 Zeichen ist
-      updatedAt: new Date(),
-    },
-  }
-  await col.updateOne({ chatId }, update)
+/** Aktualisiert den Titel eines Chats (max. ~60 Zeichen). */
+export async function updateChatTitle(chatId: string, title: string): Promise<void> {
+  await (await chats()).aendern(chatId, { title: title.slice(0, 60), updatedAt: new Date() })
 }
 
-/**
- * Aktualisiert das updatedAt-Feld eines Chats (z.B. wenn eine neue Query hinzugefügt wird)
- * 
- * @param chatId Chat-ID
- */
+/** Aktualisiert das updatedAt-Feld eines Chats (z.B. wenn eine neue Query hinzugefügt wird). */
 export async function touchChat(chatId: string): Promise<void> {
-  const col = await getChatsCollection()
-  const update: UpdateFilter<Chat> = {
-    $set: {
-      updatedAt: new Date(),
-    },
-  }
-  await col.updateOne({ chatId }, update)
+  await (await chats()).aendern(chatId, { updatedAt: new Date() })
 }
 
-/**
- * Löscht einen Chat
- * 
- * @param chatId Chat-ID
- * @param userEmailOrSessionId E-Mail-Adresse des Benutzers oder Session-ID (für Sicherheit)
- * @returns true, wenn Chat gelöscht wurde, false wenn nicht gefunden
- */
-export async function deleteChat(
-  chatId: string,
-  userEmailOrSessionId: string
-): Promise<boolean> {
-  const col = await getChatsCollection()
-  const isEmail = userEmailOrSessionId.includes('@')
-  const filter = isEmail 
-    ? { chatId, userEmail: userEmailOrSessionId }
-    : { chatId, sessionId: userEmailOrSessionId }
-  const result = await col.deleteOne(filter)
-  return result.deletedCount > 0
+/** Löscht einen Chat der Person bzw. Session; true, wenn gelöscht. */
+export async function deleteChat(chatId: string, userEmailOrSessionId: string): Promise<boolean> {
+  return (await chats()).loeschen(chatId, besitzVon(userEmailOrSessionId))
 }
-

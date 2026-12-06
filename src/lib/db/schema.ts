@@ -18,3 +18,14 @@ export { erschliessungVerbrauch, libraries, libraryAccounts, llmModels, template
 export const schema = { erschliessungVerbrauch, libraries, libraryAccounts, llmModels, templates }
 
 export type Schema = typeof schema
+
+// Welle P3 (Plan library-lebenszyklus §11.7): Sterne, Kommentare, Chats, Fragen,
+// Story-Perspektiven, Erfassungs-Assistent. Nur angefuegt; die Repos lesen die
+// Tabellen ueber diese Exporte (`db.select().from(...)`), nicht ueber `schema`.
+export { sourceComments, sourceUserStates } from './schema/sterne-kommentare'
+export { chats, queries } from './schema/chats-fragen'
+export { userStoryPerspektiven, wizardSessions } from './schema/perspektiven-assistent'
+// Welle P4: Auftraege des Workers (Plan library-lebenszyklus §11.8)
+export { externalJobs, workerHeartbeats } from './schema/external-jobs'
+// Welle P5: Twin-Index und Transkript-Abschnitte (Plan library-lebenszyklus §11.9).
+export { shadowTwins, transcriptSegments } from './schema/shadow-twins'

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getWizardSessionById, setWizardSessionStatus } from '@/lib/wizard-session-repository'
+import { getWizardSessionById, setWizardSessionStatus } from '@/lib/repositories/wizard-session-repo'
 import { getWizardUserIdentifier } from '@/lib/wizard-session-logger'
 import type { WizardSession, WizardSessionError } from '@/types/wizard-session'
 

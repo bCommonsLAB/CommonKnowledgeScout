@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createWizardEvent, getWizardUserIdentifier } from '@/lib/wizard-session-logger'
-import { appendWizardEvent, createWizardSession } from '@/lib/wizard-session-repository'
+import { appendWizardEvent, createWizardSession } from '@/lib/repositories/wizard-session-repo'
 
 interface StartWizardSessionBody {
   templateId: string

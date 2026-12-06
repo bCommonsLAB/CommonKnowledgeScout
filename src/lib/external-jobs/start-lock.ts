@@ -14,22 +14,18 @@
  * Ein beendeter Job wird nicht noch einmal gestartet; dafuer legt die
  * Pipeline einen neuen Job an.
  *
+ * Gesetzt wird sie im Repository (`ExternalJobsRepository.acquireStartLock`):
+ * in MongoDB ueber `startLockFreiFilter` (`repositories/external-jobs-mongo-sammlung.ts`),
+ * in SQL in einem einzigen UPDATE mit derselben Bedingung.
+ *
  * @module external-jobs
  */
-
-import type { Filter } from 'mongodb'
-import type { ExternalJob } from '@/types/external-job'
 
 export interface StartLock {
   startRequestId: string | null
   workerId: string | null
   pid: number
   at: Date
-}
-
-/** Dokument-Filter, unter dem die Sperre gesetzt werden darf. */
-export function startLockFreiFilter(jobId: string): Filter<ExternalJob> {
-  return { jobId, $or: [{ startLock: { $exists: false } }, { status: 'failed' }] }
 }
 
 export function neueStartLock(args: { startRequestId: string | null; workerId: string | null; pid: number }): StartLock {

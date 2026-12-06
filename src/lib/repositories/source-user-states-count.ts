@@ -2,23 +2,25 @@
  * @fileoverview Sterne-ZAHL ohne Namen (ADR 0012, Fokus aus Sternen)
  *
  * @description
- * `buildFavoriteLookupStages` (source-user-states-repo.ts) haengt Zahl,
+ * `buildFavoriteLookupStages` (source-user-states-mongo.ts) haengt Zahl,
  * Voter-Namen und `isFavorite` an und liefert fuer Nicht-Mitglieder bewusst
  * NICHTS. Mit dem Library-Schalter `publicPublishing.starCountsPublic` soll
  * die Zahl der Sterne oeffentlich werden, die Namen nicht. Dafuer gibt es
  * hier Stages, die nur `favoriteCount` berechnen, und die Auswahl, welche
- * Stages ein Aufruf bekommt. Dazu die fileId-Liste fuer `starred=<k>`.
+ * Stages ein Aufruf bekommt. Die Stages sind MongoDB-Form und haengen sich an
+ * die Index-Abfrage (P6); die fileId-Liste fuer `starred=<k>` kommt aus der Fassade.
  *
  * @module repositories
  */
 
-import { getCollection } from '@/lib/mongodb-service'
 import type { Document } from 'mongodb'
-import type { SourceUserState } from '@/types/source-user-state'
 import {
   SOURCE_USER_STATES_COLLECTION,
   buildFavoriteLookupStages,
-} from './source-user-states-repo'
+} from './source-user-states-mongo'
+
+/** Liegt seit Welle P3 hinter der Schnittstelle (MongoDB oder SQL), Fassade `source-user-states-repo`. */
+export { fileIdsMitMindestSternen } from './source-user-states-repo'
 
 /**
  * Aggregation-Stages, die NUR `favoriteCount` an Meta-Dokumente haengen —
@@ -82,29 +84,4 @@ export function waehleSterneStages(auswahl: SterneStagesAuswahl): Document[] {
     return buildFavoriteCountStages(auswahl.libraryId)
   }
   return []
-}
-
-/**
- * fileIds einer Library mit mindestens `k` Sternen (k >= 1). Grundlage fuer
- * den serverseitigen Filter `starred=<k>`; die Liste geht als
- * `fileId: { $in }` in den Basisfilter, damit Liste, `total` und
- * Facetten-Zahlen uebereinstimmen.
- */
-export async function fileIdsMitMindestSternen(libraryId: string, k: number): Promise<string[]> {
-  if (!libraryId) {
-    throw new Error('fileIdsMitMindestSternen: libraryId ist erforderlich')
-  }
-  if (!Number.isInteger(k) || k < 1) {
-    throw new Error(`fileIdsMitMindestSternen: k muss eine ganze Zahl >= 1 sein, bekommen: ${String(k)}`)
-  }
-  const col = await getCollection<SourceUserState>(SOURCE_USER_STATES_COLLECTION)
-  const rows = await col
-    .aggregate<{ _id: string; n: number }>([
-      { $match: { libraryId, state: 'favorite' } },
-      { $group: { _id: '$fileId', n: { $sum: 1 } } },
-      { $match: { n: { $gte: k } } },
-      { $project: { _id: 1 } },
-    ])
-    .toArray()
-  return rows.map((r) => r._id).filter((id): id is string => typeof id === 'string' && id.length > 0)
 }

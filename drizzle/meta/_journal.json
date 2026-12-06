@@ -22,6 +22,27 @@
       "when": 1796564579652,
       "tag": "0002_p2_libraries",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796596146019,
+      "tag": "0003_p3_sterne_chats",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796596146020,
+      "tag": "0004_p4_auftraege",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796596146021,
+      "tag": "0005_p5_twins",
+      "breakpoints": true
     }
   ]
 }

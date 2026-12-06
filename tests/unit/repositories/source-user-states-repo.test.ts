@@ -228,7 +228,7 @@ describe('source-user-states-repo', () => {
 
   describe('buildFavoriteLookupStages', () => {
     it('liefert Lookup + AddFields + Project, wenn userEmail vorhanden', async () => {
-      const repo = await import('@/lib/repositories/source-user-states-repo')
+      const repo = await import('@/lib/repositories/source-user-states-mongo')
       const stages = repo.buildFavoriteLookupStages('lib-1', 'Anna@Example.COM')
 
       expect(stages).toHaveLength(3)
@@ -252,14 +252,14 @@ describe('source-user-states-repo', () => {
     })
 
     it('liefert leere Stages bei leerem userEmail (Datenschutz)', async () => {
-      const repo = await import('@/lib/repositories/source-user-states-repo')
+      const repo = await import('@/lib/repositories/source-user-states-mongo')
       expect(repo.buildFavoriteLookupStages('lib-1', '')).toEqual([])
       expect(repo.buildFavoriteLookupStages('lib-1', null)).toEqual([])
       expect(repo.buildFavoriteLookupStages('lib-1', undefined)).toEqual([])
     })
 
     it('wirft bei fehlender libraryId', async () => {
-      const repo = await import('@/lib/repositories/source-user-states-repo')
+      const repo = await import('@/lib/repositories/source-user-states-mongo')
       expect(() => repo.buildFavoriteLookupStages('', 'anna@example.com')).toThrow(/libraryId/)
     })
   })

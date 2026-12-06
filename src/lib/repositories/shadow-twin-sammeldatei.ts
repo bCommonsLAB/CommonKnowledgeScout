@@ -12,7 +12,38 @@
  * @module repositories
  */
 
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection, ensureShadowTwinIndexes, type ShadowTwinDocument } from './shadow-twin-repo'
+import { sqlShadowTwinPflege } from './shadow-twin-pflege-sql'
+import type { ShadowTwinAbfragen, ShadowTwinPflege } from './shadow-twin-speicher'
+
+type SammeldateiSpeicher = Pick<ShadowTwinPflege, 'setzeSammeldatei'> & Pick<ShadowTwinAbfragen, 'sammeldateienMitQuelle'>
+
+/** MongoDB (Welle P5: SQL in `shadow-twin-pflege-sql.ts`). */
+const mongo: SammeldateiSpeicher = {
+  async setzeSammeldatei({ libraryId, sourceId, kopf, quellenIds, jetzt }) {
+    await ensureShadowTwinIndexes(libraryId)
+    const col = await getShadowTwinCollection(libraryId)
+    await col.updateOne(
+      { libraryId, sourceId },
+      {
+        $set: {
+          libraryId, userEmail: kopf.userEmail, sourceId,
+          sourceName: kopf.sourceName, parentId: kopf.parentId, updatedAt: jetzt,
+          compositeSources: quellenIds,
+        },
+        $setOnInsert: { createdAt: jetzt, artifacts: {}, filesystemSync: { enabled: false, shadowTwinFolderId: null, lastSyncedAt: null } },
+      },
+      { upsert: true },
+    )
+  },
+  async sammeldateienMitQuelle(libraryId, sourceId) {
+    const col = await getShadowTwinCollection(libraryId)
+    return col.find({ libraryId, compositeSources: sourceId }).sort({ sourceName: 1 }).toArray()
+  },
+}
+
+const speicher = () => waehleUmsetzung<SammeldateiSpeicher>({ mongodb: () => mongo, postgres: sqlShadowTwinPflege })
 
 /**
  * Vermerkt die Quellen einer Sammeldatei. Upsert: Laeuft der Loader vor dem
@@ -28,26 +59,15 @@ export async function setzeSammeldateiQuellen(args: {
   quellenIds: readonly string[]
 }): Promise<void> {
   if (!args.sourceId) throw new Error('setzeSammeldateiQuellen: sourceId fehlt')
-  await ensureShadowTwinIndexes(args.libraryId)
-  const col = await getShadowTwinCollection(args.libraryId)
-  const now = new Date().toISOString()
-  await col.updateOne(
-    { libraryId: args.libraryId, sourceId: args.sourceId },
-    {
-      $set: {
-        libraryId: args.libraryId, userEmail: args.userEmail, sourceId: args.sourceId,
-        sourceName: args.sourceName, parentId: args.parentId, updatedAt: now,
-        compositeSources: [...new Set(args.quellenIds)],
-      },
-      $setOnInsert: { createdAt: now, artifacts: {}, filesystemSync: { enabled: false, shadowTwinFolderId: null, lastSyncedAt: null } },
-    },
-    { upsert: true },
-  )
+  await (await speicher()).setzeSammeldatei({
+    libraryId: args.libraryId, sourceId: args.sourceId,
+    kopf: { userEmail: args.userEmail, sourceName: args.sourceName, parentId: args.parentId },
+    quellenIds: [...new Set(args.quellenIds)], jetzt: new Date().toISOString(),
+  })
 }
 
 /** Twin-Dokumente aller Sammeldateien, die diese Quelle enthalten — eine indizierte Abfrage. */
 export async function findeSammeldateienMitQuelle(libraryId: string, sourceId: string): Promise<ShadowTwinDocument[]> {
   if (!sourceId) throw new Error('findeSammeldateienMitQuelle: sourceId fehlt')
-  const col = await getShadowTwinCollection(libraryId)
-  return col.find({ libraryId, compositeSources: sourceId }).sort({ sourceName: 1 }).toArray()
+  return (await speicher()).sammeldateienMitQuelle(libraryId, sourceId)
 }

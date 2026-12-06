@@ -32,9 +32,6 @@ const WARTUNG = 'Wartung/Diagnose, nur auf dem Server (Domaene "nein", §11)'
 /** Ausdrückliche Ausnahmen: Pfad → Grund. */
 const AUSNAHMEN: Record<string, string> = {
   // Repos, die (noch) neben dem Ordner liegen
-  'src/lib/external-jobs-repository.ts': `${REPO_AUSSERHALB}; P4, Umzug mit der Drizzle-Umsetzung`,
-  'src/lib/external-jobs/start-lock.ts': 'Filter-Typ fuer external-jobs-repository; zieht mit ihm um (P4)',
-  'src/lib/wizard-session-repository.ts': `${REPO_AUSSERHALB}; P3, Umzug mit der Drizzle-Umsetzung`,
   'src/lib/event-job-repository.ts': `${REPO_AUSSERHALB}; Event-Domaene, kein Desktop`,
   'src/lib/session-repository.ts': `${REPO_AUSSERHALB}; Event-Domaene, kein Desktop`,
   // Server-Werkzeuge ohne Desktop-Bedarf

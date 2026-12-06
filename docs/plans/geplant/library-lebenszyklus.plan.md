@@ -612,3 +612,184 @@ ihre Namen und Signaturen; Aufrufer ändern sich nicht.
   heute protokolliert und mit einer leeren Liste beantwortet. Die Route
   blendet die geteilten Libraries mit der Fähigkeit der Anmelde-Schicht
   aus (O3).
+
+### 11.7 Welle P3 (06.12.2026)
+
+Sterne (`source_user_states`), Kommentare (`source_comments`), Chats
+(`chats`), Fragen-Log und Antwort-Cache (`queries`), Story-Perspektiven
+(`user_story_perspektiven`) und die Sitzungen des Erfassungs-Assistenten
+(`wizard_sessions`) haben je zwei Umsetzungen hinter einer Schnittstelle in
+`src/lib/repositories/` (`*-speicher.ts`, `*-mongo.ts`, `*-sql.ts`). Die
+Fassaden behalten Namen und Signaturen: `source-user-states-repo`,
+`source-comments-repo`, `db/chats-repo`, `user-story-perspektive-repo`,
+`db/queries-repo`, `db/queries-popular`, `db/queries-verbrauch`,
+`db/queries-verwaltung`. `wizard_submissions` gehört nicht dazu.
+
+- **Schema:** `src/lib/db/schema/sterne-kommentare.ts`, `chats-fragen.ts`,
+  `perspektiven-assistent.ts`; Migration `drizzle/0003_p3_sterne_chats.sql`.
+  Jede Sammlung wird eine Tabelle; Personen stehen als E-Mail-Spalte darin
+  (Leitplanke 3). Was gesucht oder sortiert wird, ist Spalte; der Rest eines
+  Fragen-Logs, einer Perspektive oder einer Assistenten-Sitzung liegt als
+  JSON in `daten`. Sterne haben den Schlüssel (Library, Datei, Person).
+- **Umzug:** `src/lib/wizard-session-repository.ts` liegt jetzt als
+  `repositories/wizard-session-repo.ts` bei den anderen Repos; die Ausnahme
+  im Wächter `mongo-naht.test.ts` ist gestrichen. `getQueriesCollection` ist
+  keine öffentliche Funktion mehr.
+- **Index-Zählung für den Cache-Hash:** `getDocumentCount` und
+  `getFilteredDocumentCount` zählen Meta-Dokumente des Index (Domäne P6).
+  Die Abfrage steht jetzt in `index-meta-lesen.ts`
+  (`countMetaDocs`, neu `countMetaDocsByFilter`) und zieht mit P6 um;
+  `queries-repo` holt keine rohe Sammlung mehr.
+- **Bausteine für P6:** Die Galerie verbindet den Index mit Sternen und
+  Kommentaren per `$lookup` in `vector-repo` (`buildFavoriteLookupStages`,
+  `buildCommentLookupStages`, jetzt in `source-user-states-mongo.ts` und
+  `source-comments-mongo.ts`). Einen Weg über zwei Datenbanken baut P3
+  nicht. Für P6 stehen bereit: `sterneJeQuelle` (Sterne je Datei mit
+  Namen), `quellenMitMindestSternen` (`fileIdsMitMindestSternen`, Filter
+  `starred=<k>`) und `zahlen` (Kommentare je Datei). Unter `postgres` liegen
+  die Tabellen in derselben Datenbank wie der künftige Index; P6 kann sie
+  direkt verbinden.
+- **Gewollte Abweichungen in SQL:** Ausgaben beider Umsetzungen kommen ohne
+  MongoDB-`_id` (Chat-Liste, Assistenten-Sitzungen, Fragen-Logs; Aufrufer
+  lasen sie nicht). Felder mit `undefined` fehlen in `daten`, MongoDB
+  schreibt `null`; `teilweiseAendern` mit `undefined` lässt ein Feld in SQL
+  stehen. Kommentar-Kennungen sind in SQL 24 Hex-Zeichen wie eine ObjectId.
+  Gleiche Zeitstempel ordnet SQL zusätzlich nach Kennung. Eine
+  Perspektive ersetzt in SQL das ganze Objekt (MongoDB `$set` auf dieselben
+  Felder, gleiches Ergebnis). Die Gruppen der Verwaltungssicht zählt SQL mit
+  Fensterfunktionen statt `$group`; die Suche nimmt den Text wörtlich
+  (MongoDB: maskierter `$regex`).
+- **Contract-Tests:** `sterne-vertrag`, `kommentare-vertrag`,
+  `chats-vertrag` (Chats und Perspektiven), `wizard-sitzungen-vertrag`,
+  `fragen-vertrag`, `fragen-verwaltung-vertrag`. Was die Attrappe dafür
+  zusätzlich kann (`$addToSet`, `$push` mit `$each`/`$position`, ObjectId,
+  Sortierung und Projektion an `find`, weitere Aggregationsstufen), steht
+  in `tests/unit/db/mongo-attrappe-p3*.ts` und gilt nur für Testdateien,
+  die es importieren.
+- **Bleibt auf MongoDB:** die Galerie-Abfrage mit `$lookup` (P6), die
+  Server-Werkzeuge der Ausnahmeliste in §11.4, Instanzdaten-Export und
+  -Import sowie `storage-remap`, die diese Sammlungen direkt lesen.
+- **Offen für O3:** wer die Migrationen beim Start einspielt (wie P1, P2).
+
+### 11.8 Welle P4 (06.12.2026)
+
+`external_jobs` und `worker_heartbeats` haben je zwei Umsetzungen hinter
+einer Schnittstelle (`external-jobs-speicher.ts`,
+`worker-herzschlag-speicher.ts`; Umsetzungen `*-mongo*.ts` und `*-sql*.ts`).
+`ExternalJobsRepository` liegt jetzt unter `src/lib/repositories/` (mit der
+Basisklasse für Lesen und Worker); `src/lib/external-jobs-repository.ts`
+leitet nur weiter, damit die rund 95 Aufrufer bleiben, wie sie sind. Die
+Fassaden `worker-herzschlag-repo` und `external-jobs-wartung-repo` behalten
+Namen und Signaturen. Die Ausnahme für `external-jobs-repository` und
+`start-lock` im Wächter `mongo-naht.test.ts` entfällt (§11.4). Die
+Event-Domäne (ADR 0001) bleibt unberührt.
+
+- **Schema:** `src/lib/db/schema/external-jobs.ts`, Migration
+  `drizzle/0004_p4_auftraege.sql` (vom Generator; von Hand nur die
+  Kopfzeilen). **Eigene Spalten** bekommt, was der Worker zum Holen,
+  Sperren und Aufräumen filtert oder sortiert: Kennung, Art, Status,
+  Pool (`worker_pool_id`, Pflicht), Worker (`worker_id`), `claimed_at`,
+  Start-Sperre (`start_lock`, JSON), Nutzer, Library, `created_at`,
+  `updated_at`. **JSON bleibt** der Rest des Auftrags in `daten`
+  (Schritte, Trace, Log, Parameter, Ergebnis, Fehler, Meta): Er wird
+  nur ganz gelesen und von der Pipeline frei erweitert. Die fünf Felder,
+  nach denen Listen und „neuester Auftrag“ suchen (Quelle-ID und -Name,
+  Ergebnis-ID, Batch-ID und -Name), sind **generierte Spalten** aus
+  `daten`, damit Indizes greifen, ohne dass sie doppelt geschrieben
+  werden. Datumswerte in `daten` tragen die Form `{ "$date": ISO }`, damit
+  sie als `Date` zurückkommen. `worker_heartbeats`: Worker, Pool, PID,
+  Rechner, Beginn, letztes Lebenszeichen.
+- **Holen ohne Doppelvergabe:** In SQL ein einziger Ausdruck: Köpfe je
+  Library wählen (wenigste laufende, am längsten wartend, Library-Kennung
+  nach Bytes, ohne Library zuletzt, wie `pickNextLibrary`), die Zeile mit
+  `FOR UPDATE SKIP LOCKED` sperren und im selben Ausdruck auf `running`
+  setzen. Läuft auf PostgreSQL und PGlite gleich. Die Start-Sperre ist ein
+  bewachtes `UPDATE … WHERE start_lock IS NULL OR status = 'failed'`,
+  wie der Mongo-Filter `startLockFreiFilter` (zog von `start-lock.ts` in
+  `external-jobs-mongo-sammlung.ts`).
+- **Gewollte Abweichungen in SQL:** Greifen zwei Worker zugleich nach zwei
+  wartenden Aufträgen, bekommt in SQL jeder einen; in MongoDB kann der
+  zweite leer ausgehen und holt beim nächsten Takt. Doppelt vergeben wird
+  in keiner Umsetzung. Mehrteilige Änderungen (Status mit Span, Meta,
+  Schritte) laufen in einer Transaktion. Der Pool ist Pflicht und wird auf
+  Gleichheit geprüft (kein Altbestand ohne Pool). Der Herzschlag hat
+  keinen TTL-Index; alte Einträge (über 7 Tage) löscht das Schreiben.
+  Gleichstände in Listen ordnet zusätzlich die Auftrags-Kennung. Leere
+  Felder fehlen im gelesenen Auftrag, MongoDB liefert dort teils `null`.
+  „Geändert“ heißt in SQL „Zeile getroffen“.
+- **Contract-Tests:** `external-jobs-vertrag` (Schreiben, Start-Sperre
+  gleichzeitig, Neuversuch, Trace), `external-jobs-lesen-vertrag` (Listen,
+  Filter, Zähler) und `external-jobs-worker-vertrag` (gerechte Verteilung,
+  „zwei Worker greifen gleichzeitig zu, nur einer bekommt den Auftrag“,
+  Pools, hängende Aufträge, Herzschlag, verwaiste Aufträge über
+  `raeumeVerwaisteJobs`), gegen die Mongo-Attrappe und PGlite, mit
+  `KS_TEST_POSTGRES_URL` auch gegen PostgreSQL 18. Die Attrappe kennt
+  dafür Pipeline-Updates, `arrayFilters` und `findOneAndUpdate`
+  (`tests/unit/db/mongo-attrappe-p4.ts`).
+- **Build:** Die Fassade zieht die SQL-Umsetzung nur auf dem Server; im
+  Browser-Bündel lagert `next.config.js` die Treiber seit P2 aus.
+- **Offen für O3:** eigener Pool je Installation (`JOBS_WORKER_POOL_ID`),
+  Start des Workers in der Desktop-App, Migrationen beim Start.
+
+### 11.9 Welle P5 (06.12.2026)
+
+Twin-Index (`shadow_twins__<libraryId>`) und Transkript-Abschnitte
+(`transcript_segments__<libraryId>`) haben je zwei Umsetzungen. Der Kern
+liegt hinter `shadow-twin-speicher.ts` (`ShadowTwinSpeicher`,
+`ShadowTwinPflege`, `ShadowTwinAbfragen`) mit `shadow-twin-mongo.ts` und
+`shadow-twin-sql.ts` (dazu `-sql-hilfen`, `-sql-abfragen`, `-pflege-sql`);
+die Abschnitte hinter `transcript-segments-speicher.ts`. Die Fassaden
+`shadow-twin-repo` und `transcript-segments-repo` behalten Namen und
+Signaturen; Prüfung, Auswahl der Artefakte und das Abflachen bleiben dort.
+Die kleinen Twin-Repos (`shadow-twin-check-stand`, `-location`,
+`-index-vermerk`, `-sammeldatei`, `-suche`, `-transformationen`,
+`-uebergabe`, `twin-familien-seite`, `bestand-zaehlen`,
+`textumfang-zaehlen`) behalten ihren MongoDB-Code an Ort und Stelle und
+wählen über `waehleUmsetzung()` die SQL-Schwester; `src/lib/shadow-twin/**`
+ändert sich nicht. `ArtifactKey` bleibt, wie er ist.
+
+- **Schema:** `src/lib/db/schema/shadow-twins.ts`, Migration
+  `drizzle/0005_p5_twins.sql`. Je Domäne eine Tabelle mit Spalte
+  `library_id`, Primärschlüssel `(library_id, source_id)` wie der
+  eindeutige Index in MongoDB. Eigene Spalten mit Index für das, was
+  gefiltert, sortiert oder eindeutig gehalten wird: `parent_id`,
+  `source_name`, `source_content_hash`, `composite_sources` (Textliste,
+  GIN-Index). Artefakte, Bild-Fragmente, Sync-Stand, Prüfstand und
+  Quell-Frontmatter bleiben JSON (`jsonb`). Die Quell-Kennung ist eine
+  einfache Textspalte ohne Annahme, dass sie stabil bleibt.
+- **Anlegen oder ersetzen wie in MongoDB:** Ein Artefakt schreiben ist
+  `INSERT … ON CONFLICT (library_id, source_id) DO UPDATE`; der Kopf
+  (Besitzer, Name, Ordner) kommt nur beim Anlegen hinein wie `$setOnInsert`.
+  Das Artefakt wird am Pfad `artifacts.<art>.<vorlage>.<sprache>` in einem
+  Ausdruck eingesetzt, ohne die übrigen Artefakte zu lesen; zwei Läufe an
+  verschiedenen Artefakten derselben Quelle überschreiben sich nicht.
+- **Gewollte Abweichungen in SQL:**
+  - Ein Bild-Fragment ersetzen ist ein Ausdruck statt `$pull` und `$push`.
+  - Wo MongoDB in natürlicher Reihenfolge liefert (alle Twins, Fragment-
+    und Korrektur-Suche), sortiert SQL nach Anlage und Quell-Kennung.
+  - Sortieren nach Namen und Blättern nach Kennung vergleichen Bytes
+    (`COLLATE "C"`) wie MongoDB; fehlende Namen kommen zuerst.
+  - Die Fragment-Suche vergleicht klein geschrieben (`lower()`) statt mit
+    einem Muster ohne Groß-/Kleinschreibung; Sonderzeichen im Namen wirken
+    nicht als Muster.
+  - Die Prüfung „Text unverändert“ vor einem Neuschreiben liest nur den
+    Markdown-Text des Artefakts.
+  - Vorlagen-Namen mit Punkt landen verschachtelt wie unter MongoDB.
+  - Zählungen und Korrektur-Suche gehen mit Frontmatter, das kein Objekt
+    ist, nachsichtiger um (es zählt als leer).
+  - `undefined` wird wie bei BSON zu `null`.
+- **Contract-Tests:** `shadow-twins-vertrag` (Aufbau aus dem Ordner,
+  Erschließen) und `shadow-twins-umzug-vertrag` (Umbenennen, Verschieben
+  mit neuer Kennung, Transkript-Korrektur, Sammeldatei, Suche, Übergabe)
+  gegen Mongo-Attrappe und PGlite. Die Attrappe lernt dafür `$unset`,
+  `$pull`, `updateMany`, `$gt`, Pfad-Projektion und mehr Aggregation
+  (`tests/unit/db/mongo-attrappe-p5.ts`). Korrektur-Suche, Index-Vermerke,
+  Bestand und Textumfang laufen über Aggregationen, die die Attrappe nicht
+  kennt; `shadow-twins-zaehlungen-sql` prüft sie nur gegen PGlite mit den
+  Werten, die die MongoDB-Abfrage liefert.
+- **Bleibt auf MongoDB:** Server-Werkzeuge, die die Sammlung direkt lesen:
+  `storage-remap/**` (Umschlüsseln und Sicherung),
+  `speicher/library-aufschluesseln`, `image/thumbnail-repair-service`.
+- **Offen:** Wechselnde Datei-Kennungen (Z2) sind nicht gelöst; die
+  Tabelle verlässt sich auf keine stabile Kennung. Wer die Migration
+  einspielt, entscheidet O3.
