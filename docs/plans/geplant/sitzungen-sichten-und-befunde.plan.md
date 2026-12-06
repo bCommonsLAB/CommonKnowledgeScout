@@ -6,7 +6,7 @@ umsetzung_ab: null
 todos:
   - id: s1-sitzungs-sicht
     content: "S1 — Sitzungs-Sicht und Bericht-Block: Repo-Abfrage „Transformationen einer Vorlage", Datenmodell SitzungsDatensatz, Renderer für Organisation/SITZUNGEN.md, generischer Block-Ersetzer, Block „Sitzungen" je BERICHT.md, Brücke: sichten_regenerieren erweitert + sitzungen_block_schreiben"
-    status: pending
+    status: completed
   - id: s2-sitzungs-befunde
     content: "S2 — Sitzungs-Befunde im Abdeckungsscan: erwartete Vorlage je Beleg-Typ, Befunde sitzung_ohne_transformation, sitzung_ohne_vorhaben, sitzung_doppelt, sitzungen_block_veraltet, sitzungs_sicht_veraltet; Registry, Auftragsvorlagen, Labels, Tests"
     status: pending
