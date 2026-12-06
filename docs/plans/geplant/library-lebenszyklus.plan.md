@@ -381,6 +381,47 @@ Verwaltung, Prüfläufe), und was ein Sprachmodell berechnet hat, ohne als
 Datei im Ordner zu liegen (eine leere Desktop-Datenbank könnte es nicht
 aufbauen, Leitsatz 2).
 
+### 11.0 Funktionen: online, offline oder beides
+
+„Online“ heißt hier die Web-Instanz auf dem Server (MongoDB), „offline“ die
+Desktop-Instanz mit eigener Datenbank (PGlite, Raum Me). Offline heißt nicht
+„ohne Netz“: Was ein Sprachmodell oder den Secretary braucht, geht auch auf
+dem Desktop nur mit Netz (E2, E20); das steht als „(Netz)“ dabei. Aus dieser
+Tabelle folgen die Sammlungen in 11.1 und 11.2.
+
+| Funktion | nur online | auch offline | nur offline | Begründung |
+|---|:-:|:-:|:-:|---|
+| Library anlegen und einstellen | | ✓ | | Desktop mit Speicher `local`, ein Besitzer (O1); `libraries` |
+| Library aus dem Ordner aufbauen und nachziehen (`bibliothek_aus_verzeichnis`) | | ✓ | | UC6 und UC9, ohne Sprachmodell; schreibt Index, Twins, Vorlagen, Einstellungen |
+| Archiv durchsehen, Datei-Vorschau, Twins ansehen | | ✓ | | Dateien im Ordner, Twin-Index in `shadow_twins__` |
+| Erschließen: transkribieren, transformieren, in den Index aufnehmen | | ✓ (Netz) | | UC8; läuft als Job im Worker der App (`external_jobs`, `worker_heartbeats`), Secretary über das Netz; Verbrauch in `erschliessung_verbrauch__` |
+| Transkript korrigieren | | ✓ | | liest und schreibt `transcript_segments__` |
+| Vorlagen bearbeiten | | ✓ | | Datei maßgeblich, `templates` als Index |
+| Galerie stöbern, Facetten, Volltext- und Feldsuche | | ✓ | | UC7; Index `doc_meta__` |
+| Teppich der Dokumente, ähnliche Dokumente | | ✓ | | aus den Vektoren gerechnet, ohne Sprachmodell; liegt im Index (`teppich_*`, `similarity_neighbors`) |
+| Fragen an die Library (Chat, Story-Modus) | | ✓ (Netz) | | UC7; Vektorsuche lokal, Antwort braucht Sprachmodell; `chats`, `queries`, `llm_models`, `user_story_perspektiven` |
+| Sterne und Notizen an Dokumenten | | ✓ | | eigene im Raum Me; Galerie sortiert danach (ADR 0012); `source_user_states`, `source_comments` |
+| Übersetzungen der Dokumente anzeigen | | ✓ | | liegen im Ordner (`uebersetzungen.json`) und im Index; neu übersetzen braucht Netz |
+| Verbrauch je Library ansehen | | ✓ | | aus `erschliessung_verbrauch__` |
+| Ohne Anmeldung starten (lokaler Besitzer) | | | ✓ | O1 Modus `lokal`; der Server bleibt auf Clerk |
+| Medien im Datenordner der App ablegen | | | ✓ | O2 Modus `lokal`; der Server legt nach Azure |
+| Sicherung durch Kopieren des Datenordners | | | ✓ | O3; der Server sichert über den Datenbank-Betrieb |
+| Mitglieder, Co-Creators, Einladungen, Zugriffsanfragen | ✓ | | | Desktop hat einen Besitzer; im Raum We ist die Ordnerfreigabe die Hürde (O3) |
+| Öffentlich publizieren, Website, öffentliche Startseite | ✓ | | | Besucher erreichen nur die Web-Instanz (Raum Us); `app_config` |
+| Mails (Einladungen, Kontaktformular) | ✓ | | | kein Mail-Versand im lokalen Modus; `mail_log` |
+| Speicher-Verbindungen OneDrive und Nextcloud am Konto | ✓ | | | Desktop arbeitet in Stufe 3 mit einem lokalen Ordner (auch einem von OneDrive gespiegelten); `storage_connections` |
+| MCP-Brücke für Claude | ✓ | | | Brücke zur Desktop-Instanz ist Stufe 4; `mcp_account_keys`, `aktions_protokoll` |
+| Werkbank, Agentensicht, Sitzungs-Register | ✓ | | | Arbeitsfläche des Wissensarchivs, bedient über die Brücke (Stufe 4); `agent_view_*` |
+| Erfassungs-Assistent (Creation-Wizard, Wartekorb) | ✓ | | | **Frage an den Owner**; gebaut für Beiträge anderer (ADR 0004), Umbau in Vorhaben 3, noch kein Dateiformat; `wizard_*` |
+| Graph-Modus mit Unterstützungs-Kanten | ✓ | | | Kanten berechnet ein Sprachmodell, sie liegen nicht im Ordner; `doc_relations__` |
+| Überschneidungs- und Synergie-Bericht | ✓ | | | eigener Job mit Sprachmodell, nicht im Ordner; `overlap_reports` |
+| Videos mit Anmeldung abrufen (Cookie-Datei) | ✓ | | | mit `webseite_erschliessen` auf dem Desktop später; `video_logins` |
+| Instanzdaten exportieren und importieren | ✓ | | | UC14 zwischen Server-Instanzen; Desktop später (Stufe 4/5) |
+| Sprachmodelle pflegen (Verwaltung) | ✓ | | | Pflege auf dem Server; der Desktop liest die Liste, wie sie dorthin kommt, klärt O3 |
+| Kosten, Speichermessung, Prüf- und Integrationsläufe | ✓ | | | Betrieb des Servers; `kostenbelege`, `speicher_schnappschuesse`, `library_verifications`, `integration_tests` |
+| Event-Monitor, Session-Manager | ✓ | | | Alt-Weg des Servers (ADR 0001); `event_*` |
+| DIVA-Texture (Bildwahl je Archiv-Item) | ✓ | | | Sonderfall einer Library; `archive_item_properties__` |
+
 ### 11.1 Je Library (`<domäne>__<libraryId>`)
 
 | Sammlung | Desktop | Welle | Begründung |
