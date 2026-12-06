@@ -554,3 +554,56 @@ ihre Namen und Signaturen; Aufrufer ändern sich nicht.
 - **Offen für O3:** Wer die Migrationen beim Start einspielt
   (`migrieren()` aus `postgres.ts`) und wie die Sprachmodell-Liste auf den
   Desktop kommt (Tabelle 11.2).
+
+### 11.6 Welle P2 (06.12.2026)
+
+`libraries` hat zwei Umsetzungen hinter einer Schnittstelle
+(`libraries-speicher.ts`): Konten in `libraries-mongo.ts` /
+`libraries-sql.ts`, Abfragen über alle Konten in `libraries-suche-mongo.ts` /
+`libraries-suche-sql.ts`. Die Fassaden `libraries-repo` und
+`libraries-suche-repo` behalten Namen und Signaturen; `LibraryService`
+ändert sich nur bei `hasSharedAccess`.
+
+- **Schema:** `src/lib/db/schema/libraries.ts`, Migration
+  `drizzle/0002_p2_libraries.sql`. Aus dem MongoDB-Dokument je Konto
+  `{ email, name, libraries[], lastUpdated }` werden zwei Tabellen:
+  `library_accounts` (E-Mail, Name, Zeitstempel) und `libraries` (eine
+  Zeile je Library mit Besitzer `owner_email`, Stelle `position`, Kennung
+  `id` und der ganzen Library als JSON in `daten`). Die Spalte Besitzer
+  trägt die Web-Instanz mit vielen Konten; der Desktop hat dort einen Wert
+  (Zielbild Betriebsarten §11, Leitplanke 3).
+- **Schnittstelle ohne Treiber-Formen:** Ein- und Ausgaben sind einfache
+  Daten; die Mongo-Umsetzung gibt Konten ohne `_id` heraus. Der Durchlauf
+  `scanOwnerEmailByLibraryId(libraryId, sammlungsName)` entfällt;
+  Chat-Loader (Migrationspfad) und Zugriffsanfrage nutzen
+  `findOwnerEmailByLibraryId`. Gleiches Ergebnis, solange
+  `MONGODB_COLLECTION_NAME` fehlt oder `libraries` heißt (Server,
+  Desktop-App); der Loader las bisher fest `libraries`.
+- **Geteilter Zugang als Fähigkeit (§11.3):** `geteilterZugang()` aus
+  `library-geteilter-zugang.ts` antwortet je Library auf `moeglich(id)`
+  (MongoDB ja, SQL nein) und prüft erst dann `hatZugang`.
+  `LibraryService.hasSharedAccess` fragt zuerst die Fähigkeit; ohne sie ist
+  die Antwort ausdrücklich „kein Zugriff“. `library_members` und
+  `library_access_requests` werfen unter `postgres` einen Fehler
+  (`verlangeMongoDb` aus `src/lib/db/umsetzung.ts`), statt leer zu antworten
+  oder still nach MongoDB zu gehen.
+- **Gewollte Abweichungen in SQL:** Eine E-Mail hat höchstens ein Konto
+  (Primärschlüssel; MongoDB erzwingt das nicht, der Dienst legt aber nur an,
+  wenn keins existiert). Schreiben ersetzt die Libraries eines Kontos in
+  einer Transaktion. Mehrere Treffer (dieselbe Library in zwei Konten)
+  kommen nach Besitzer und Stelle statt in natürlicher Reihenfolge. Felder
+  mit `undefined` fehlen in `daten`, MongoDB schreibt dort `null`.
+- **Contract-Tests:** `libraries-vertrag`, `libraries-suche-vertrag` und
+  `library-service-vertrag` (Anlegen, Lesen, Ändern, Auflisten, Löschen
+  über `LibraryService`; Fähigkeit; Nein-Domänen). Die Mongo-Attrappe kennt
+  dafür Aggregation, `$regex`, `$nin` und `$set` mit positionalem `$`
+  (`tests/unit/db/mongo-attrappe-stufen.ts`).
+- **Bleibt auf MongoDB:** die Server-Werkzeuge der Ausnahmeliste in §11.4,
+  die `libraries` direkt lesen (`admin/alle-libraries`,
+  `public/public-library-owner`, `storage-remap/**`, Routen `db-test`,
+  `debug-libraries`).
+- **Offen für O3:** `getSharedLibrariesForUser` liest Mitglieder und
+  Anfragen; unter `postgres` meldet das Repo den Fehler, den der Dienst
+  heute protokolliert und mit einer leeren Liste beantwortet. Die Route
+  blendet die geteilten Libraries mit der Fähigkeit der Anmelde-Schicht
+  aus (O3).
