@@ -13,7 +13,7 @@ const CONFIG = { configuredKey: 'geheim-123', configuredUserEmail: 'peter@exampl
 describe('checkMcpAuth', () => {
   it('gueltiger Bearer-Key → ok mit konfiguriertem User (Positivfall)', () => {
     const result = checkMcpAuth({ ...CONFIG, authorizationHeader: 'Bearer geheim-123' })
-    expect(result).toEqual({ ok: true, userEmail: 'peter@example.org' })
+    expect(result).toEqual({ ok: true, userEmail: 'peter@example.org', umfang: 'voll' })
   })
 
   it('Bearer-Schema ist case-insensitiv, der Key nicht', () => {
@@ -45,6 +45,7 @@ describe('mcpAuthFailureResponse + readBearerToken', () => {
     expect(mcpAuthFailureResponse('missing_token').status).toBe(401)
     expect(mcpAuthFailureResponse('invalid_token').status).toBe(401)
     expect(mcpAuthFailureResponse('not_configured').status).toBe(503)
+    expect(mcpAuthFailureResponse('scope_denied').status).toBe(403)
   })
 
   it('liest nur echte Bearer-Header', () => {

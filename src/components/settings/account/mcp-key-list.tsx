@@ -49,7 +49,12 @@ export function McpKeyList({ keys, disabled, onWorkingChange, onError, onChanged
           {keys.map((key) => (
             <li key={key.id} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
-                <p className="text-sm break-words">{key.label ?? UNNAMED}</p>
+                <p className="text-sm break-words">
+                  {key.label ?? UNNAMED}
+                  {key.umfang === "belege" && (
+                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">nur Belege</span>
+                  )}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   Erzeugt: {new Date(key.createdAt).toLocaleString("de-DE")}
                 </p>

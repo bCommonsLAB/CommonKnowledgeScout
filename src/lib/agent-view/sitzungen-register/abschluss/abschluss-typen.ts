@@ -19,6 +19,13 @@ import type { SitzungsQuelle, SitzungsStand, Zugbereich } from '../types'
 /** E8: Text im Aufruf nur bis zu dieser Groesse, darueber der Dateiverweis. */
 export const BELEG_TEXT_MAX_BYTES = 100 * 1024
 
+/**
+ * Weg B (06.12.2026): Beleg als Datei an `/api/mcp/beleg`. Die Bytes kommen
+ * unveraendert (Pruefsumme), das Modell tippt nichts ab — deshalb gilt die
+ * E8-Grenze dort nicht, nur diese.
+ */
+export const BELEG_UPLOAD_MAX_BYTES = 5 * 1024 * 1024
+
 export const ABSCHLUSS_FEHLER = [
   'eingabe_ungueltig',
   'beleg_nicht_gefunden',
@@ -32,6 +39,7 @@ export const ABSCHLUSS_FEHLER = [
   'nr_alt_unbekannt',
   'kennung_vergeben',
   'vorhaben_nicht_gefunden',
+  'pruefsumme_abweichend',
 ] as const
 export type AbschlussFehlerCode = (typeof ABSCHLUSS_FEHLER)[number]
 

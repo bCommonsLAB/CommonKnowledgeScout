@@ -13,6 +13,7 @@
 
 import { useState } from "react"
 import { Button, Input } from '@ks/ui'
+import { CopyRow } from "./mcp-copy-row"
 import { readApiError, type McpBlockProps } from "./mcp-key-types"
 
 interface ConnectorCredentials {
@@ -31,30 +32,6 @@ function isCredentials(value: unknown): value is ConnectorCredentials {
   )
 }
 
-function CopyRow({ label, value, onError }: { label: string; value: string; onError: (m: string) => void }) {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      onError(`„${label}“ konnte nicht kopiert werden — bitte von Hand markieren und kopieren.`)
-    }
-  }
-  return (
-    <div className="space-y-1">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <div className="flex items-start gap-2">
-        <code className="flex-1 rounded bg-muted px-2 py-1.5 text-xs break-all select-all">{value}</code>
-        <Button variant="outline" size="sm" onClick={copy}>
-          {copied ? "Kopiert" : "Kopieren"}
-        </Button>
-      </div>
-    </div>
-  )
-}
-
 export function McpConnectorBlock({ disabled, onWorkingChange, onError, onChanged }: McpBlockProps) {
   const [credentials, setCredentials] = useState<ConnectorCredentials | null>(null)
   const [label, setLabel] = useState("Claude-Konnektor")
@@ -66,7 +43,7 @@ export function McpConnectorBlock({ disabled, onWorkingChange, onError, onChange
       const response = await fetch("/api/account/mcp-key", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label }),
+        body: JSON.stringify({ label, umfang: "voll" }),
       })
       if (!response.ok) throw new Error(await readApiError(response, "Erzeugen fehlgeschlagen"))
       const body: unknown = await response.json()
