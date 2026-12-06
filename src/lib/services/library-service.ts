@@ -43,7 +43,7 @@ import {
   findSlugOccupancy,
   isPublicSlugTaken,
 } from '@/lib/repositories/libraries-suche-repo';
-import { hatGeteiltenZugang } from '@/lib/repositories/library-geteilter-zugang';
+import { geteilterZugang } from '@/lib/repositories/library-geteilter-zugang';
 
 export type { UserLibraries } from '@/lib/repositories/libraries-repo';
 
@@ -218,11 +218,17 @@ export class LibraryService {
    * Prüft Co-Creator-Mitgliedschaften (library_members) und
    * genehmigte Zugriffsanfragen (library_access_requests).
    *
+   * Fähigkeit statt Datenbank-Abfrage (Plan library-lebenszyklus §11.3): Kann
+   * es zu der Library keinen geteilten Zugang geben (heute: SQL-Datenhaltung
+   * ohne Mitglieder), ist die Antwort ausdrücklich „kein Zugriff“.
+   *
    * Über `library-geteilter-zugang.ts` statt library-members-repo/library-access-repo,
    * um zirkuläre Abhängigkeiten zu vermeiden (beide importieren LibraryService).
    */
   private async hasSharedAccess(libraryId: string, normalizedEmail: string): Promise<boolean> {
-    return hatGeteiltenZugang(libraryId, normalizedEmail);
+    const zugang = await geteilterZugang();
+    if (!zugang.moeglich(libraryId)) return false;
+    return zugang.hatZugang(libraryId, normalizedEmail);
   }
 
   /**
