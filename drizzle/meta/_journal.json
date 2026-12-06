@@ -15,6 +15,13 @@
       "when": 1796547995281,
       "tag": "0001_p1_blattdomaenen",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796564579652,
+      "tag": "0002_p2_libraries",
+      "breakpoints": true
     }
   ]
 }
