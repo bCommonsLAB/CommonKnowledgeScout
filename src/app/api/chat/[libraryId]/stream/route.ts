@@ -234,16 +234,12 @@ export async function POST(
         // Mappe shortTitle zu fileIds über MongoDB Vector Search (kind: 'meta')
         // WICHTIG: facetsSelected wird für MongoDB modifiziert, aber facetsSelectedForCache behält shortTitle für Cache
         if (facetsSelected.shortTitle && Array.isArray(facetsSelected.shortTitle) && facetsSelected.shortTitle.length > 0) {
-          const { getCollectionNameForLibrary, getCollectionOnly } = await import('@/lib/repositories/vector-repo')
+          const { findMetaDocsByShortTitles } = await import('@/lib/repositories/index-meta-lesen')
           const libraryKey = getCollectionNameForLibrary(ctx.library)
-          const col = await getCollectionOnly(libraryKey)
-          
+
           const shortTitles = facetsSelected.shortTitle as string[]
           // Exakte Suche nach shortTitle in Meta-Dokumenten (kind: 'meta')
-          const docs = await col.find(
-            { kind: 'meta', 'docMetaJson.shortTitle': { $in: shortTitles } },
-            { projection: { fileId: 1, 'docMetaJson.shortTitle': 1, _id: 0 } }
-          ).toArray()
+          const docs = await findMetaDocsByShortTitles(libraryKey, shortTitles)
           
           const fileIds = docs
             .map(d => typeof d.fileId === 'string' ? d.fileId : null)

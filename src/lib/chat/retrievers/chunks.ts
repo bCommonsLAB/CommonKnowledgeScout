@@ -31,7 +31,6 @@ import { extractFacetMetadata } from './metadata-extractor'
 import { getRetrieverContext } from '@/lib/chat/retriever-context'
 import { buildVectorSearchFilter } from '@/lib/chat/common/filters'
 import { FileLogger } from '@/lib/debug/logger'
-import type { Document } from 'mongodb'
 
 // Helper: Sende Debug-Info als Processing-Step (falls onProcessingStep verfügbar)
 function sendDebugStep(
@@ -121,13 +120,6 @@ export const chunksRetriever: ChatRetriever = {
       input.filters,
       fileIds
     )
-
-    // Collection bereits parallel zur Query vorbereiten (Performance-Optimierung)
-    // Wird für Nachbarn-Lookup benötigt, kann parallel zur Query vorbereitet werden
-    const collectionTask = (async () => {
-      const { getCollectionOnly } = await import('@/lib/repositories/vector-repo')
-      return await getCollectionOnly(libraryKey)
-    })()
 
     const chunkTask = (async () => {
       let s = markStepStart({ indexName: libraryKey, namespace: '', stage: 'query', level: 'chunk', filtersEffective: { normalized: filters }, queryVectorInfo: { source: 'question' } })
@@ -320,19 +312,10 @@ export const chunksRetriever: ChatRetriever = {
     let neighbors: typeof matches = []
     
     if (neighborIds.length > 0) {
-      // Collection wurde bereits parallel zur Query vorbereitet
-      const col = await collectionTask
-      const neighborDocs = await col.find(
-        {
-          _id: { $in: neighborIds },
-          kind: 'chunk',
-          libraryId: input.libraryId,
-          // user-Filter entfernt: libraryId ist ausreichend für Filterung
-        } as Partial<Document>,
-        // Nur das Embedding ausblenden: dynamische Facetten der Library müssen
-        // auch an Nachbar-Chunks hängen (Quellen-Header, Nachprüfung).
-        { projection: { embedding: 0 } }
-      ).toArray()
+      // Ohne user-Filter (libraryId reicht); nur das Embedding ausgeblendet, damit
+      // dynamische Facetten auch an Nachbar-Chunks hängen (Quellen-Header, Nachprüfung).
+      const { findChunksByIds } = await import('@/lib/repositories/index-abschnitte-repo')
+      const neighborDocs = await findChunksByIds(libraryKey, input.libraryId, neighborIds)
       
       neighbors = neighborDocs.map(doc => ({
         id: String(doc._id),

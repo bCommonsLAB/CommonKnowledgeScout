@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getVectorCollection, getVectorSearchIndexDefinition, getVectorCollectionName, getCollectionOnly, VECTOR_SEARCH_INDEX_NAME, clearVectorSearchIndexCache } from '@/lib/repositories/vector-repo'
+import { getVectorSearchIndexDefinition, getVectorCollectionName, VECTOR_SEARCH_INDEX_NAME, clearVectorSearchIndexCache } from '@/lib/repositories/vector-repo'
+import { dropVectorIndex, ensureVectorIndex } from '@/lib/repositories/vector-index-verwaltung'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
 
 /**
@@ -30,21 +31,10 @@ export async function DELETE(
     }
 
     const libraryKey = getVectorCollectionName(ctx.library)
-    const col = await getCollectionOnly(libraryKey)
-    const db = col.db
 
     try {
-      // Index löschen über MongoDB Atlas Search API
-      // Verwende Collection-Methode dropSearchIndex() falls verfügbar, sonst db.command()
-      try {
-        await col.dropSearchIndex(VECTOR_SEARCH_INDEX_NAME)
-      } catch {
-        // Fallback: Verwende db.command() falls dropSearchIndex() nicht verfügbar ist
-        await db.command({
-          dropSearchIndex: col.collectionName,
-          name: VECTOR_SEARCH_INDEX_NAME,
-        })
-      }
+      // Index löschen über MongoDB Atlas Search API (dropSearchIndex, sonst db.command)
+      await dropVectorIndex(libraryKey)
 
       // Cache leeren, damit der Index beim nächsten Erstellen nicht übersprungen wird
       clearVectorSearchIndexCache(libraryKey)
@@ -122,7 +112,7 @@ export async function POST(
       // Index wird automatisch erstellt durch getVectorCollection()
       // (ruft ensureVectorSearchIndex() auf, das jetzt den Index prüft und erstellt)
       console.log(`[index/route] Rufe getVectorCollection() auf → dabei wird createSearchIndexes an MongoDB gesendet (siehe [vector-repo] Logs)`)
-      await getVectorCollection(libraryKey, dimension, ctx.library)
+      await ensureVectorIndex(libraryKey, dimension, ctx.library)
       console.log(`[index/route] getVectorCollection() zurück; Verifizierung ob Index in listSearchIndexes erscheint...`)
       
       // Warte etwas, damit MongoDB den Index registrieren kann

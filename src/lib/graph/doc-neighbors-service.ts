@@ -17,8 +17,8 @@
  *   fallback). Schlagen ALLE Suchen fehl, wirft der Service.
  */
 
-import { getCollectionNameForLibrary, getCollectionOnly, queryDocuments } from '@/lib/repositories/vector-repo'
-import type { Document } from 'mongodb'
+import { getCollectionNameForLibrary, queryDocuments } from '@/lib/repositories/vector-repo'
+import { findMetaDocsByFileIds } from '@/lib/repositories/index-meta-lesen'
 import type { Library } from '@/types/library'
 
 /** Obergrenze der pro Request verarbeiteten Seed-Knoten (Hairball-/Kostenschutz). */
@@ -81,15 +81,9 @@ export async function buildNeighborsPayload(
     : null
 
   const libraryKey = getCollectionNameForLibrary(library)
-  const col = await getCollectionOnly(libraryKey)
 
-  // Embeddings der Seeds laden (eine Query, kein N+1). Meta-_id-Schema: `${fileId}-meta`.
-  const metaRows = await col
-    .find(
-      { _id: { $in: seeds.map((id) => `${id}-meta`) }, kind: 'meta' } as unknown as Document,
-      { projection: { _id: 0, fileId: 1, embedding: 1 } },
-    )
-    .toArray()
+  // Embeddings der Seeds laden (eine Query, kein N+1).
+  const metaRows = await findMetaDocsByFileIds(libraryKey, seeds, { _id: 0, fileId: 1, embedding: 1 })
 
   const embByFileId = new Map<string, number[]>()
   for (const row of metaRows) {
