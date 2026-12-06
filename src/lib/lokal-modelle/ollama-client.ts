@@ -16,6 +16,8 @@
  * Produktionspfad; der laeuft weiter ueber den Secretary Service.
  */
 
+import { chatGestreamt } from './ollama-chat-stream'
+
 export interface OllamaNachricht {
   role: 'system' | 'user' | 'assistant'
   content: string
@@ -56,7 +58,7 @@ export interface OllamaChatOptionen {
   denken?: boolean
 }
 
-interface OllamaRohantwort {
+export interface OllamaRohantwort {
   message?: { content?: unknown }
   total_duration?: number
   load_duration?: number
@@ -119,20 +121,17 @@ export async function pruefeModelle(basisUrl: string, modelle: string[]): Promis
 }
 
 export async function chatJson(basisUrl: string, opt: OllamaChatOptionen): Promise<OllamaChatErgebnis> {
-  const roh = (await postJson(
+  const roh = await chatGestreamt(
     basisUrl,
-    '/api/chat',
     {
       model: opt.modell,
       messages: opt.nachrichten,
-      stream: false,
       format: opt.format,
       options: { temperature: opt.temperatur, num_ctx: opt.kontext },
       ...(opt.denken === undefined ? {} : { think: opt.denken }),
     },
     opt.zeitlimitMs,
-  )) as OllamaRohantwort
-  if (roh.error !== undefined) throw new Error(`Ollama-Fehler: ${String(roh.error)}`)
+  )
   const inhalt = roh.message?.content
   if (typeof inhalt !== 'string') throw new Error('Ollama-Antwort ohne message.content')
   const eingabeToken = roh.prompt_eval_count ?? 0
