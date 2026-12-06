@@ -27,3 +27,5 @@ export { chats, queries } from './schema/chats-fragen'
 export { userStoryPerspektiven, wizardSessions } from './schema/perspektiven-assistent'
 // Welle P4: Auftraege des Workers (Plan library-lebenszyklus §11.8)
 export { externalJobs, workerHeartbeats } from './schema/external-jobs'
+// Welle P5: Twin-Index und Transkript-Abschnitte (Plan library-lebenszyklus §11.9).
+export { shadowTwins, transcriptSegments } from './schema/shadow-twins'

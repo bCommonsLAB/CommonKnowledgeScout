@@ -14,12 +14,27 @@
  * @module repositories
  */
 
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getCollection } from '@/lib/mongodb-service'
 import {
   getShadowTwinCollectionName,
   type ShadowTwinCheckStand,
   type ShadowTwinDocument,
 } from '@/lib/repositories/shadow-twin-repo'
+import { sqlShadowTwinPflege } from './shadow-twin-pflege-sql'
+import type { ShadowTwinPflege } from './shadow-twin-speicher'
+
+type CheckStandSpeicher = Pick<ShadowTwinPflege, 'setzeCheckStand'>
+
+/** MongoDB: `$set` bzw. `$unset` am Twin-Dokument (Welle P5: SQL in `shadow-twin-pflege-sql.ts`). */
+const mongo: CheckStandSpeicher = {
+  async setzeCheckStand(libraryId, sourceId, checkStand) {
+    const col = await getCollection<ShadowTwinDocument>(getShadowTwinCollectionName(libraryId))
+    await col.updateOne({ libraryId, sourceId }, checkStand === null ? { $unset: { checkStand: '' } } : { $set: { checkStand } })
+  },
+}
+
+const speicher = () => waehleUmsetzung<CheckStandSpeicher>({ mongodb: () => mongo, postgres: sqlShadowTwinPflege })
 
 /** Legt den Check-Stand einer Quelle ab (eine `$set`-Operation). */
 export async function setCheckStand(args: {
@@ -28,8 +43,7 @@ export async function setCheckStand(args: {
   checkStand: ShadowTwinCheckStand
 }): Promise<void> {
   const { libraryId, sourceId, checkStand } = args
-  const col = await getCollection<ShadowTwinDocument>(getShadowTwinCollectionName(libraryId))
-  await col.updateOne({ libraryId, sourceId }, { $set: { checkStand } })
+  await (await speicher()).setzeCheckStand(libraryId, sourceId, checkStand)
 }
 
 /**
@@ -41,6 +55,5 @@ export async function clearCheckStand(args: {
   sourceId: string
 }): Promise<void> {
   const { libraryId, sourceId } = args
-  const col = await getCollection<ShadowTwinDocument>(getShadowTwinCollectionName(libraryId))
-  await col.updateOne({ libraryId, sourceId }, { $unset: { checkStand: '' } })
+  await (await speicher()).setzeCheckStand(libraryId, sourceId, null)
 }

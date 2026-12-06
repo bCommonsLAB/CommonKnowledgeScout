@@ -1,5 +1,5 @@
 /**
- * @fileoverview Satz-Segmente eines Audio-Transkripts (MongoDB).
+ * @fileoverview Satz-Segmente eines Audio-Transkripts, Fassade der Domaene.
  *
  * @description
  * Ein Dokument je Quelle — wie der Transkript-Datensatz im Shadow-Twin
@@ -13,12 +13,20 @@
  * Key ist die `sourceId`. Auf pfadbasierten Providern aendert ein Umzug sie;
  * `rekeyTranscriptSegments` zieht nach (Aufruf in `move-family.ts`).
  *
+ * Die Daten liegen je nach `KS_DB_MODE` in MongoDB (Sammlung
+ * `transcript_segments__<libraryId>`) oder PostgreSQL/PGlite (Tabelle
+ * `transcript_segments`, Welle P5; Schnittstelle `transcript-segments-speicher.ts`).
+ *
  * @module repositories
  */
 
-import type { Collection } from 'mongodb'
-import { getCollection } from '@/lib/mongodb-service'
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { TranscriptSegment, TranslatedChunk } from '@/lib/transkript-verlaesslichkeit/segmente'
+import { mongoTranscriptSegments } from './transcript-segments-mongo'
+import { sqlTranscriptSegments } from './transcript-segments-sql'
+import type { TranscriptSegmentsSpeicher } from './transcript-segments-speicher'
+
+export { getTranscriptSegmentsCollectionName } from './transcript-segments-mongo'
 
 export interface TranscriptSegmentsDocument {
   _id?: string
@@ -36,28 +44,9 @@ export interface TranscriptSegmentsDocument {
   updatedAt: string
 }
 
-const collectionCache = new Map<string, Collection<TranscriptSegmentsDocument>>()
-const indexCache = new Set<string>()
-
-export function getTranscriptSegmentsCollectionName(libraryId: string): string {
-  return `transcript_segments__${libraryId}`
-}
-
-async function getCol(libraryId: string): Promise<Collection<TranscriptSegmentsDocument>> {
-  const name = getTranscriptSegmentsCollectionName(libraryId)
-  const cached = collectionCache.get(name)
-  if (cached) return cached
-  const col = await getCollection<TranscriptSegmentsDocument>(name)
-  collectionCache.set(name, col)
-  return col
-}
-
-async function ensureIndexes(libraryId: string): Promise<void> {
-  const name = getTranscriptSegmentsCollectionName(libraryId)
-  if (indexCache.has(name)) return
-  const col = await getCol(libraryId)
-  await col.createIndex({ libraryId: 1, sourceId: 1 }, { unique: true })
-  indexCache.add(name)
+/** Umsetzung nach `KS_DB_MODE` (MongoDB oder SQL). */
+function speicher(): Promise<TranscriptSegmentsSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoTranscriptSegments, postgres: sqlTranscriptSegments })
 }
 
 export interface SaveTranscriptSegmentsArgs {
@@ -74,42 +63,24 @@ export interface SaveTranscriptSegmentsArgs {
 /** Ersetzt die Segmente der Quelle (Upsert) — auch mit leerer Liste. */
 export async function saveTranscriptSegments(args: SaveTranscriptSegmentsArgs): Promise<void> {
   if (!args.libraryId || !args.sourceId) throw new Error('saveTranscriptSegments: libraryId und sourceId erforderlich')
-  await ensureIndexes(args.libraryId)
-  const col = await getCol(args.libraryId)
-  const jetzt = new Date().toISOString()
-  const { libraryId, sourceId, ...rest } = args
-  await col.updateOne(
-    { libraryId, sourceId },
-    { $set: { ...rest, updatedAt: jetzt }, $setOnInsert: { libraryId, sourceId, createdAt: jetzt } },
-    { upsert: true },
-  )
+  await (await speicher()).speichere(args, new Date().toISOString())
 }
 
 export async function getTranscriptSegments(args: {
   libraryId: string
   sourceId: string
 }): Promise<TranscriptSegmentsDocument | null> {
-  const col = await getCol(args.libraryId)
-  return col.findOne({ libraryId: args.libraryId, sourceId: args.sourceId }, { projection: { _id: 0 } })
+  return (await speicher()).lies(args.libraryId, args.sourceId)
 }
 
 /** Nur die Segmente ersetzen (z. B. nach einer Korrektur) — Lauf-Angaben bleiben. */
 export async function updateTranscriptSegmentTexts(args: { libraryId: string; sourceId: string; segments: TranscriptSegment[] }): Promise<void> {
-  const col = await getCol(args.libraryId)
-  const res = await col.updateOne(
-    { libraryId: args.libraryId, sourceId: args.sourceId },
-    { $set: { segments: args.segments, updatedAt: new Date().toISOString() } },
-  )
-  if (res.matchedCount === 0) throw new Error(`Keine Segmente fuer ${args.sourceId} — nichts nachzuziehen`)
+  const getroffen = await (await speicher()).ersetzeSegmente(args.libraryId, args.sourceId, args.segments, new Date().toISOString())
+  if (!getroffen) throw new Error(`Keine Segmente fuer ${args.sourceId} — nichts nachzuziehen`)
 }
 
 /** Nach einem Umzug mit Id-Wechsel: Segmente der Quelle auf die neue Id. */
 export async function rekeyTranscriptSegments(libraryId: string, alteSourceId: string, neueSourceId: string): Promise<number> {
   if (alteSourceId === neueSourceId) return 0
-  const col = await getCol(libraryId)
-  const res = await col.updateMany(
-    { libraryId, sourceId: alteSourceId },
-    { $set: { sourceId: neueSourceId, updatedAt: new Date().toISOString() } },
-  )
-  return res.modifiedCount
+  return (await speicher()).schluesselNeu(libraryId, alteSourceId, neueSourceId, new Date().toISOString())
 }

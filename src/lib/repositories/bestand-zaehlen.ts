@@ -14,7 +14,10 @@
  */
 
 import type { Document } from 'mongodb'
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection } from './shadow-twin-repo'
+import type { ShadowTwinAbfragen } from './shadow-twin-speicher'
+import { sqlShadowTwinZaehlungen } from './shadow-twin-sql-abfragen'
 import { getCollectionOnly } from './vector-repo'
 
 export interface TwinBestandZeile {
@@ -99,9 +102,12 @@ function zeile(roh: Document): TwinBestandZeile {
 
 /** Je Quelle der Library eine Zeile; ein Twin ohne Namen behaelt den leeren Namen (Art „sonstige"). */
 export async function zaehleTwinBestand(libraryId: string): Promise<TwinBestandZeile[]> {
-  const col = await getShadowTwinCollection(libraryId)
-  const roh = await col.aggregate<Document>(twinBestandPipeline(libraryId)).toArray()
-  return roh.map(zeile)
+  // MongoDB: Pipeline oben; SQL (Welle P5) in `shadow-twin-sql-abfragen.ts`.
+  const speicher = await waehleUmsetzung<Pick<ShadowTwinAbfragen, 'bestand'>>({
+    mongodb: () => ({ bestand: async (id) => (await getShadowTwinCollection(id)).aggregate<Document>(twinBestandPipeline(id)).toArray() }),
+    postgres: sqlShadowTwinZaehlungen,
+  })
+  return (await speicher.bestand(libraryId)).map(zeile)
 }
 
 /** `fileId` aller ingestierten Dokumente (Meta-Dokumente) im Index der Library. */
