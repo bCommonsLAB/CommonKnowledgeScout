@@ -23,17 +23,29 @@
  * - @/types/library: Library type definitions
  */
 
-import { getCollection } from '@/lib/mongodb-service';
 import { Library, ClientLibrary, FavoriteEntry } from '@/types/library';
 import { shouldShowOnHomepage } from '@/lib/public-publishing';
-import { buildCaseInsensitiveEmailRegex, normalizeEmail } from '@/lib/auth/user-email';
+import { normalizeEmail } from '@/lib/auth/user-email';
+import {
+  findOwnerEmailByLibraryId,
+  findUserEntriesByEmail,
+  findUserEntryByEmail,
+  insertUserEntry,
+  setLibraryFavorites,
+  updateUserEntry,
+} from '@/lib/repositories/libraries-repo';
+import {
+  findAllPublicLibraries,
+  findLibraryById,
+  findLibraryByPublishingSlug,
+  findPublicLibraryById,
+  findPublicLibraryBySlug,
+  findSlugOccupancy,
+  isPublicSlugTaken,
+} from '@/lib/repositories/libraries-suche-repo';
+import { hatGeteiltenZugang } from '@/lib/repositories/library-geteilter-zugang';
 
-export interface UserLibraries {
-  email: string;  // Statt userId eine E-Mail-Adresse verwenden
-  name: string;
-  libraries: Library[];
-  lastUpdated: Date;
-}
+export type { UserLibraries } from '@/lib/repositories/libraries-repo';
 
 /**
  * Erkennt Maskierungs-Sentinels, die toClientLibraries()/maskApiKey()
@@ -102,11 +114,8 @@ export function preserveMaskedSecrets(incoming: Library, existing: Library | und
  */
 export class LibraryService {
   private static instance: LibraryService;
-  private collectionName: string;
 
-  private constructor() {
-    this.collectionName = process.env.MONGODB_COLLECTION_NAME || 'libraries';
-  }
+  private constructor() {}
 
   public static getInstance(): LibraryService {
     if (!LibraryService.instance) {
@@ -124,16 +133,9 @@ export class LibraryService {
       const normalizedEmail = normalizeEmail(email);
       if (!normalizedEmail) return [];
 
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-      
-      // Alle Einträge mit der angegebenen E-Mail-Adresse finden
-      let userEntries = await collection.find({ email: normalizedEmail }).toArray();
-
-      // Fallback für alte Datensätze mit abweichender Groß-/Kleinschreibung.
-      // (MongoDB-String-Matches sind default case-sensitiv.)
-      if (!userEntries || userEntries.length === 0) {
-        userEntries = await collection.find({ email: { $regex: buildCaseInsensitiveEmailRegex(normalizedEmail) } }).toArray();
-      }
+      // Alle Einträge mit der E-Mail-Adresse; das Repo sucht für alte
+      // Datensätze auch case-insensitiv.
+      const userEntries = await findUserEntriesByEmail(normalizedEmail);
       
       if (!userEntries || userEntries.length === 0) {
         console.log(`Keine Einträge für Benutzer ${normalizedEmail} gefunden.`);
@@ -216,33 +218,11 @@ export class LibraryService {
    * Prüft Co-Creator-Mitgliedschaften (library_members) und
    * genehmigte Zugriffsanfragen (library_access_requests).
    *
-   * Direkte MongoDB-Queries statt Import aus library-members-repo/library-access-repo,
+   * Über `library-geteilter-zugang.ts` statt library-members-repo/library-access-repo,
    * um zirkuläre Abhängigkeiten zu vermeiden (beide importieren LibraryService).
    */
   private async hasSharedAccess(libraryId: string, normalizedEmail: string): Promise<boolean> {
-    // Co-Creator-Mitgliedschaft prüfen (aktive oder Altdaten ohne Status-Feld)
-    const membersCol = await getCollection('library_members');
-    const activeFilter = { $or: [{ status: 'active' }, { status: { $exists: false } }] };
-
-    const member = await membersCol.findOne({
-      libraryId,
-      userEmail: normalizedEmail,
-      ...activeFilter,
-    }) ?? await membersCol.findOne({
-      libraryId,
-      userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizedEmail) },
-      ...activeFilter,
-    });
-    if (member) return true;
-
-    // Genehmigte Zugriffsanfragen prüfen (Reader-Zugriff)
-    const accessCol = await getCollection('library_access_requests');
-    const accessRequest = await accessCol.findOne({
-      libraryId,
-      userEmail: normalizedEmail,
-      status: 'approved',
-    });
-    return !!accessRequest;
+    return hatGeteiltenZugang(libraryId, normalizedEmail);
   }
 
   /**
@@ -271,40 +251,24 @@ export class LibraryService {
       const normalizedEmail = normalizeEmail(email);
       if (!normalizedEmail) return false;
 
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-      
       // Prüfen, ob bereits ein Eintrag existiert
       // Wichtig: wir suchen auch case-insensitiv, um existierende Daten nicht "zu verlieren".
-      const existingEntry =
-        (await collection.findOne({ email: normalizedEmail })) ||
-        (await collection.findOne({ email: { $regex: buildCaseInsensitiveEmailRegex(normalizedEmail) } }));
+      const existingEntry = await findUserEntryByEmail(normalizedEmail);
       
       if (existingEntry) {
-        // Vorhandenen Eintrag aktualisieren
-        const result = await collection.updateOne(
-          // Update auf dem tatsächlich gefundenen Key, um keine Duplikate zu erzeugen.
-          // (Optional könnte man hier auch eine Migration auf normalisierte Emails durchführen.)
-          { email: existingEntry.email },
-          { 
-            $set: { 
-              libraries,
-              name: userName || existingEntry.name || 'Unbekannter Benutzer',
-              lastUpdated: new Date()
-            } 
-          }
-        );
-        
-        return result.acknowledged;
+        // Update auf dem tatsächlich gefundenen Key, um keine Duplikate zu erzeugen.
+        return await updateUserEntry(existingEntry.email, {
+          libraries,
+          name: userName || existingEntry.name || 'Unbekannter Benutzer',
+          lastUpdated: new Date()
+        });
       } else {
-        // Neuen Eintrag erstellen
-        const result = await collection.insertOne({
+        return await insertUserEntry({
           email: normalizedEmail,
           name: userName || 'Unbekannter Benutzer',
           libraries,
           lastUpdated: new Date()
         });
-        
-        return result.acknowledged;
       }
     } catch (error) {
       console.error('Fehler beim Aktualisieren der Bibliotheken:', error);
@@ -412,15 +376,8 @@ export class LibraryService {
       const normalizedEmail = normalizeEmail(email);
       if (!normalizedEmail) return false;
 
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-
-      // Gezieltes Update mit positional Operator ($) auf das passende Array-Element
-      const result = await collection.updateOne(
-        { email: normalizedEmail, 'libraries.id': libraryId },
-        { $set: { 'libraries.$.favorites': favorites, lastUpdated: new Date() } },
-      );
-
-      return result.modifiedCount > 0;
+      // Gezieltes Update auf das passende Array-Element
+      return await setLibraryFavorites(normalizedEmail, libraryId, favorites);
     } catch (error) {
       console.error('[LibraryService] Fehler beim Aktualisieren der Favoriten:', error);
       return false;
@@ -605,88 +562,13 @@ export class LibraryService {
   }
 
   /**
-   * Stellt sicher, dass Indizes für öffentliche Libraries vorhanden sind
-   * Wird automatisch beim ersten Aufruf erstellt
-   */
-  private async ensurePublicLibrariesIndexes(): Promise<void> {
-    try {
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-      
-      // Indizes für die Aggregation-Pipeline erstellen
-      // Diese beschleunigen die Suche nach öffentlichen Libraries erheblich
-      await Promise.all([
-        // Index für isPublic-Feld (wird in $match verwendet)
-        collection.createIndex(
-          { 'libraries.config.publicPublishing.isPublic': 1 },
-          { name: 'publicPublishing_isPublic', sparse: true }
-        ),
-        // Verbund-Index für isPublic + slugName (optimiert die $match-Stufe)
-        collection.createIndex(
-          { 
-            'libraries.config.publicPublishing.isPublic': 1,
-            'libraries.config.publicPublishing.slugName': 1
-          },
-          { name: 'publicPublishing_isPublic_slugName', sparse: true }
-        ),
-        // Index für slugName allein (für getPublicLibraryBySlug)
-        collection.createIndex(
-          { 'libraries.config.publicPublishing.slugName': 1 },
-          { name: 'publicPublishing_slugName', sparse: true }
-        ),
-        // Index für Library-ID innerhalb des Arrays (für getPublicLibraryById)
-        collection.createIndex(
-          { 'libraries.id': 1 },
-          { name: 'libraries_id' }
-        )
-      ]);
-    } catch {
-      // Fehler ignorieren (Indizes könnten bereits existieren)
-      // Dies ist kein kritischer Fehler, die Query funktioniert auch ohne Indizes
-    }
-  }
-
-  /**
    * Alle öffentlichen Bibliotheken abrufen
    * Verwendet MongoDB-Aggregation für optimierte Performance
    */
   async getAllPublicLibraries(): Promise<Library[]> {
     try {
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-      
-      // Stelle sicher, dass Indizes vorhanden sind (nur beim ersten Aufruf)
-      await this.ensurePublicLibrariesIndexes();
-      
-      // MongoDB-Aggregation Pipeline: Extrahiert direkt öffentliche Libraries
-      // Dies ist viel effizienter als alle Einträge zu laden und zu filtern
-      const pipeline = [
-        // Entpacke Libraries-Array
-        { $unwind: '$libraries' },
-        // Filtere nur öffentliche Libraries mit Slug
-        {
-          $match: {
-            'libraries.config.publicPublishing.isPublic': true,
-            // Flag: fehlend => true (Backwards-Compatibility)
-            $or: [
-              { 'libraries.config.publicPublishing.showOnHomepage': true },
-              { 'libraries.config.publicPublishing.showOnHomepage': { $exists: false } }
-            ],
-            'libraries.config.publicPublishing.slugName': { $exists: true, $nin: [null, ''] }
-          }
-        },
-        // Gruppiere nach Library-ID, um Duplikate zu vermeiden
-        {
-          $group: {
-            _id: '$libraries.id',
-            library: { $first: '$libraries' }
-          }
-        },
-        // Formatiere zurück zu Library-Format
-        {
-          $replaceRoot: { newRoot: '$library' }
-        }
-      ];
-      
-      const publicLibraries = await collection.aggregate<Library>(pipeline).toArray();
+      // Aggregation über alle Konten (Repo): nur öffentliche Libraries mit Slug
+      const publicLibraries = await findAllPublicLibraries();
       
       console.log('[getAllPublicLibraries] Gefundene öffentliche Libraries:', publicLibraries.length);
       
@@ -705,35 +587,11 @@ export class LibraryService {
   async getPublicLibraryById(libraryId: string): Promise<Library | null> {
     try {
       console.log('[LibraryService] getPublicLibraryById aufgerufen mit ID:', libraryId);
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-      
-      // Stelle sicher, dass Indizes vorhanden sind
-      await this.ensurePublicLibrariesIndexes();
-      
-      // MongoDB-Aggregation Pipeline: Effizienter als alle Einträge zu laden
-      const pipeline = [
-        // Entpacke Libraries-Array
-        { $unwind: '$libraries' },
-        // Filtere nach Library-ID und öffentlichem Status
-        {
-          $match: {
-            'libraries.id': libraryId,
-            'libraries.config.publicPublishing.isPublic': true
-          }
-        },
-        // Nimm die erste gefundene Library
-        { $limit: 1 },
-        // Formatiere zurück zu Library-Format
-        {
-          $replaceRoot: { newRoot: '$libraries' }
-        }
-      ];
-      
       console.log('[LibraryService] Führe MongoDB-Aggregation aus...');
-      const results = await collection.aggregate<Library>(pipeline).toArray();
-      console.log('[LibraryService] Aggregation-Ergebnis:', results.length, 'Library(s) gefunden');
+      const result = await findPublicLibraryById(libraryId);
+      console.log('[LibraryService] Aggregation-Ergebnis:', result ? 1 : 0, 'Library(s) gefunden');
       
-      return results.length > 0 ? results[0] : null;
+      return result;
     } catch (error) {
       console.error('[LibraryService] Fehler beim Abrufen der öffentlichen Bibliothek nach ID:', error);
       throw error;
@@ -747,33 +605,7 @@ export class LibraryService {
    */
   async getPublicLibraryBySlug(slugName: string): Promise<Library | null> {
     try {
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-      
-      // Stelle sicher, dass Indizes vorhanden sind
-      await this.ensurePublicLibrariesIndexes();
-      
-      // MongoDB-Aggregation Pipeline: Effizienter als alle Einträge zu laden
-      const pipeline = [
-        // Entpacke Libraries-Array
-        { $unwind: '$libraries' },
-        // Filtere nach Slug-Name und öffentlichem Status
-        {
-          $match: {
-            'libraries.config.publicPublishing.isPublic': true,
-            'libraries.config.publicPublishing.slugName': slugName
-          }
-        },
-        // Nimm die erste gefundene Library
-        { $limit: 1 },
-        // Formatiere zurück zu Library-Format
-        {
-          $replaceRoot: { newRoot: '$libraries' }
-        }
-      ];
-      
-      const results = await collection.aggregate<Library>(pipeline).toArray();
-      
-      return results.length > 0 ? results[0] : null;
+      return await findPublicLibraryBySlug(slugName);
     } catch (error) {
       console.error('Fehler beim Abrufen der öffentlichen Bibliothek nach Slug:', error);
       throw error;
@@ -786,21 +618,7 @@ export class LibraryService {
    * Ueber ALLE Konten, damit ein gesetzter Slug auf der Instanz eindeutig ist.
    */
   async findeAdressSlugBelegung(slug: string): Promise<Array<{ id: string; label: string }>> {
-    const collection = await getCollection<UserLibraries>(this.collectionName);
-    const pipeline = [
-      { $unwind: '$libraries' },
-      {
-        $match: {
-          $or: [
-            { 'libraries.config.adresse.slug': slug },
-            { 'libraries.config.adresse.frueher': slug },
-            { 'libraries.config.publicPublishing.slugName': slug },
-          ],
-        },
-      },
-      { $project: { _id: 0, id: '$libraries.id', label: '$libraries.label' } },
-    ];
-    return collection.aggregate<{ id: string; label: string }>(pipeline).toArray();
+    return findSlugOccupancy(slug);
   }
 
   /**
@@ -809,20 +627,7 @@ export class LibraryService {
    */
   async getLibraryByPublishingSlug(slugName: string): Promise<Library | null> {
     try {
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-      await this.ensurePublicLibrariesIndexes();
-      const pipeline = [
-        { $unwind: '$libraries' },
-        {
-          $match: {
-            'libraries.config.publicPublishing.slugName': slugName,
-          },
-        },
-        { $limit: 1 },
-        { $replaceRoot: { newRoot: '$libraries' } },
-      ];
-      const results = await collection.aggregate<Library>(pipeline).toArray();
-      return results.length > 0 ? results[0] : null;
+      return await findLibraryByPublishingSlug(slugName);
     } catch (error) {
       console.error('[LibraryService] Fehler bei getLibraryByPublishingSlug:', error);
       throw error;
@@ -838,17 +643,7 @@ export class LibraryService {
    */
   async getLibraryById(libraryId: string): Promise<Library | null> {
     try {
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-      
-      const pipeline = [
-        { $unwind: '$libraries' },
-        { $match: { 'libraries.id': libraryId } },
-        { $limit: 1 },
-        { $replaceRoot: { newRoot: '$libraries' } }
-      ];
-      
-      const results = await collection.aggregate<Library>(pipeline).toArray();
-      return results.length > 0 ? results[0] : null;
+      return await findLibraryById(libraryId);
     } catch (error) {
       console.error('[LibraryService] Fehler beim Abrufen der Bibliothek nach ID:', error);
       return null;
@@ -864,13 +659,7 @@ export class LibraryService {
     const id = String(libraryId || '').trim()
     if (!id) return null
     try {
-      const collection = await getCollection<UserLibraries>(this.collectionName)
-      const row = await collection.findOne(
-        { 'libraries.id': id },
-        { projection: { email: 1 } },
-      )
-      const email = typeof row?.email === 'string' ? row.email.trim() : ''
-      return email || null
+      return await findOwnerEmailByLibraryId(id)
     } catch (error) {
       console.error('[LibraryService] findOwnerEmailForLibraryId:', error)
       return null
@@ -944,34 +733,7 @@ export class LibraryService {
    */
   async isSlugNameTaken(slugName: string, excludeLibraryId?: string): Promise<boolean> {
     try {
-      const collection = await getCollection<UserLibraries>(this.collectionName);
-      
-      // Stelle sicher, dass Indizes vorhanden sind
-      await this.ensurePublicLibrariesIndexes();
-      
-      // MongoDB-Aggregation Pipeline: Effizienter als alle Einträge zu laden
-      const matchCondition: Record<string, unknown> = {
-        'libraries.config.publicPublishing.isPublic': true,
-        'libraries.config.publicPublishing.slugName': slugName
-      };
-      
-      // Wenn excludeLibraryId gesetzt ist, schließe diese Library aus
-      if (excludeLibraryId) {
-        matchCondition['libraries.id'] = { $ne: excludeLibraryId };
-      }
-      
-      const pipeline = [
-        // Entpacke Libraries-Array
-        { $unwind: '$libraries' },
-        // Filtere nach Slug-Name und öffentlichem Status
-        { $match: matchCondition },
-        // Nimm die erste gefundene Library (reicht für Existenzprüfung)
-        { $limit: 1 }
-      ];
-      
-      const results = await collection.aggregate(pipeline).toArray();
-      
-      return results.length > 0;
+      return await isPublicSlugTaken(slugName, excludeLibraryId);
     } catch (error) {
       console.error('Fehler beim Prüfen der Slug-Eindeutigkeit:', error);
       throw error;

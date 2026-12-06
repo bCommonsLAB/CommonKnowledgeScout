@@ -25,7 +25,8 @@
  */
 
 import { Library } from '@/types/library'
-import { LibraryService, type UserLibraries } from '@/lib/services/library-service'
+import { LibraryService } from '@/lib/services/library-service'
+import { scanOwnerEmailByLibraryId } from '@/lib/repositories/libraries-repo'
 import { normalizeChatConfig } from '@/lib/chat/config'
 import { computeDocMetaCollectionName } from '@/lib/repositories/doc-meta-repo'
 import { hasUserAccess } from '@/lib/repositories/library-access-repo'
@@ -108,22 +109,9 @@ export function invalidateLibraryContextCache(libraryId: string): void {
  * @deprecated Nur noch für Migration verwendet, wird nach Migration entfernt
  */
 async function findLibraryOwnerEmailForMigration(libraryId: string): Promise<string | null> {
-  const { getCollection } = await import('@/lib/mongodb-service')
-  
   try {
-    const collection = await getCollection<UserLibraries>('libraries')
-    const allEntries = await collection.find({}).toArray()
-    
-    for (const entry of allEntries) {
-      if (entry.libraries && Array.isArray(entry.libraries)) {
-        const library = entry.libraries.find((lib: Library) => lib.id === libraryId)
-        if (library) {
-          return entry.email
-        }
-      }
-    }
-    
-    return null
+    // Durchlauf aller Konten wie bisher, jetzt im Repo (Domäne P2)
+    return await scanOwnerEmailByLibraryId(libraryId, 'libraries')
   } catch (error) {
     console.error('[findLibraryOwnerEmailForMigration] Fehler:', error)
     return null
