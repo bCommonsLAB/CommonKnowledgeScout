@@ -10,7 +10,27 @@
  */
 
 import type { Filter } from 'mongodb'
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection, type ShadowTwinDocument } from './shadow-twin-repo'
+import { sqlShadowTwinPflege } from './shadow-twin-pflege-sql'
+import type { ShadowTwinAbfragen } from './shadow-twin-speicher'
+
+/** MongoDB (Welle P5: SQL in `shadow-twin-pflege-sql.ts`). */
+const mongo: Pick<ShadowTwinAbfragen, 'familienSeite'> = {
+  async familienSeite({ libraryId, sourceIds, ab, grenze }) {
+    const col = await getShadowTwinCollection(libraryId)
+    const filter: Filter<ShadowTwinDocument> = { libraryId }
+    const sourceId: Record<string, unknown> = {}
+    if (sourceIds) sourceId.$in = sourceIds
+    if (ab !== undefined) sourceId.$gt = ab
+    if (Object.keys(sourceId).length > 0) filter.sourceId = sourceId
+    return col
+      .find(filter, { projection: { _id: 0, binaryFragments: 0, sourceFrontmatter: 0 } })
+      .sort({ sourceId: 1 })
+      .limit(grenze)
+      .toArray()
+  },
+}
 
 export interface TwinFamilienSeite {
   familien: ShadowTwinDocument[]
@@ -25,17 +45,8 @@ export async function listeTwinFamilien(args: {
   ab?: string
   anzahl: number
 }): Promise<TwinFamilienSeite> {
-  const col = await getShadowTwinCollection(args.libraryId)
-  const filter: Filter<ShadowTwinDocument> = { libraryId: args.libraryId }
-  const sourceId: Record<string, unknown> = {}
-  if (args.sourceIds) sourceId.$in = args.sourceIds
-  if (args.ab !== undefined) sourceId.$gt = args.ab
-  if (Object.keys(sourceId).length > 0) filter.sourceId = sourceId
-  const zeilen = await col
-    .find(filter, { projection: { _id: 0, binaryFragments: 0, sourceFrontmatter: 0 } })
-    .sort({ sourceId: 1 })
-    .limit(args.anzahl + 1)
-    .toArray()
+  const speicher = await waehleUmsetzung<Pick<ShadowTwinAbfragen, 'familienSeite'>>({ mongodb: () => mongo, postgres: sqlShadowTwinPflege })
+  const zeilen = await speicher.familienSeite({ libraryId: args.libraryId, sourceIds: args.sourceIds, ab: args.ab, grenze: args.anzahl + 1 })
   const familien = zeilen.slice(0, args.anzahl)
   return {
     familien,

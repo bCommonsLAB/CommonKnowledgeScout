@@ -17,7 +17,10 @@
  * @module repositories
  */
 
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection, readTranscriptRecord, type ShadowTwinDocument } from './shadow-twin-repo'
+import { sqlShadowTwinPflege } from './shadow-twin-pflege-sql'
+import type { ShadowTwinAbfragen } from './shadow-twin-speicher'
 
 export interface QuellKandidat {
   libraryId: string
@@ -53,11 +56,17 @@ export async function findeQuellKandidaten(args: {
     ...(namen.length > 0 ? [{ sourceName: { $in: [...namen] } }] : []),
   ]
   if (oder.length === 0) return []
-  const col = await getShadowTwinCollection(libraryId)
-  const docs = await col
-    .find({ libraryId, $or: oder }, mitErschliessung ? {} : { projection: KOPF_FELDER })
-    .limit(limit)
-    .toArray()
+  const speicher = await waehleUmsetzung<Pick<ShadowTwinAbfragen, 'quellKandidaten'>>({
+    mongodb: () => ({
+      // MongoDB (Welle P5: SQL in `shadow-twin-pflege-sql.ts`).
+      async quellKandidaten() {
+        const col = await getShadowTwinCollection(libraryId)
+        return col.find({ libraryId, $or: oder }, mitErschliessung ? {} : { projection: KOPF_FELDER }).limit(limit).toArray()
+      },
+    }),
+    postgres: sqlShadowTwinPflege,
+  })
+  const docs = await speicher.quellKandidaten({ libraryId, hashes: [...hashes], namen: [...namen], mitArtefakten: mitErschliessung, limit })
   return docs.map((doc) => ({
     libraryId,
     sourceId: doc.sourceId,

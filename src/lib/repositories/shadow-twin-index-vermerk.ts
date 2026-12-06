@@ -11,7 +11,10 @@
  * @module repositories
  */
 
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection } from './shadow-twin-repo'
+import type { ShadowTwinAbfragen } from './shadow-twin-speicher'
+import { sqlShadowTwinZaehlungen } from './shadow-twin-sql-abfragen'
 
 export interface IndexVermerk {
   sourceId: string
@@ -22,6 +25,14 @@ export interface IndexVermerk {
 
 /** `sourceIds`: nur diese Quellen (Nachzug einzelner Dokumente); weglassen = ganze Library. */
 export async function findeIndexVermerke(libraryId: string, sourceIds?: string[]): Promise<IndexVermerk[]> {
+  const speicher = await waehleUmsetzung<Pick<ShadowTwinAbfragen, 'indexVermerke'>>({ mongodb: () => mongo, postgres: sqlShadowTwinZaehlungen })
+  return speicher.indexVermerke(libraryId, sourceIds)
+}
+
+/** MongoDB: eine Aggregation (Welle P5: SQL in `shadow-twin-sql-abfragen.ts`). */
+const mongo: Pick<ShadowTwinAbfragen, 'indexVermerke'> = { indexVermerke: mongoIndexVermerke }
+
+async function mongoIndexVermerke(libraryId: string, sourceIds?: string[]): Promise<IndexVermerk[]> {
   const col = await getShadowTwinCollection(libraryId)
   return col
     .aggregate<IndexVermerk>([

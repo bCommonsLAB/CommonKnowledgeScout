@@ -19,7 +19,18 @@
  */
 
 import type { Quellkennung } from '@/lib/shadow-twin/quellkennung'
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { ensureShadowTwinIndexes, getShadowTwinCollection, type ShadowTwinDocument } from './shadow-twin-repo'
+import { sqlShadowTwinPflege } from './shadow-twin-pflege-sql'
+import type { ShadowTwinPflege } from './shadow-twin-speicher'
+
+/** MongoDB: `insertOne`, der eindeutige Index wirft bei einem Duplikat (Welle P5: SQL in `shadow-twin-pflege-sql.ts`). */
+const mongo: Pick<ShadowTwinPflege, 'legeAn'> = {
+  async legeAn(doc) {
+    await ensureShadowTwinIndexes(doc.libraryId)
+    await (await getShadowTwinCollection(doc.libraryId)).insertOne(doc)
+  },
+}
 
 export async function legeTwinInZielAn(args: {
   quelle: ShadowTwinDocument
@@ -32,8 +43,6 @@ export async function legeTwinInZielAn(args: {
 }): Promise<void> {
   const { quelle, nachLibraryId, sourceId, sourceName, parentId, userEmail, quellkennung } = args
   if (quelle.libraryId === nachLibraryId) throw new Error('legeTwinInZielAn: Ziel ist dieselbe Library — dafuer gibt es moveFamily')
-  await ensureShadowTwinIndexes(nachLibraryId)
-  const col = await getShadowTwinCollection(nachLibraryId)
   const jetzt = new Date().toISOString()
   const neu: ShadowTwinDocument = {
     libraryId: nachLibraryId,
@@ -47,5 +56,5 @@ export async function legeTwinInZielAn(args: {
     updatedAt: jetzt,
     ...quellkennung,
   }
-  await col.insertOne(neu)
+  await (await waehleUmsetzung<Pick<ShadowTwinPflege, 'legeAn'>>({ mongodb: () => mongo, postgres: sqlShadowTwinPflege })).legeAn(neu)
 }
