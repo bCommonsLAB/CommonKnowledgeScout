@@ -118,9 +118,9 @@ export async function POST(
     // Finde Owner und Moderatoren für Benachrichtigung
     const libraryName = library.config.publicPublishing.publicName || library.label;
     
-    // Owner finden: Durchlauf aller Konto-Einträge (Repo, Domäne P2)
-    const { getLibrariesCollectionName, scanOwnerEmailByLibraryId } = await import('@/lib/repositories/libraries-repo');
-    const ownerEmail = await scanOwnerEmailByLibraryId(libraryId, getLibrariesCollectionName());
+    // Owner finden: Konto, das die Library trägt (Repo, Domäne P2)
+    const { findOwnerEmailByLibraryId } = await import('@/lib/repositories/libraries-repo');
+    const ownerEmail = await findOwnerEmailByLibraryId(libraryId);
     
     // Moderatoren: Aus Members-Collection
     const moderators = await listMembers(libraryId);

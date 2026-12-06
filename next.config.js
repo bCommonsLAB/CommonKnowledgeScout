@@ -75,6 +75,18 @@ const nextConfig = {
         'mongodb': 'commonjs mongodb',
         'mongodb-client-encryption': 'commonjs mongodb-client-encryption',
       });
+
+      // SQL-Treiber (ADR 0013, Welle P2) wie MongoDB: LibraryService liest die
+      // Libraries ueber src/lib/db/ und liegt per dynamischem Import im
+      // Client-Graphen der StorageFactory (storage-factory → onedrive/token-db).
+      // Dort laeuft er nie; die Treiber und ihre "node:"-Module bleiben draussen.
+      config.externals.push(({ request }, callback) => {
+        const nurServer =
+          /^node:/.test(request || '') ||
+          /^(postgres|@electric-sql\/pglite)(\/|$)/.test(request || '') ||
+          /^drizzle-orm\/(pglite|postgres-js)(\/|$)/.test(request || '');
+        return nurServer ? callback(null, `commonjs ${request}`) : callback();
+      });
     }
     
     if (process.env.IS_PACKAGE_BUILD === 'true') {
