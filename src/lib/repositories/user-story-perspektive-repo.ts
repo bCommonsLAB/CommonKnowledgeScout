@@ -7,30 +7,21 @@
  * nicht die Clerk-ID). Das Repo prueft keine Rechte — die Route liefert nur
  * die eigene Perspektive der angemeldeten Person.
  *
+ * Fassade der Domaene `user_story_perspektiven` (Welle P3): MongoDB oder
+ * PostgreSQL/PGlite nach `KS_DB_MODE`, Schnittstelle in `chats-speicher.ts`.
+ *
  * @module repositories
  */
 
-import type { Collection } from 'mongodb'
 import type { ProfilPerspektiveDto } from '@ks/contracts'
-import { getCollection } from '@/lib/mongodb-service'
 import { normalizeEmail } from '@/lib/auth/user-email'
+import { waehleUmsetzung } from '@/lib/db/umsetzung'
+import type { PerspektivenSpeicher } from './chats-speicher'
+import { sqlPerspektiven } from './chats-sql'
+import { mongoPerspektiven } from './user-story-perspektive-mongo'
 
-const COLLECTION_NAME = 'user_story_perspektiven'
-
-interface UserStoryPerspektiveDoc extends ProfilPerspektiveDto {
-  userEmail: string
-  updatedAt: string
-}
-
-let indexBereit = false
-
-async function sammlung(): Promise<Collection<UserStoryPerspektiveDoc>> {
-  const col = await getCollection<UserStoryPerspektiveDoc>(COLLECTION_NAME)
-  if (!indexBereit) {
-    await col.createIndex({ userEmail: 1 }, { unique: true, name: 'user_email_unique' })
-    indexBereit = true
-  }
-  return col
+function perspektiven(): Promise<PerspektivenSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoPerspektiven, postgres: sqlPerspektiven })
 }
 
 function email(userEmail: string): string {
@@ -41,18 +32,12 @@ function email(userEmail: string): string {
 
 /** Die gespeicherte Perspektive oder `null`, wenn die Person noch keine hat. */
 export async function getProfilPerspektive(userEmail: string): Promise<ProfilPerspektiveDto | null> {
-  const col = await sammlung()
-  const doc = await col.findOne({ userEmail: email(userEmail) }, { projection: { _id: 0, userEmail: 0, updatedAt: 0 } })
-  return doc
+  const userEmailNorm = email(userEmail)
+  return (await perspektiven()).lesen(userEmailNorm)
 }
 
 /** Legt die Perspektive ab (ersetzt die bisherige). */
 export async function setProfilPerspektive(userEmail: string, perspektive: ProfilPerspektiveDto): Promise<void> {
-  const col = await sammlung()
   const userEmailNorm = email(userEmail)
-  await col.updateOne(
-    { userEmail: userEmailNorm },
-    { $set: { ...perspektive, userEmail: userEmailNorm, updatedAt: new Date().toISOString() } },
-    { upsert: true },
-  )
+  await (await perspektiven()).setzen(userEmailNorm, perspektive, new Date().toISOString())
 }

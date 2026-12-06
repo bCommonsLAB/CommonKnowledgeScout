@@ -612,3 +612,61 @@ ihre Namen und Signaturen; Aufrufer ändern sich nicht.
   heute protokolliert und mit einer leeren Liste beantwortet. Die Route
   blendet die geteilten Libraries mit der Fähigkeit der Anmelde-Schicht
   aus (O3).
+
+### 11.7 Welle P3 (06.12.2026)
+
+Sterne (`source_user_states`), Kommentare (`source_comments`), Chats
+(`chats`), Fragen-Log und Antwort-Cache (`queries`), Story-Perspektiven
+(`user_story_perspektiven`) und die Sitzungen des Erfassungs-Assistenten
+(`wizard_sessions`) haben je zwei Umsetzungen hinter einer Schnittstelle in
+`src/lib/repositories/` (`*-speicher.ts`, `*-mongo.ts`, `*-sql.ts`). Die
+Fassaden behalten Namen und Signaturen: `source-user-states-repo`,
+`source-comments-repo`, `db/chats-repo`, `user-story-perspektive-repo`,
+`db/queries-repo`, `db/queries-popular`, `db/queries-verbrauch`,
+`db/queries-verwaltung`. `wizard_submissions` gehört nicht dazu.
+
+- **Schema:** `src/lib/db/schema/sterne-kommentare.ts`, `chats-fragen.ts`,
+  `perspektiven-assistent.ts`; Migration `drizzle/0003_p3_sterne_chats.sql`.
+  Jede Sammlung wird eine Tabelle; Personen stehen als E-Mail-Spalte darin
+  (Leitplanke 3). Was gesucht oder sortiert wird, ist Spalte; der Rest eines
+  Fragen-Logs, einer Perspektive oder einer Assistenten-Sitzung liegt als
+  JSON in `daten`. Sterne haben den Schlüssel (Library, Datei, Person).
+- **Umzug:** `src/lib/wizard-session-repository.ts` liegt jetzt als
+  `repositories/wizard-session-repo.ts` bei den anderen Repos; die Ausnahme
+  im Wächter `mongo-naht.test.ts` ist gestrichen. `getQueriesCollection` ist
+  keine öffentliche Funktion mehr.
+- **Index-Zählung für den Cache-Hash:** `getDocumentCount` und
+  `getFilteredDocumentCount` zählen Meta-Dokumente des Index (Domäne P6).
+  Die Abfrage steht jetzt in `index-meta-lesen.ts`
+  (`countMetaDocs`, neu `countMetaDocsByFilter`) und zieht mit P6 um;
+  `queries-repo` holt keine rohe Sammlung mehr.
+- **Bausteine für P6:** Die Galerie verbindet den Index mit Sternen und
+  Kommentaren per `$lookup` in `vector-repo` (`buildFavoriteLookupStages`,
+  `buildCommentLookupStages`, jetzt in `source-user-states-mongo.ts` und
+  `source-comments-mongo.ts`). Einen Weg über zwei Datenbanken baut P3
+  nicht. Für P6 stehen bereit: `sterneJeQuelle` (Sterne je Datei mit
+  Namen), `quellenMitMindestSternen` (`fileIdsMitMindestSternen`, Filter
+  `starred=<k>`) und `zahlen` (Kommentare je Datei). Unter `postgres` liegen
+  die Tabellen in derselben Datenbank wie der künftige Index; P6 kann sie
+  direkt verbinden.
+- **Gewollte Abweichungen in SQL:** Ausgaben beider Umsetzungen kommen ohne
+  MongoDB-`_id` (Chat-Liste, Assistenten-Sitzungen, Fragen-Logs; Aufrufer
+  lasen sie nicht). Felder mit `undefined` fehlen in `daten`, MongoDB
+  schreibt `null`; `teilweiseAendern` mit `undefined` lässt ein Feld in SQL
+  stehen. Kommentar-Kennungen sind in SQL 24 Hex-Zeichen wie eine ObjectId.
+  Gleiche Zeitstempel ordnet SQL zusätzlich nach Kennung. Eine
+  Perspektive ersetzt in SQL das ganze Objekt (MongoDB `$set` auf dieselben
+  Felder, gleiches Ergebnis). Die Gruppen der Verwaltungssicht zählt SQL mit
+  Fensterfunktionen statt `$group`; die Suche nimmt den Text wörtlich
+  (MongoDB: maskierter `$regex`).
+- **Contract-Tests:** `sterne-vertrag`, `kommentare-vertrag`,
+  `chats-vertrag` (Chats und Perspektiven), `wizard-sitzungen-vertrag`,
+  `fragen-vertrag`, `fragen-verwaltung-vertrag`. Was die Attrappe dafür
+  zusätzlich kann (`$addToSet`, `$push` mit `$each`/`$position`, ObjectId,
+  Sortierung und Projektion an `find`, weitere Aggregationsstufen), steht
+  in `tests/unit/db/mongo-attrappe-p3*.ts` und gilt nur für Testdateien,
+  die es importieren.
+- **Bleibt auf MongoDB:** die Galerie-Abfrage mit `$lookup` (P6), die
+  Server-Werkzeuge der Ausnahmeliste in §11.4, Instanzdaten-Export und
+  -Import sowie `storage-remap`, die diese Sammlungen direkt lesen.
+- **Offen für O3:** wer die Migrationen beim Start einspielt (wie P1, P2).
