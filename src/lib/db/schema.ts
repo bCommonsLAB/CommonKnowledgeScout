@@ -18,3 +18,6 @@ export { erschliessungVerbrauch, libraries, libraryAccounts, llmModels, template
 export const schema = { erschliessungVerbrauch, libraries, libraryAccounts, llmModels, templates }
 
 export type Schema = typeof schema
+
+// Welle P5: Twin-Index und Transkript-Abschnitte (Plan library-lebenszyklus §11.9).
+export { shadowTwins, transcriptSegments } from './schema/shadow-twins'
