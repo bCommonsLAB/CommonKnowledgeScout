@@ -26,7 +26,7 @@
 
 import { Library } from '@/types/library'
 import { LibraryService } from '@/lib/services/library-service'
-import { scanOwnerEmailByLibraryId } from '@/lib/repositories/libraries-repo'
+import { findOwnerEmailByLibraryId } from '@/lib/repositories/libraries-repo'
 import { normalizeChatConfig } from '@/lib/chat/config'
 import { computeDocMetaCollectionName } from '@/lib/repositories/doc-meta-repo'
 import { hasUserAccess } from '@/lib/repositories/library-access-repo'
@@ -110,8 +110,8 @@ export function invalidateLibraryContextCache(libraryId: string): void {
  */
 async function findLibraryOwnerEmailForMigration(libraryId: string): Promise<string | null> {
   try {
-    // Durchlauf aller Konten wie bisher, jetzt im Repo (Domäne P2)
-    return await scanOwnerEmailByLibraryId(libraryId, 'libraries')
+    // Konto, das die Library trägt (Repo, Domäne P2)
+    return await findOwnerEmailByLibraryId(libraryId)
   } catch (error) {
     console.error('[findLibraryOwnerEmailForMigration] Fehler:', error)
     return null

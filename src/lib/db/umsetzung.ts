@@ -27,3 +27,26 @@ export async function waehleUmsetzung<T>(umsetzungen: Umsetzungen<T>): Promise<T
     }
   }
 }
+
+/**
+ * Fuer Domaenen ohne SQL-Umsetzung (Plan `library-lebenszyklus` §11.2 „nein“,
+ * z. B. `library_members`): Unter `postgres` ein Fehler statt eines stillen
+ * Weges nach MongoDB oder eines leeren Ergebnisses (no-silent-fallbacks).
+ * Wer sie erreicht, haette vorher eine Faehigkeit fragen muessen (§11.3).
+ */
+export function verlangeMongoDb(domaene: string): void {
+  const modus = getDbMode()
+  switch (modus) {
+    case 'mongodb':
+      return
+    case 'postgres':
+      throw new Error(
+        `Die Domaene ${domaene} hat keine SQL-Umsetzung (Plan library-lebenszyklus §11.2) ` +
+          `und ist unter KS_DB_MODE=postgres nicht erreichbar.`,
+      )
+    default: {
+      const unbekannt: never = modus
+      throw new Error(`Unbekannte Datenhaltung: ${String(unbekannt)}`)
+    }
+  }
+}

@@ -24,6 +24,7 @@
  */
 
 import { getCollection } from '@/lib/mongodb-service';
+import { verlangeMongoDb } from '@/lib/db/umsetzung';
 import crypto from 'crypto';
 import type { Collection } from 'mongodb';
 import type { LibraryAccessRequest, AccessRequestStatus } from '@/types/library-access';
@@ -34,6 +35,8 @@ const COLLECTION_NAME = 'library_access_requests';
  * Gibt die MongoDB-Collection für Access Requests zurück und erstellt Indizes
  */
 async function getAccessRequestsCollection(): Promise<Collection<LibraryAccessRequest>> {
+  // Domaene „nein“ fuer SQL (Plan library-lebenszyklus §11.2): unter postgres ein Fehler.
+  verlangeMongoDb(COLLECTION_NAME);
   const col = await getCollection<LibraryAccessRequest>(COLLECTION_NAME);
   try {
     await Promise.all([
