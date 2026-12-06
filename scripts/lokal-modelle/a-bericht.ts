@@ -84,7 +84,7 @@ function uebersicht(modelle: string[], ergebnisse: ErgebnisA[]): string[] {
 function detail(e: ErgebnisA): string[] {
   const z = [`#### ${e.modell}`, '']
   if (e.status === 'zu_lang') return [...z, `Nicht geschickt: geschätzt ~${e.geschaetzteToken} Token Eingabe, zu viel für das Kontextfenster.`, '']
-  if (e.status === 'abgeschnitten') return [...z, `Abgeschnitten: Ollama verarbeitete ${e.messung?.eingabeToken} Token, das Fenster war voll.`, '']
+  if (e.status === 'abgeschnitten') return [...z, `Abgeschnitten: ${e.messung?.eingabeToken} Token Eingabe + ${e.messung?.ausgabeToken} Token Antwort (inkl. Denken) füllten das Fenster.`, '']
   if (e.status === 'fehler') return [...z, `Fehler: ${zelle(e.fehler ?? '', 400)}`, '']
   if (e.status === 'kein_json') return [...z, 'Kein gültiges JSON. Anfang der Antwort:', '', '```', (e.rohantwort ?? '').slice(0, 600), '```', '']
   z.push('| Feld | Einordnung | Nähe | lokal | Referenz |', '|---|---|---|---|---|')

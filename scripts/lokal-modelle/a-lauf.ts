@@ -11,8 +11,8 @@
  *
  * Zu lange Eingaben werden NICHT geschickt: Schaetzt der Lauf die Eingabe plus
  * Antwort-Reserve ueber dem Kontextfenster, steht die Quelle als „zu lang" im
- * Bericht. Meldet Ollama danach trotzdem ein volles Fenster, gilt die Antwort
- * als „abgeschnitten" und zaehlt nicht.
+ * Bericht. Meldet Ollama danach ein volles Fenster (Eingabe gekuerzt oder
+ * Antwort abgebrochen), gilt die Antwort als „abgeschnitten" und zaehlt nicht.
  *
  * @usage
  *   pnpm tsx scripts/lokal-modelle/a-lauf.ts --stichprobe=<datei.json> --modelle=qwen3:4b,gemma3:4b \
@@ -78,7 +78,7 @@ async function main(): Promise<void> {
           denken: einstellungen.denken,
         })
         if (antwort.abgeschnitten) {
-          console.log(`${kopf}: abgeschnitten (${antwort.messung.eingabeToken} Token)`)
+          console.log(`${kopf}: abgeschnitten (${antwort.messung.eingabeToken} + ${antwort.messung.ausgabeToken} Token)`)
           ergebnisse.push({ ...basis, status: 'abgeschnitten', messung: antwort.messung })
           continue
         }

@@ -7,9 +7,9 @@
  * meldet Dauer und Token-Zahlen, wie Ollama sie liefert.
  *
  * Kein stilles Abschneiden: Ollama kuerzt eine Eingabe, die laenger als das
- * Kontextfenster (`num_ctx`) ist, ohne Fehlermeldung. `chatJson` prueft darum
- * nach dem Aufruf, ob die verarbeiteten Eingabe-Token das Fenster erreicht
- * haben, und meldet das als `abgeschnitten` — die Aufrufer werten es als
+ * Kontextfenster (`num_ctx`) ist, ohne Fehlermeldung, und bricht eine Antwort
+ * ab, sobald Eingabe plus Antwort (inkl. Denk-Token) das Fenster fuellen.
+ * `chatJson` meldet beides als `abgeschnitten` — die Aufrufer werten es als
  * Fehlschlag, nicht als Ergebnis.
  *
  * Gehoert zum Test der lokalen Modelle (scripts/lokal-modelle/), nicht zum
@@ -65,6 +65,8 @@ export interface OllamaRohantwort {
   prompt_eval_count?: number
   eval_count?: number
   eval_duration?: number
+  /** `length`, wenn Ollama die Antwort abbrach, weil das Fenster voll war. */
+  done_reason?: unknown
   error?: unknown
 }
 
@@ -146,8 +148,8 @@ export async function chatJson(basisUrl: string, opt: OllamaChatOptionen): Promi
       ausgabeToken,
       tokenProSekunde: erzeugungMs > 0 ? Math.round((ausgabeToken / erzeugungMs) * 10000) / 10 : 0,
     },
-    // Eingabe + Ausgabe teilen sich das Fenster; erreicht die Eingabe es fast, wurde gekuerzt.
-    abgeschnitten: eingabeToken >= opt.kontext - 8,
+    // Eingabe gekuerzt (Fenster fast erreicht) oder Antwort abgebrochen (done_reason).
+    abgeschnitten: eingabeToken >= opt.kontext - 8 || roh.done_reason === 'length',
   }
 }
 
