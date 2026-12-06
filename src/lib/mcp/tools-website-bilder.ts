@@ -17,6 +17,7 @@ import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import {
   bildContentType, listeWebsiteBilder, veroeffentlicheWebsiteBild, websiteBildZiel,
 } from '@/lib/services/website-image-blob'
+import { websiteBildKopieAblegen, type MedienKopie } from '@/lib/library/medien-nachziehen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 import { resolveFolderIdByPath, resolveItemByPath } from './resolve-folder'
@@ -32,6 +33,8 @@ interface Zeile {
   vorhanden?: boolean
   uebersprungen?: string
   fehler?: string
+  /** Kopie unter `.knowledgescout/medien/website/images/` (ADR 0015); nur, wenn das Bild abgelegt wurde. */
+  verzeichnis?: MedienKopie
 }
 
 async function quellen(provider: StorageProvider, quellPfad?: string, ordnerPfad?: string): Promise<StorageItem[]> {
@@ -55,7 +58,8 @@ export function registerWebsiteBilderTools(server: McpServer): void {
         'Sektions-Bildern stehen muessen. Ohne Angabe alle Bilddateien aus `web/images/`; `quellPfad` ' +
         'fuer eine Datei, `ordnerPfad` fuer einen anderen Ordner. Nicht-Bilder (HTML, PDF) werden ' +
         'laut uebersprungen, Dateien ueber 6 MB abgewiesen. Ein vorhandener Blob bleibt, bis ' +
-        '`ueberschreiben: true` gesetzt ist. Nur nach Bestaetigung durch den Menschen.',
+        '`ueberschreiben: true` gesetzt ist. Jedes abgelegte Bild liegt danach auch als Kopie unter ' +
+        '.knowledgescout/medien/website/images/ (Zeile verzeichnis; ADR 0015). Nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         quellPfad: z.string().min(1).optional().describe('Eine Bilddatei, library-relativ'),
@@ -91,7 +95,11 @@ export function registerWebsiteBilderTools(server: McpServer): void {
                 }
                 const { blob } = await provider.getBinary(item.id)
                 const buffer = Buffer.from(await blob.arrayBuffer())
-                zeilen.push(await veroeffentlicheWebsiteBild({ ziel, dateiname, buffer, ueberschreiben: ueberschreiben === true }))
+                const ergebnis = await veroeffentlicheWebsiteBild({ ziel, dateiname, buffer, ueberschreiben: ueberschreiben === true })
+                const verzeichnis = ergebnis.vorhanden ? undefined : await websiteBildKopieAblegen({
+                  userEmail, libraryId, dateiname, buffer, contentType: bildContentType(dateiname) as string, ersetzen: ueberschreiben === true, provider,
+                })
+                zeilen.push({ ...ergebnis, ...(verzeichnis ? { verzeichnis } : {}) })
               } catch (error) {
                 zeilen.push({ dateiname, fehler: error instanceof Error ? error.message : String(error) })
               }

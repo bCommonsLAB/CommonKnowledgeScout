@@ -37,7 +37,9 @@ import { buildDocumentSlugFallback } from '@ks/util'
 import { tryDecodeRelativePathFromFileId } from '@/utils/decode-storage-file-id'
 import { INGEST_META_SOURCE_FILE_NAME_KEY } from '@/lib/ingestion/ingest-meta-keys'
 import { zieheVerzeichnisNach, type VerzeichnisNachzug } from '@/lib/library/verzeichnis-nachziehen'
+import { bewahreUebersetzungen } from '@/lib/ingestion/uebersetzungen-bewahren'
 import type { VorberechneteEinbettung } from '@/lib/ingestion/vorberechnete-einbettung'
+import { baueKapitelVektoren } from '@/lib/ingestion/kapitel-vektoren'
 import * as fs from 'fs/promises'
 
 /**
@@ -1680,6 +1682,12 @@ export class IngestionService {
         FileLogger.info('ingestion', 'MongoDB-Vektoren upsertet', { fileId, chunks: chunksUpserted })
         if (jobId) bufferLog(jobId, { phase: 'ingest_vectors_upserted', message: `${chunksUpserted} Chunks in MongoDB upsertet` })
       }
+      // Aufbau aus dem Ordner: Kapitel-Vektoren der Embedding-Datei (ADR 0015) — sonst bettet der Ingest keine Kapitel ein.
+      if (vorberechnet && vorberechnet.kapitel.length > 0) {
+        const kapitelVektoren = baueKapitelVektoren({ kapitel: vorberechnet.kapitel, fileId, fileName, libraryId, userEmail })
+        await upsertVectors(libraryKey, kapitelVektoren, dimension, retrieverCtx.ctx.library)
+        FileLogger.info('ingestion', 'Kapitel-Vektoren aus der Embedding-Datei', { fileId, herkunft: vorberechnet.herkunft, kapitel: kapitelVektoren.length })
+      }
       
       // Dokument-Embedding für globale Dokumentensuche erstellen
       let documentEmbedding: number[] | undefined = undefined
@@ -1797,13 +1805,11 @@ export class IngestionService {
       if (docMetaJsonObj.publication === undefined && existingPublication && typeof existingPublication === 'object') {
         docMetaJsonObj.publication = existingPublication
       }
-      // Hand-Korrekturen an Uebersetzungen bewahren: `translations` selbst entsteht beim
-      // naechsten Uebersetzen neu, die Korrekturen eines Menschen aber nicht. Sie werden
-      // dann wieder eingesetzt oder — hat sich das Original geaendert — als ueberholt gezeigt.
-      const existingOverrides = (existingMetaDoc?.docMetaJson as Record<string, unknown> | undefined)?.translationOverrides
-      if (docMetaJsonObj.translationOverrides === undefined && existingOverrides && typeof existingOverrides === 'object') {
-        docMetaJsonObj.translationOverrides = existingOverrides
-      }
+      // Uebersetzungen bewahren (ADR 0015, Owner 05.12.2026): Hand-Korrekturen, wirksame und
+      // maschinelle Fassung, Fingerabdruck und Status. Hat sich das Original geaendert, zeigt
+      // der Reiter „Uebersetzungen" sie als ueberholt, und der naechste Uebersetzungs-Job
+      // uebersetzt neu (`uebersetzungPasstZumOriginal`). Vorher gingen sie hier verloren.
+      bewahreUebersetzungen(docMetaJsonObj, existingMetaDoc?.docMetaJson)
       const publicationStatus = publicationStatusAus(docMetaJsonObj)
 
       // Meta-Dokument erstellen und speichern (ersetzt doc_meta Collection)

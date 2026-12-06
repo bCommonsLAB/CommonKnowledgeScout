@@ -67,9 +67,20 @@ describe('einbettungAusDatei', () => {
     expect(e).toMatchObject({ modell: 'voyage-3-large', dimension: 2 })
   })
 
-  it('weist Kapitel-Vektoren und Dateien ohne Abschnitt ab', () => {
-    const kapitel = embDatei('x', { abschnitte: [{ id: 'k1', art: 'kapitel', text: 't' }] })
-    expect(() => einbettungAusDatei({ ...kapitel, vektoren: [[1, 0]] }, 'e')).toThrow(EinbettungNichtUebernehmbar)
+  it('gibt Kapitel-Vektoren gesondert zurueck, mit ihren Angaben', () => {
+    const datei = embDatei('x', { abschnitte: [
+      { id: '0', art: 'abschnitt', text: 'Der Text' },
+      { id: 'kapitel-k1', art: 'kapitel', text: 'Zusammenfassung', felder: { chapterId: 'k1', chapterTitle: 'Eins', chapterOrder: 1 } },
+    ] })
+    const e = einbettungAusDatei({ ...datei, vektoren: [[0.5, 0.25], [1, 0]] }, 'e')
+    expect(e.chunks).toHaveLength(1)
+    expect(e.kapitel).toEqual([{ chapterId: 'k1', text: 'Zusammenfassung', embedding: [1, 0], felder: { chapterTitle: 'Eins', chapterOrder: 1 } }])
+    expect(einbettungAusDatei(embDatei('x'), 'e').kapitel).toEqual([])
+  })
+
+  it('weist Kapitel ohne passende chapterId und Dateien ohne Abschnitt ab', () => {
+    const kapitel = embDatei('x', { abschnitte: [{ id: '0', art: 'abschnitt', text: 't' }, { id: 'kapitel-k1', art: 'kapitel', text: 't', felder: { chapterId: 'k2' } }] })
+    expect(() => einbettungAusDatei({ ...kapitel, vektoren: [[1, 0], [1, 0]] }, 'e')).toThrow(EinbettungNichtUebernehmbar)
     const leer = embDatei('x', { abschnitte: [{ id: 'dokument', art: 'dokument' }] })
     expect(() => einbettungAusDatei({ ...leer, vektoren: [[1, 0]] }, 'e')).toThrow(/keinen Textabschnitt/)
   })

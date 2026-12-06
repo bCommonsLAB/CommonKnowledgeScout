@@ -36,22 +36,39 @@ export class EmbeddingNichtBaubar extends Error {
   }
 }
 
+/** Kennung eines Kapitel-Vektors in der Datei: `kapitel-<chapterId>` (Kapitel tragen keinen chunkIndex). */
+function kapitelId(vektor: IndexVektor): string {
+  const chapterId = vektor.anhang.chapterId
+  if (typeof chapterId !== 'string' || chapterId === '') throw new EmbeddingNichtBaubar('Kapitel-Vektor ohne chapterId im Index')
+  return `kapitel-${chapterId}`
+}
+
 function alsAbschnitt(vektor: IndexVektor): EmbeddingAbschnitt {
   const art = ART_JE_KIND.get(vektor.kind)
   if (!art) throw new EmbeddingNichtBaubar(`Unbekannte Art eines Vektors im Index: "${vektor.kind}"`)
   if (art === 'dokument') return { id: 'dokument', art }
-  if (vektor.chunkIndex === null) throw new EmbeddingNichtBaubar(`Vektor der Art "${vektor.kind}" ohne chunkIndex`)
-  if (vektor.text === null) throw new EmbeddingNichtBaubar(`Abschnitt ${vektor.chunkIndex} ohne Text im Index`)
-  const abschnitt: EmbeddingAbschnitt = {
-    id: art === 'abschnitt' ? String(vektor.chunkIndex) : `kapitel-${vektor.chunkIndex}`,
-    art, text: vektor.text,
-  }
+  if (art === 'abschnitt' && vektor.chunkIndex === null) throw new EmbeddingNichtBaubar(`Vektor der Art "${vektor.kind}" ohne chunkIndex`)
+  const id = art === 'abschnitt' ? String(vektor.chunkIndex) : kapitelId(vektor)
+  if (vektor.text === null) throw new EmbeddingNichtBaubar(`Abschnitt ${id} ohne Text im Index`)
+  const abschnitt: EmbeddingAbschnitt = { id, art, text: vektor.text }
   if (vektor.startChar !== null) abschnitt.start = vektor.startChar
   if (vektor.endChar !== null) abschnitt.ende = vektor.endChar
   if (vektor.page !== null) abschnitt.seite = vektor.page
   if (vektor.headingContext !== null) abschnitt.ueberschrift = vektor.headingContext
   if (Object.keys(vektor.anhang).length > 0) abschnitt.felder = vektor.anhang
   return abschnitt
+}
+
+interface Paar { abschnitt: EmbeddingAbschnitt; vektor: IndexVektor }
+
+/** Abschnitte nach chunkIndex, Kapitel nach chapterOrder; fehlt sie, zaehlt 0 und dann die id. */
+function reihenfolge(p: Paar): number {
+  const wert = p.abschnitt.art === 'kapitel' ? p.vektor.anhang.chapterOrder : p.vektor.chunkIndex
+  return typeof wert === 'number' ? wert : 0
+}
+
+function vergleicheId(a: Paar, b: Paar): number {
+  return a.abschnitt.id < b.abschnitt.id ? -1 : a.abschnitt.id > b.abschnitt.id ? 1 : 0
 }
 
 export function baueEmbeddingDateiAusIndex(args: {
@@ -71,8 +88,7 @@ export function baueEmbeddingDateiAusIndex(args: {
       )
     }
   }
-  paare.sort((a, b) =>
-    RANG[a.abschnitt.art] - RANG[b.abschnitt.art] || (a.vektor.chunkIndex ?? 0) - (b.vektor.chunkIndex ?? 0))
+  paare.sort((a, b) => RANG[a.abschnitt.art] - RANG[b.abschnitt.art] || reihenfolge(a) - reihenfolge(b) || vergleicheId(a, b))
   return {
     kopf: {
       format: EMBEDDING_DATEI_FORMAT,
