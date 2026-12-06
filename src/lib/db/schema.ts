@@ -18,3 +18,6 @@ export { erschliessungVerbrauch, libraries, libraryAccounts, llmModels, template
 export const schema = { erschliessungVerbrauch, libraries, libraryAccounts, llmModels, templates }
 
 export type Schema = typeof schema
+
+// Welle P4: Auftraege des Workers (Plan library-lebenszyklus §11.8)
+export { externalJobs, workerHeartbeats } from './schema/external-jobs'
