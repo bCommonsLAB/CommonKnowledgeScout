@@ -9,7 +9,7 @@ const stub = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/repositories/index-dokumente-repo', () => ({ listeIndexDokumente: stub.listeIndexDokumente }))
 vi.mock('@/lib/repositories/shadow-twin-repo', () => ({ getShadowTwinsBySourceIds: stub.getShadowTwinsBySourceIds }))
-vi.mock('@/lib/repositories/vector-repo', () => ({ getVectorCollectionName: () => 'vektoren' }))
+vi.mock('@/lib/repositories/index-ort', () => ({ indexOrtFuer: (lib: { id: string }) => ({ libraryId: lib.id, sammlung: 'vektoren' }) }))
 vi.mock('@/lib/media/create-media-store', () => ({ createWebsiteMediaStore: () => stub.website, createMediaStore: stub.createMediaStore }))
 
 import { gleicheMedienAb } from '@/lib/library/medien-bestand'

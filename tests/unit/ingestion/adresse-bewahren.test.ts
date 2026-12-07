@@ -11,6 +11,8 @@ vi.mock('@/lib/repositories/vector-repo', () => repo)
 
 import { entscheideSlug, ladeBestehendenSlug, slugAusMetaDokument } from '@/lib/ingestion/adresse-bewahren'
 
+const ORT = { libraryId: 'lib', sammlung: 'lib_key' }
+
 beforeEach(() => vi.clearAllMocks())
 
 describe('entscheideSlug', () => {
@@ -44,14 +46,14 @@ describe('slugAusMetaDokument', () => {
 describe('ladeBestehendenSlug', () => {
   it('fragt das Meta-Dokument der Quelle ab; nicht ingestiert heisst keine Adresse', async () => {
     repo.getMetaByFileId.mockResolvedValueOnce({ docMetaJson: { slug: 'bleibt' } })
-    expect(await ladeBestehendenSlug('lib_key', 'quelle-1')).toBe('bleibt')
-    expect(repo.getMetaByFileId).toHaveBeenCalledWith('lib_key', 'quelle-1')
+    expect(await ladeBestehendenSlug(ORT, 'quelle-1')).toBe('bleibt')
+    expect(repo.getMetaByFileId).toHaveBeenCalledWith(ORT, 'quelle-1')
     repo.getMetaByFileId.mockResolvedValueOnce(null)
-    expect(await ladeBestehendenSlug('lib_key', 'quelle-2')).toBeNull()
+    expect(await ladeBestehendenSlug(ORT, 'quelle-2')).toBeNull()
   })
 
   it('ein Lesefehler wird nicht verschluckt', async () => {
     repo.getMetaByFileId.mockRejectedValueOnce(new Error('Mongo nicht erreichbar'))
-    await expect(ladeBestehendenSlug('lib_key', 'quelle-1')).rejects.toThrow('Mongo nicht erreichbar')
+    await expect(ladeBestehendenSlug(ORT, 'quelle-1')).rejects.toThrow('Mongo nicht erreichbar')
   })
 })

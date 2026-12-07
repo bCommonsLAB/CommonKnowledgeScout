@@ -20,7 +20,6 @@ vi.mock('@/lib/shadow-twin/store/shadow-twin-service', () => ({
 }))
 vi.mock('@/lib/chat/ingestion-service', () => ({ IngestionService: { upsertMarkdown: h.ingest } }))
 vi.mock('@/lib/repositories/vector-repo', () => ({
-  getCollectionNameForLibrary: () => 'col',
   getMetaByFileId: h.getMeta,
   deleteVectorsByFileId: h.deleteVectors,
 }))
@@ -29,7 +28,7 @@ import { depubliziereQuelle, publiziereMarkdownQuelle, VORLAGE_MARKDOWN, VORLAGE
 import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 
-const LIB = { id: 'lib-1' } as Library
+const LIB = { id: 'lib-1', config: { chat: { vectorStore: { collectionName: 'col' } } } } as unknown as Library
 const SOURCE = { itemId: 'src-1', parentId: 'parent-1', name: 'Startseite.md' }
 const SEITE = '---\ndetailViewType: "website"\ntitle: "Startseite"\nlanguage: "de"\ntargetLanguage: "de"\n---\n<!-- section layout=text-only -->\n## Hi\n<!-- /section -->'
 
@@ -111,6 +110,6 @@ describe('depubliziereQuelle', () => {
     expect(h.deleteVectors).not.toHaveBeenCalled()
     h.getMeta.mockResolvedValueOnce({ fileId: 'f' })
     expect(await depubliziereQuelle({ library: LIB, fileId: 'f' })).toEqual({ fileId: 'f', warPubliziert: true })
-    expect(h.deleteVectors).toHaveBeenCalledWith('col', 'f')
+    expect(h.deleteVectors).toHaveBeenCalledWith({ libraryId: 'lib-1', sammlung: 'col' }, 'f')
   })
 })

@@ -15,7 +15,6 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/repositories/vector-repo', () => ({
   getMetaByFileId: h.getMetaByFileId,
-  getCollectionNameForLibrary: () => 'doc_meta__lib-1',
 }))
 vi.mock('@/lib/mcp/tools-erschliessen-shared', () => ({ resolveSourceItem: h.resolveSourceItem }))
 vi.mock('@/lib/mcp/tool-shared', async () => {
@@ -53,7 +52,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   h.registriert.clear()
   registerDokumentLesenTool(server)
-  h.requireLibrary.mockResolvedValue({ id: 'lib-1', config: { publicPublishing: { slugName: 'neu', publicName: 'N', description: '', isPublic: true } } })
+  h.requireLibrary.mockResolvedValue({ id: 'lib-1', config: { chat: { vectorStore: { collectionName: 'doc_meta__lib-1' } }, publicPublishing: { slugName: 'neu', publicName: 'N', description: '', isPublic: true } } })
   h.requireProvider.mockResolvedValue({})
 })
 
@@ -61,7 +60,7 @@ describe('dokument_lesen', () => {
   it('liest die Lesersicht ueber sourceId samt Galerie-Adresse', async () => {
     h.getMetaByFileId.mockResolvedValue(META)
     const antwort = await aufrufen({ libraryId: 'lib-1', sourceId: 'src-1' })
-    expect(h.getMetaByFileId).toHaveBeenCalledWith('doc_meta__lib-1', 'src-1')
+    expect(h.getMetaByFileId).toHaveBeenCalledWith({ libraryId: 'lib-1', sammlung: 'doc_meta__lib-1' }, 'src-1')
     expect(h.requireProvider).not.toHaveBeenCalled()
     expect(antwort.wert).toMatchObject({
       sourceId: 'src-1', quelle: 'Corbo.md', vorhanden: true, titel: 'Corbo',
@@ -76,7 +75,7 @@ describe('dokument_lesen', () => {
     h.getMetaByFileId.mockResolvedValue({ ...META, fileId: 'src-9' })
     const antwort = await aufrufen({ libraryId: 'lib-1', pfad: 'events/X.md' })
     expect(h.resolveSourceItem).toHaveBeenCalledWith({}, undefined, 'events/X.md')
-    expect(h.getMetaByFileId).toHaveBeenCalledWith('doc_meta__lib-1', 'src-9')
+    expect(h.getMetaByFileId).toHaveBeenCalledWith({ libraryId: 'lib-1', sammlung: 'doc_meta__lib-1' }, 'src-9')
     expect(antwort.wert?.vorhanden).toBe(true)
   })
 

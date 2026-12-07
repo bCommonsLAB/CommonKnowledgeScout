@@ -10,6 +10,8 @@ import {
   sternFilterAnhaengen,
   sternFilterAusQuery,
 } from '@/lib/documents/stern-filter'
+import { f, type IndexFilter } from '@/lib/repositories/index-filter'
+import { inMongoFilter } from '@/lib/repositories/index-filter-mongo'
 
 const url = (qs: string) => new URL(`http://x/api/chat/lib-1/docs${qs}`)
 
@@ -87,24 +89,25 @@ describe('sternFilterAusQuery', () => {
 })
 
 describe('sternFilterAnhaengen', () => {
+  // Welle P6: Filter-Beschreibung; geprueft wird das MongoDB-Objekt daraus (wie vorher).
   it('null laesst den Filter unveraendert', () => {
-    const filter: Record<string, unknown> = { $or: [{ title: 'x' }] }
+    const filter: IndexFilter = [f.oder([f.gleich('title', 'x')])]
     sternFilterAnhaengen(filter, null)
-    expect(filter).toEqual({ $or: [{ title: 'x' }] })
+    expect(inMongoFilter(filter)).toEqual({ $or: [{ title: 'x' }] })
   })
 
   it('haengt per $and an und behaelt bestehende $and-Glieder und $or', () => {
-    const filter: Record<string, unknown> = { $or: [{ title: 'x' }], $and: [{ detailViewType: 'a' }] }
+    const filter: IndexFilter = [f.oder([f.gleich('title', 'x')]), f.und([f.gleich('detailViewType', 'a')])]
     sternFilterAnhaengen(filter, ['f1', 'f2'])
-    expect(filter).toEqual({
+    expect(inMongoFilter(filter)).toEqual({
       $or: [{ title: 'x' }],
       $and: [{ detailViewType: 'a' }, { fileId: { $in: ['f1', 'f2'] } }],
     })
   })
 
   it('leere Liste ergibt $in: [] (keine Treffer), nicht „kein Filter"', () => {
-    const filter: Record<string, unknown> = {}
+    const filter: IndexFilter = []
     sternFilterAnhaengen(filter, [])
-    expect(filter).toEqual({ $and: [{ fileId: { $in: [] } }] })
+    expect(inMongoFilter(filter)).toEqual({ $and: [{ fileId: { $in: [] } }] })
   })
 })
