@@ -9,14 +9,17 @@
  * lokale Daten aus:
  * - `nicht-verbunden`: kein Schluessel auf diesem Geraet,
  * - `abgelehnt`: die Web-Instanz kennt den Schluessel nicht (mehr) — widerrufen,
+ * - `kein-zugriff`: Schluessel gilt, aber die Person darf diese Library dort
+ *   nicht (mehr) lesen (Welle H2),
  * - `nicht-erreichbar`: keine Antwort (Netz, Adresse, Zeitueberschreitung),
  * - `fehler`: Antwort, aber kein brauchbares Ergebnis.
  */
 import 'server-only'
+import { fernText } from '@/lib/geraete/fern-daten'
 import { holeGeraeteBruecke } from './geraete-bruecke'
 import { leseVerbindung, type GespeicherteVerbindung } from './verbindung-ablage'
 
-export type FernGrund = 'nicht-verbunden' | 'abgelehnt' | 'nicht-erreichbar' | 'fehler'
+export type FernGrund = 'nicht-verbunden' | 'abgelehnt' | 'kein-zugriff' | 'nicht-erreichbar' | 'fehler'
 
 export type FernErgebnis =
   | { ok: true; adresse: string; daten: unknown }
@@ -39,7 +42,7 @@ export async function fernAufrufMit(verbindung: GespeicherteVerbindung, aufruf: 
     antwort = await fetch(`${adresse}/api/geraete/fern`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${verbindung.schluessel}` },
-      body: JSON.stringify({ aufruf, argumente: argumente ?? null }),
+      body: fernText({ aufruf, argumente: argumente ?? null }),
       signal: AbortSignal.timeout(FERN_ZEITLIMIT_MS),
       cache: 'no-store',
     })
@@ -55,6 +58,14 @@ export async function fernAufrufMit(verbindung: GespeicherteVerbindung, aufruf: 
     }
   }
   const daten: unknown = await antwort.json().catch(() => null)
+  if (antwort.status === 403) {
+    const meldung = (daten as { meldung?: unknown } | null)?.meldung
+    console.warn('[Verbindung] Web-Instanz verweigert den Zugriff', { aufruf, adresse })
+    return {
+      ok: false, grund: 'kein-zugriff', adresse,
+      meldung: typeof meldung === 'string' ? meldung : 'Die Web-Instanz verweigert den Zugriff auf diese Library.',
+    }
+  }
   if (!antwort.ok || daten === null) {
     console.warn('[Verbindung] Aufruf gescheitert', { aufruf, adresse, status: antwort.status })
     return { ok: false, grund: 'fehler', adresse, meldung: `Die Web-Instanz hat den Aufruf nicht beantwortet (Status ${antwort.status}).` }

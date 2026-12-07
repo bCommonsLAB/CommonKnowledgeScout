@@ -4,29 +4,32 @@
  * @fileoverview Bibliotheken auf diesem Geraet und an der Web-Instanz, getrennt (Welle O4).
  *
  * Wird erst nachgeladen, wenn eine Verbindung besteht. Die verbundenen
- * Bibliotheken tragen das Kennzeichen „verbunden“; Oeffnen kommt mit Welle
- * H2 und ist bis dahin gesperrt, mit Klartext statt eines halben Zustands.
- * Faellt die Verbindung weg (widerrufen, nicht erreichbar), verschwindet die
- * Liste und die Meldung sagt, warum.
+ * Bibliotheken tragen das Kennzeichen „verbunden“. Oeffnen (Welle H2) liest
+ * sie an der Web-Instanz, nimmt sie in die Library-Liste dieser App auf und
+ * fuehrt in die Galerie; geht es nicht (nicht erreichbar, kein Zugriff,
+ * Geraet widerrufen), steht der Grund im Klartext da. Faellt die Verbindung
+ * weg (widerrufen), verschwindet die Liste und die Meldung sagt, warum.
  */
 
 import { useCallback, useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import { Badge, Button } from "@ks/ui"
-import { useLibraries } from "@ks/shell/react"
+import { useLibraries, useSetActiveLibraryId, useSetLibraries } from "@ks/shell/react"
 import { fehlerText, type VerbundeneLibrariesAntwort, type VerbundeneLibrary } from "./verbindung-typen"
+import { librariesNeuLaden, verbundeneLibraryOeffnen } from "./verbundene-library-oeffnen"
 
 const ROLLE = { owner: "eigene", "co-creator": "mitgestalten", reader: "lesen" } as const
-
-const OEFFNEN_GESPERRT =
-  "Verbundene Bibliotheken lassen sich in dieser Fassung noch nicht öffnen. Das kommt mit dem nächsten Ausbau. " +
-  "Bis dahin arbeitest du mit ihnen in der Web-Instanz im Browser."
 
 function istAntwort(roh: unknown): roh is VerbundeneLibrariesAntwort {
   return roh !== null && typeof roh === "object" && typeof (roh as { status?: unknown }).status === "string"
 }
 
 export function VerbundeneLibrariesListe() {
-  const lokale = useLibraries()
+  const lokale = useLibraries().filter((lib) => !lib.faehigkeiten?.kennzeichen)
+  const setLibraries = useSetLibraries()
+  const setActiveLibraryId = useSetActiveLibraryId()
+  const router = useRouter()
+  const [oeffnet, setOeffnet] = useState<string | null>(null)
   const [antwort, setAntwort] = useState<VerbundeneLibrariesAntwort | null>(null)
   const [laedt, setLaedt] = useState(false)
   const [hinweis, setHinweis] = useState<string | null>(null)
@@ -47,6 +50,30 @@ export function VerbundeneLibrariesListe() {
   useEffect(() => {
     void laden()
   }, [laden])
+
+  const oeffnen = useCallback(async (libraryId: string) => {
+    setOeffnet(libraryId)
+    setHinweis(null)
+    try {
+      const antwort = await verbundeneLibraryOeffnen(libraryId)
+      if (antwort.status !== "ok") {
+        setHinweis(antwort.meldung)
+        if (antwort.status === "abgelehnt") {
+          setLibraries(await librariesNeuLaden())
+          await laden()
+        }
+        return
+      }
+      setLibraries(await librariesNeuLaden())
+      setActiveLibraryId(libraryId)
+      localStorage.setItem("activeLibraryId", libraryId)
+      router.push("/library/gallery")
+    } catch (e) {
+      setHinweis(e instanceof Error ? e.message : String(e))
+    } finally {
+      setOeffnet(null)
+    }
+  }, [laden, router, setActiveLibraryId, setLibraries])
 
   const verbundene: VerbundeneLibrary[] = antwort?.status === "ok" ? antwort.libraries : []
 
@@ -83,7 +110,15 @@ export function VerbundeneLibrariesListe() {
                   {lib.auchAufDiesemGeraet && <Badge variant="destructive">auch auf diesem Gerät</Badge>}
                 </div>
               </div>
-              <Button variant="outline" size="sm" onClick={() => setHinweis(OEFFNEN_GESPERRT)}>Öffnen</Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={oeffnet !== null || lib.auchAufDiesemGeraet}
+                title={lib.auchAufDiesemGeraet ? "Liegt auch auf diesem Gerät; wird darum nicht geöffnet." : undefined}
+                onClick={() => void oeffnen(lib.id)}
+              >
+                {oeffnet === lib.id ? "Öffnet…" : "Öffnen"}
+              </Button>
             </li>
           ))}
         </ul>

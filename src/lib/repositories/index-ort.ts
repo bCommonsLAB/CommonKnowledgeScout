@@ -12,11 +12,15 @@
  *
  * `waehleIndex` ist die eine Stelle, an der ein Index-Repo zwischen MongoDB
  * und SQL waehlt (ueber `waehleUmsetzung`, Modus nur in `src/lib/db/`).
+ *
+ * Welle H2: Die Wahl gilt je Library. Fuer eine verbundene Library gehen die
+ * lesenden Abfragen der Galerie ueber `indexLesen` an ihre Web-Instanz
+ * (`index-web.ts`); jede andere Index-Abfrage wirft fuer sie laut.
  */
 
 import 'server-only'
 import type { Collection, Document } from 'mongodb'
-import { brauchtMongoForm, waehleUmsetzung } from '@/lib/db/umsetzung'
+import { brauchtMongoForm, waehleUmsetzung, type WebInstanzOrt } from '@/lib/db/umsetzung'
 import type { Library } from '@/types/library'
 import { sqlIndex, type SqlIndex } from './index-sql'
 
@@ -65,7 +69,11 @@ export interface IndexUmsetzungen<T> {
   postgres: (index: SqlIndex) => Promise<T>
 }
 
-/** Fuehrt die Abfrage in der Umsetzung nach `KS_DB_MODE` aus. */
+/**
+ * Fuehrt die Abfrage in der Umsetzung nach `KS_DB_MODE` aus. Fuer eine
+ * verbundene Library gibt es hier keine Umsetzung: Die Wahl wirft, ausser die
+ * Abfrage geht ueber `indexLesen`.
+ */
 export async function waehleIndex<T>(ort: IndexOrt, u: IndexUmsetzungen<T>): Promise<T> {
   const lauf = await waehleUmsetzung<() => Promise<T>>({
     mongodb: () => async () => {
@@ -74,6 +82,18 @@ export async function waehleIndex<T>(ort: IndexOrt, u: IndexUmsetzungen<T>): Pro
       return u.mongodb(await getCollectionOnly(mongoSammlung(ort)), ort)
     },
     postgres: (db) => () => u.postgres(sqlIndex(db, ort.libraryId)),
-  })
+  }, { libraryId: ort.libraryId })
+  return lauf()
+}
+
+/**
+ * Lesende Index-Abfrage mit dritter Umsetzung (Welle H2): fuer eine verbundene
+ * Library `web`, sonst `lokal` (die bisherige Abfrage ueber `waehleIndex`).
+ */
+export async function indexLesen<T>(ort: IndexOrt, web: (w: WebInstanzOrt) => Promise<T>, lokal: () => Promise<T>): Promise<T> {
+  const lauf = await waehleUmsetzung<() => Promise<T>>(
+    { mongodb: () => lokal, postgres: () => lokal, webInstanz: (w) => () => web(w) },
+    { libraryId: ort.libraryId },
+  )
   return lauf()
 }

@@ -24,6 +24,9 @@ todos:
   - id: o4-verbindung-optional
     content: "O4 — Mit einer Web-Instanz verbinden (Form des Zielbilds, Owner 07.12.2026): App bleibt lokal; Datenort je Library (H0); Geräte-Schlüssel, Fern-Route mit Rechteprüfung je Aufruf, Geräte-Seite (H1); Dialog unter Einstellungen, Anmeldung im Fenster, Schlüssel verschlüsselt auf dem Gerät; verbundene Libraries sichtbar, Öffnen erst H2. Kein Moduswechsel, kein Neustart. Gebaut 07.12.2026."
     status: completed
+  - id: h2-lesen-ueber-web-instanz
+    content: "H2 — Verbundene Library lesen und öffnen: lesende Fern-Aufrufe mit Rechteprüfung je Aufruf, dritte Umsetzung webInstanz für Index, Twin-Index, Vorlagen, Modelle, Chats, Sterne; Öffnen in der App, sichtbar nur lesen; Datenort in der Verbindungsdatei über Neustarts. Gebaut 07.12.2026."
+    status: completed
   - id: l6-server-code-aus-browser
     content: "L6 — Server-Code aus dem Browser-Bündel: Speicher-Fabrik in Browser- und Server-Teil (getServerStorageFactory), server-only an Treibern, Repositories, db und Verbindung, Sonderregeln für MongoDB/PostgreSQL/PGlite in next.config.js gestrichen, Gewichts-Test des Grundstocks (Regel 4). Gebaut 07.12.2026."
     status: completed
@@ -382,7 +385,8 @@ Verbinden, Trennen), die Liste verbundener Libraries.
 
 **Was bleibt (H2–H5):** H2 lesende Domänen über die Fern-Route (Index,
 Twin-Index, Vorlagen, Modelle, Chats, Sterne) und das Öffnen einer
-verbundenen Library; Datenort beim Neustart ohne Abruf merken. H3 schreibende
+verbundenen Library; Datenort beim Neustart ohne Abruf merken (gebaut
+07.12.2026, Abschnitt „Gebaut (H2)“ unten). H3 schreibende
 Domänen, Speichertyp „Dateien bei den Helfern“, Pfad je Rechner. H4
 Aufträge über die Web-Instanz, Pool je Rechner, Secretary. H5 Messung.
 Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
@@ -408,6 +412,62 @@ Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
 - Bewusst offen: Der Datenort verbundener Libraries lebt nur im Arbeitsspeicher
   und entsteht beim Abruf der Liste (Neustart ohne Abruf: H2). Die Liste steht
   unter Einstellungen → Verbindung, nicht in der Library-Auswahl.
+
+**Gebaut (H2, 07.12.2026):**
+
+- **Fern-Aufrufe** (`src/lib/geraete/fern-aufrufe.ts` und
+  `fern-lesen-*.ts`): Library-Steckbrief (`library.lesen`), Index
+  (`index.*`: Galerie, Gruppen, Facetten, Ansichtstypen, Feldsummen,
+  Meta-Dokumente), Twin-Index (`twins.*`), Vorlagen und Modelle,
+  Chats mit Fragenverlauf, Sterne. Jeder Eintrag nennt sein Recht
+  (`fern-eintrag.ts`): `person`, `geraet` (die zwei O4-Aufrufe) oder
+  `library-lesen`. Für `library-lesen` prüft die Fern-Route bei jedem
+  Aufruf über `LibraryService.getLibrary`, ob die Person des Schlüssels die
+  Library lesen darf; sonst 403 „kein-zugriff“. Ein Wächter-Test hält fest,
+  dass kein Eintrag ohne Recht auskommt. Argumente werden vor der Abfrage
+  geprüft (keine `$`-Schlüssel, keine Prototyp-Namen, Feldnamen nach Muster,
+  Galerie-Optionen nach Liste).
+- **Leitungsformat** (`fern-daten.ts`): Datumswerte als Marke
+  `{"@datum": …}`; die Adresse der Person geht nie über die Leitung, die
+  Web-Instanz setzt `@person`, das Gerät die lokale Person ein.
+- **Dritte Umsetzung** `webInstanz` (`src/lib/repositories/*-web.ts`,
+  `src/lib/verbindung/fern-lesen.ts`) für Library-Suche, geteilten Zugang,
+  Chats, Fragen, Sterne, Vorlagen, Modelle, Twin-Index und Index
+  (`indexLesen` in `index-ort.ts`). Die Fassaden nehmen dafür die Library
+  mit. Schreibende Methoden werfen „kommt mit Welle H3“; Verwaltung
+  (alle Modelle, Fragen-Verwaltung) bleibt an der Web-Instanz. Eine Domäne
+  ohne dritte Umsetzung wirft für eine verbundene Library, statt lokal zu
+  lesen. Außerhalb von `src/lib/db/` fragt niemand den Datenort.
+- **Datenort merken:** in der verschlüsselten Verbindungsdatei
+  (`verbindung-ablage.ts`, Feld `libraries`, mit Steckbrief nach dem
+  Öffnen), geladen einmal je Prozess vor der ersten Wahl
+  (`datenort-merken.ts`). Nicht in der lokalen Datenbank, weil (a) die
+  Zuordnung zur Verbindung gehört und mit ihr entsteht und verschwindet:
+  Trennen löscht die Datei und damit beides, ein Widerruf leert die Liste;
+  (b) die lokale Datenbank nach ADR 0015 aus dem Library-Ordner aufgebaut
+  wird und keinen Bestand einer fremden Instanz trägt; (c) die Datei schon
+  verschlüsselt ist und Namen und Steckbriefe der Libraries so mitgeschützt
+  sind.
+- **Öffnen:** `POST /api/verbindung/libraries/[id]` liest den Steckbrief
+  (Leserecht an der Web-Instanz geprüft) und merkt ihn; `GET /api/libraries`
+  führt geöffnete verbundene Libraries mit `faehigkeiten` (Vertrag
+  `LibraryFaehigkeiten`: lesen, ändern, Aufträge, Dateien, Kennzeichen,
+  Hinweis). Die Oberfläche fragt nur diese Fähigkeiten: Einstellungen →
+  Verbindung öffnet und führt in die Galerie; Galerie und Archiv zeigen
+  „Verbundene Library: nur lesen“ mit dem, was gesperrt ist; das Archiv ist
+  gesperrt statt leer, ohne Speicher-Provider; der Erfassen-Knopf der Galerie
+  ist gesperrt mit Klartext. „Verbindung prüfen“ sagt,
+  ob die Web-Instanz nicht erreichbar oder das Gerät nicht mehr zugelassen
+  ist.
+- **Ausfälle:** Nicht erreichbar heißt Fehler mit Klartext bei jedem
+  Zugriff, der Datenort bleibt, kein Rückgriff auf lokale Daten. Widerrufen
+  heißt Meldung „Dieses Gerät ist an der Web-Instanz … nicht mehr
+  zugelassen“, alle Libraries der Verbindung sind vergessen (Datei und
+  Prozess).
+- **Bewusst offen (H3/H4):** Fragen stellen (der Chat schreibt Fragen und
+  Antworten), Sterne setzen, Dateien und Archiv, Aufträge. Offene
+  Owner-Entscheide (Secretary im Büro-Modus, öffentliche Galerie einer
+  Büro-Library) sind nicht berührt.
 
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
@@ -465,6 +525,7 @@ Zwei Wellen daraus gehören hierher:
 | O3 Desktop lokal | P6, O1, O2 | 1–2 Wellen | Opus |
 | O4 Mit einer Web-Instanz verbinden | O3 | 1 Welle (gebaut 07.12.2026) | Opus |
 | L6 Server-Code aus dem Browser-Bündel | — | 1 Welle, vor H2 (gebaut 07.12.2026) | Opus |
+| H2 Verbundene Library lesen und öffnen | O4, L6 | 1 Welle (gebaut 07.12.2026) | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 

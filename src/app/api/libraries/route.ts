@@ -29,6 +29,23 @@ import { auth, currentUser } from '@/lib/auth/server';
 import { getAuthCapabilities } from '@/lib/auth/capabilities';
 import { Library } from '@/types/library';
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
+import { geoeffneteVerbundeneLibraries } from '@/lib/verbindung/verbundene-library-oeffnen'
+
+/**
+ * Desktop-App (Welle H2): geoeffnete Libraries der verbundenen Web-Instanz,
+ * gekennzeichnet ueber `faehigkeiten`. Ist die gespeicherte Verbindung
+ * beschaedigt, bleibt die Liste bei den eigenen Libraries; der Fehler steht
+ * im Protokoll und unter Einstellungen → Verbindung (Stoerung, Trennen).
+ */
+async function verbundeneFuerListe() {
+  if (!getAuthCapabilities().webInstanzVerbinden) return [];
+  try {
+    return await geoeffneteVerbundeneLibraries();
+  } catch (error) {
+    console.error('[API] Verbundene Bibliotheken nicht lesbar:', error instanceof Error ? error.message : error);
+    return [];
+  }
+}
 
 /**
  * Hilfsfunktion zum Abrufen der Benutzer-E-Mail-Adresse
@@ -94,7 +111,7 @@ export async function GET(request: NextRequest) {
     // Ohne mehrere Nutzer (Desktop, Welle O3) gibt es keine geteilten Libraries;
     // Mitglieder und Zugriffsanfragen liegen dort in keiner Datenbank.
     if (!getAuthCapabilities().multipleUsers) {
-      return NextResponse.json(clientLibraries);
+      return NextResponse.json([...clientLibraries, ...(await verbundeneFuerListe())]);
     }
 
     // Geteilte Libraries laden (Co-Creator + Reader ueber Access Requests)

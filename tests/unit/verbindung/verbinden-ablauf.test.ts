@@ -23,6 +23,7 @@ import { POST as einloesenPost } from '@/app/api/geraete/einloesen/route'
 import { POST as fernPost } from '@/app/api/geraete/fern/route'
 import { anfrageStellen, geraeteListen, geraetWiderrufen } from '@/lib/geraete/geraete-schluessel-service'
 import { datenortDerLibrary } from '@/lib/db/datenort'
+import { datenortWieNachNeustart } from '@/lib/verbindung/datenort-merken'
 import { BRUECKE_SCHLUESSEL, type GeraeteBruecke } from '@/lib/verbindung/geraete-bruecke'
 import { trennen, verbinden, VerbindenFehler, verbindungsStand } from '@/lib/verbindung/verbinden'
 import { verbundeneLibrariesAbrufen } from '@/lib/verbindung/verbundene-libraries'
@@ -80,6 +81,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  datenortWieNachNeustart()
   delete (globalThis as Record<string, unknown>)[BRUECKE_SCHLUESSEL]
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -148,10 +150,12 @@ describe('Libraries der Web-Instanz', () => {
     expect(datenortDerLibrary('web-lib')).toEqual({ art: 'eigene-datenbank' })
   })
 
-  it('Netz weg: sagt es, statt still lokal weiterzumachen', async () => {
+  it('Netz weg: sagt es, statt still lokal weiterzumachen; der gemerkte Datenort bleibt (H2)', async () => {
     await verbinden(WEB)
+    await verbundeneLibrariesAbrufen([])
     erreichbar = false
     expect(await verbundeneLibrariesAbrufen([])).toMatchObject({ status: 'nicht-erreichbar' })
+    expect(datenortDerLibrary('web-lib')).toEqual({ art: 'web-instanz', adresse: WEB })
   })
 
   it('nicht verbunden: eigener Grund', async () => {

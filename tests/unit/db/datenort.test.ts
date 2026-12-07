@@ -61,7 +61,7 @@ describe('waehleUmsetzung je Library', () => {
   it('verbundene Library ohne dritte Umsetzung: Fehler statt Ausweichen auf lokal', async () => {
     vi.stubEnv('KS_DB_MODE', 'postgres')
     merkeVerbundeneLibraries(WEB, ['fern-1'], [])
-    await expect(waehleUmsetzung(umsetzungen, { libraryId: 'fern-1' })).rejects.toThrow(/Welle H2/)
+    await expect(waehleUmsetzung(umsetzungen, { libraryId: 'fern-1' })).rejects.toThrow(/Welle H3/)
   })
 
   it('verbundene Library mit dritter Umsetzung bekommt Adresse und Kennung', async () => {

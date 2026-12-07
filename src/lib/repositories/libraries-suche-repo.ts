@@ -14,10 +14,14 @@ import type { Library } from '@/types/library'
 import type { LibrarySucheSpeicher } from './libraries-speicher'
 import { mongoLibrarySuche } from './libraries-suche-mongo'
 import { sqlLibrarySuche } from './libraries-suche-sql'
+import { webLibrarySuche } from './libraries-suche-web'
 
-/** Umsetzung nach `KS_DB_MODE` (MongoDB oder SQL). */
-function suche(): Promise<LibrarySucheSpeicher> {
-  return waehleUmsetzung({ mongodb: mongoLibrarySuche, postgres: sqlLibrarySuche })
+/**
+ * Umsetzung nach `KS_DB_MODE` (MongoDB oder SQL); fuer eine bestimmte Library
+ * auch ueber ihre Web-Instanz (Welle H2), nur bei der Suche nach Kennung.
+ */
+function suche(fuer?: { libraryId: string }): Promise<LibrarySucheSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoLibrarySuche, postgres: sqlLibrarySuche, webInstanz: webLibrarySuche }, fuer)
 }
 
 /** Oeffentliche Libraries mit Slug fuer die Startseite, je ID einmal. */
@@ -40,7 +44,7 @@ export async function findLibraryByPublishingSlug(slugName: string): Promise<Lib
 
 /** Library nach ID ueber alle Konten (owner-unabhaengig). */
 export async function findLibraryById(libraryId: string): Promise<Library | null> {
-  return (await suche()).ersteLibrary({ nach: 'id', libraryId })
+  return (await suche({ libraryId })).ersteLibrary({ nach: 'id', libraryId })
 }
 
 /** Wer traegt diesen Slug als Adress-, frueheren Adress- oder Veroeffentlichungs-Slug? */

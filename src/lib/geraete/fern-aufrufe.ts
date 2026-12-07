@@ -1,0 +1,41 @@
+/**
+ * @fileoverview Die Liste der Fern-Aufrufe (Welle O4, H2).
+ *
+ * Jeder Eintrag nennt sein Recht (`fern-eintrag.ts`). H2 bringt die
+ * lesenden Domaenen einer Library: Library-Steckbrief, Index (Galerie,
+ * Facetten, Detail), Twin-Index, Vorlagen, Modelle, Chats mit Fragen, Sterne.
+ * Schreibende Aufrufe kommen mit H3, Auftraege mit H4.
+ */
+import 'server-only'
+import type { FernEintrag } from './fern-eintrag'
+import { FERN_LESEN_CHATS } from './fern-lesen-chats'
+import { FERN_LESEN_INDEX } from './fern-lesen-index'
+import { FERN_LESEN_LIBRARY } from './fern-lesen-library'
+import { FERN_LESEN_STERNE } from './fern-lesen-sterne'
+import { FERN_LESEN_TWINS } from './fern-lesen-twins'
+import { FERN_LESEN_VORLAGEN } from './fern-lesen-vorlagen'
+import { geraetWiderrufen } from './geraete-schluessel-service'
+import { librariesDerPerson } from './libraries-der-person'
+
+const O4: Record<string, FernEintrag> = {
+  'libraries.meine': { recht: 'person', ausfuehren: async ({ person }) => ({ libraries: await librariesDerPerson(person.userEmail) }) },
+  'geraet.trennen': { recht: 'geraet', ausfuehren: async ({ person }) => ({ getrennt: await geraetWiderrufen(person.userEmail, person.kennung) }) },
+}
+
+const TABELLEN: Array<Record<string, FernEintrag>> = [
+  O4, FERN_LESEN_LIBRARY, FERN_LESEN_INDEX, FERN_LESEN_TWINS, FERN_LESEN_VORLAGEN, FERN_LESEN_CHATS, FERN_LESEN_STERNE,
+]
+
+function zusammenfuehren(): ReadonlyMap<string, FernEintrag> {
+  const alle = new Map<string, FernEintrag>()
+  for (const tabelle of TABELLEN) {
+    for (const [name, eintrag] of Object.entries(tabelle)) {
+      if (alle.has(name)) throw new Error(`Fern-Aufruf doppelt eingetragen: ${name}`)
+      alle.set(name, eintrag)
+    }
+  }
+  return alle
+}
+
+/** Die Aufrufe, die ein Geraet machen darf. Alles andere ist 400. */
+export const FERN_AUFRUFE: ReadonlyMap<string, FernEintrag> = zusammenfuehren()

@@ -160,7 +160,7 @@ export async function POST(
         activeChatId = await createChat(libraryId, userEmail || '', chatTitle)
       } else {
         // Prüfe, ob Chat existiert und Benutzer Zugriff hat
-        const existingChat = await getChatById(chatId, userEmailOrSessionId)
+        const existingChat = await getChatById(libraryId, chatId, userEmailOrSessionId)
         if (!existingChat) {
           console.warn('[api/chat] Chat nicht gefunden - erstelle neuen Chat:', {
             chatId,
@@ -176,7 +176,7 @@ export async function POST(
           // Chat gefunden, verwende ihn
           activeChatId = chatId
           // Aktualisiere updatedAt
-          await touchChat(chatId)
+          await touchChat(libraryId, chatId)
         }
       }
     }

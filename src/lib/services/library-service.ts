@@ -45,6 +45,7 @@ import {
   isPublicSlugTaken,
 } from '@/lib/repositories/libraries-suche-repo';
 import { geteilterZugang } from '@/lib/repositories/library-geteilter-zugang';
+import { WebInstanzFehler } from '@/lib/verbindung/fern-lesen';
 
 export type { UserLibraries } from '@/lib/repositories/libraries-repo';
 
@@ -227,7 +228,7 @@ export class LibraryService {
    * um zirkuläre Abhängigkeiten zu vermeiden (beide importieren LibraryService).
    */
   private async hasSharedAccess(libraryId: string, normalizedEmail: string): Promise<boolean> {
-    const zugang = await geteilterZugang();
+    const zugang = await geteilterZugang(libraryId);
     if (!zugang.moeglich(libraryId)) return false;
     return zugang.hatZugang(libraryId, normalizedEmail);
   }
@@ -652,6 +653,9 @@ export class LibraryService {
     try {
       return await findLibraryById(libraryId);
     } catch (error) {
+      // Verbundene Library (Welle H2): „nicht erreichbar“, „widerrufen“, „kein
+      // Zugriff“ sind Antworten fuer die Person, kein „nicht gefunden“.
+      if (error instanceof WebInstanzFehler) throw error;
       console.error('[LibraryService] Fehler beim Abrufen der Bibliothek nach ID:', error);
       return null;
     }

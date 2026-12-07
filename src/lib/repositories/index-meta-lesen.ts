@@ -13,7 +13,8 @@ import 'server-only'
 import type { Document } from 'mongodb'
 import { f, type IndexFilter } from './index-filter'
 import { inMongoFilter } from './index-filter-mongo'
-import { waehleIndex, type IndexOrt } from './index-ort'
+import { indexLesen, waehleIndex, type IndexOrt } from './index-ort'
+import { indexWeb } from './index-web'
 import type { IndexProjektion } from './index-sql-hilfen'
 
 /** Ein Index-Dokument, wie die Sammlung es liefert. */
@@ -28,18 +29,18 @@ function metaId(fileId: string): string {
 const META = f.gleich('kind', 'meta')
 
 export async function countMetaDocs(ort: IndexOrt): Promise<number> {
-  return waehleIndex(ort, {
+  return indexLesen(ort, indexWeb.countMetaDocs(), () => waehleIndex(ort, {
     mongodb: (col) => col.countDocuments({ kind: 'meta' }),
     postgres: (ix) => ix.zaehle([META]),
-  })
+  }))
 }
 
 /** Das Meta-Dokument einer Datei mit den genannten Feldern; null, wenn es keins gibt. */
 export async function findMetaDoc(ort: IndexOrt, fileId: string, projection: IndexProjektion): Promise<IndexZeile | null> {
-  return waehleIndex<IndexZeile | null>(ort, {
+  return indexLesen(ort, indexWeb.findMetaDoc(fileId, projection), () => waehleIndex<IndexZeile | null>(ort, {
     mongodb: (col) => col.findOne({ _id: metaId(fileId), kind: 'meta' } as Partial<Document>, { projection }),
     postgres: (ix) => ix.eins([f.gleich('_id', metaId(fileId)), META], projection),
-  })
+  }))
 }
 
 /** Meta-Dokumente mehrerer Dateien über ihre Meta-`_id`. */
@@ -96,18 +97,18 @@ const SLUG_FELDER = { _id: 0, fileId: 1, fileName: 1, docMetaJson: 1 }
 
 /** Meta-Dokument mit dem Slug (`docMetaJson.slug`, als Objekt gespeichert). */
 export async function findMetaDocBySlug(ort: IndexOrt, slug: string): Promise<IndexZeile | null> {
-  return waehleIndex<IndexZeile | null>(ort, {
+  return indexLesen(ort, indexWeb.findMetaDocBySlug(slug), () => waehleIndex<IndexZeile | null>(ort, {
     mongodb: (col) => col.findOne({ kind: 'meta', 'docMetaJson.slug': slug }, { projection: SLUG_FELDER }),
     postgres: (ix) => ix.eins([META, f.gleich('docMetaJson.slug', slug)], SLUG_FELDER),
-  })
+  }))
 }
 
 /** Meta-Dokumente für die Slug-Suche von Hand (docMetaJson als String gespeichert). */
 export async function listMetaDocsForSlugScan(ort: IndexOrt, limit: number): Promise<IndexZeile[]> {
-  return waehleIndex<IndexZeile[]>(ort, {
+  return indexLesen(ort, indexWeb.listMetaDocsForSlugScan(limit), () => waehleIndex<IndexZeile[]>(ort, {
     mongodb: (col) => col.find({ kind: 'meta' }, { projection: SLUG_FELDER }).limit(limit).toArray(),
     postgres: (ix) => ix.finde([META], { projektion: SLUG_FELDER, anzahl: limit }),
-  })
+  }))
 }
 
 /** Index-Dokumente nach einem Filter (Galerie, Teppich, Massenaktionen). */

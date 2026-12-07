@@ -787,9 +787,13 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   und Server-Teil, `server-only` an Treibern, Repositories, Datenbank und
   Verbindung, Treiber-Ausnahmen in `next.config.js` gestrichen, Gewichts-Test
   des Grundstocks (höchstens 1.060 KB, keine Treiber im Browser; Analyse
-  `ladezeiten-und-nachladen` §13 „Nach L6“).
-  Geplant: H2 (lesende Domänen über die Web-Instanz, verbundene Library
-  öffnen), danach H3–H5; Reste aus der Probe O3 im Plan
+  `ladezeiten-und-nachladen` §13 „Nach L6“). Welle H2 (07.12., Zweig
+  offen): Verbundene Library lesen und öffnen — lesende Fern-Aufrufe mit
+  Rechteprüfung je Aufruf, dritte Umsetzung „über die Web-Instanz“ für
+  Index, Twin-Index, Vorlagen, Modelle, Chats und Sterne; Öffnen in der App,
+  sichtbar „nur lesen“; Datenort über Neustarts in der verschlüsselten
+  Verbindungsdatei (Plan `offline-desktop` §6, „Gebaut (H2)“).
+  Geplant: H3–H5; Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
   angenäherter Vektorindex)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
