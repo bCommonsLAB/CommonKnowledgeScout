@@ -10,9 +10,11 @@
 > **[Code]** = an der genannten Datei belegt,
 > **[vermutet]** = begründete Annahme ohne Beleg.
 >
-> **Nachtrag 07.12.2026:** Welle L1 ist gebaut. Der Grundstock ist von 3,1 auf
-> 1,3 MB gefallen; Ergebnis und neue Messwerte stehen in Abschnitt 13. Die
-> Abschnitte 1 bis 12 beschreiben den Stand **vor** Welle L1.
+> **Nachtrag 07.12.2026:** Die Wellen L1 (ohne Punkt d) und L3 sind gebaut. Der
+> Grundstock ist von 3,1 auf 1,2 MB gefallen, die Punktwolke belastet einen
+> sechsmal langsameren Rechner im Ruhezustand zu 30 statt 99 %. Ergebnis und
+> Messwerte stehen in Abschnitt 13. Die Abschnitte 1 bis 12 beschreiben den
+> Stand **vor** diesen Wellen.
 
 ## 1. Kurzfassung
 
@@ -434,14 +436,15 @@ Damit die Anwendung trotz fünf Betriebsarten leicht bleibt:
 ## 10. Vorschlag in Wellen
 
 Kleinste wirksame Schritte zuerst. Gewinn-Zahlen sind aus der Karte
-abgeleitet, nicht nachgemessen.
+abgeleitet, nicht nachgemessen; bei L1 und L3 steht die Messung nach dem Bau
+daneben.
 
 | Welle | Inhalt | erwarteter Gewinn | Risiko |
 |---|---|---|---|
 | **L0 Messen am echten Gerät** | Auf einem der schwachen Rechner die Startseite einmal mit der Aufzeichnung des Browsers laden; für die Desktop-App `main.log` einsammeln. | Belegt die 30 Sekunden oder schließt sie aus. | keines |
-| **L1 Grundstock entrümpeln** (gebaut, Abschnitt 13) | (a) Brücke holt ihre Funktion nicht mehr über den Sammel-Einstieg; Markdown-Umwandlung und `highlight.js` laden erst, wenn Markdown gezeigt wird. (b) Symbole einzeln statt als ganzer Satz. (c) Nur die aktive Sprache laden. (d) Assistent „Neue Library" erst beim Öffnen laden. (e) `sideEffects: false` in den übrigen Paketen. | Grundstock von 3,1 auf etwa 1,8 MB; Startseite zusätzlich minus 1 MB. Bei Faktor 6 geschätzt 3 bis 5 Sekunden früher. | gering; (c) braucht Sorgfalt beim Sprachwechsel |
+| **L1 Grundstock entrümpeln** (gebaut ohne d, Abschnitt 13) | (a) Brücke holt ihre Funktion nicht mehr über den Sammel-Einstieg; Markdown-Umwandlung und `highlight.js` laden erst, wenn Markdown gezeigt wird. (b) Symbole einzeln statt als ganzer Satz. (c) Nur die aktive Sprache laden. (d) Assistent „Neue Library" erst beim Öffnen laden (wartet auf Welle O3). (e) `sideEffects: false` in den übrigen Paketen. | Grundstock von 3,1 auf etwa 1,8 MB; Startseite zusätzlich minus 1 MB. Bei Faktor 6 geschätzt 3 bis 5 Sekunden früher. **Gemessen:** Grundstock 3,1 → 1,2 MB (komprimiert 960 → 363 KB), Startseite 4,3 → 2,4 MB; bei Faktor 6 und langsamer Leitung erstes Bild nach 6,9–7,6 statt 11,0 s, Fragen anklickbar nach 9,8–10,4 statt 14,9 s. | gering; (c) braucht Sorgfalt beim Sprachwechsel |
 | **L2 Bilder passend ausliefern** | Beim Veröffentlichen kleinere Fassungen erzeugen (Kopfbild, Abschnittsbild, Karte); Karten ohne Vorschaubild bekommen eine kleine Fassung statt des Originals; gezeigte Größe an Next melden; Bildpfade in den Speicher beim Veröffentlichen in öffentliche Adressen umsetzen oder laut melden; Bestand einmal nachziehen. | Website-Seite von 11 auf etwa 3 MB; Speicherbedarf der Bilder von 72 auf wenige MB; Kopfbild für alle Besucher sichtbar. | gering bis mittel (Nachziehen im Bestand) |
-| **L3 Punktwolke ruht** | Im Ruhezustand nicht neu zeichnen oder nur wenige Male je Sekunde; bei langsamen Bildwechseln auf ein stehendes Bild umschalten; Wunsch „weniger Bewegung" des Betriebssystems achten. | Rechner im Ruhezustand frei statt zu 99 % belegt. | gering; das „Schweben" wird ruhiger, Owner-Entscheid |
+| **L3 Punktwolke ruht** (gebaut, Abschnitt 13) | Im Ruhezustand nicht neu zeichnen oder nur wenige Male je Sekunde; bei langsamen Bildwechseln auf ein stehendes Bild umschalten; Wunsch „weniger Bewegung" des Betriebssystems achten. | Rechner im Ruhezustand frei statt zu 99 % belegt. **Gemessen** bei Faktor 6: mit 600 Punkten 30–33 statt 99 %, mit 2.000 Punkten 30 statt 100 %; mit „weniger Bewegung" 8–9 % und kein Bild. | gering; das „Schweben" wird ruhiger, Owner-Entscheid |
 | **L4 Seite kommt fertig vom Server** | Sprache schon auf dem Server festlegen (Cookie und Browser-Sprache werden dort bereits gelesen), `LocaleGate` entfällt; Inhalt der Website-Landingpage auf dem Server holen und als fertige Seite schicken; Fragen und beliebte Fragen gleich mitgeben. | Erstes Bild nach dem ersten Abruf: bei Faktor 6 und langsamer Leitung geschätzt 1 bis 2 statt 11 Sekunden. Kette aus Befund 2 entfällt. | mittel; berührt den Vertrag `website-landingpage` und die Paketgrenze von `@ks/module-website` |
 | **L5 Schale teilen** | Öffentliche Seiten bekommen eine schlanke Schale ohne Speicher-Kontext, Auftrags-Panel und Navigation der App; Anmelde-Dienst blockiert Besucher nicht mehr; keine Dauerverbindung ohne Anmeldung. | Grundstock öffentlicher Seiten geschätzt unter 1 MB; ein Abruf weniger in der Kette. | mittel |
 | **L6 Server-Code aus dem Browser-Bündel** | Speicher-Fabrik in Browser- und Server-Teil trennen, `server-only` an Treibern und Repositories, Sonderregeln in `next.config.js` streichen, Gewichts-Test (R4). | Kein Laufzeitgewinn heute; verhindert, dass die zweite Datenbank im Browser landet. | mittel; gehört in den laufenden Umbau |
@@ -473,85 +476,198 @@ L1 bis L3 sind voneinander unabhängig und lassen sich getrennt bauen.
 - `package.json` verweist auf `scripts/prepare-package.js`, die Datei gibt es
   nicht.
 
-## 13. Nachtrag: Welle L1 gebaut (07.12.2026)
+## 13. Nach L1 und L3 (gemessen, 07.12.2026)
+
+Gebaut sind Welle L1 ohne Punkt (d) und Welle L3. Gemessen wurde mit demselben
+Verfahren wie in Abschnitt 2; „vorher" ist der Stand der Abschnitte 1 bis 12.
 
 ### Was gebaut wurde
 
-- **Das Layout holt seine Bausteine über Unterpfade statt über
+**Welle L1, Grundstock entrümpeln**
+
+- **(a) Das Layout holt seine Bausteine über Unterpfade statt über
   Sammel-Einstiege** (`@ks/ui/tooltip`, `@ks/ui/toaster`,
   `@ks/module-explorer/viewer`). Das war der größte Hebel und ist die genauere
   Fassung von Befund 1: Das Layout ist eine Server-Komponente. Holt eine
   Server-Komponente einen Baustein über einen Sammel-Einstieg, nimmt der Build
   **alle** Browser-Bausteine dahinter in den ersten Code auf, hier alle 43
   Bedienelemente (mit Diagrammen und Formular-Bibliothek) und die ganze Galerie
-  samt Markdown-Umwandlung **[gemessen]**.
-- **Die Logger-Brücke** holt `@ks/viewers/logger` statt des Sammel-Einstiegs.
-- **Symbole nach Namen** laufen über `src/components/shared/icon-by-name.tsx`:
-  Die angebotenen Namen sind fest eingebaut, der ganze Satz liegt nur noch in
-  einer nachgeladenen Datei.
-- **Der Assistent „Neue Library"** wird in Navigation und Library-Umschalter
-  erst beim Öffnen geladen (`create-library-wizard-lazy.tsx`).
-- **`sideEffects: false`** steht jetzt in allen Paketen.
-- **Wächter-Test** (`tests/unit/components/shared/icon-by-name.test.tsx`): Das
-  Layout holt keine Sammel-Einstiege, der ganze Symbolsatz liegt nur in der
-  nachgeladenen Datei.
+  samt Markdown-Umwandlung **[gemessen]**. Die Logger-Brücke holt
+  `@ks/viewers/logger` statt des Sammel-Einstiegs.
+- **(b) Symbole nach Namen** laufen über
+  `src/components/shared/icon-by-name.tsx`: Die angebotenen Namen sind fest
+  eingebaut, der ganze Satz liegt nur noch in einer nachgeladenen Datei. Ein
+  unbekannter Name zeigt das Ersatz-Symbol der Stelle (auf der Übersicht das
+  Buch) und meldet sich einmal im Protokoll des Browsers.
+- **(c) Der Browser lädt nur die aktive Sprache.** Jede Sprache ist eine eigene
+  Datei (53 bis 63 KB, komprimiert rund 20 KB) statt aller fünf im Grundstock
+  (zusammen 292 KB, komprimiert 99 KB). Der Server behält alle fünf. Ein
+  Besucher mit deutscher Oberfläche lädt eine Datei, jeder andere zwei: die
+  eigene und die deutsche, weil 35 Texte nur auf Deutsch vorliegen. Der
+  Sprachwechsel zur Laufzeit geht weiter: Der alte Text bleibt stehen, bis das
+  neue Wörterbuch da ist; schlägt das Laden fehl, erscheint ein Fehler statt
+  einer halben Übersetzung (`packages/i18n/src/woerterbuch.ts`,
+  `react/locale-gate.tsx`). Das Embed-Bündel behält alle Sprachen fest
+  eingebaut (`packages/embed/src/embed-locale.tsx`).
+- **(e) `sideEffects: false`** steht in allen Paketen.
+- **Wächter-Tests:** Das Layout holt keine Sammel-Einstiege, der ganze
+  Symbolsatz liegt nur in der nachgeladenen Datei
+  (`tests/unit/components/shared/icon-by-name.test.tsx`); Browser-Code holt die
+  Wörterbücher nicht fest, und der Sprachwechsel zeigt nie einen rohen
+  Schlüssel (`tests/unit/i18n/nur-aktive-sprache.test.tsx`).
 
 Nebenbei behoben: Ein in den Einstellungen gewähltes Library-Symbol wurde auf
 der Übersicht **nie** gezeigt. Die alte Prüfung erwartete eine Funktion, die
 Symbolbibliothek liefert aber Objekte; der ganze Symbolsatz wurde also geladen
 und nie benutzt. Jetzt erscheint das gewählte Symbol.
 
-### Zurückgestellt: nur die aktive Sprache laden
+**Nicht gebaut: (d), Assistent „Neue Library" erst beim Öffnen laden.** Die
+Kopfleiste (`src/components/top-nav.tsx`) wird gerade in Welle O3 umgebaut und
+steht deshalb unverändert auf dem Stand von `master`. Der nachladende Baustein
+(`src/components/flows/create-library-wizard-lazy.tsx`) ist vorhanden und wird
+im Dialog „Neue Bibliothek erstellen" schon benutzt; in der Kopfleiste sind es
+nach O3 zwei Zeilen. Solange das fehlt, liegt der Assistent mit rund 210 KB
+(komprimiert 64 KB) im Grundstock **[gemessen]**.
 
-Punkt (c) der Welle ist **nicht** gebaut. Die Wörterbücher werden auf dem
-Server und im Browser über dieselbe Funktion gelesen, und zwar ohne Wartezeit.
-Lädt der Browser nur eine Sprache nach, braucht er vor dem ersten Bild einen
-Warteschritt, und genau dieser Schritt wird in Welle L4 neu gebaut (die Sprache
-steht dann schon auf dem Server fest). Beides in einem Zug zu bauen vermeidet
-doppelte Arbeit. Es geht um rund 230 KB.
+**Welle L3, Punktwolke ruht**
+
+- Im Ruhezustand zeichnet die Wolke **höchstens 15 Bilder je Sekunde** statt
+  60. Braucht ein Bild lange, wird die Pause länger: höchstens ein Fünftel der
+  Zeit gehört dem Zeichnen, die längste Pause ist eine Sekunde. Der Takt misst
+  dafür die Zeichenzeit und merkt zusätzlich, wenn der nächste Bildwechsel
+  verspätet kommt (`teppich-ruhe-takt.ts`, `use-teppich-schleife.ts`).
+- Mit der Einstellung **„weniger Bewegung"** des Betriebssystems zeichnet die
+  Wolke im Ruhezustand gar nicht.
+- **In Bewegung bleibt alles wie bisher:** Suche, Flug zu den Belegen,
+  Rückflug, Umbau der Ansicht, die Wolke, bis ihre Physik zur Ruhe kommt, und
+  das Ziehen zeichnen jedes Bild (`TeppichSzene.lebhaft`). Jede Änderung am
+  Stand (neue Daten, andere Größe, andere Sicht) wird sofort gezeichnet.
+- Tests: `tests/unit/packages/module-website/teppich-ruhe.test.ts` und
+  `teppich-ruhe-takt.test.ts`.
+
+**Was sichtbar anders ist:** Im Ruhezustand schweben die Punkte weiter, das
+Bild wird aber nur noch rund 13-mal je Sekunde erneuert statt 60-mal, auf sehr
+schwachen Rechnern seltener; wer „weniger Bewegung" eingestellt hat, sieht in
+Ruhe ein stehendes Bild.
+
+Abweichung vom Vorschlag in Abschnitt 10: Bei langsamen Bildwechseln schaltet
+die Wolke nicht auf ein stehendes Bild um, sie zeichnet nur seltener (bis
+einmal je Sekunde). So bleibt das Schweben auf jedem Rechner erhalten.
 
 ### Größen nach dem Build **[gemessen]**
 
-| Einstieg | vorher (roh / komprimiert) | nachher | Unterschied roh |
+Roh / komprimiert in KB.
+
+| Einstieg | vorher | nachher | Unterschied roh |
 |---|---|---|---|
-| Grundstock (jede Seite) | 3.130 / 960 KB | **1.293 / 398 KB** | −59 % |
-| Anmeldeseite | 3.134 / 961 KB | 1.296 / 400 KB | −59 % |
-| Galerie und Erkunden `/explore/<slug>` | 3.155 / 970 KB | 1.315 / 407 KB | −58 % |
-| Archiv `/library` | 3.358 / 1.027 KB | 1.616 / 490 KB | −52 % |
-| Einstellungen `/settings` | 3.152 / 968 KB | 1.711 / 522 KB | −46 % |
-| Neue Library `/library/create` | 4.154 / 1.218 KB | 1.417 / 432 KB | −66 % |
-| Startseite `/` | 4.252 / 1.249 KB | 2.602 / 816 KB | −39 % |
-| Galerie in der App `/library/gallery` | 3.494 / 1.069 KB | 3.275 / 1.008 KB | −6 % |
+| Grundstock (jede Seite) | 3.130 / 960 | **1.213 / 363** | −61 % |
+| Anmeldeseite | 3.134 / 961 | 1.216 / 365 | −61 % |
+| Galerie und Erkunden `/explore/<slug>` | 3.155 / 970 | 1.238 / 373 | −61 % |
+| Archiv `/library` | 3.358 / 1.027 | 1.493 / 446 | −56 % |
+| Einstellungen `/settings` | 3.152 / 968 | 1.428 / 428 | −55 % |
+| Neue Library `/library/create` | 4.154 / 1.218 | 1.252 / 377 | −70 % |
+| Startseite `/` | 4.252 / 1.249 | 2.427 / 755 | −43 % |
+| Galerie in der App `/library/gallery` | 3.494 / 1.069 | 3.098 / 946 | −11 % |
+
+Dazu kommt je Besuch das Wörterbuch: eine Datei von rund 60 KB (komprimiert
+20 KB) bei deutscher Oberfläche, sonst zwei.
 
 Der Code ist nicht verschwunden, er wird nur dort geladen, wo eine Seite ihn
 braucht. Deshalb gewinnen Seiten wenig, die fast alles brauchen (Galerie in der
 App), und die Startseite gewinnt weniger als der Grundstock: Sie zeigt
 Markdown und lädt dafür weiter die Umwandlung samt `highlight.js` (0,8 MB).
 
+Zwischenstand zum Vergleich: Mit (d) und ohne (c) lag der Grundstock bei
+1.293 / 398 KB. Die Sprachen nehmen 292 KB heraus, der Assistent bringt 210 KB
+zurück.
+
 ### Laufzeit nach dem Build **[gemessen]**
 
-Faktor 6 und langsame Leitung, gleiche Messung wie in Abschnitt 4:
+Faktor 6 und langsame Leitung, gleiche Messung wie in Abschnitt 4. Wo zwei
+Zahlen stehen, sind es die Grenzen aus zwei oder drei Läufen.
 
 | Seite | erstes Bild vorher → nachher | Rechner blockiert vorher → nachher | letzter Abruf fertig vorher → nachher |
 |---|---|---|---|
-| Startseite Website (SFSCON) | 11,0 → **7,2 s** | 3,7 → 1,7 s | 15,2 → 10,4 s |
-| Übersicht `/` | 11,5 → 7,8 s | 3,9 → 2,0 s | 16,9 → 12,1 s |
-| Galerie (SFSCON) | 8,6 → 4,8 s | 7,0 → 4,9 s | 17,8 → 12,9 s |
-| Story-Modus (SFSCON) | 8,6 → 4,9 s | 4,6 → 3,5 s | 14,1 → 13,7 s |
+| Startseite Website (SFSCON) | 11,0 → **6,9–7,6 s** | 3,7 → 1,9–2,2 s | 15,2 → 10,1–10,7 s |
+| Übersicht `/` | 11,5 → 7,4 s | 3,9 → 2,2 s | 16,9 → 11,8 s |
+| Galerie (SFSCON) | 8,6 → 4,9–5,0 s | 7,0 → 5,2–5,3 s | 17,8 → 17,7 s (siehe unten) |
+| Story-Modus (SFSCON) | 8,6 → 4,9–5,5 s | 4,6 → 3,1–3,2 s | 14,1 → 13,4–13,7 s |
 
-Auf der Startseite sind die Fragen jetzt nach **10,2 statt 14,9 Sekunden**
-anklickbar (bei schneller Leitung nach 4,3 statt 6,1 Sekunden). Der längste
-einzelne Rechenblock ist von 2,1 auf 0,5 Sekunden gefallen.
+- **Fragen anklickbar** auf der Startseite: nach **9,8 bis 10,4 statt 14,9
+  Sekunden**; bei schneller Leitung nach 4,5 bis 5,1 statt 6,1 Sekunden. Der
+  längste einzelne Rechenblock ist von 2,1 auf 0,4 bis 0,6 Sekunden gefallen.
+- **Italienische Oberfläche** (lädt zwei Wörterbücher): erstes Bild nach 7,7,
+  Fragen anklickbar nach 11,3 Sekunden (ein Lauf).
+- **Punkt (c) ist in der Laufzeit nicht messbar.** Der Zwischenstand ohne (c)
+  und mit (d) kam auf 7,2 Sekunden bis zum ersten Bild und 10,2 Sekunden bis
+  zum Klick; das liegt in der Streuung der jetzigen Läufe. Die Sprachen sparen
+  im Grundstock netto nur rund 80 KB, solange der Assistent wieder darin liegt.
+- **Galerie, letzter Abruf:** Dieser Lauf lud 23 Vorschaubilder, der Lauf vor
+  dem Umbau keines. Die Zahl ist deshalb nicht vergleichbar; woher der
+  Unterschied kommt, ist nicht geklärt **[vermutet]**: andere Daten in der
+  Entwicklungsdatenbank.
+- Der jeweils erste Lauf von Galerie und Story war deutlich langsamer (erstes
+  Bild nach 6,2 und 7,1 Sekunden) und ließ sich nicht wiederholen; er ist als
+  Ausreißer nicht in der Tabelle.
+
+### Ruhelast der Punktwolke **[gemessen]**
+
+Startseite fertig geladen, niemand klickt, 10 Sekunden beobachtet, Testpunkte
+wie in Abschnitt 4. Die Zahl sagt, wie viel der Zeit der Rechner beschäftigt
+ist.
+
+| Punkte | ungebremst vorher → nachher | Faktor 6 vorher → nachher | gezeichnete Bilder in 10 s (Faktor 6) |
+|---|---|---|---|
+| keine | 4 → 1–4 % | 32 → 11–12 % | 119–132 |
+| 600 | 16 → 5–9 % | **99 → 30–33 %** | 121–132 |
+| 2.000 | 32 → 10–12 % | **100 → 30 %** | 44 |
+| 600, „weniger Bewegung" | nicht gemessen | 8–9 % | 0 |
+
+- Ohne Wolke liegt die Seite bei Faktor 6 bei rund 9 %; das ist der Sockel.
+- Vor dem Umbau waren es 600 Bilder in 10 Sekunden, soweit der Rechner
+  mitkam.
+- **In Bewegung** (Klick auf eine Frage, 600 Punkte, Faktor 6): Der Klick wirkt
+  nach 0,16 Sekunden, der Rechner ist in den 10 Sekunden danach zu 58 %
+  beschäftigt. Die Wolke zeichnet in dieser Zeit wieder jedes Bild.
+- Die erste Fassung des Takts maß nur die Zeichenzeit im Skript und kam bei
+  2.000 Punkten auf 58 %. Erst mit der Erkennung verspäteter Bildwechsel hält
+  die Grenze.
 
 ### Geprüft
 
-`pnpm build` grün, `pnpm test` grün (7.464 Tests), `pnpm lint` ohne Fehler,
-Typprüfung ohne neue Fehler. Im Browser: Übersicht lädt ohne Fehler, ein
-gewähltes Symbol erscheint, der Dialog „Neue Bibliothek erstellen" öffnet sich
-und lädt seinen Code erst dann.
+- `pnpm build` mit frischem `.next` grün; `pnpm test` allein gelaufen: 991
+  Dateien, 7.486 Tests grün; `pnpm lint` ohne Fehler; Typprüfung vollständig
+  gegen den Stand davor verglichen, keine neuen Fehler.
+- **Startseite mit Fragen:** erscheint, lädt bei deutscher Oberfläche genau ein
+  Wörterbuch.
+- **Sprachwechsel:** über den Umschalter auf Italienisch (Seite lädt neu) und
+  ohne Neuladen auf Französisch; die Texte wechseln, das Wörterbuch wird erst
+  dann geholt, kein Fehler im Protokoll.
+- **Übersicht der Libraries:** ein gewähltes Symbol erscheint, sonst das
+  Buch-Symbol.
+- **Markdown mit Code:** Ein Abschnitt mit Code-Block zeigt die Farben
+  (Schlüsselwort, Kommentar, Text, Zahl), kein Fehler.
+- **Punktwolke:** mit 600 Testpunkten sichtbar, mit und ohne „weniger
+  Bewegung".
+
+### Nicht geprüft
+
+- **Maus über einem Punkt** im Browser: Die Probe traf keinen Punkt, weil die
+  Leinwand hinter dem Vordergrund liegt. Abgedeckt ist nur die Regel im Test
+  (jeder neue Stand wird sofort gezeichnet).
+- **Echte Punktwolke:** Die Entwicklungs-Library hat keine; gemessen ist mit
+  Testpunkten.
+- **Ob das Schweben bei 13 Bildern je Sekunde ruhig aussieht**, ist gerechnet
+  (ein Punkt wandert je Bild höchstens rund einen halben Bildpunkt), nicht mit
+  dem Auge beurteilt.
+- **Embed-Bündel** (`packages/embed`): nicht gebaut und nicht gewogen.
+- **Die 30 Sekunden** vom schwachen Rechner bleiben unbelegt (Welle L0);
+  wenig Grafikspeicher lässt sich nicht nachstellen.
 
 ### Was als Nächstes naheliegt
 
+- **(d) nachziehen**, sobald Welle O3 die Kopfleiste freigibt: 210 KB weniger
+  im Grundstock.
 - **`highlight.js` verkleinern oder erst bei Code-Blöcken laden.** Es ist mit
   0,8 MB der größte Rest auf jeder Seite, die Markdown zeigt, also auch auf der
   Startseite. Mit dem Standardsatz der gängigen Sprachen statt aller 190 wäre
@@ -560,4 +676,7 @@ und lädt seinen Code erst dann.
 - **Einstellungs-Seiten:** 22 Seiten unter `src/app/settings` sind
   Server-Komponenten und holen `@ks/ui` über den Sammel-Einstieg. Sie laden
   deshalb weiter alle Bedienelemente; derselbe Eingriff wie im Layout behebt es.
-- Danach die Wellen L2 (Bilder) und L3 (Punktwolke) wie in Abschnitt 10.
+- **Die 35 Texte übersetzen, die nur auf Deutsch vorliegen,** und das mit einem
+  Test absichern. Dann braucht keine Sprache mehr das deutsche Wörterbuch als
+  Rückfall.
+- Danach Welle L2 (Bilder) wie in Abschnitt 10.
