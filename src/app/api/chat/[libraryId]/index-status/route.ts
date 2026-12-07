@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getCollectionNameForLibrary, getVectorSearchIndexDefinition, VECTOR_SEARCH_INDEX_NAME } from '@/lib/repositories/vector-repo'
-import { ensureVectorIndex } from '@/lib/repositories/vector-index-verwaltung'
+import { ensureVectorIndex, HINWEIS_EXAKTE_SUCHE, vektorSuchArt } from '@/lib/repositories/vector-index-verwaltung'
 import { countVectorAndMetaDocs, hasIndexDocs } from '@/lib/repositories/index-abschnitte-repo'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
@@ -58,6 +58,20 @@ export async function GET(
       collectionName: libraryKey,
       dimension
     })
+
+    // Unter postgres (P6): exakte Suche ohne Suchindex — melden statt Atlas zu fragen.
+    if ((await vektorSuchArt()) === 'exakt') {
+      const { vectorCount, metaCount } = await countVectorAndMetaDocs(ort)
+      return NextResponse.json({
+        exists: true,
+        exakteSuche: true,
+        expectedIndexName,
+        vectorCount,
+        metaCount,
+        dimension,
+        message: HINWEIS_EXAKTE_SUCHE,
+      })
+    }
 
     // Prüfe, ob Vector Search Index existiert
     try {

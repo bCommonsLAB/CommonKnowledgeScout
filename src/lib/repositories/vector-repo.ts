@@ -56,6 +56,7 @@ import { setzeMetaDokument } from './index-meta-schreiben'
 import { galerieZeilenSql, kurztitelListeSql } from './index-sql-galerie'
 import { gruppenFilter, gruppenSchluesselSql } from './index-sql-gruppen'
 import { ansichtsTypenSql, facettenSql } from './index-sql-facetten'
+import { vektorSucheSql } from './index-sql-vektoren'
 
 /**
  * Konstante für den Vector Search Index-Namen.
@@ -763,8 +764,10 @@ export async function queryVectors(
 ): Promise<QueryMatch[]> {
   return waehleIndex(ort, {
     mongodb: () => queryVectorsMongo(ort.sammlung, queryVector, topK, inMongoFilter(filter), dimension, library, opts),
-    postgres: async () => {
-      throw new Error('Vektorsuche unter postgres: folgt mit Teil B der Welle P6 (Plan §11.10)')
+    postgres: async (ix) => {
+      validateDimension(dimension)
+      validateLibrary(library)
+      return (await vektorSucheSql(ix, queryVector, topK, filter, dimension)).map(alsTreffer)
     },
   })
 }

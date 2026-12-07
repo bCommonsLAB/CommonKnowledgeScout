@@ -14,6 +14,7 @@ import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
 import { parseFacetDefs } from '@/lib/chat/dynamic-facets'
 import { embedQuestionWithSecretary } from '@/lib/chat/rag-embeddings'
 import { buildVectorSearchIndexDefinition } from '@/lib/chat/vector-search-index'
+import { verlangeMongoDb } from '@/lib/db/umsetzung'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { f } from '@/lib/repositories/index-filter'
 
@@ -54,6 +55,18 @@ export async function GET(
     if (!ctx) {
       console.log('[index-status-extended] ❌ Library nicht gefunden:', libraryId)
       return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+    }
+
+    // Diese Diagnose prueft den Atlas-Suchindex und schreibt ein Test-Dokument
+    // direkt in die MongoDB-Sammlung. Unter KS_DB_MODE=postgres gibt es beides
+    // nicht (Plan library-lebenszyklus §11.10): klarer Fehler statt halber Antwort.
+    try {
+      verlangeMongoDb('Index-Diagnose (Atlas-Suchindex)')
+    } catch (error) {
+      return NextResponse.json(
+        { error: error instanceof Error ? error.message : String(error) },
+        { status: 501 },
+      )
     }
 
     const libraryKey = getVectorCollectionName(ctx.library)
