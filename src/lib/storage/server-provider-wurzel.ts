@@ -18,10 +18,11 @@
  * @module storage
  */
 
+import 'server-only'
 import { getSelfBaseUrl } from '@/lib/env'
 import { LibraryService } from '@/lib/services/library-service'
 import { toFactoryLibrary } from '@/lib/storage-connections/library-storage'
-import { StorageFactory } from '@/lib/storage/storage-factory'
+import { getServerStorageFactory } from '@/lib/storage/storage-factory-server'
 import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 
@@ -34,10 +35,9 @@ export async function getServerProviderAnVerbindungsWurzel(userEmail: string, li
   const library = (await LibraryService.getInstance().getUserLibraries(userEmail)).find((l) => l.id === libraryId)
   if (!library) throw new Error('Library nicht gefunden oder nicht die eigene')
   if (!hatSpeicherVerbindung(library)) throw new Error('Die Library liegt auf keiner Speicher-Verbindung — es gibt keine Verbindungs-Wurzel')
-  const factory = StorageFactory.getInstance()
+  const factory = getServerStorageFactory()
   factory.setApiBaseUrl(getSelfBaseUrl())
   factory.setUserEmail(userEmail)
-  factory.setServerContext(true)
   factory.setLibraries([await toFactoryLibrary(library, '', userEmail)])
   const provider = await factory.getProvider(library.id)
   if ('setUserEmail' in provider && typeof provider.setUserEmail === 'function') {

@@ -21,6 +21,7 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
+      "server-only": ["./node_modules/server-only/empty.js"],
       "@ks/viewers": ["./packages/viewers/src/index.ts"],
       "@ks/viewers/logger": ["./packages/viewers/src/logger.ts"],
       "@ks/contracts": ["./packages/contracts/src/index.ts"],

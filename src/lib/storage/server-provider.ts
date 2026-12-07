@@ -32,7 +32,8 @@
  * - @/lib/env: Environment helpers for base URL
  */
 
-import { StorageFactory } from '@/lib/storage/storage-factory';
+import 'server-only'
+import { getServerStorageFactory } from '@/lib/storage/storage-factory-server';
 import type { StorageProvider } from '@/lib/storage/types';
 import { LibraryService } from '@/lib/services/library-service';
 import { getSelfBaseUrl } from '../env'
@@ -87,12 +88,11 @@ export async function getServerProvider(userEmail: string, libraryId: string): P
     ? await resolveLocalPathAndEnsureMarker({ lib, userEmail, isOwner })
     : lib.path;
 
-  const factory = StorageFactory.getInstance();
+  // Server-Kontext: Erstellt direkte Provider (z.B. WebDAV)
+  // statt HTTP-Proxies, die eine Clerk-Session benoetigen wuerden.
+  const factory = getServerStorageFactory();
   factory.setApiBaseUrl(baseUrl);
   factory.setUserEmail(userEmail);
-  // Server-Kontext aktivieren: Erstellt direkte Provider (z.B. WebDAV)
-  // statt HTTP-Proxies, die eine Clerk-Session benoetigen wuerden.
-  factory.setServerContext(true);
   // nextcloud/onedrive: Zugangsdaten kommen aus der Speicher-Verbindung des
   // Besitzers (Teil A); fehlt die Bindung, wirft toFactoryLibrary mit Verweis
   // auf das Migrationsskript — kein Rueckfall auf Altfelder.

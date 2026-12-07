@@ -4,7 +4,7 @@
  * @description
  * `getInboxProvider(userEmail, libraryId)` ist das Inbox-Pendant zu
  * `getServerProvider`: Es konfiguriert die `StorageFactory` im Server-Kontext
- * (`setServerContext(true)`) und liefert einen Provider vom Typ `'inbox'` —
+ * (`getServerStorageFactory()`) und liefert einen Provider vom Typ `'inbox'` —
  * einen duennen, content-adressierten Blob-Bereich der Library, NIE das
  * Owner-Archiv (Invariante ADR-0004). Die eigentliche Erfass-Berechtigung
  * (owner/co-creator/contributor) prueft der Aufrufer (Capture-Route via
@@ -20,7 +20,8 @@
  * @module storage/inbox
  */
 
-import { StorageFactory } from '@/lib/storage/storage-factory';
+import 'server-only'
+import { getServerStorageFactory } from '@/lib/storage/storage-factory-server';
 import type { StorageProvider } from '@/lib/storage/types';
 import { LibraryService } from '@/lib/services/library-service';
 
@@ -59,10 +60,9 @@ export async function getInboxProvider(
   const lib = await LibraryService.getInstance().getLibraryById(libraryId);
   if (!lib) throw new Error(`getInboxProvider: Library nicht gefunden: ${libraryId}`);
 
-  const factory = StorageFactory.getInstance();
   // Server-Kontext: Der Inbox-Provider ist ausschliesslich serverseitig verfuegbar
   // (kein Client-Proxy) — sonst wirft die Factory beim Typ 'inbox'.
-  factory.setServerContext(true);
+  const factory = getServerStorageFactory();
   factory.setUserEmail(userEmail);
   // Provider-Typ 'inbox' (ADR-0004 II): Inbox-Bereich der Library, NICHT das Archiv.
   factory.setLibraries([{

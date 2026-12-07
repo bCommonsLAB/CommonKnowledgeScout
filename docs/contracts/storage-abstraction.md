@@ -72,18 +72,24 @@ if (validation.isValid) { /* ... */ }
 **Ausnahme:** Settings-/Konfigurationsformulare dürfen `library.type` lesen,
 um die richtigen Eingabefelder anzuzeigen (z.B. WebDAV-URL nur bei Nextcloud).
 
-### 4. Server-Kontext: Factory mit setServerContext(true)
+### 4. Server-Kontext: Factory über getServerStorageFactory()
 
-Server-seitige Aufrufe (API-Routes, External Jobs) müssen `setServerContext(true)` setzen.
-Dadurch erstellt die Factory direkte Provider (z.B. `NextcloudProvider` via WebDAV)
-statt HTTP-Proxies, die eine Clerk-Session benötigen würden.
+Server-seitige Aufrufe (API-Routes, External Jobs) holen die Factory über
+`getServerStorageFactory()` aus `src/lib/storage/storage-factory-server.ts`.
+Damit kennt sie die Treiber des Servers und erstellt direkte Provider
+(z.B. `NextcloudProvider` via WebDAV) statt HTTP-Proxies, die eine
+Clerk-Session benötigen würden.
 
 ```typescript
 // In getServerProvider (bereits implementiert):
-const factory = StorageFactory.getInstance()
-factory.setServerContext(true)
+const factory = getServerStorageFactory()
 const provider = await factory.getProvider(libraryId)
 ```
+
+Die Factory selbst (`storage-factory.ts`) liegt auch im Browser-Code und lädt
+keine Treiber (Welle L6). Treiber (Dateisystem, WebDAV, OneDrive-Zugangsdaten
+aus der Datenbank, Inbox) stehen nur im Server-Teil, der `server-only`
+importiert: Erreicht Browser-Code ihn, scheitert der Build.
 
 ### 5. Interface-Vertrag & neue Backends
 
