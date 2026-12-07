@@ -803,8 +803,13 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   aktive Co-Creator-Rolle, Leserinnen bekommen bei Sternen, Kommentar-
   Moderation, Einreichungen, Inbox-Medien und Neuberechnungen 403; Lesen
   bleibt. Gleicher Fehler in `isModeratorOrOwner` als E15 beim Owner.
+  Welle H4 (08.12., Zweig offen): Aufträge einer verbundenen Library über
+  die Web-Instanz — eigene Aufträge ansehen (Lesen), abbrechen und neu
+  einreihen (Mitgestalten); ausgeführt vom Worker der Web-Instanz mit deren
+  Secretary; Auftrags-Panel mit Klartext; neue Aufträge bleiben laut gesperrt
+  (H3b, E10; Optionen für E10 im Plan §8).
   Geplant: H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
-  Messung Z2), H4, H5; Reste aus der Probe O3 im Plan
+  Messung Z2), Aufträge auf dem Gerät nach Entscheid E10, H5; Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
   angenäherter Vektorindex)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):

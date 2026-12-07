@@ -390,7 +390,8 @@ verbundenen Library; Datenort beim Neustart ohne Abruf merken (gebaut
 Domänen (gebaut 07.12.2026, Abschnitt „Gebaut (H3)“ unten). H3b Speichertyp
 „Dateien bei den Helfern“, Pfad je Rechner, Vorlagen schreiben (geplant,
 hängt an Z2). H4
-Aufträge über die Web-Instanz, Pool je Rechner, Secretary. H5 Messung.
+Aufträge über die Web-Instanz (gebaut 08.12.2026, Abschnitt „Gebaut (H4)“
+unten); Pool je Rechner und Secretary vom Gerät hängen an E10. H5 Messung.
 Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
 
 **Gebaut (07.12.2026):**
@@ -553,6 +554,69 @@ Je nach Ergebnis von Z2 braucht 3 eine andere Kennung (etwa aus dem Pfad
 relativ zum Library-Ordner); das ist ein Entscheid zum Speicher-Vertrag und
 gehört vor den Bau.
 
+**Gebaut (H4, 08.12.2026):** Die App sieht und steuert die Aufträge einer
+verbundenen Library; ausgeführt werden sie vom Worker der Web-Instanz mit
+deren Secretary, wie im Browser.
+
+- **Bestand vorher:** Die Auftragsliste (`external_jobs`) wählte ihre
+  Umsetzung ohne Library. Für eine verbundene Library las die App darum
+  still die lokale Datenbank (leere Liste im Auftrags-Panel), und ein
+  Auftrag wäre lokal angelegt worden, wo kein Worker die Dateien erreicht.
+  Kein Weg warf „→ H4“; das tat nur die Wahlstelle für Domänen ohne dritte
+  Umsetzung.
+- **Naht `auftraegeDerLibrary`** (`src/lib/repositories/auftraege-der-library*.ts`):
+  die eigenen Aufträge einer Person in einer Library — Liste, Zähler,
+  Batch-Namen, ältester wartender, jüngster zu einer Quelle, einer nach
+  Kennung, abbrechen, neu einreihen. Drei Umsetzungen: MongoDB und SQL
+  (eigene Datenbank, eigener Pool) und `webInstanz`. Die Fassade
+  `ExternalJobsRepository` fragt für eine Library über die Naht; ohne
+  Library (Worker, Pool, Auftrags-ID) bleibt alles in der eigenen
+  Datenbank. Einen Auftrag anlegen und aktive Aufträge aller Personen suchen
+  wirft für eine verbundene Library laut mit Verweis auf H3b und E10
+  (`verlangeEigeneAuftraege`).
+- **Fern-Aufrufe** (`fern-lesen-auftraege.ts`, `fern-schreiben-auftraege.ts`):
+
+  | Aufruf | Recht | Was |
+  |---|---|---|
+  | `auftraege.liste` | `library-lesen` | eigene Aufträge, Filter Status (Liste bekannter Status), Batch, Suchtext (≤ 200 Zeichen), Seite |
+  | `auftraege.lesen` | `library-lesen` | ein eigener Auftrag; fremd oder unbekannt = `null` |
+  | `auftraege.zaehlen`, `.batchNamen`, `.aeltesteWartende` | `library-lesen` | Zähler und Namen für das Panel |
+  | `auftraege.neuester` | `library-lesen` | jüngster eigener Auftrag zu Quelle, Quellname oder Datei |
+  | `auftraege.abbrechen` | `library-mitgestalten` | eigener wartender oder laufender Auftrag → `failed` mit dem Code des Abbruch-Wächters; den Grund (Gerät mit Kennung) schreibt die Web-Instanz |
+  | `auftraege.neuEinreihen` | `library-mitgestalten` | eigener gescheiterter oder fertiger Auftrag → Warteschlange; die Web-Instanz stößt ihren Worker an |
+
+  Lesen eigener Aufträge reicht `library-lesen`, weil die Liste im Browser
+  genauso nach Person filtert. Steuern bewegt Arbeit auf Kosten der Library
+  und verlangt darum Mitgestalten. Über die Leitung geht eine feste
+  Feldauswahl (`fern-auftrag-leitung.ts`): ohne `jobSecretHash`,
+  `parameters`, Start-Sperre, Prozess- und Worker-Kennung,
+  `correlation.options`; vom Protokoll die letzten 50 Einträge. Ein
+  `$`-Schlüssel, ein unbekannter Status oder eine Kennung außerhalb des
+  Musters ist 400. „Gibt es nicht“ und „gehört dir nicht“ sind dieselbe
+  Antwort.
+- **Oberfläche:** `LibraryFaehigkeiten.auftraege` heißt jetzt „neue Aufträge
+  anlegen und hier ausführen“; neu sind `auftraegeSehen` und
+  `auftraegeSteuern`. Verbundene Library: ansehen ja, steuern für
+  Besitzerin und Co-Creators, neu anlegen nein; der Hinweis nennt es im
+  Klartext. Das Auftrags-Panel zeigt dann statt des Worker-Banners (der
+  Worker dieses Geräts ist hier nicht zuständig) einen Hinweis, reiht „Neu
+  starten“ an der Web-Instanz neu ein, bietet „Abbrechen“ für wartende und
+  laufende Aufträge und blendet Löschen, Trace und Markdown aus. Neue Route
+  `POST /api/external/jobs/[jobId]/steuern` (Mitgestalten, nur eigene);
+  `GET /api/external/jobs/[jobId]` nimmt `?libraryId=`; die Liste meldet
+  den Fehlergrund statt „Unerwarteter Fehler“.
+- **Nicht gebaut, mit Grund:** Neue Aufträge aus der App für eine verbundene
+  Library. Alle Einstiege dafür liegen heute im Archiv, im
+  Verarbeitungs-Dialog oder in den Einstellungen (brauchen die Dateien auf
+  dem Gerät, H3b) oder im Publizieren (hängt an E15). Und wer sie bei einer
+  Büro-Library ausführt, ist E10. Ebenso nicht: Löschen, Trace und
+  Markdown-Export eines Auftrags an der Web-Instanz, Live-Meldungen über die
+  Leitung (das Panel fragt die Liste neu, wenn es keine Meldungen bekommt).
+- **Offen, ohne Owner-Entscheid lösbar:** Die Web-Instanz vergleicht die
+  Person der Aufträge genau; Aufträge, die eine Route mit einer anders
+  geschriebenen Adresse (Großbuchstaben, nicht die Haupt-Adresse) angelegt
+  hat, sieht das Gerät nicht. Nicht live geprüft.
+
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
 Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt
@@ -612,6 +676,8 @@ Zwei Wellen daraus gehören hierher:
 | H2 Verbundene Library lesen und öffnen | O4, L6 | 1 Welle (gebaut 07.12.2026) | Opus |
 | H3 Verbundene Library schreiben | H2 | 1 Welle (gebaut 07.12.2026) | Opus |
 | H3b Dateien bei den Helfern, Pfad je Rechner | H3, Z2-Messung | 1 Welle | Opus |
+| H4 Aufträge über die Web-Instanz | H3 | 1 Welle (gebaut 08.12.2026) | Opus |
+| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, E10, H3b | 1–2 Wellen | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
@@ -633,12 +699,28 @@ doppelte Pflege.
 | E8 | Einordnung in `STAND.md`: eigenes Vorhaben, Umzug der Datenhaltung eingeschlossen | ja |
 | E9 | Hauptversion: PostgreSQL 18 (Server) mit PGlite 0.5.x, oder 19 mit PGlite 0.6.x? (Probe, Abschnitt 9) | **entschieden: 18** (Owner 05.12.2026): Server PostgreSQL 18 (Image `pgvector/pgvector:0.8.7-pg18-bookworm`), Gerät PGlite 0.5.17 (PostgreSQL 18.7) mit `@electric-sql/pglite-pgvector` 0.0.18, Versionen fest gepinnt. Grund: 19.0 ist erst seit 19.11.2026 draußen, ohne Fehlerbehebungs-Version. Vor P7 und O3 neu prüfen (Todo `e9-hauptversion-pruefen`); bis dahin ist ein Wechsel ohne Datenübernahme möglich. |
 
-| E10 | (Q2, 07.12.2026) Secretary im Büro-Modus: wer ruft ihn, mit wessen Zugang? Hängt daran: Fragen stellen in einer verbundenen Library (H3 gesperrt), Aufträge (H4). | offen |
+| E10 | (Q2, 07.12.2026) Secretary im Büro-Modus: wer ruft ihn, mit wessen Zugang? Hängt daran: Fragen stellen in einer verbundenen Library (H3 gesperrt), Aufträge, die das Gerät selbst ausführt (H4b). Optionen siehe unter der Tabelle. | offen; Empfehlung (b) nach Prüfung, ob der Secretary Tickets für Aufträge annimmt |
 | E11 | (Q3, 07.12.2026) Öffentliche Galerie einer Büro-Library: zeigt die Web-Instanz sie, obwohl sie die Dateien nicht hat? | offen |
 | E12 | (Z2, 07.12.2026) Dateikennungen zwischen Rechnern auf einem NAS messen; danach entscheiden, ob die Kennung so bleibt oder aus dem Pfad entsteht. Hängt daran: H3b. | messen, dann entscheiden |
 | E13 | (Z3, 07.12.2026) Wie zeigt die App, dass eine Library „nur lokal“ bei bestehender Verbindung nichts sendet? | offen |
 | E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
+
+**Optionen zu E10 (aus Welle H4, 08.12.2026).** H4 hat gebaut, was nicht
+daran hängt: Für eine Library, deren Dateien die Web-Instanz selbst
+erreicht, führt sie die Aufträge aus. Für eine Büro-Library (Dateien nur bei
+den Helfern, H3b) muss ein Gerät ausführen. Wer ruft dann den Secretary?
+
+| Option | So geht es | Für | Gegen |
+|---|---|---|---|
+| (a) Alles über die Web-Instanz | Das Gerät lädt die Quelle zur Web-Instanz hoch; ihr Worker ruft den Secretary mit ihrem Zugang | Kein Schlüssel auf Geräten; Kosten und Grenzen an einer Stelle; Secretary unverändert | Große Audio- und Videodateien laufen doppelt (Gerät → Web → Secretary); die Web-Instanz hält Kopien der Dateien, die sie im Büro-Modus gerade nicht haben soll |
+| (b) Gerät mit Ticket der Web-Instanz | Ein Worker je Rechner (eigener Pool) holt Aufträge über die Fern-Route, liest die Dateien lokal und schickt sie mit einem kurzlebigen Ticket der Web-Instanz direkt an den Secretary (Vorbild `secretary/realtime-ticket.ts`); Ergebnis per Abholen statt Rückruf (`offline-callback.ts`) | Dateien gehen den kürzesten Weg; der Secretary-Zugang bleibt an der Web-Instanz; Kosten bleiben der Library zugeordnet | Ungeprüft, ob der Secretary Tickets für Aufträge annimmt; braucht Worker-Zugriffe über die Leitung (holen, Herzschlag, Fortschritt, Protokoll; rund 42 Methoden) und eine Fähigkeit am Auftrag für „nur auf Rechnern mit …“ |
+| (c) Eigener Secretary-Zugang des Geräts | Das Gerät ruft den Secretary mit einem Zugang aus seinen eigenen Einstellungen; die Web-Instanz verwaltet nur die Liste | Am einfachsten; unabhängig von der Web-Instanz | Zugangsdaten auf jedem Gerät (gegen den Grundsatz „Zugänge bleiben an der Web-Instanz“); Kosten je Gerät statt je Library; der Auftrag muss sichtbar sagen, welcher Zugang lief (kein stiller Wechsel) |
+
+Empfehlung: (b). Vorher in einer kleinen Probe prüfen, ob der Secretary
+Tickets für Aufträge annimmt; wenn nicht, (a) als Übergang für kleine
+Dateien. Fragen stellen (Chat) hängt an derselben Wahl und ginge mit (b)
+über ein Ticket je Frage.
 
 ## 9. Risiken
 
