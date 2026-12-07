@@ -18,10 +18,8 @@ import { abstandsKraft, explosionsStoss } from './teppich-wolken-stoss'
 import { BELEG_MARKE_MS, BELEG_TAKT_MS, EINBLENDEN_MS, EXPLOSION_MS, HOECHSTENS_MS, LOSLASSEN_MS, AM_PLATZ, SAMMELN_MS, SCHLAF_ALPHA, TAKT_MS, weich, type WolkenSchrittEingabe } from './teppich-wolken-takt'
 
 export type { WolkenSchrittEingabe } from './teppich-wolken-takt'
-
 interface Knoten extends SimulationNodeDatum { i: number }
 type Kante = SimulationLinkDatum<Knoten> & { abstand: number; staerke: number }
-
 
 export class TeppichWolkenPhysik {
   /** Anteil 0..1 der eingeblendeten Titel der Storyline. */
@@ -62,6 +60,8 @@ export class TeppichWolkenPhysik {
 
   /** Laeuft die Physik? Dann gehoeren die Lagen ihr, nicht den festen Plaetzen. */
   get aktiv(): boolean { return this.sim !== null }
+  /** Schlaeft die Rechnung? Nichts gezogen; Stufe `frei`, kein Zug mehr, Energie abgeklungen (`teppich-ruhe-takt.ts`). */
+  get ruht(): boolean { return !this.gezogen && (!this.sim || (this.stufeJetzt === 'frei' && this.sim.alphaTarget() === 0 && this.sim.alpha() <= SCHLAF_ALPHA)) }
 
   /** Ein Bild: Stufe bestimmen, im Takt rechnen, dazwischen ueberblenden, Lagen nach `x`/`y`. */
   schritt(e: WolkenSchrittEingabe, x: Float32Array, y: Float32Array): void {

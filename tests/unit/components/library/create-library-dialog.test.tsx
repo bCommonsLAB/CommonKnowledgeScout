@@ -13,9 +13,12 @@
  * - Abbrechen ruft `onOpenChange(false)` auf.
  *
  * Keine echten API-Calls (`fetch` wird gemockt).
+ *
+ * Seit Welle L1 (Analyse ladezeiten-und-nachladen) laedt der Dialog den Wizard
+ * erst beim Oeffnen nach: Die Tests warten deshalb auf den Titel.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { cleanup, render, screen, fireEvent } from '@testing-library/react'
 import { Provider, createStore } from 'jotai'
 import { CreateLibraryDialog } from '@/components/library/create-library-dialog'
@@ -38,17 +41,25 @@ function makeLibrary(overrides: Partial<ClientLibrary> = {}): ClientLibrary {
   } as ClientLibrary
 }
 
-function renderDialog(store = createStore(), onOpenChange = () => {}, mode: AuthMode = 'clerk') {
-  return render(
+async function renderDialog(store = createStore(), onOpenChange = () => {}, mode: AuthMode = 'clerk') {
+  const view = render(
     <AuthModeProvider mode={mode}>
       <Provider store={store}>
         <CreateLibraryDialog open={true} onOpenChange={onOpenChange} />
       </Provider>
     </AuthModeProvider>,
   )
+  // Der Wizard kommt nachgeladen; der Titel zeigt, dass er steht.
+  await screen.findByText('Neue Bibliothek erstellen', {}, { timeout: 10000 })
+  return view
 }
 
 describe('CreateLibraryDialog (Anlege-Wizard)', () => {
+  // Den Wizard einmal vorab laden: Der kalte Import dauert Sekunden und gehoert nicht in die Wartezeit der Tests.
+  beforeAll(async () => {
+    await import('@/components/flows/create-library-wizard')
+  }, 60000)
+
   beforeEach(() => {
     vi.clearAllMocks()
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ connections: [] }))))
@@ -59,8 +70,8 @@ describe('CreateLibraryDialog (Anlege-Wizard)', () => {
     vi.unstubAllGlobals()
   })
 
-  it('rendert Titel und Schritt Grundlagen; Weiter erst mit Name und Inhaltstyp', () => {
-    renderDialog()
+  it('rendert Titel und Schritt Grundlagen; Weiter erst mit Name und Inhaltstyp', async () => {
+    await renderDialog()
     expect(screen.getByText('Neue Bibliothek erstellen')).toBeTruthy()
     expect(screen.getByText(/Schritt 1 von/)).toBeTruthy()
     const weiter = screen.getByRole('button', { name: 'Weiter' }) as HTMLButtonElement
@@ -80,24 +91,24 @@ describe('CreateLibraryDialog (Anlege-Wizard)', () => {
     expect(screen.queryByText('Neue Bibliothek erstellen')).toBeNull()
   })
 
-  it('zeigt die Vorlage-Library nur, wenn eine Library gleichen Typs existiert', () => {
+  it('zeigt die Vorlage-Library nur, wenn eine Library gleichen Typs existiert', async () => {
     const store = createStore()
     seedLibrarySelection(store, { libraries: [makeLibrary({ id: 'lib-1', label: 'Quelle' })], activeLibraryId: 'lib-1' })
-    renderDialog(store)
+    await renderDialog(store)
     expect(screen.queryByLabelText(/Konfiguration einer bestehenden Bibliothek/)).toBeNull()
     fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent?.includes('Buch') || b.textContent?.includes('Dokument')) as HTMLElement)
     expect(screen.getByLabelText(/Konfiguration einer bestehenden Bibliothek/)).toBeTruthy()
   })
 
-  it('ruft onOpenChange(false) auf, wenn Abbrechen geklickt wird', () => {
+  it('ruft onOpenChange(false) auf, wenn Abbrechen geklickt wird', async () => {
     const onOpenChange = vi.fn()
-    renderDialog(createStore(), onOpenChange)
+    await renderDialog(createStore(), onOpenChange)
     fireEvent.click(screen.getByRole('button', { name: /Abbrechen/i }))
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
-  it('Welle O3: im Modus lokal fragt der Wizard keine Konto-Zugaenge ab', () => {
-    renderDialog(createStore(), () => {}, 'lokal')
+  it('Welle O3: im Modus lokal fragt der Wizard keine Konto-Zugaenge ab', async () => {
+    await renderDialog(createStore(), () => {}, 'lokal')
     expect(screen.getByText('Neue Bibliothek erstellen')).toBeTruthy()
     const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]))
     expect(urls.filter((u) => u.includes('storage-connections'))).toEqual([])

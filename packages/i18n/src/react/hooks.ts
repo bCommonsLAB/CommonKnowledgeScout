@@ -8,29 +8,36 @@
  */
 
 import { useAtomValue, useSetAtom } from 'jotai'
-import { useMemo } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { localeAtom } from './locale-atom'
-import { t, type Locale } from '../core'
+import type { Locale } from '../locale'
+import { abonniereWoerterbuecher, uebersetze, woerterbuchStand } from '../woerterbuch'
 
 /**
  * Hook zum Abrufen der aktuellen Sprache und Übersetzungsfunktion
  * 
- * Liest Locale aus Jotai State (wird vom LocaleProvider initialisiert)
+ * Liest Locale aus Jotai State (wird vom LocaleProvider initialisiert).
+ * Die Texte kommen aus `woerterbuch.ts`: im Browser nur die aktive Sprache,
+ * nachgeladen von `LocaleGate`. Kommt ein Woerterbuch dazu (Wechsel der
+ * Sprache), zeichnet der Hook neu.
  * 
  * @returns Objekt mit `locale` und `t` Funktion
  */
 export function useTranslation() {
   // Lese Locale aus Jotai State
   const locale = useAtomValue(localeAtom)
+  const stand = useSyncExternalStore(abonniereWoerterbuecher, woerterbuchStand, woerterbuchStand)
   
   /**
    * Übersetzungsfunktion für Client Components
    */
   const translate = useMemo(() => {
     return (key: string, params?: Record<string, string | number>) => {
-      return t(locale, key, params)
+      return uebersetze(locale, key, params)
     }
-  }, [locale])
+    // `stand` gehoert dazu: mit einem neuen Woerterbuch aendern sich die Texte.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, stand])
   
   return {
     locale,
