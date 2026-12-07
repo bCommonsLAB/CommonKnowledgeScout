@@ -96,6 +96,9 @@ try {
   } else {
     applyEnv(process.env, readPublicEnv(publicEnvPath(__dirname)));
     const r = startUmgebung.setzeLokaleUmgebung({ env: process.env, userDataDir: app.getPath('userData') });
+    // App-Ordner fuer Dateien aus public/ (Docs, Footer-Texte, PDF-Worker): der
+    // Arbeitsordner ist hier der Installationsordner (src/lib/app-verzeichnis.ts)
+    process.env.KS_APP_DIR = appPath;
     console.log('[Config] Lokaler Modus, Datenordner:', r.ordner.daten, '— Worker-Pool:', r.pool);
   }
 } catch (err) {
