@@ -2,6 +2,8 @@
  * @fileoverview Wartung von `external_jobs` in MongoDB (Welle P4): verwaiste Jobs, Neustart.
  * Filter und Updates unveraendert aus `external-jobs-wartung-repo.ts` vor der Welle.
  */
+
+import 'server-only'
 import { workerPoolMongoMatch } from '@/lib/env'
 import { jobsSammlung } from './external-jobs-mongo-sammlung'
 import type { JobWartungSpeicher, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'

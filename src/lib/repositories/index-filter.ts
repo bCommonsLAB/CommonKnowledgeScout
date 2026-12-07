@@ -15,6 +15,8 @@
  * Bedingung an einem Listenfeld, wenn ein Element sie erfuellt.
  */
 
+import 'server-only'
+
 /** Ein einzelner Wert, wie er im Index steht. */
 export type IndexWert = string | number | boolean | null
 

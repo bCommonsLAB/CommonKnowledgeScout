@@ -12,6 +12,8 @@
  * Treffer = gleicher Hash und gleiche Library, Antwort oder Themenuebersicht
  * vorhanden, nicht verworfen (`cacheInvalidatedAt` leer).
  */
+
+import 'server-only'
 import type { QueryLog, QueryRetrievalStep } from '@/types/query-log'
 import type { VerbrauchZeile } from '@/lib/verbrauch/rechnen'
 import type { FrageZeile } from '@/lib/db/queries-popular'

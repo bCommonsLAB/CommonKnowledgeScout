@@ -11,6 +11,7 @@
  * - packages/module-story (PerspektiveDialog) ueber @ks/api-client
  */
 
+import 'server-only'
 import type { TargetLanguage } from '@/lib/chat/constants'
 import { mongoLlmModelle } from '@/lib/repositories/llm-models-mongo'
 import { sqlLlmModelle } from '@/lib/repositories/llm-models-sql'

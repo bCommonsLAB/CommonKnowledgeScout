@@ -11,6 +11,8 @@
  * @module storage/inbox
  */
 
+import 'server-only'
+
 export type {
   MediaStore as InboxBlobStore,
   MediaEntry as InboxBlobEntry,

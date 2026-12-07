@@ -12,6 +12,8 @@
  * Gewollte Abweichung: Das Ersetzen eines Bild-Fragments ist ein Ausdruck
  * statt zweier Schritte (`$pull`, dann `$push`).
  */
+
+import 'server-only'
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { shadowTwins as t } from '@/lib/db/schema'

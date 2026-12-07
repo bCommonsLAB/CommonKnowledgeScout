@@ -4,6 +4,8 @@
  *
  * Gleich alte Chats kommen nach `chat_id` (MongoDB: natuerliche Reihenfolge).
  */
+
+import 'server-only'
 import { and, desc, eq, type SQL } from 'drizzle-orm'
 import type { ProfilPerspektiveDto } from '@ks/contracts'
 import type { Datenbank } from '@/lib/db/postgres'

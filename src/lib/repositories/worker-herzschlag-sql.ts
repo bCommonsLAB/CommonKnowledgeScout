@@ -5,6 +5,8 @@
  * als `HERZSCHLAG_TTL_SEKUNDEN` still sind; ein fehlender Herzschlag gilt
  * ohnehin als tot.
  */
+
+import 'server-only'
 import { and, gte, inArray, lt } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { workerHeartbeats as h } from '@/lib/db/schema'

@@ -12,6 +12,8 @@
  * diese ein Passwort enthalten kann.
  */
 
+import 'server-only'
+
 /** Ziel auf einem PostgreSQL-Server, angesprochen ueber postgres.js. */
 export interface PostgresZiel {
   art: 'postgres'

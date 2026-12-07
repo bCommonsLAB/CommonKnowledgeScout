@@ -4,6 +4,7 @@
  * mit Status aus der Fehlerklasse. Antworten enthalten nie Geheimnisse.
  */
 
+import 'server-only'
 import { NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { FileLogger } from '@/lib/debug/logger'

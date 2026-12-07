@@ -10,6 +10,7 @@
  * gilt, damit sie das melden statt Atlas zu fragen.
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { Library } from '@/types/library'
 import { getCollectionOnly, getVectorCollection, VECTOR_SEARCH_INDEX_NAME } from './vector-repo'

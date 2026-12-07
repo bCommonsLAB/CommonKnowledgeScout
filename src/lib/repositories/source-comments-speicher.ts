@@ -10,6 +10,8 @@
  * Leitplanke 1); die Kennung ist Text mit 24 Hex-Zeichen. Fuer die
  * Galerie-Abfrage (P6) ist `zahlen` der Baustein fuer `commentCount`.
  */
+
+import 'server-only'
 import type { SourceComment, SourceCommentRevision } from '@/types/source-comment'
 
 export interface NeuerKommentar {

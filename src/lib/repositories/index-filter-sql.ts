@@ -11,6 +11,8 @@
  * Bewusste Abweichung: Suchmuster sind regulaere Ausdruecke von PostgreSQL
  * (`~*`), nicht PCRE; fuer Woerter und einfache Muster gleich.
  */
+
+import 'server-only'
 import { sql, type SQL } from 'drizzle-orm'
 import { indexDokumente as t } from '@/lib/db/schema'
 import type { IndexBedingung, IndexFilter, IndexWert } from './index-filter'

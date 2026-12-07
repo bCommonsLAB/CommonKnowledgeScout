@@ -6,6 +6,8 @@
  * Struktur: ein Dokument je Konto `{ email, name, libraries: Library[],
  * lastUpdated }`. Abfragen unveraendert aus `LibraryService` (Naht, Stufe 3).
  */
+
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import { buildCaseInsensitiveEmailRegex } from '@/lib/auth/user-email'

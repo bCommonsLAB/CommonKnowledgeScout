@@ -9,6 +9,7 @@
  * `shadow-twin-speicher.ts`. Hier stehen Pruefungen und Form der Ergebnisse.
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { ArtifactKey, ArtifactKind } from '@/lib/shadow-twin/artifact-types'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'

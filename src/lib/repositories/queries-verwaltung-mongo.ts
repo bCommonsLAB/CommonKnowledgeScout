@@ -6,6 +6,7 @@
  * Gruppen je Cache-Hash, gueltige Antworten zaehlen, verwerfen (nie loeschen).
  */
 
+import 'server-only'
 import type { Collection, Filter } from 'mongodb'
 import type { QueryLog } from '@/types/query-log'
 import type { StoryTopicsData } from '@/types/story-topics'

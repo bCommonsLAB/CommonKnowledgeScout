@@ -2,6 +2,8 @@
  * @fileoverview Domaene `external_jobs` in MongoDB (Welle P4), Trace eines Auftrags.
  * Updates unveraendert aus `src/lib/external-jobs-repository.ts` vor der Welle.
  */
+
+import 'server-only'
 import type { UpdateOptions } from 'mongodb'
 import { jobsSammlung } from './external-jobs-mongo-sammlung'
 import type { JobTraceSpeicher } from './external-jobs-speicher'

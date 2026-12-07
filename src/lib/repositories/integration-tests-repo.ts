@@ -14,6 +14,7 @@
  * - createdAt wird als Date gespeichert (saubere Sortierung, optional TTL später möglich)
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { IntegrationTestRunResult } from '@/lib/integration-tests/orchestrator'

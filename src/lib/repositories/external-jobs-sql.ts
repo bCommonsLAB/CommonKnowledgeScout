@@ -8,6 +8,8 @@
  * und bildet die MongoDB-Updates in JavaScript nach. Lesen, Worker und Trace
  * liegen in `external-jobs-sql-lesen.ts`, `-worker.ts` und `-trace.ts`.
  */
+
+import 'server-only'
 import { and, eq, isNull, or } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { externalJobs } from '@/lib/db/schema'

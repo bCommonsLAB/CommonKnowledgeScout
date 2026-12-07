@@ -6,6 +6,8 @@
  * Wie dort rechnet die Datenbank und liefert kein Markdown. `jsonb_each` ueber
  * einen Eintrag, der kein Objekt ist, wirft — wie `$objectToArray`.
  */
+
+import 'server-only'
 import { sql, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { shadowTwins as t } from '@/lib/db/schema'

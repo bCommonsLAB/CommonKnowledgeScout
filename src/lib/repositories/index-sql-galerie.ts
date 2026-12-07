@@ -13,6 +13,8 @@
  * `favoriteVoters` steht nach Zeitpunkt des Sterns (MongoDB: natuerliche
  * Reihenfolge der Sammlung).
  */
+
+import 'server-only'
 import { sql, type SQL } from 'drizzle-orm'
 import type { Document } from 'mongodb'
 import { normalizeEmail } from '@/lib/auth/user-email'

@@ -27,6 +27,7 @@
  * - mongodb: MongoDB driver types
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service';
 import { verlangeMongoDb } from '@/lib/db/umsetzung';
 import { LibraryService } from '@/lib/services/library-service';

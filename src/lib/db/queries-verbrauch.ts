@@ -6,6 +6,7 @@
  * die Liste kennzeichnet sie. Unbeantwortete Eintraege bleiben draussen.
  */
 
+import 'server-only'
 import { fragenSpeicher } from './queries-repo'
 import type { VerbrauchZeile } from '@/lib/verbrauch/rechnen'
 

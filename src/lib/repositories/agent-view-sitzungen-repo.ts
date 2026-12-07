@@ -13,6 +13,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { AnyBulkWriteOperation, Collection } from 'mongodb'
 import type { AbgleichPlan } from '@/lib/agent-view/sitzungen-register/abgleich'
 import type { SitzungsRegisterDoc } from '@/lib/agent-view/sitzungen-register/types'

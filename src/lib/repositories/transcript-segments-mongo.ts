@@ -3,6 +3,8 @@
  * Sammlung je Library, `transcript_segments__<libraryId>`. Schnittstelle in
  * `transcript-segments-speicher.ts`; Abfragen unveraendert aus dem Repo.
  */
+
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { TranscriptSegmentsDocument } from './transcript-segments-repo'

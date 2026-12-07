@@ -6,6 +6,8 @@
  * Eigene Zustaende kommen nach `created_at` und `file_id` (MongoDB: natuerliche
  * Reihenfolge, also Einfuegereihenfolge).
  */
+
+import 'server-only'
 import { and, asc, count, eq, gte, inArray } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { sourceUserStates } from '@/lib/db/schema'

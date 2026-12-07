@@ -8,6 +8,8 @@
  * Text, damit der Index greift. Mehrere Treffer kommen nach
  * Besitzer und Stelle (MongoDB: natuerliche Reihenfolge).
  */
+
+import 'server-only'
 import { and, asc, ne, sql, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { libraries } from '@/lib/db/schema'

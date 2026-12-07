@@ -8,6 +8,8 @@
  * Timer) liegt in `src/lib/external-jobs/worker-herzschlag.ts`; hier nur
  * Lesen und Schreiben.
  */
+
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { mongoHerzschlag } from './worker-herzschlag-mongo'
 import type { HerzschlagSpeicher } from './worker-herzschlag-speicher'

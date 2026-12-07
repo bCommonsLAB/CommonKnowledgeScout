@@ -4,6 +4,8 @@
  * Bis zur Welle P4 lag das in `src/lib/external-jobs-repository.ts` und
  * `external-jobs/start-lock.ts`; Indizes und Filter sind unveraendert.
  */
+
+import 'server-only'
 import type { Collection, Filter } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { ExternalJob } from '@/types/external-job'

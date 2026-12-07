@@ -1,3 +1,4 @@
+import 'server-only'
 import type { DocCardMeta } from '@ks/contracts'
 import type { VectorDocument } from './vector-repo'
 import { localizeDocMetaJson } from '@ks/module-explorer'

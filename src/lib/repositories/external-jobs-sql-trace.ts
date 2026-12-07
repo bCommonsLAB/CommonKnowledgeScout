@@ -5,6 +5,8 @@
  * die aus MongoDB nach: `traceAnlegen` und `spanBeenden` lassen `updatedAt`
  * unberuehrt, `spanBeenden` wirft ohne Span-Liste (MongoDB: „path must exist“).
  */
+
+import 'server-only'
 import type { Datenbank } from '@/lib/db/postgres'
 import type { JobTraceSpeicher } from './external-jobs-speicher'
 import { aendern, listeAn, objektAn, type JobDoc } from './external-jobs-sql-zeile'

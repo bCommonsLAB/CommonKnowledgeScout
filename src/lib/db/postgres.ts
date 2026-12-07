@@ -11,6 +11,8 @@
  * Wie `mongodb-service.ts` haelt die Datei die Verbindung auf `globalThis`,
  * damit Hot-Reload in `next dev` keine zweite Verbindung oeffnet.
  */
+
+import 'server-only'
 import path from 'node:path'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import { leseDatenbankZiel, type DatenbankZiel } from './database-url'

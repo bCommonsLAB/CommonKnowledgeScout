@@ -7,6 +7,7 @@
  * die nach aussen nur Betraege je Library gibt.
  */
 
+import 'server-only'
 import { randomUUID } from 'node:crypto'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'

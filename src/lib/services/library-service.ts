@@ -23,6 +23,7 @@
  * - @/types/library: Library type definitions
  */
 
+import 'server-only'
 import { Library, ClientLibrary, FavoriteEntry } from '@/types/library';
 import { shouldShowOnHomepage } from '@/lib/public-publishing';
 import { normalizeEmail } from '@/lib/auth/user-email';

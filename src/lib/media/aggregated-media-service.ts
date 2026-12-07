@@ -6,6 +6,7 @@
  * `composite-transcript`, der Aggregations-API und Tests genutzt.
  */
 
+import 'server-only'
 import {
   getShadowTwinArtifact,
   getShadowTwinBinaryFragments,

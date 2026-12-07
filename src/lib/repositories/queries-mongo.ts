@@ -6,6 +6,7 @@
  * die Ausgaben kommen ohne `_id`.
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service'
 import type { Collection, UpdateFilter, WithId } from 'mongodb'
 import type { QueryLog } from '@/types/query-log'

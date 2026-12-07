@@ -8,6 +8,8 @@
  * Betriebsarten §11, Leitplanke 1). Der Wartekorb (`wizard_submissions`) hat
  * keine SQL-Umsetzung (Plan library-lebenszyklus §11.2).
  */
+
+import 'server-only'
 import type { WizardSession, WizardSessionEvent } from '@/types/wizard-session'
 
 /** Ein Eintrag im zentralen Fehlerstack der Sitzung. */

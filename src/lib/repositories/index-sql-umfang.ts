@@ -6,6 +6,8 @@
  * sind und die Spanne positiv ist) und Textlaenge in Zeichen; Summe je Datei.
  * Liefert dieselbe Zeilenform (`_id` = fileId, `zeichen`, `chunks`).
  */
+
+import 'server-only'
 import { sql } from 'drizzle-orm'
 import type { Document } from 'mongodb'
 import { indexDokumente as t } from '@/lib/db/schema'

@@ -9,6 +9,7 @@
  * `index_dokumente`. Meta-`_id`-Schema: `${fileId}-meta`.
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
 import { f, type IndexFilter } from './index-filter'
 import { inMongoFilter } from './index-filter-mongo'

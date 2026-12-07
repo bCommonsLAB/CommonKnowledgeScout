@@ -7,6 +7,8 @@
  * Liste endlicher Zahlen. Er wird nicht gekuerzt, gerundet oder umgerechnet
  * (pgvector speichert 4-Byte-Gleitkommazahlen wie die Modelle sie liefern).
  */
+
+import 'server-only'
 import type { indexDokumente as t } from '@/lib/db/schema'
 import { wieBson } from './shadow-twin-sql-hilfen'
 

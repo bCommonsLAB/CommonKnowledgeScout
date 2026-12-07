@@ -18,6 +18,7 @@
  * @module external-jobs
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { FileLogger } from '@/lib/debug/logger'
 import type { ExternalJob } from '@/types/external-job'

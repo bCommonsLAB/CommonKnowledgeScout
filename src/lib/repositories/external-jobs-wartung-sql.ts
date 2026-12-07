@@ -2,6 +2,8 @@
  * @fileoverview Wartung von `external_jobs` in PostgreSQL/PGlite (Welle P4): verwaiste Jobs, Neustart.
  * Bedingungen wie in MongoDB; Aendern unter Zeilensperre (`external-jobs-sql-zeile.ts`).
  */
+
+import 'server-only'
 import { and, asc, eq, isNotNull, lt, ne } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { externalJobs as j } from '@/lib/db/schema'

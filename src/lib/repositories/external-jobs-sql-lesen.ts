@@ -5,6 +5,8 @@
  * Ergebnis und Batch). Wo MongoDB bei gleichem `updatedAt` die natuerliche
  * Reihenfolge nimmt, entscheidet hier zusaetzlich die Auftrags-ID.
  */
+
+import 'server-only'
 import { and, asc, count, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { externalJobs as j } from '@/lib/db/schema'

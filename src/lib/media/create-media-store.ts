@@ -15,6 +15,7 @@
  * @module media
  */
 
+import 'server-only'
 import { resolveAzureStorageConfig } from '@/lib/config/azure-storage'
 import type { StorageConfig } from '@/types/library'
 import { AzureMediaStore } from './azure-media-store'

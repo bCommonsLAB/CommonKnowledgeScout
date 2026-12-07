@@ -14,6 +14,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getCollection } from '@/lib/mongodb-service'
 import {

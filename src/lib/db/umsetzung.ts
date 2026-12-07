@@ -9,6 +9,8 @@
  * verbundenen Web-Instanz (`datenort.ts`) geht an die dritte Umsetzung
  * `webInstanz`; alle anderen wie bisher nach `KS_DB_MODE`.
  */
+
+import 'server-only'
 import { datenortDerLibrary } from './datenort'
 import { getDbMode } from './modus'
 import { getDatenbank, type Datenbank } from './postgres'
