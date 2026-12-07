@@ -9,6 +9,10 @@
 > **[gemessen]** = Zahl aus Build oder Browser-Lauf,
 > **[Code]** = an der genannten Datei belegt,
 > **[vermutet]** = begründete Annahme ohne Beleg.
+>
+> **Nachtrag 07.12.2026:** Welle L1 ist gebaut. Der Grundstock ist von 3,1 auf
+> 1,3 MB gefallen; Ergebnis und neue Messwerte stehen in Abschnitt 13. Die
+> Abschnitte 1 bis 12 beschreiben den Stand **vor** Welle L1.
 
 ## 1. Kurzfassung
 
@@ -435,7 +439,7 @@ abgeleitet, nicht nachgemessen.
 | Welle | Inhalt | erwarteter Gewinn | Risiko |
 |---|---|---|---|
 | **L0 Messen am echten Gerät** | Auf einem der schwachen Rechner die Startseite einmal mit der Aufzeichnung des Browsers laden; für die Desktop-App `main.log` einsammeln. | Belegt die 30 Sekunden oder schließt sie aus. | keines |
-| **L1 Grundstock entrümpeln** | (a) Brücke holt ihre Funktion nicht mehr über den Sammel-Einstieg; Markdown-Umwandlung und `highlight.js` laden erst, wenn Markdown gezeigt wird. (b) Symbole einzeln statt als ganzer Satz. (c) Nur die aktive Sprache laden. (d) Assistent „Neue Library" erst beim Öffnen laden. (e) `sideEffects: false` in den übrigen Paketen. | Grundstock von 3,1 auf etwa 1,8 MB; Startseite zusätzlich minus 1 MB. Bei Faktor 6 geschätzt 3 bis 5 Sekunden früher. | gering; (c) braucht Sorgfalt beim Sprachwechsel |
+| **L1 Grundstock entrümpeln** (gebaut, Abschnitt 13) | (a) Brücke holt ihre Funktion nicht mehr über den Sammel-Einstieg; Markdown-Umwandlung und `highlight.js` laden erst, wenn Markdown gezeigt wird. (b) Symbole einzeln statt als ganzer Satz. (c) Nur die aktive Sprache laden. (d) Assistent „Neue Library" erst beim Öffnen laden. (e) `sideEffects: false` in den übrigen Paketen. | Grundstock von 3,1 auf etwa 1,8 MB; Startseite zusätzlich minus 1 MB. Bei Faktor 6 geschätzt 3 bis 5 Sekunden früher. | gering; (c) braucht Sorgfalt beim Sprachwechsel |
 | **L2 Bilder passend ausliefern** | Beim Veröffentlichen kleinere Fassungen erzeugen (Kopfbild, Abschnittsbild, Karte); Karten ohne Vorschaubild bekommen eine kleine Fassung statt des Originals; gezeigte Größe an Next melden; Bildpfade in den Speicher beim Veröffentlichen in öffentliche Adressen umsetzen oder laut melden; Bestand einmal nachziehen. | Website-Seite von 11 auf etwa 3 MB; Speicherbedarf der Bilder von 72 auf wenige MB; Kopfbild für alle Besucher sichtbar. | gering bis mittel (Nachziehen im Bestand) |
 | **L3 Punktwolke ruht** | Im Ruhezustand nicht neu zeichnen oder nur wenige Male je Sekunde; bei langsamen Bildwechseln auf ein stehendes Bild umschalten; Wunsch „weniger Bewegung" des Betriebssystems achten. | Rechner im Ruhezustand frei statt zu 99 % belegt. | gering; das „Schweben" wird ruhiger, Owner-Entscheid |
 | **L4 Seite kommt fertig vom Server** | Sprache schon auf dem Server festlegen (Cookie und Browser-Sprache werden dort bereits gelesen), `LocaleGate` entfällt; Inhalt der Website-Landingpage auf dem Server holen und als fertige Seite schicken; Fragen und beliebte Fragen gleich mitgeben. | Erstes Bild nach dem ersten Abruf: bei Faktor 6 und langsamer Leitung geschätzt 1 bis 2 statt 11 Sekunden. Kette aus Befund 2 entfällt. | mittel; berührt den Vertrag `website-landingpage` und die Paketgrenze von `@ks/module-website` |
@@ -468,3 +472,92 @@ L1 bis L3 sind voneinander unabhängig und lassen sich getrennt bauen.
   `try/catch`, das Fehler verschluckt (Vertrag `no-silent-fallbacks`).
 - `package.json` verweist auf `scripts/prepare-package.js`, die Datei gibt es
   nicht.
+
+## 13. Nachtrag: Welle L1 gebaut (07.12.2026)
+
+### Was gebaut wurde
+
+- **Das Layout holt seine Bausteine über Unterpfade statt über
+  Sammel-Einstiege** (`@ks/ui/tooltip`, `@ks/ui/toaster`,
+  `@ks/module-explorer/viewer`). Das war der größte Hebel und ist die genauere
+  Fassung von Befund 1: Das Layout ist eine Server-Komponente. Holt eine
+  Server-Komponente einen Baustein über einen Sammel-Einstieg, nimmt der Build
+  **alle** Browser-Bausteine dahinter in den ersten Code auf, hier alle 43
+  Bedienelemente (mit Diagrammen und Formular-Bibliothek) und die ganze Galerie
+  samt Markdown-Umwandlung **[gemessen]**.
+- **Die Logger-Brücke** holt `@ks/viewers/logger` statt des Sammel-Einstiegs.
+- **Symbole nach Namen** laufen über `src/components/shared/icon-by-name.tsx`:
+  Die angebotenen Namen sind fest eingebaut, der ganze Satz liegt nur noch in
+  einer nachgeladenen Datei.
+- **Der Assistent „Neue Library"** wird in Navigation und Library-Umschalter
+  erst beim Öffnen geladen (`create-library-wizard-lazy.tsx`).
+- **`sideEffects: false`** steht jetzt in allen Paketen.
+- **Wächter-Test** (`tests/unit/components/shared/icon-by-name.test.tsx`): Das
+  Layout holt keine Sammel-Einstiege, der ganze Symbolsatz liegt nur in der
+  nachgeladenen Datei.
+
+Nebenbei behoben: Ein in den Einstellungen gewähltes Library-Symbol wurde auf
+der Übersicht **nie** gezeigt. Die alte Prüfung erwartete eine Funktion, die
+Symbolbibliothek liefert aber Objekte; der ganze Symbolsatz wurde also geladen
+und nie benutzt. Jetzt erscheint das gewählte Symbol.
+
+### Zurückgestellt: nur die aktive Sprache laden
+
+Punkt (c) der Welle ist **nicht** gebaut. Die Wörterbücher werden auf dem
+Server und im Browser über dieselbe Funktion gelesen, und zwar ohne Wartezeit.
+Lädt der Browser nur eine Sprache nach, braucht er vor dem ersten Bild einen
+Warteschritt, und genau dieser Schritt wird in Welle L4 neu gebaut (die Sprache
+steht dann schon auf dem Server fest). Beides in einem Zug zu bauen vermeidet
+doppelte Arbeit. Es geht um rund 230 KB.
+
+### Größen nach dem Build **[gemessen]**
+
+| Einstieg | vorher (roh / komprimiert) | nachher | Unterschied roh |
+|---|---|---|---|
+| Grundstock (jede Seite) | 3.130 / 960 KB | **1.293 / 398 KB** | −59 % |
+| Anmeldeseite | 3.134 / 961 KB | 1.296 / 400 KB | −59 % |
+| Galerie und Erkunden `/explore/<slug>` | 3.155 / 970 KB | 1.315 / 407 KB | −58 % |
+| Archiv `/library` | 3.358 / 1.027 KB | 1.616 / 490 KB | −52 % |
+| Einstellungen `/settings` | 3.152 / 968 KB | 1.711 / 522 KB | −46 % |
+| Neue Library `/library/create` | 4.154 / 1.218 KB | 1.417 / 432 KB | −66 % |
+| Startseite `/` | 4.252 / 1.249 KB | 2.602 / 816 KB | −39 % |
+| Galerie in der App `/library/gallery` | 3.494 / 1.069 KB | 3.275 / 1.008 KB | −6 % |
+
+Der Code ist nicht verschwunden, er wird nur dort geladen, wo eine Seite ihn
+braucht. Deshalb gewinnen Seiten wenig, die fast alles brauchen (Galerie in der
+App), und die Startseite gewinnt weniger als der Grundstock: Sie zeigt
+Markdown und lädt dafür weiter die Umwandlung samt `highlight.js` (0,8 MB).
+
+### Laufzeit nach dem Build **[gemessen]**
+
+Faktor 6 und langsame Leitung, gleiche Messung wie in Abschnitt 4:
+
+| Seite | erstes Bild vorher → nachher | Rechner blockiert vorher → nachher | letzter Abruf fertig vorher → nachher |
+|---|---|---|---|
+| Startseite Website (SFSCON) | 11,0 → **7,2 s** | 3,7 → 1,7 s | 15,2 → 10,4 s |
+| Übersicht `/` | 11,5 → 7,8 s | 3,9 → 2,0 s | 16,9 → 12,1 s |
+| Galerie (SFSCON) | 8,6 → 4,8 s | 7,0 → 4,9 s | 17,8 → 12,9 s |
+| Story-Modus (SFSCON) | 8,6 → 4,9 s | 4,6 → 3,5 s | 14,1 → 13,7 s |
+
+Auf der Startseite sind die Fragen jetzt nach **10,2 statt 14,9 Sekunden**
+anklickbar (bei schneller Leitung nach 4,3 statt 6,1 Sekunden). Der längste
+einzelne Rechenblock ist von 2,1 auf 0,5 Sekunden gefallen.
+
+### Geprüft
+
+`pnpm build` grün, `pnpm test` grün (7.464 Tests), `pnpm lint` ohne Fehler,
+Typprüfung ohne neue Fehler. Im Browser: Übersicht lädt ohne Fehler, ein
+gewähltes Symbol erscheint, der Dialog „Neue Bibliothek erstellen" öffnet sich
+und lädt seinen Code erst dann.
+
+### Was als Nächstes naheliegt
+
+- **`highlight.js` verkleinern oder erst bei Code-Blöcken laden.** Es ist mit
+  0,8 MB der größte Rest auf jeder Seite, die Markdown zeigt, also auch auf der
+  Startseite. Mit dem Standardsatz der gängigen Sprachen statt aller 190 wäre
+  es rund ein Drittel so groß **[vermutet]**; seltene Sprachen blieben lesbar,
+  aber ohne Farben.
+- **Einstellungs-Seiten:** 22 Seiten unter `src/app/settings` sind
+  Server-Komponenten und holen `@ks/ui` über den Sammel-Einstieg. Sie laden
+  deshalb weiter alle Bedienelemente; derselbe Eingriff wie im Layout behebt es.
+- Danach die Wellen L2 (Bilder) und L3 (Punktwolke) wie in Abschnitt 10.

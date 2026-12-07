@@ -72,6 +72,14 @@ describe('Waechter: Gewicht des ersten Codes', () => {
     expect(treffer).toEqual(['src/components/shared/icon-by-name-full-set.tsx'])
   })
 
+  it('das Layout (Server-Komponente) holt keine Sammel-Einstiege mit Client-Bausteinen', () => {
+    // Ein Sammel-Einstieg in einer Server-Komponente zieht ALLE Client-Bausteine dahinter in den ersten Code.
+    const quelle = readFileSync(join(wurzel, 'src/app/layout.tsx'), 'utf8')
+    for (const einstieg of ['@ks/ui', '@ks/module-explorer/react', '@ks/module-story/react', '@ks/module-website/react', '@ks/viewers']) {
+      expect(quelle.includes(`from '${einstieg}'`) || quelle.includes(`from "${einstieg}"`), einstieg).toBe(false)
+    }
+  })
+
   it('die Logger-Bruecke im Layout holt nicht den Sammel-Einstieg von @ks/viewers', () => {
     const quelle = readFileSync(join(wurzel, 'src/components/providers/viewer-logger-bridge.tsx'), 'utf8')
     expect(quelle).toContain("from '@ks/viewers/logger'")
