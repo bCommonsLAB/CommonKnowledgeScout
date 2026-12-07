@@ -792,8 +792,15 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Rechteprüfung je Aufruf, dritte Umsetzung „über die Web-Instanz“ für
   Index, Twin-Index, Vorlagen, Modelle, Chats und Sterne; Öffnen in der App,
   sichtbar „nur lesen“; Datenort über Neustarts in der verschlüsselten
-  Verbindungsdatei (Plan `offline-desktop` §6, „Gebaut (H2)“).
-  Geplant: H3–H5; Reste aus der Probe O3 im Plan
+  Verbindungsdatei (Plan `offline-desktop` §6, „Gebaut (H2)“). Welle H3
+  (07.12., Zweig offen): Verbundene Library schreiben — schreibende
+  Fern-Aufrufe für Sterne, Chats, Fragen, Twin-Index, Index mit Vektoren und
+  Verbrauch, Rechte je Aufruf (Eigenes für Lesende, Mitgestalten für
+  Besitzerin und Co-Creators), Index-Filter nur als geprüfte Beschreibung;
+  Sterne in der App frei, Fragen stellen sichtbar gesperrt (hängt an Q2);
+  Befund `isCoCreatorOrOwner` als Entscheid E14 (Plan §6 „Gebaut (H3)“, §8).
+  Geplant: H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
+  Messung Z2), H4, H5; Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
   angenäherter Vektorindex)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
