@@ -444,6 +444,16 @@ hier übernommen; der Branch kann weg.
 
 Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg liegt.
 
+- **Ladezeiten und Nachladen** (Analyse
+  [`ladezeiten-und-nachladen`](analysis/ladezeiten-und-nachladen.md), 07.12.):
+  Gebaut L1 (Grundstock jeder Seite 3,1 → 1,2 MB: Markdown und
+  Code-Hervorhebung erst bei Bedarf, Symbole einzeln, nur die aktive Sprache,
+  Anlage-Assistent nachgeladen) und L3 (Punktwolke ruht, achtet „weniger
+  Bewegung"). Geplant: L0 Messung auf einem schwachen Rechner (Owner), L2
+  Bilder nie größer ausliefern als gezeigt, L4 Seite kommt fertig vom Server,
+  L5 schlanke Schale für öffentliche Seiten. L6 und L7 gehören zur Stufe 3
+  (Plan [`offline-desktop`](plans/geplant/offline-desktop.plan.md),
+  „Leicht bleiben")
 - **Website-Startseite mit Story-Sektion** (Plan
   [`website-story-sektion`](plans/website-story-sektion.plan.md), 05.11.):
   Chat mit Beispielfragen als Sektion `story` der Landingpage, Belege und
