@@ -52,7 +52,8 @@ import { vectorSearchFilterAus } from './vector-search-filter'
 import { setChunkPublicationStatus } from './chunk-publication-status'
 import { f, type IndexAuswahl, type IndexFilter } from './index-filter'
 import { auswahlInMongo, inMongoFilter } from './index-filter-mongo'
-import { mongoSammlung, waehleIndex, type IndexOrt } from './index-ort'
+import { indexLesen, mongoSammlung, waehleIndex, type IndexOrt } from './index-ort'
+import { indexWeb } from './index-web'
 import { setzeMetaDokument } from './index-meta-schreiben'
 import { galerieZeilenSql, kurztitelListeSql } from './index-sql-galerie'
 import { gruppenFilter, gruppenSchluesselSql } from './index-sql-gruppen'
@@ -1255,7 +1256,7 @@ function sortNeedsFavoriteLookup(sort: GallerySort | undefined): boolean {
  * @param options Query-Optionen (inkl. optional `userEmail` fuer `isFavorite`)
  * @returns Items mit Sterne-Daten + Gesamtcount
  */
-export async function findDocs(
+async function findDocsLokal(
   ort: IndexOrt,
   filter: IndexFilter,
   options: FindDocsOptions = {}
@@ -1396,7 +1397,7 @@ const NO_GROUP_OTHER = 'Ohne Zuordnung'
  * @param options groupBy (z.B. 'year' oder 'category'), groupOffset, groupsLimit
  * @returns Gruppen mit Items und totalGroups
  */
-export async function findDocsGrouped(
+async function findDocsGroupedLokal(
   ort: IndexOrt,
   filter: IndexFilter,
   options: GroupedOptions
@@ -1581,7 +1582,7 @@ async function findDocsGroupedMongo(
  * @param defs Facetten-Definitionen
  * @returns Aggregierte Facetten-Werte
  */
-export async function aggregateFacets(
+async function aggregateFacetsLokal(
   ort: IndexOrt,
   filter: IndexFilter,
   defs: Array<{ metaKey: string; type: string; label?: string }>,
@@ -1694,7 +1695,7 @@ async function aggregateFacetsMongo(
  * auf — sie gelten als Library-Default und werden vom Aufrufer ergaenzt.
  * Coalesct Top-Level und `docMetaJson.detailViewType` (wie aggregateFacets).
  */
-export async function distinctViewTypes(ort: IndexOrt): Promise<string[]> {
+async function distinctViewTypesLokal(ort: IndexOrt): Promise<string[]> {
   return waehleIndex(ort, {
     mongodb: () => distinctViewTypesMongo(mongoSammlung(ort), ort.libraryId),
     postgres: (ix) => ansichtsTypenSql(ix),
@@ -1867,7 +1868,7 @@ export async function setDocPass1Classification(
  * @param fileIds Array von File-IDs
  * @returns Map von FileID zu VectorDocument
  */
-export async function getByFileIds(
+async function getByFileIdsLokal(
   ort: IndexOrt,
   fileIds: string[]
 ): Promise<Map<string, VectorDocument>> {
@@ -2116,3 +2117,37 @@ export function getCollectionNameForLibrary(library: Library): string {
   return getVectorCollectionName(library)
 }
 
+
+// --- Galerie-Abfragen je Library (Welle H2) ---------------------------------
+// Fuer eine verbundene Library gehen sie an ihre Web-Instanz (`index-web.ts`),
+// sonst an die Umsetzung oben. Schnittstellen wie vor H2.
+
+/** Meta-Dokumente fuer die Galerie, mit Sternen und Gesamtzahl (siehe `findDocsLokal`). */
+export async function findDocs(ort: IndexOrt, filter: IndexFilter, options: FindDocsOptions = {}): Promise<{ items: DocCardMeta[]; total: number }> {
+  return indexLesen(ort, indexWeb.findDocs(filter, options), () => findDocsLokal(ort, filter, options))
+}
+
+/** Galerie in Gruppen (siehe `findDocsGroupedLokal`). */
+export async function findDocsGrouped(ort: IndexOrt, filter: IndexFilter, options: GroupedOptions): Promise<GroupedResult> {
+  return indexLesen(ort, indexWeb.findDocsGrouped(filter, options), () => findDocsGroupedLokal(ort, filter, options))
+}
+
+/** Facetten-Werte mit Anzahl (siehe `aggregateFacetsLokal`). */
+export async function aggregateFacets(
+  ort: IndexOrt,
+  filter: IndexFilter,
+  defs: Array<{ metaKey: string; type: string; label?: string }>,
+  facetSelections: IndexAuswahl = {},
+): Promise<Record<string, Array<{ value: string; count: number }>>> {
+  return indexLesen(ort, indexWeb.aggregateFacets(filter, defs, facetSelections), () => aggregateFacetsLokal(ort, filter, defs, facetSelections))
+}
+
+/** Vorhandene Detail-Ansichtstypen (siehe `distinctViewTypesLokal`). */
+export async function distinctViewTypes(ort: IndexOrt): Promise<string[]> {
+  return indexLesen(ort, indexWeb.distinctViewTypes(), () => distinctViewTypesLokal(ort))
+}
+
+/** Meta-Dokumente nach Datei-Kennung (siehe `getByFileIdsLokal`). */
+export async function getByFileIds(ort: IndexOrt, fileIds: string[]): Promise<Map<string, VectorDocument>> {
+  return indexLesen(ort, indexWeb.getByFileIds(fileIds), () => getByFileIdsLokal(ort, fileIds))
+}

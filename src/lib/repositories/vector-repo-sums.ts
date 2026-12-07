@@ -23,7 +23,8 @@ import 'server-only'
 import type { Collection, Document } from 'mongodb'
 import type { IndexFilter } from './index-filter'
 import { inMongoFilter } from './index-filter-mongo'
-import { waehleIndex, type IndexOrt } from './index-ort'
+import { indexLesen, waehleIndex, type IndexOrt } from './index-ort'
+import { indexWeb } from './index-web'
 import { feldSummenSql } from './index-sql-facetten'
 
 /** Aggregat eines einzelnen Summenfeldes. */
@@ -56,6 +57,11 @@ export async function aggregateDocFieldSums(
   if (fields.length === 0) {
     throw new Error('aggregateDocFieldSums: fields darf nicht leer sein')
   }
+  // Verbundene Library: Summen rechnet ihre Web-Instanz (Welle H2).
+  return indexLesen(ort, indexWeb.feldSummen(filter, fields), () => feldSummenLokal(ort, filter, fields))
+}
+
+async function feldSummenLokal(ort: IndexOrt, filter: IndexFilter, fields: string[]): Promise<DocFieldSumsResult> {
   const row = await waehleIndex<Record<string, unknown> | undefined>(ort, {
     mongodb: (col) => summenMongo(col, ort.libraryId, inMongoFilter(filter), fields),
     postgres: async (ix) => {
