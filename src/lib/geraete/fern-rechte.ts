@@ -11,12 +11,10 @@
  *   (`getActiveMemberRole`). Genau die Rollen, mit denen `libraries.meine`
  *   eine Library als „owner“ oder „co-creator“ meldet.
  *
- * Bewusst NICHT `isCoCreatorOrOwner`: Die Funktion fragt zuerst
- * `getLibrary`, und das gibt die Library auch fuer Leserinnen mit
- * freigegebener Zugriffsanfrage und fuer Mitglieder anderer Rollen heraus;
- * sie trennt Lesen und Mitgestalten darum nicht (Befund Welle H3, an den
- * Owner gemeldet). Ein Geraet darf nie mehr als die Person im Browser; hier
- * darf es im Zweifel weniger.
+ * Entstanden, als `isCoCreatorOrOwner` noch ueber `getLibrary` pruefte und
+ * damit auch Leserinnen durchliess (Befund Welle H3). Seit E14 (07.12.2026)
+ * prueft `isCoCreatorOrOwner` dieselben Rollen wie hier. Ein Geraet darf nie
+ * mehr als die Person im Browser.
  */
 import 'server-only'
 import { getActiveMemberRole } from '@/lib/repositories/library-members-repo'
