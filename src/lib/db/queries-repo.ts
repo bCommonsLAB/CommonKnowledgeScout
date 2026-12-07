@@ -35,7 +35,6 @@ import type { QueryLog, QueryRetrievalStep } from '@/types/query-log'
 import { createCacheHash } from '@/lib/chat/utils/cache-key-utils'
 import { buildCacheHashParams } from '@/lib/chat/utils/cache-hash-builder'
 import type { Library } from '@/types/library'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { countMetaDocs, countMetaDocsByFilter } from '@/lib/repositories/index-meta-lesen'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { logFuerLeser } from './query-log-zugriff'
@@ -43,6 +42,8 @@ import { waehleUmsetzung } from './umsetzung'
 import { mongoFragen } from '@/lib/repositories/queries-mongo'
 import { sqlFragen } from '@/lib/repositories/queries-sql'
 import type { FragenBesitz, FragenSpeicher } from '@/lib/repositories/queries-speicher'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import type { IndexFilter } from '@/lib/repositories/index-filter'
 
 /** Umsetzung nach `KS_DB_MODE` (auch fuer `queries-popular`, `-verbrauch`, `-verwaltung`). */
 export async function fragenSpeicher(): Promise<FragenSpeicher> {
@@ -80,9 +81,9 @@ interface InsertQueryLogInput
  */
 export async function getDocumentCount(library: Library): Promise<number> {
   try {
-    const libraryKey = getCollectionNameForLibrary(library)
+    const ort = indexOrtFuer(library)
     // Zähle nur Meta-Dokumente (kind: 'meta') in der Collection
-    return await countMetaDocs(libraryKey)
+    return await countMetaDocs(ort)
   } catch (error) {
     // Bei Fehler: Logge und verwende 0 (Cache wird dann nicht invalidiert)
     console.error('[queries-repo] Fehler beim Ermitteln der Dokumentenanzahl:', error)
@@ -98,25 +99,17 @@ export async function getDocumentCount(library: Library): Promise<number> {
  * wenn neue Dokumente hinzugefügt werden, die zu den Filtern passen.
  * 
  * @param library - Die Library (mit Config)
- * @param filter - MongoDB-Filter für Dokumente (z.B. { track: { $in: ['Community track'] } })
+ * @param filter - Filter-Beschreibung (z.B. track einer der Werte ['Community track'])
  * @returns Anzahl der gefilterten Dokumente
  */
 export async function getFilteredDocumentCount(
-  libraryOrId: Library | string,
-  filter: Record<string, unknown>
+  library: Library,
+  filter: IndexFilter
 ): Promise<number> {
   try {
-    let libraryKey: string;
-    if (typeof libraryOrId === 'string') {
-      // Wenn libraryId übergeben wurde, verwende sie direkt als Collection-Name
-      // (getCollectionNameForLibrary verwendet nur library.id und library.config?.chat?.vectorStore?.collectionName)
-      libraryKey = libraryOrId;
-    } else {
-      libraryKey = getCollectionNameForLibrary(libraryOrId);
-    }
     // Zähle gefilterte Meta-Dokumente (kind: 'meta')
     // Wenn kein Filter vorhanden ist, zähle alle Meta-Dokumente
-    return await countMetaDocsByFilter(libraryKey, filter)
+    return await countMetaDocsByFilter(indexOrtFuer(library), filter)
   } catch (error) {
     // Bei Fehler: Logge und verwende 0 (Cache wird dann nicht invalidiert)
     console.error('[queries-repo] Fehler beim Ermitteln der gefilterten Dokumentenanzahl:', error)
