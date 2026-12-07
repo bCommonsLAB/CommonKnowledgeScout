@@ -48,7 +48,10 @@ const nextConfig = {
       jotai: path.resolve(process.cwd(), 'node_modules/jotai'),
     };
     
-    // MongoDB und Node.js-spezifische Module nur auf dem Server verfügbar machen
+    // Node.js-Bordmittel im Browser-Buendel leer lassen statt Ersatz-Pakete
+    // einzubinden. Treiber (MongoDB, PostgreSQL, PGlite, Speicher) brauchen hier
+    // keine Sonderregel mehr: Sie importieren `server-only`, und der Build
+    // scheitert, sobald Browser-Code sie erreicht (Welle L6).
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -66,27 +69,7 @@ const nextConfig = {
         fs: false,
         dns: false,
         child_process: false,
-        'mongodb-client-encryption': false,
       };
-      
-      // MongoDB-Module explizit externalisieren (werden nicht im Browser-Bundle gebündelt)
-      config.externals = config.externals || [];
-      config.externals.push({
-        'mongodb': 'commonjs mongodb',
-        'mongodb-client-encryption': 'commonjs mongodb-client-encryption',
-      });
-
-      // SQL-Treiber (ADR 0013, Welle P2) wie MongoDB: LibraryService liest die
-      // Libraries ueber src/lib/db/ und liegt per dynamischem Import im
-      // Client-Graphen der StorageFactory (storage-factory → onedrive/token-db).
-      // Dort laeuft er nie; die Treiber und ihre "node:"-Module bleiben draussen.
-      config.externals.push(({ request }, callback) => {
-        const nurServer =
-          /^node:/.test(request || '') ||
-          /^(postgres|@electric-sql\/pglite)(\/|$)/.test(request || '') ||
-          /^drizzle-orm\/(pglite|postgres-js)(\/|$)/.test(request || '');
-        return nurServer ? callback(null, `commonjs ${request}`) : callback();
-      });
     }
     
     if (process.env.IS_PACKAGE_BUILD === 'true') {
