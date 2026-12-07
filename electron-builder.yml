@@ -50,6 +50,7 @@ files:
   - electron/start-umgebung.js
   - electron/datenbank-start.js
   - electron/schema-vorab.js
+  - electron/geraete-bruecke.js
   - electron/public.env
   - "drizzle/**/*"
   - electron/msal-auth.js

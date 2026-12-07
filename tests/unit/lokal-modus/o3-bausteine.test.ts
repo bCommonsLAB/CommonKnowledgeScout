@@ -10,6 +10,7 @@ import { indexOrtFuer, mongoSammlung } from '@/lib/repositories/index-ort'
 import { verlangeSecretaryVerbindung } from '@/lib/external-jobs/secretary-url'
 import { LEERE_ANTWORTEN, leereAntworten } from '@/lib/library-setup/wizard-antworten'
 import { gruppenFuer } from '@/components/settings/settings-nav-gruppen'
+import { authCapabilities } from '@/lib/auth/capabilities'
 
 afterEach(() => { vi.unstubAllEnvs() })
 
@@ -54,9 +55,9 @@ describe('leereAntworten', () => {
 })
 
 describe('gruppenFuer', () => {
-  it('ohne mehrere Nutzer nur meSpace; mit mehreren alle Raeume', () => {
-    const ids = (mehrere: boolean) => gruppenFuer(false, mehrere).map((g) => g.id)
-    expect(ids(false)).toEqual(['mespace'])
-    expect(ids(true)).toEqual(expect.arrayContaining(['mespace', 'wespace', 'usspace', 'account']))
+  it('lokal: meSpace und Verbindung; mit Anmeldung alle Raeume ausser Verbindung (O4)', () => {
+    const ids = (modus: 'lokal' | 'clerk') => gruppenFuer(false, authCapabilities(modus)).map((g) => g.id)
+    expect(ids('lokal')).toEqual(['mespace', 'verbindung'])
+    expect(ids('clerk')).toEqual(['mespace', 'wespace', 'account', 'usspace'])
   })
 })

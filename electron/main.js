@@ -11,7 +11,7 @@
  * @see https://github.com/kirill-konshin/next-electron-rsc
  */
 
-const { app, BrowserWindow, protocol, dialog, Menu, ipcMain, clipboard } = require('electron');
+const { app, BrowserWindow, protocol, dialog, Menu, ipcMain, clipboard, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execSync } = require('child_process');
@@ -83,6 +83,7 @@ const { readPublicEnv, publicEnvPath, applyEnv } = require('./desktop-config');
 const startUmgebung = require('./start-umgebung');
 const datenbankStart = require('./datenbank-start');
 const { registriereSchemaVorab } = require('./schema-vorab');
+const { registriereGeraeteBruecke } = require('./geraete-bruecke');
 
 /** @type {Error | null} Fehler der Umgebung; die App meldet ihn nach app.ready */
 let umgebungsFehler = null;
@@ -302,6 +303,16 @@ if (!dev) {
 // schema-vorab.js deshalb jetzt schon (nur paketiert; Development nutzt einen
 // echten Port). Ist die Vorbereitung gescheitert, wird Next.js nie vorbereitet.
 if (!dev) registriereSchemaVorab(protocol);
+
+// Welle O4: verschluesselte Ablage und Anmelde-Fenster fuer „Mit einer
+// Web-Instanz verbinden“. Der Next-Server laeuft in diesem Prozess und findet
+// die Bruecke unter globalThis (src/lib/verbindung/geraete-bruecke.ts).
+registriereGeraeteBruecke({
+  safeStorage,
+  BrowserWindow,
+  userDataDir: app.getPath('userData'),
+  elternFenster: () => mainWindow,
+});
 const handlerPromise = vorbereitung.then(() => import('next-electron-rsc')).then(({ createHandler }) => {
   return createHandler({
     dev,
