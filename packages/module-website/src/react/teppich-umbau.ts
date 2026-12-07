@@ -15,6 +15,9 @@ export class TeppichUmbau {
   private letztX = new Float32Array(0)
   private letztY = new Float32Array(0)
 
+  /** Fliegen die Punkte gerade in die andere Anordnung? */
+  get fliegt(): boolean { return this.flug !== null }
+
   /** `x`/`y` kommen mit den Lagen der Anordnung `ansicht` und gehen mit den Lagen des Bilds. */
   misch(ansicht: TeppichAnsicht, zeit: number, x: Float32Array, y: Float32Array, bewegung: boolean): void {
     const n = x.length
