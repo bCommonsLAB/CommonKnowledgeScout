@@ -14,7 +14,6 @@
 
 import { buildFilters } from '@/lib/chat/common/filters'
 import { applyWebsiteExclusionToChunkFilter } from '@/lib/chat/website-ausschluss'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { decideRetrieverMode } from '@/lib/chat/common/retriever-decider'
 import { runChatOrchestrated } from '@/lib/chat/orchestrator'
 import { dokumenteNummerieren } from '@/lib/chat/common/zitatmarken'
@@ -34,6 +33,7 @@ import type { NachpruefungErgebnis } from '@/types/nachpruefung'
 import { baueFrageKontext } from './golden-set/kontext'
 import type { ModellHerkunft } from './golden-set/frage-modell'
 import type { RetrieverWahl } from './golden-set/lauf'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * Perspektive wie die Stream-Route sie aus der Adresse liest (Handover W6):
@@ -116,8 +116,8 @@ export async function beantworteFrage(args: {
   const explicit = args.retriever === 'auto' ? null : args.retriever
   const built = buildFilters(new URL('http://bruecke.local/'), ctx.library, userEmail, libraryId, explicit ?? 'chunk')
   // Erzeugte Webseiten sind keine Quelle (website-ausschluss.ts).
-  await applyWebsiteExclusionToChunkFilter(built.mongo as Record<string, unknown>, getCollectionNameForLibrary(ctx.library), libraryId)
-  const entscheidung = await decideRetrieverMode({ libraryId, userEmail, filter: built.mongo, isTOCQuery: false, explicitRetriever: explicit })
+  await applyWebsiteExclusionToChunkFilter(built.index, indexOrtFuer(ctx.library))
+  const entscheidung = await decideRetrieverMode({ libraryId, userEmail, filter: built.index, isTOCQuery: false, explicitRetriever: explicit })
   const retriever = entscheidung.mode
 
   if (!args.ohneCache) {
@@ -142,7 +142,7 @@ export async function beantworteFrage(args: {
     filtersNormalized: { ...built.normalized, bruecke: { werkzeug: 'frage_stellen', baseline: args.baseline } },
   })
   const output = await runChatOrchestrated({
-    retriever, libraryId, userEmail, question: frage, answerLength: perspektive.answerLength, filters: built.mongo,
+    retriever, libraryId, userEmail, question: frage, answerLength: perspektive.answerLength, filters: built.index,
     queryId, context: {}, chatConfig, facetDefs: facetDefsFuerModell, apiKey, llmModel: model, temperature: args.temperature,
   })
   const gruppen = dokumenteNummerieren(output.sources)

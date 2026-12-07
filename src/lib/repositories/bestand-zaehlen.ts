@@ -18,7 +18,8 @@ import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection } from './shadow-twin-repo'
 import type { ShadowTwinAbfragen } from './shadow-twin-speicher'
 import { sqlShadowTwinZaehlungen } from './shadow-twin-sql-abfragen'
-import { getCollectionOnly } from './vector-repo'
+import { f } from './index-filter'
+import { waehleIndex, type IndexOrt } from './index-ort'
 
 export interface TwinBestandZeile {
   sourceId: string
@@ -111,8 +112,11 @@ export async function zaehleTwinBestand(libraryId: string): Promise<TwinBestandZ
 }
 
 /** `fileId` aller ingestierten Dokumente (Meta-Dokumente) im Index der Library. */
-export async function leseIngestierteFileIds(libraryKey: string, libraryId: string): Promise<string[]> {
-  const col = await getCollectionOnly(libraryKey)
-  const roh = await col.find({ kind: 'meta', libraryId }, { projection: { _id: 0, fileId: 1 } }).toArray()
+export async function leseIngestierteFileIds(ort: IndexOrt): Promise<string[]> {
+  const projection = { _id: 0, fileId: 1 }
+  const roh = await waehleIndex<Document[]>(ort, {
+    mongodb: (col) => col.find({ kind: 'meta', libraryId: ort.libraryId }, { projection }).toArray(),
+    postgres: (ix) => ix.finde([f.gleich('kind', 'meta')], { projektion: projection }),
+  })
   return roh.flatMap((r) => (typeof r['fileId'] === 'string' && r['fileId'] !== '' ? [r['fileId']] : []))
 }

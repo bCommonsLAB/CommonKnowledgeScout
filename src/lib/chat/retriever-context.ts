@@ -30,6 +30,7 @@ import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
 import { parseFacetDefs } from '@/lib/chat/dynamic-facets'
 import type { FacetWert } from '@/lib/chat/facet-werte'
 import { getEmbeddingConfig } from '@/lib/chat/rag-embeddings'
+import { indexOrtFuer, type IndexOrt } from '@/lib/repositories/index-ort'
 
 /**
  * Retriever-Kontext mit allen benötigten Konfigurationswerten
@@ -37,8 +38,10 @@ import { getEmbeddingConfig } from '@/lib/chat/rag-embeddings'
 export interface RetrieverContext {
   /** Library Chat Context (Library + normalisierte Chat-Config) */
   ctx: LibraryChatContext
-  /** MongoDB Collection-Name für Vektoren */
+  /** MongoDB Collection-Name für Vektoren (nur noch fuer Protokoll-Eintraege, `indexName`) */
   libraryKey: string
+  /** Wo der Index der Library liegt (Repos, Welle P6) */
+  ort: IndexOrt
   /** Embedding-Dimension */
   dimension: number
   /** Facetten-Definitionen für die Library */
@@ -83,6 +86,7 @@ export async function getRetrieverContext(
   
   // Collection-Name extrahieren
   const libraryKey = getCollectionNameForLibrary(ctx.library)
+  const ort = indexOrtFuer(ctx.library)
   
   // Dimension extrahieren
   const dimension = getEmbeddingDimensionForModel(ctx.library.config?.chat)
@@ -107,6 +111,7 @@ export async function getRetrieverContext(
   return {
     ctx,
     libraryKey,
+    ort,
     dimension,
     facetDefs,
     embeddingConfig,

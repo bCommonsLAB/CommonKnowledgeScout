@@ -22,6 +22,7 @@
  */
 
 import type { Retriever } from '@/lib/chat/constants'
+import type { IndexFilter } from '@/lib/repositories/index-filter'
 
 export interface RetrieverDecision {
   mode: 'summary' | 'chunkSummary' | 'chunk'
@@ -47,7 +48,7 @@ export interface RetrieverDecision {
 export async function decideRetrieverMode(params: {
   libraryId: string
   userEmail: string
-  filter: Record<string, unknown>
+  filter: IndexFilter
   isTOCQuery: boolean
   explicitRetriever?: Retriever | null
 }): Promise<RetrieverDecision> {
