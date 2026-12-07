@@ -16,7 +16,7 @@ import '../db/mongo-attrappe-p3'
 import '../db/mongo-attrappe-p5'
 import '../db/mongo-attrappe-p6'
 
-import { aggregateFacets, findDocs, upsertVectorMeta } from '@/lib/repositories/vector-repo'
+import { aggregateFacets, distinctViewTypes, findDocs, upsertVectorMeta } from '@/lib/repositories/vector-repo'
 import { countMetaDocsByFilter, findIndexDocsByFilter } from '@/lib/repositories/index-meta-lesen'
 import { setState } from '@/lib/repositories/source-user-states-repo'
 import { f, type IndexFilter } from '@/lib/repositories/index-filter'
@@ -127,6 +127,18 @@ describe.each(vertragsTreiber(['index_dokumente', 'source_user_states', 'source_
       expect(mitAuswahl.region).toEqual([{ value: 'Ost', count: 2 }, { value: 'West', count: 1 }])
       expect(mitAuswahl.tags).toEqual([{ value: 'energie', count: 1 }, { value: 'wasser', count: 1 }])
       expect(await aggregateFacets(ORT, [], [])).toEqual({})
+    })
+
+    it('Ansichtstypen: oben oder in docMetaJson, einmal, in Byte-Reihenfolge', async () => {
+      // Befund Probe O3: `ORDER BY 1 COLLATE "C"` sortierte nach der Zahl 1 und brach ab.
+      const typen: Array<[string, Record<string, unknown>]> = [
+        ['e', { detailViewType: 'book' }], ['f', { docMetaJson: { detailViewType: 'Zeta' } }],
+        ['g', { detailViewType: 'alpha' }], ['h', { detailViewType: 'book' }],
+      ]
+      for (const [fileId, felder] of typen) {
+        await upsertVectorMeta(ORT, { libraryId: 'lib-1', user: ANNA, fileId, upsertedAt: '2026-05-01T00:00:00.000Z', ...felder } as Parameters<typeof upsertVectorMeta>[1], 3, LIB)
+      }
+      expect(await distinctViewTypes(ORT)).toEqual(['Zeta', 'alpha', 'book'])
     })
   },
 )

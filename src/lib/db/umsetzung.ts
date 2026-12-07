@@ -50,3 +50,22 @@ export function verlangeMongoDb(domaene: string): void {
     }
   }
 }
+
+/**
+ * Ob ein Repo die MongoDB-Form seines Ortes braucht (z. B. den Sammlungsnamen
+ * des Index, `index-ort.ts`): nur unter `mongodb`. Unter `postgres` traegt eine
+ * neu angelegte Library ihn nicht und braucht ihn nicht (Welle O3).
+ */
+export function brauchtMongoForm(): boolean {
+  const modus = getDbMode()
+  switch (modus) {
+    case 'mongodb':
+      return true
+    case 'postgres':
+      return false
+    default: {
+      const unbekannt: never = modus
+      throw new Error(`Unbekannte Datenhaltung: ${String(unbekannt)}`)
+    }
+  }
+}

@@ -88,3 +88,25 @@ describe('Electron-Installer: Laufzeit-Pakete', () => {
     ).toEqual([])
   })
 })
+
+/**
+ * Befund 07.12.2026 (Welle O3, Probe mit gepackter App): Der eingebettete
+ * Next-Server brach mit `Cannot find module 'react'` ab. `react` und
+ * `react-dom` standen seit dem ersten Commit nur unter `devDependencies`;
+ * Next laedt sie aber zur Laufzeit selbst. Pflicht-Peers von `next` muessen
+ * deshalb unter `dependencies` stehen.
+ */
+interface NextManifest {
+  peerDependencies?: Record<string, string>
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>
+}
+
+describe('Electron-Installer: Pflicht-Peers von next', () => {
+  it('stehen unter dependencies', () => {
+    const manifest = JSON.parse(readFileSync(join(WURZEL, 'package.json'), 'utf-8')) as PaketManifest
+    const next = JSON.parse(readFileSync(join(WURZEL, 'node_modules', 'next', 'package.json'), 'utf-8')) as NextManifest
+    const pflicht = Object.keys(next.peerDependencies ?? {}).filter((n) => next.peerDependenciesMeta?.[n]?.optional !== true)
+    expect(pflicht).toEqual(expect.arrayContaining(['react', 'react-dom']))
+    expect(pflicht.filter((n) => !(n in (manifest.dependencies ?? {})))).toEqual([])
+  })
+})

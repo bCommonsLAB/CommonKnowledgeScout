@@ -1,4 +1,6 @@
 import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+import { getAuthCapabilities } from "@/lib/auth/capabilities"
 import { HomeClient } from "@/components/home/home-client"
 import { WebsiteLandingLive } from "@/components/library/website/website-landing-live"
 import { GalleryAppProviders } from "@/components/providers/gallery-app-providers"
@@ -17,6 +19,11 @@ export const dynamic = "force-dynamic"
  * bisherige Library-Uebersicht.
  */
 export default async function Home() {
+  // Ohne mehrere Nutzer (Desktop, Welle O3) gibt es keine oeffentliche
+  // Startseite: Die App oeffnet die eigenen Bibliotheken; ohne Library fuehrt
+  // die Seite dort zur Anlage der ersten.
+  if (!getAuthCapabilities().multipleUsers) redirect("/library")
+
   const hdrs = await headers()
   const host = hdrs.get("x-forwarded-host") ?? hdrs.get("host")
   const target = await getRootLandingTargetForHost(host)

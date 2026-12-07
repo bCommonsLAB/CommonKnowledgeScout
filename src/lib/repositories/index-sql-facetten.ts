@@ -65,9 +65,9 @@ export async function facettenSql(
 export async function ansichtsTypenSql(ix: SqlIndex): Promise<string[]> {
   const typ = wennNull(feldWert(D, 'detailViewType'), feldWert(D, 'docMetaJson.detailViewType'))
   const zeilen = await ix.zeilen<{ v: string }>(sql`
-    SELECT DISTINCT ${typ} #>> '{}' AS v FROM ${t}
+    SELECT DISTINCT (${typ} #>> '{}') COLLATE "C" AS v FROM ${t}
     WHERE ${ix.wo([META])} AND jsonb_typeof(${typ}) = 'string' AND ${typ} <> '""'::jsonb
-    ORDER BY 1 COLLATE "C"`)
+    ORDER BY 1`)
   return zeilen.map((z) => z.v).filter((v) => v.length > 0)
 }
 

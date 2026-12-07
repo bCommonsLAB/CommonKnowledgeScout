@@ -758,8 +758,15 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Library in SQL (Meta, Abschnitte, Kapitel, Facetten, Galerie mit Sternen
   und Kommentaren, exakte Vektorsuche mit pgvector), Index-Ort statt
   Sammlungsname und Filterbeschreibung statt MongoDB-Filter an der
-  Repo-Grenze (§11.10); Migration 0006.
-  Geplant: O3 (App startet lokal, spielt die Migrationen ein)
+  Repo-Grenze (§11.10); Migration 0006. Welle O3 (07.12., PR offen):
+  Desktop startet lokal ohne Anmeldung, eigene Datenbank im Datenordner,
+  Migrationen vor dem ersten Fenster, kein Einrichtungsfenster, erste Library
+  mit Speicher `local`, Funktionen mehrerer Nutzer ausgeblendet und gesperrt,
+  Pool je Installation, fehlende Secretary-Verbindung meldet der Auftrag
+  (Plan `offline-desktop` §6 O3, „Gebaut“).
+  Geplant: O4 (Verbindung zu einem Server, optional); Reste aus der Probe
+  O3 im Plan (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
+  angenäherter Vektorindex)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),
   Wellen Z1–Z4; nimmt A4 des Speicher-Zwischenschnitts auf und löst ADR 0005

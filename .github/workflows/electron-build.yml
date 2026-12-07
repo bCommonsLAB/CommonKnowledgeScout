@@ -84,9 +84,9 @@ jobs:
       # KEINE Zugangsdaten in den Installer. Repo und Releases sind oeffentlich;
       # jeder kann Knowledge-Scout-Setup-*.exe laden und auspacken.
       # In den Build und ins Paket gehen nur NEXT_PUBLIC_*-Werte (die stehen
-      # ohnehin in jedem Browser-Bundle). Clerk-Secret und MongoDB fragt die App
-      # beim ersten Start ab und legt sie im userData-Ordner der Installation ab
-      # (electron/desktop-config.js, docs/guides/desktop-app-einrichten.md).
+      # ohnehin in jedem Browser-Bundle). Seit Welle O3 startet die App lokal
+      # ohne Anmeldung und ohne Server und braucht weder Clerk-Secret noch
+      # MongoDB (electron/start-umgebung.js, docs/guides/desktop-app-einrichten.md).
       # NICHT wieder einbauen: scripts/check-electron-bundle-secrets.js und
       # tests/unit/electron/electron-build-ohne-geheimnisse.test.ts schlagen an.
       - name: Generate electron/public.env (nur NEXT_PUBLIC_*)
@@ -111,11 +111,12 @@ jobs:
       # zur Laufzeit aus process.env (siehe electron/main.js).
       - name: Build Next.js
         env:
-          # Anmelde-Modus (Welle O1): Die Desktop-App laeuft bis O3 mit Clerk.
+          # Nur fuer den Build: Die Modi werden zur Laufzeit gelesen (Layout und
+          # Middleware sind dynamisch). Die App setzt beim Start lokal, postgres
+          # und lokal (Welle O3, electron/start-umgebung.js). Der Build braucht
+          # Werte, die ohne Datenbank und ohne Ablage auskommen.
           KS_AUTH_MODE: clerk
-          # Medienablage (Welle O2): bis O3 Azure Blob wie der Server.
           KS_MEDIA_MODE: azure
-          # Datenhaltung (Welle P1): bis O3 MongoDB wie der Server.
           KS_DB_MODE: mongodb
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in

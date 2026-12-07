@@ -26,6 +26,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LibraryService } from '@/lib/services/library-service';
 import { auth, currentUser } from '@/lib/auth/server';
+import { getAuthCapabilities } from '@/lib/auth/capabilities';
 import { Library } from '@/types/library';
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
@@ -90,6 +91,12 @@ export async function GET(request: NextRequest) {
       accessRole: 'owner' as const,
     }));
     
+    // Ohne mehrere Nutzer (Desktop, Welle O3) gibt es keine geteilten Libraries;
+    // Mitglieder und Zugriffsanfragen liegen dort in keiner Datenbank.
+    if (!getAuthCapabilities().multipleUsers) {
+      return NextResponse.json(clientLibraries);
+    }
+
     // Geteilte Libraries laden (Co-Creator + Reader ueber Access Requests)
     const sharedLibraries = await libraryService.getSharedLibrariesForUser(email);
     // Bei geteilten Libraries `path` durch user-spezifischen

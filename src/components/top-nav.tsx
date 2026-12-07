@@ -28,7 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@ks/ui'
-import { SignInButton, UserButton, SignedIn, SignedOut } from "@/lib/auth/client"
+import { SignInButton, UserButton, SignedIn, SignedOut, useAuthCapabilities } from "@/lib/auth/client"
 import { LibrarySwitcher } from "@/components/library/library-switcher"
 import { useActiveLibrary, useLibraries } from "@ks/shell/react"
 import { jobMonitorPanelOpenAtom } from "@/atoms/job-monitor-panel-open-atom"
@@ -58,6 +58,7 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
   const { theme, setTheme } = useTheme()
   const { t, locale } = useTranslation()
   const { isCreator } = useUserRole()
+  const { multipleUsers } = useAuthCapabilities()
   
   // Statt Events verwenden wir Jotai
   const libraries = useLibraries()
@@ -183,6 +184,8 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
     agentViewEnabled: activeLibrary?.config?.agentView?.enabled === true,
     webViewEnabled,
     webViewTestHref,
+    // Welle O3: ohne mehrere Nutzer (Desktop) kein Wartekorb.
+    wartekorbEnabled: multipleUsers,
     exploreContext: exploreContext ? { ...exploreContext, sitePages } : null,
     t,
   })

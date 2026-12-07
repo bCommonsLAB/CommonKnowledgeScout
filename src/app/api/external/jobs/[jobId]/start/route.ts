@@ -1503,8 +1503,11 @@ export async function POST(
       // Secretary Image-Analyzer aufrufen
       const { getSecretaryConfig } = await import('@/lib/env')
       const secretaryConfig = getSecretaryConfig()
-      const baseUrl = libraryConfig?.apiUrl || secretaryConfig.baseUrl
-      const apiKey = libraryConfig?.apiKey || secretaryConfig.apiKey || ''
+      const { verlangeSecretaryVerbindung } = await import('@/lib/external-jobs/secretary-url')
+      const { baseUrl, apiKey } = verlangeSecretaryVerbindung(
+        libraryConfig?.apiUrl || secretaryConfig.baseUrl,
+        libraryConfig?.apiKey || secretaryConfig.apiKey,
+      )
       const targetLanguage = (job.correlation?.options?.targetLanguage as string) || 'de'
       const llmModel = job.parameters?.llmModel as string | undefined
 

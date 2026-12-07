@@ -17,6 +17,9 @@ asarUnpack:
   - "node_modules/@img/**"
   - ".next/**"
   - "public/**"
+  # PGlite laedt seine WebAssembly-Dateien und Erweiterungen (vector, pg_trgm,
+  # unaccent, citext, btree_gin) zur Laufzeit aus dem Paketordner (Welle O3)
+  - "node_modules/@electric-sql/**"
 
 # Ueberschreibt "main" in package.json fuer die gepackte Electron-App
 # (im Source-package.json bleibt "main": "dist/server.js" fuer npm-Publishing)
@@ -29,8 +32,12 @@ extraMetadata:
 #
 # KEINE .env und keine Zugangsdaten: Installer und Releases sind oeffentlich.
 # electron/public.env enthaelt nur NEXT_PUBLIC_*-Werte (erzeugt im Workflow
-# electron-build). Clerk-Secret und MongoDB fragt die App beim ersten Start ab
-# (electron/desktop-config.js). Waechter: scripts/check-electron-bundle-secrets.js
+# electron-build). Seit Welle O3 startet die App lokal ohne Anmeldung und ohne
+# Server (electron/start-umgebung.js); sie braucht weder Clerk-Secret noch
+# MongoDB. Waechter: scripts/check-electron-bundle-secrets.js
+#
+# drizzle/ traegt die Schema-Migrationen, die der Hauptprozess vor dem ersten
+# Fenster einspielt (electron/datenbank-start.js).
 files:
   - electron/main.js
   - electron/preload.js
@@ -39,14 +46,12 @@ files:
   - electron/env-config-window.js
   - electron/env-viewer-preload.js
   - electron/desktop-config.js
-  - electron/desktop-startup.js
   - electron/env-file.js
-  - electron/setup-window-main.js
-  - electron/setup-logic.js
-  - electron/setup-window.html
-  - electron/setup-window.js
-  - electron/setup-preload.js
+  - electron/start-umgebung.js
+  - electron/datenbank-start.js
+  - electron/schema-vorab.js
   - electron/public.env
+  - "drizzle/**/*"
   - electron/msal-auth.js
   - electron/stream-relay.js
   - electron/stream-resolver.js

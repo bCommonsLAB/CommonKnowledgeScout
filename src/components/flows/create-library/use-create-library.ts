@@ -17,7 +17,8 @@ import { toast } from "@ks/ui"
 import { useLibraries, useSetActiveLibraryId, useSetLibraries } from "@ks/shell/react"
 import { currentFolderIdAtom, folderItemsAtom, folderNavigationAtom, lastLoadedFolderAtom } from "@/atoms/library-atom"
 import type { ClientLibrary } from "@/types/library"
-import { LEERE_ANTWORTEN, baueWizardEntwurf, type WizardAntworten, type WizardEntwurf } from "@/lib/library-setup/wizard-antworten"
+import { useAuthCapabilities } from "@/lib/auth/client"
+import { baueWizardEntwurf, leereAntworten, type WizardAntworten, type WizardEntwurf } from "@/lib/library-setup/wizard-antworten"
 
 interface VorlageDoc {
   name: string
@@ -50,7 +51,8 @@ export function useCreateLibrary(onCreated?: (libraryId: string) => void) {
   const setLibraries = useSetLibraries()
   const setActiveLibraryId = useSetActiveLibraryId()
   const [id] = useState(() => uuidv4())
-  const [antworten, setAntworten] = useState<WizardAntworten>(LEERE_ANTWORTEN)
+  const { multipleUsers } = useAuthCapabilities()
+  const [antworten, setAntworten] = useState<WizardAntworten>(() => leereAntworten(multipleUsers))
   const [isSaving, setIsSaving] = useState(false)
   const setFolderNav = useSetAtom(folderNavigationAtom)
   const setFolderItems = useSetAtom(folderItemsAtom)

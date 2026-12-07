@@ -14,6 +14,12 @@ interface BuildTopNavConfigArgs {
   webViewEnabled: boolean
   webViewTestHref: string
   /**
+   * Wartekorb (Einreichungen zur Freigabe, ADR 0004): nur mit mehreren
+   * Nutzern. Auf dem Desktop (Modus `lokal`, Welle O3) entfaellt er
+   * (Owner 06.12.2026, Plan `library-lebenszyklus` §11.0).
+   */
+  wartekorbEnabled: boolean
+  /**
    * Explore-Kontext: gerade angezeigte Library auf `/explore/<slug>` ODER
    * auf der Domain-Root (`/` mit host-gemappter Root-Library, Variante B).
    * Wenn gesetzt, bildet die TopNav die Modi der Library dynamisch ab
@@ -50,6 +56,7 @@ export function buildTopNavConfig({
   agentViewEnabled,
   webViewEnabled,
   webViewTestHref,
+  wartekorbEnabled,
   exploreContext = null,
   t,
 }: BuildTopNavConfigArgs): TopNavConfig {
@@ -81,7 +88,7 @@ export function buildTopNavConfig({
       publicNavItems,
       primaryProtectedNavItems: isCreator ? [
         { name: t('navigation.library'), href: '/library' },
-        { name: 'Wartekorb', href: '/library/inbox' },
+        ...(wartekorbEnabled ? [{ name: 'Wartekorb', href: '/library/inbox' }] : []),
       ] : [],
       secondaryNavItems: [],
       showMoreMenu: false,
@@ -115,10 +122,10 @@ export function buildTopNavConfig({
       name: t('navigation.gallery'),
       href: '/library/gallery',
     },
-    {
+    ...(wartekorbEnabled ? [{
       name: 'Wartekorb',
       href: '/library/inbox',
-    },
+    }] : []),
     ...(webViewEnabled && webViewTestHref ? [{
       name: t('navigation.webView'),
       href: webViewTestHref,

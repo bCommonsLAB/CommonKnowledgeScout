@@ -51,7 +51,7 @@ import { vectorSearchFilterAus } from './vector-search-filter'
 import { setChunkPublicationStatus } from './chunk-publication-status'
 import { f, type IndexAuswahl, type IndexFilter } from './index-filter'
 import { auswahlInMongo, inMongoFilter } from './index-filter-mongo'
-import { waehleIndex, type IndexOrt } from './index-ort'
+import { mongoSammlung, waehleIndex, type IndexOrt } from './index-ort'
 import { setzeMetaDokument } from './index-meta-schreiben'
 import { galerieZeilenSql, kurztitelListeSql } from './index-sql-galerie'
 import { gruppenFilter, gruppenSchluesselSql } from './index-sql-gruppen'
@@ -642,7 +642,7 @@ export async function upsertVectors(
   library: Library
 ): Promise<void> {
   await waehleIndex(ort, {
-    mongodb: () => upsertVectorsMongo(ort.sammlung, vectors, dimension, library),
+    mongodb: () => upsertVectorsMongo(mongoSammlung(ort), vectors, dimension, library),
     postgres: async (ix) => {
       validateDimension(dimension)
       pruefeVektorLaengen(vectors, dimension)
@@ -705,7 +705,7 @@ export async function upsertVectorMeta(
   } as VectorDocument
   await waehleIndex(ort, {
     mongodb: async () => {
-      const col = await getVectorCollection(ort.sammlung, dimension, library)
+      const col = await getVectorCollection(mongoSammlung(ort), dimension, library)
       await col.updateOne(
         { _id: doc._id } as Partial<Document>,
         { $set: doc },
@@ -763,7 +763,7 @@ export async function queryVectors(
   opts?: { maxTimeMS?: number }
 ): Promise<QueryMatch[]> {
   return waehleIndex(ort, {
-    mongodb: () => queryVectorsMongo(ort.sammlung, queryVector, topK, inMongoFilter(filter), dimension, library, opts),
+    mongodb: () => queryVectorsMongo(mongoSammlung(ort), queryVector, topK, inMongoFilter(filter), dimension, library, opts),
     postgres: async (ix) => {
       validateDimension(dimension)
       validateLibrary(library)
@@ -1035,7 +1035,7 @@ export async function convertShortTitleToFileIds(
   return waehleIndex(ort, {
     mongodb: async () => {
       const docs = await findDocsMongo(
-        ort.sammlung,
+        mongoSammlung(ort),
         ort.libraryId,
         { shortTitle: shortTitleArray },
         {
@@ -1260,7 +1260,7 @@ export async function findDocs(
   options: FindDocsOptions = {}
 ): Promise<{ items: DocCardMeta[]; total: number }> {
   return waehleIndex(ort, {
-    mongodb: () => findDocsMongo(ort.sammlung, ort.libraryId, inMongoFilter(filter), options),
+    mongodb: () => findDocsMongo(mongoSammlung(ort), ort.libraryId, inMongoFilter(filter), options),
     postgres: async (ix) => {
       const [rows, total] = await Promise.all([
         galerieZeilenSql(ix, {
@@ -1401,7 +1401,7 @@ export async function findDocsGrouped(
   options: GroupedOptions
 ): Promise<GroupedResult> {
   return waehleIndex(ort, {
-    mongodb: () => findDocsGroupedMongo(ort.sammlung, ort.libraryId, inMongoFilter(filter), options),
+    mongodb: () => findDocsGroupedMongo(mongoSammlung(ort), ort.libraryId, inMongoFilter(filter), options),
     postgres: async (ix) => {
       const ohneGruppe = options.groupBy === 'year' ? NO_GROUP_YEAR : NO_GROUP_OTHER
       const seite = await gruppenSchluesselSql(ix, filter, { ...options, ohneGruppe })
@@ -1588,7 +1588,7 @@ export async function aggregateFacets(
   facetSelections: IndexAuswahl = {}
 ): Promise<Record<string, Array<{ value: string; count: number }>>> {
   return waehleIndex(ort, {
-    mongodb: () => aggregateFacetsMongo(ort.sammlung, ort.libraryId, inMongoFilter(filter), defs, auswahlInMongo(facetSelections)),
+    mongodb: () => aggregateFacetsMongo(mongoSammlung(ort), ort.libraryId, inMongoFilter(filter), defs, auswahlInMongo(facetSelections)),
     postgres: (ix) => facettenSql(ix, filter, defs, facetSelections),
   })
 }
@@ -1695,7 +1695,7 @@ async function aggregateFacetsMongo(
  */
 export async function distinctViewTypes(ort: IndexOrt): Promise<string[]> {
   return waehleIndex(ort, {
-    mongodb: () => distinctViewTypesMongo(ort.sammlung, ort.libraryId),
+    mongodb: () => distinctViewTypesMongo(mongoSammlung(ort), ort.libraryId),
     postgres: (ix) => ansichtsTypenSql(ix),
   })
 }
@@ -2002,7 +2002,7 @@ export async function findDocSummaries(
  */
 export async function ensureFacetIndexes(ort: IndexOrt, defs: FacetDef[]): Promise<void> {
   await waehleIndex(ort, {
-    mongodb: () => ensureFacetIndexesMongo(ort.sammlung, defs),
+    mongodb: () => ensureFacetIndexesMongo(mongoSammlung(ort), defs),
     // Unter postgres gibt es keine Indizes je Facette: Facetten lesen nur
     // Meta-Zeilen (Index `index_dokumente_art`), gemessen in Probe O0 (§11.10).
     postgres: async () => undefined,
