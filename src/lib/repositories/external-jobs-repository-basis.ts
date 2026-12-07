@@ -2,12 +2,18 @@
  * @fileoverview Basis der Fassade `ExternalJobsRepository` (Welle P4): Wahl der
  * Umsetzung, Lesen und Zugriffe des Workers. Die Klasse in
  * `external-jobs-repository.ts` erbt davon; Namen und Signaturen wie vor der Welle.
+ *
+ * Welle H4: Was fuer EINE Library gefragt wird (Liste, Zaehler, Batch-Namen,
+ * juengster Auftrag einer Quelle), geht ueber `auftraegeDerLibrary` und damit
+ * fuer eine verbundene Library an die Web-Instanz. Ohne Library bleibt alles
+ * in der eigenen Datenbank (Worker, Pool, Auftrags-ID).
  */
 
 import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getJobsWorkerPoolId } from '@/lib/env'
 import type { ExternalJob, ExternalJobStatus } from '@/types/external-job'
+import { auftraegeDerLibrary, verlangeEigeneAuftraege } from './auftraege-der-library'
 import { stillstehendeAufgeben, type AufraeumOptionen, type ReapResult } from './external-jobs-aufraeumen'
 import { mongoExternalJobs } from './external-jobs-mongo'
 import type { ExternalJobsSpeicher, JobZaehlFilter } from './external-jobs-speicher'
@@ -34,6 +40,8 @@ export class ExternalJobsRepositoryBasis {
 
   /** Wartende und laufende Auftraege einer Art in einer Library (`teppich-auffrischung.ts`). */
   async findeAktive(libraryId: string, jobType: ExternalJob['job_type']): Promise<ExternalJob[]> {
+    // Sieht Auftraege aller Personen: nur in der eigenen Datenbank (H4).
+    await verlangeEigeneAuftraege(libraryId, 'Aktive Aufträge der Library suchen')
     return (await this.speicher()).aktiveFinden(libraryId, jobType, getJobsWorkerPoolId())
   }
 
@@ -53,13 +61,15 @@ export class ExternalJobsRepositoryBasis {
   ): Promise<Liste> {
     const { page, limit, skip } = seite(options)
     const { status, batchName, batchId, libraryId, q } = options
-    const filter = { batchName, batchId, libraryId, q, status: status ? (Array.isArray(status) ? status : [status]) : undefined }
-    const { items, total } = await (await this.speicher()).liste(userEmail, filter, { skip, limit }, getJobsWorkerPoolId())
+    const filter = { batchName, batchId, q, status: status ? (Array.isArray(status) ? status : [status]) : undefined }
+    const { items, total } = libraryId
+      ? await (await auftraegeDerLibrary(libraryId)).liste(userEmail, filter, { skip, limit })
+      : await (await this.speicher()).liste(userEmail, filter, { skip, limit }, getJobsWorkerPoolId())
     return { items, total, page, limit }
   }
 
   async findLatestBySourceItem(userEmail: string, libraryId: string, sourceItemId: string): Promise<ExternalJob | null> {
-    return (await this.speicher()).neuester(userEmail, { nach: 'quelle-id', libraryId, itemId: sourceItemId }, getJobsWorkerPoolId())
+    return (await auftraegeDerLibrary(libraryId)).neuester(userEmail, { nach: 'quelle-id', itemId: sourceItemId })
   }
 
   async findLatestByResultItem(userEmail: string, resultItemId: string): Promise<ExternalJob | null> {
@@ -67,19 +77,23 @@ export class ExternalJobsRepositoryBasis {
   }
 
   async findLatestByFileIdAuto(userEmail: string, libraryId: string, fileId: string): Promise<ExternalJob | null> {
-    return (await this.speicher()).neuester(userEmail, { nach: 'datei-id', libraryId, fileId }, getJobsWorkerPoolId())
+    return (await auftraegeDerLibrary(libraryId)).neuester(userEmail, { nach: 'datei-id', fileId })
   }
 
   async findLatestBySourceName(userEmail: string, libraryId: string, sourceName: string): Promise<ExternalJob | null> {
-    return (await this.speicher()).neuester(userEmail, { nach: 'quelle-name', libraryId, name: sourceName }, getJobsWorkerPoolId())
+    return (await auftraegeDerLibrary(libraryId)).neuester(userEmail, { nach: 'quelle-name', name: sourceName })
   }
 
   async listDistinctBatchNames(userEmail: string, libraryId?: string): Promise<string[]> {
+    if (libraryId) return (await auftraegeDerLibrary(libraryId)).batchNamen(userEmail)
     return (await this.speicher()).batchNamen(userEmail, libraryId, getJobsWorkerPoolId())
   }
 
   async countByStatus(userEmail: string, filters: JobZaehlFilter): Promise<{ queued: number; running: number; completed: number; failed: number; pendingStorage: number; total: number }> {
-    const by = await (await this.speicher()).zaehleNachStatus(userEmail, filters, getJobsWorkerPoolId())
+    const { libraryId, ...rest } = filters
+    const by = libraryId
+      ? await (await auftraegeDerLibrary(libraryId)).zaehleNachStatus(userEmail, rest)
+      : await (await this.speicher()).zaehleNachStatus(userEmail, filters, getJobsWorkerPoolId())
     const queued = by['queued'] || 0
     const running = by['running'] || 0
     const completed = by['completed'] || 0
@@ -90,6 +104,8 @@ export class ExternalJobsRepositoryBasis {
 
   /** Ältestes `updatedAt` unter `queued` (gleiche Filter wie Zähler), für Job-Monitor-Stall-Erkennung. */
   async getOldestQueuedUpdatedAt(userEmail: string, filters: JobZaehlFilter): Promise<Date | null> {
+    const { libraryId, ...rest } = filters
+    if (libraryId) return (await auftraegeDerLibrary(libraryId)).aeltesteWartende(userEmail, rest)
     return (await this.speicher()).aeltesteWartende(userEmail, filters, getJobsWorkerPoolId())
   }
 
