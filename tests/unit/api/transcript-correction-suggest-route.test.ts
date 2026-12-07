@@ -36,7 +36,12 @@ async function post(body: Record<string, unknown>) {
   return POST(req as unknown as Parameters<typeof POST>[0], { params: Promise.resolve({ libraryId: 'lib-1' }) })
 }
 
-describe('transcript-correction/suggest — Korrektur-Assistent', () => {
+// Der erste Import der Route dauert unter Last lange; in der ganzen Suite
+// (seit den PGlite-Vertragstests schwerer) reisst die globale Grenze von 15 s.
+// Darum eine eigene Grenze nur fuer diese Lade-Tests, nicht fuer alle.
+const LADEGRENZE_MS = 60_000
+
+describe('transcript-correction/suggest — Korrektur-Assistent', { timeout: LADEGRENZE_MS }, () => {
   beforeEach(() => {
     h.llm.mockReset()
     h.docs.clear()

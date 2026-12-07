@@ -9,7 +9,12 @@
 
 import { describe, it, expect } from 'vitest'
 
-describe('PerspectiveDisplay Export-Vertrag', () => {
+// Der erste Import der Komponente dauert allein 11-15 s; in der ganzen Suite
+// (seit den PGlite-Vertragstests schwerer) reisst die globale Grenze von 15 s.
+// Darum eine eigene Grenze nur fuer diese Lade-Tests, nicht fuer alle.
+const LADEGRENZE_MS = 60_000
+
+describe('PerspectiveDisplay Export-Vertrag', { timeout: LADEGRENZE_MS }, () => {
   it('PerspectiveDisplay ist eine Funktion (React-Komponente)', async () => {
     const mod = await import('@/components/library/shared/perspective-display')
     expect(typeof mod.PerspectiveDisplay).toBe('function')

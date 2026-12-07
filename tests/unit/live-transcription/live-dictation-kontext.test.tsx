@@ -45,7 +45,12 @@ beforeEach(() => {
   useLiveTranscription.mockClear()
 })
 
-describe('LiveDictationTextarea', () => {
+// Der erste Import der Komponente dauert allein 11-15 s; in der ganzen Suite
+// (seit den PGlite-Vertragstests schwerer) reisst die globale Grenze von 15 s.
+// Darum eine eigene Grenze nur fuer diese Lade-Tests, nicht fuer alle.
+const LADEGRENZE_MS = 60_000
+
+describe('LiveDictationTextarea', { timeout: LADEGRENZE_MS }, () => {
   it('reicht Thema und Begriffe an den Hook durch', async () => {
     const { LiveDictationTextarea } = await import('@/components/shared/live-dictation-textarea')
 

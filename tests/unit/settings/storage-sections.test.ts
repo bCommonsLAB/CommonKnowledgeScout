@@ -8,7 +8,12 @@
 
 import { describe, it, expect } from 'vitest'
 
-describe('Storage-Komponenten Export-Kontrakt', () => {
+// Der erste Import der Komponente dauert allein 11-15 s; in der ganzen Suite
+// (seit den PGlite-Vertragstests schwerer) reisst die globale Grenze von 15 s.
+// Darum eine eigene Grenze nur fuer diese Lade-Tests, nicht fuer alle.
+const LADEGRENZE_MS = 60_000
+
+describe('Storage-Komponenten Export-Kontrakt', { timeout: LADEGRENZE_MS }, () => {
   it('StorageWizard ist als named export definiert', async () => {
     const mod = await import('@/components/settings/storage/storage-wizard')
     expect(typeof mod.StorageWizard).toBe('function')

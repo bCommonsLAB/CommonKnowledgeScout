@@ -7,6 +7,11 @@
 
 import { describe, it, expect } from 'vitest'
 
+// Der erste Import der Komponente dauert allein 11-15 s; in der ganzen Suite
+// (seit den PGlite-Vertragstests schwerer) reisst die globale Grenze von 15 s.
+// Darum eine eigene Grenze nur fuer diese Lade-Tests, nicht fuer alle.
+const LADEGRENZE_MS = 60_000
+
 // --------------------------------------------------------------------------
 // RetrievalConfigSection Props-Kontrakt
 // --------------------------------------------------------------------------
@@ -76,7 +81,7 @@ describe('BinaryStorageSection Props-Kontrakt', () => {
 // --------------------------------------------------------------------------
 // Export-Kontrakt: named exports, keine default exports
 // --------------------------------------------------------------------------
-describe('Chat Section-Komponenten Export-Kontrakt', () => {
+describe('Chat Section-Komponenten Export-Kontrakt', { timeout: LADEGRENZE_MS }, () => {
   it('RetrievalConfigSection ist als named export definiert', async () => {
     const mod = await import(
       '@/components/settings/chat/retrieval-config-section'

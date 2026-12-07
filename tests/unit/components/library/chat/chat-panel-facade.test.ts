@@ -33,7 +33,12 @@ vi.mock('@/components/library/markdown-preview', () => ({
 // Wackeln — der Vertrag selbst bleibt unveraendert.
 const ERSTER_IMPORT_MS = 45_000
 
-describe('chat-panel Export-Vertrag', () => {
+// Der erste Import der Komponente dauert allein 11-15 s; in der ganzen Suite
+// (seit den PGlite-Vertragstests schwerer) reisst die globale Grenze von 15 s.
+// Darum eine eigene Grenze nur fuer diese Lade-Tests, nicht fuer alle.
+const LADEGRENZE_MS = 60_000
+
+describe('chat-panel Export-Vertrag', { timeout: LADEGRENZE_MS }, () => {
   it('ChatPanel ist eine Funktion (React-Komponente)', async () => {
     // Dynamischer Import, damit Modul-Split-Pfade ausprobiert werden koennen
     const mod = await import('@/components/library/chat/chat-panel')
