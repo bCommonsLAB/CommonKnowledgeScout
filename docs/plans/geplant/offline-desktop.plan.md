@@ -24,6 +24,9 @@ todos:
   - id: o4-verbindung-optional
     content: "O4 — Mit einer Web-Instanz verbinden (Form des Zielbilds, Owner 07.12.2026): App bleibt lokal; Datenort je Library (H0); Geräte-Schlüssel, Fern-Route mit Rechteprüfung je Aufruf, Geräte-Seite (H1); Dialog unter Einstellungen, Anmeldung im Fenster, Schlüssel verschlüsselt auf dem Gerät; verbundene Libraries sichtbar, Öffnen erst H2. Kein Moduswechsel, kein Neustart. Gebaut 07.12.2026."
     status: completed
+  - id: l6-server-code-aus-browser
+    content: "L6 — Server-Code aus dem Browser-Bündel: Speicher-Fabrik in Browser- und Server-Teil (getServerStorageFactory), server-only an Treibern, Repositories, db und Verbindung, Sonderregeln für MongoDB/PostgreSQL/PGlite in next.config.js gestrichen, Gewichts-Test des Grundstocks (Regel 4). Gebaut 07.12.2026."
+    status: completed
   - id: p7-uebernahme
     content: "P7 — Datenübernahme des Servers, Cutover, Mongo-Skripte archivieren, Docs und Contracts umschreiben (aus der Analyse)."
     status: pending
@@ -434,6 +437,19 @@ Zwei Wellen daraus gehören hierher:
   Server-Teil trennen, `server-only` an Treibern und Repositories,
   Sonderregeln in `next.config.js` streichen, Gewichts-Test (Regel 4). Vor
   H2, weil H2 eine dritte Umsetzung „über die Web-Instanz“ hinzufügt.
+  **Gebaut (07.12.2026):** Die Fabrik (`src/lib/storage/storage-factory.ts`)
+  lädt keinen Treiber mehr; die Treiber stehen in
+  `storage-factory-server.ts`, Server-Code holt die Fabrik über
+  `getServerStorageFactory()`. `server-only` an 181 Dateien (Repositories,
+  `src/lib/db` außer `datenort.ts` und Schema, `src/lib/verbindung`,
+  `src/lib/storage-connections`, Speicher-Treiber, Medienablagen,
+  `mongodb-service`, `LibraryService`); `tsconfig.json` lässt es für Skripte
+  auf die leere Fassung zeigen. Die Treiber-Ausnahmen in `next.config.js`
+  sind gestrichen. Gewichts-Test `tests/unit/schale/schale-gewicht.test.ts`:
+  Grundstock höchstens 1.060 KB (gemessen 1.006 KB), keine Browser-Datei mit
+  Treiber-Code (vorher vier, 500 KB). Messung in der Analyse, §13 „Nach L6“.
+  Für H2 heißt das: Eine dritte Umsetzung, die Browser-Code erreicht, bricht
+  den Build.
 - **L7 Desktop-Start:** Fenster sofort mit Startbildschirm, Migrationen und
   Datenbank danach mit klarer Meldung; Anmelde-Bibliothek nicht im Bündel,
   wenn ohne Anmeldung gestartet wird.
@@ -448,7 +464,7 @@ Zwei Wellen daraus gehören hierher:
 | P0–P6 | O0 (Treiberwahl) | 6–10 Wellen laut Analyse | je Welle |
 | O3 Desktop lokal | P6, O1, O2 | 1–2 Wellen | Opus |
 | O4 Mit einer Web-Instanz verbinden | O3 | 1 Welle (gebaut 07.12.2026) | Opus |
-| L6 Server-Code aus dem Browser-Bündel | — | 1 Welle, vor H2 | Opus |
+| L6 Server-Code aus dem Browser-Bündel | — | 1 Welle, vor H2 (gebaut 07.12.2026) | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
