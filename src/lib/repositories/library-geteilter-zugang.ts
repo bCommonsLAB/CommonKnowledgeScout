@@ -57,7 +57,21 @@ const ohneGeteiltenZugang = (): GeteilterZugang => ({
   },
 })
 
-/** Umsetzung nach `KS_DB_MODE`. */
-export function geteilterZugang(): Promise<GeteilterZugang> {
-  return waehleUmsetzung({ mongodb: mongoGeteilterZugang, postgres: ohneGeteiltenZugang })
+/**
+ * Verbundene Library (Welle H2): Ob die Person sie lesen darf, entscheidet die
+ * Web-Instanz bei JEDEM Aufruf (Fern-Route, Recht `library-lesen`); der
+ * Steckbrief kam schon nur mit diesem Recht. Auf dem Geraet gibt es keine
+ * zweite, eigene Pruefung, die davon abweichen koennte.
+ */
+const zugangUeberWebInstanz = (): GeteilterZugang => ({
+  moeglich: () => true,
+  hatZugang: async () => true,
+})
+
+/** Umsetzung nach `KS_DB_MODE`; fuer eine verbundene Library die Pruefung der Web-Instanz. */
+export function geteilterZugang(libraryId?: string): Promise<GeteilterZugang> {
+  return waehleUmsetzung(
+    { mongodb: mongoGeteilterZugang, postgres: ohneGeteiltenZugang, webInstanz: zugangUeberWebInstanz },
+    libraryId === undefined ? undefined : { libraryId },
+  )
 }

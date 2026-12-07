@@ -24,12 +24,14 @@ import { normalizeEmail } from '@/lib/auth/user-email';
 import { mongoSterne } from './source-user-states-mongo';
 import type { SterneSpeicher } from './source-user-states-speicher';
 import { sqlSterne } from './source-user-states-sql';
+import { webSterne } from './source-user-states-web';
 
 /** Name der Mongo-Sammlung (Server-Werkzeuge: Instanzdaten, storage-remap). */
 export { SOURCE_USER_STATES_COLLECTION } from './source-user-states-mongo';
 
-function sterne(): Promise<SterneSpeicher> {
-  return waehleUmsetzung({ mongodb: mongoSterne, postgres: sqlSterne });
+/** Umsetzung fuer die Library: eigene Datenbank oder ihre Web-Instanz (Welle H2). */
+export function sterneSpeicher(libraryId: string): Promise<SterneSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoSterne, postgres: sqlSterne, webInstanz: webSterne }, { libraryId });
 }
 
 /**
@@ -42,7 +44,7 @@ export async function getOwnStates(
 ): Promise<{ favorites: string[]; notImportant: string[] }> {
   if (!libraryId) throw new Error('getOwnStates: libraryId ist erforderlich');
   if (!userEmail) throw new Error('getOwnStates: userEmail ist erforderlich');
-  const zustaende = await (await sterne()).eigeneZustaende(libraryId, normalizeEmail(userEmail));
+  const zustaende = await (await sterneSpeicher(libraryId)).eigeneZustaende(libraryId, normalizeEmail(userEmail));
   const favorites: string[] = [];
   const notImportant: string[] = [];
   for (const d of zustaende) {
@@ -85,7 +87,7 @@ export async function setState(
   if (!userEmail) throw new Error('setState: userEmail ist erforderlich');
   const normalized = normalizeEmail(userEmail);
   const displayName = typeof options.userDisplayName === 'string' ? options.userDisplayName.trim() : '';
-  const speicher = await sterne();
+  const speicher = await sterneSpeicher(libraryId);
 
   if (state === null) await speicher.zustandLoeschen(libraryId, fileId, normalized);
   else await speicher.zustandSetzen(libraryId, fileId, normalized, state, new Date(), displayName || undefined);
@@ -117,7 +119,7 @@ export async function getAggregatedFavorites(
   const uniqueIds = Array.from(new Set(fileIds.filter(Boolean)));
   if (uniqueIds.length === 0) return { counts, voters };
 
-  for (const d of await (await sterne()).sterneJeQuelle(libraryId, uniqueIds)) {
+  for (const d of await (await sterneSpeicher(libraryId)).sterneJeQuelle(libraryId, uniqueIds)) {
     counts[d.fileId] = (counts[d.fileId] || 0) + 1;
     if (!voters[d.fileId]) voters[d.fileId] = [];
     const persistedName = typeof d.userDisplayName === 'string' ? d.userDisplayName.trim() : '';
@@ -136,5 +138,5 @@ export async function fileIdsMitMindestSternen(libraryId: string, k: number): Pr
   if (!Number.isInteger(k) || k < 1) {
     throw new Error(`fileIdsMitMindestSternen: k muss eine ganze Zahl >= 1 sein, bekommen: ${String(k)}`);
   }
-  return (await sterne()).quellenMitMindestSternen(libraryId, k);
+  return (await sterneSpeicher(libraryId)).quellenMitMindestSternen(libraryId, k);
 }

@@ -18,6 +18,7 @@ import type { StorageProviderType, TranslationsConfig, CaptureWizardsConfig } fr
 import type { LibraryChatConfig } from './library-chat'
 import type { SiteTheme } from './site-theme'
 import type { LocalizedField, LocalizedTexts } from './localized-texts'
+import type { LibraryFaehigkeiten } from './library-faehigkeiten'
 
 /**
  * Client-side library representation.
@@ -257,4 +258,10 @@ export interface ClientLibrary {
    * - 'reader': Nur Lese-Zugriff (ueber Einladung/Access Request)
    */
   accessRole?: 'owner' | 'co-creator' | 'contributor' | 'moderator' | 'reader';
+
+  /**
+   * Was mit dieser Library hier geht (Welle H2). Gesetzt fuer Libraries an
+   * einer verbundenen Web-Instanz; fehlt es, gilt alles.
+   */
+  faehigkeiten?: LibraryFaehigkeiten;
 }

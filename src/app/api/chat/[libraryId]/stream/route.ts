@@ -310,7 +310,7 @@ export async function POST(
             activeChatId = await createChat(libraryId, userEmail || sessionId || '', chatTitle)
             sitzungstitelAusDieserFrage = true
           } else {
-            const existingChat = await getChatById(chatId, userEmailOrSessionId)
+            const existingChat = await getChatById(libraryId, chatId, userEmailOrSessionId)
             if (!existingChat) {
               console.warn('[stream] Chat nicht gefunden - erstelle neuen Chat:', {
                 chatId,
@@ -326,7 +326,7 @@ export async function POST(
             } else {
               // Chat gefunden, verwende ihn
               activeChatId = chatId
-              await touchChat(chatId)
+              await touchChat(libraryId, chatId)
             }
           }
         }
@@ -617,7 +617,7 @@ export async function POST(
               ...(cachedQuery.shortTitle ? { shortTitle: cachedQuery.shortTitle } : {}),
             }
             if (activeChatId && sitzungstitelAusDieserFrage && cachedQuery.shortTitle) {
-              await updateChatTitle(activeChatId, cachedQuery.shortTitle)
+              await updateChatTitle(libraryId, activeChatId, cachedQuery.shortTitle)
             }
             // Setze storyTopicsData explizit, auch wenn es undefined ist (damit Frontend es erkennt)
             if (cachedQuery.storyTopicsData !== undefined && cachedQuery.storyTopicsData !== null) {
@@ -865,7 +865,7 @@ export async function POST(
 
         // D6: Kurztitel des Sprachmodells als Sitzungstitel (nur wenn diese Frage die Sitzung benannt hat)
         if (activeChatId && sitzungstitelAusDieserFrage && shortTitle) {
-          await updateChatTitle(activeChatId, shortTitle)
+          await updateChatTitle(libraryId, activeChatId, shortTitle)
         }
 
         // Schritt 10: Complete

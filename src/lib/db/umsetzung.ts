@@ -8,10 +8,16 @@
  * Welle O4 (H0): Die Wahl kann je Library antworten. Eine Library an einer
  * verbundenen Web-Instanz (`datenort.ts`) geht an die dritte Umsetzung
  * `webInstanz`; alle anderen wie bisher nach `KS_DB_MODE`.
+ *
+ * Welle H2: Die lesenden Domaenen (Library-Steckbrief, Index, Twin-Index,
+ * Vorlagen, Modelle, Chats mit Fragen, Sterne) haben die dritte Umsetzung;
+ * ihre schreibenden Methoden werfen bis H3. Vor der ersten Wahl je Library
+ * laedt die Wahlstelle einmal den gemerkten Datenort (Neustart ohne Abruf).
  */
 
 import 'server-only'
-import { datenortDerLibrary } from './datenort'
+import type { LibraryFaehigkeiten } from '@ks/contracts'
+import { datenortDerLibrary, faehigkeitenAmDatenort } from './datenort'
 import { getDbMode } from './modus'
 import { getDatenbank, type Datenbank } from './postgres'
 
@@ -26,8 +32,8 @@ export interface Umsetzungen<T> {
   postgres: (db: Datenbank) => T
   /**
    * Dritte Umsetzung „ueber die Web-Instanz“ (Weg (ii), helfer-schnittstelle-pruefung
-   * §6): Die Domaene schickt ihre Aufrufe an die Fern-Route der Web-Instanz.
-   * Noch keine Domaene hat sie (H2–H4); fehlt sie, wirft die Wahl fuer jede
+   * §6): Die Domaene schickt ihre Aufrufe an die Fern-Route der Web-Instanz
+   * (`src/lib/verbindung/fern-lesen.ts`). Fehlt sie, wirft die Wahl fuer jede
    * verbundene Library.
    */
   webInstanz?: (ort: WebInstanzOrt) => T
@@ -38,6 +44,19 @@ export interface UmsetzungFuer {
   libraryId: string
 }
 
+/** Laedt einmal je Prozess den gemerkten Datenort verbundener Libraries (Welle H2). */
+async function datenortBereit(): Promise<void> {
+  // Dynamisch: Die Verbindung liest die verschluesselte Ablage der App; auf
+  // der Web-Instanz gibt es keine und der Aufruf kehrt sofort zurueck.
+  await (await import('@/lib/verbindung/datenort-merken')).stelleDatenortBereit()
+}
+
+/** Was mit der Library hier geht; die einzige Antwort auf „wo liegt sie“ fuer die Oberflaeche. */
+export async function faehigkeitenFuerLibrary(libraryId: string): Promise<Readonly<LibraryFaehigkeiten>> {
+  await datenortBereit()
+  return faehigkeitenAmDatenort(datenortDerLibrary(libraryId))
+}
+
 /**
  * Liefert die Umsetzung: fuer eine verbundene Library die dritte Umsetzung,
  * sonst nach `KS_DB_MODE`. Wirft, wenn der Modus fehlt oder unbekannt ist, und
@@ -45,6 +64,7 @@ export interface UmsetzungFuer {
  */
 export async function waehleUmsetzung<T>(umsetzungen: Umsetzungen<T>, fuer?: UmsetzungFuer): Promise<T> {
   if (fuer) {
+    await datenortBereit()
     const ort = datenortDerLibrary(fuer.libraryId)
     switch (ort.art) {
       case 'eigene-datenbank':
@@ -53,7 +73,8 @@ export async function waehleUmsetzung<T>(umsetzungen: Umsetzungen<T>, fuer?: Ums
         if (!umsetzungen.webInstanz) {
           throw new Error(
             `Die Library ${fuer.libraryId} liegt an der Web-Instanz ${ort.adresse}. ` +
-              'Diese Daten lassen sich von dort noch nicht lesen (kommt mit Welle H2).',
+              'Dieser Zugriff geht von hier aus noch nicht (Ändern kommt mit Welle H3, Aufträge mit H4); ' +
+              'bitte in der Web-Instanz im Browser.',
           )
         }
         return umsetzungen.webInstanz({ adresse: ort.adresse, libraryId: fuer.libraryId })

@@ -21,9 +21,11 @@ import { waehleUmsetzung } from './umsetzung'
 import { mongoChats } from '@/lib/repositories/chats-mongo'
 import type { ChatBesitz, ChatsSpeicher } from '@/lib/repositories/chats-speicher'
 import { sqlChats } from '@/lib/repositories/chats-sql'
+import { webChats } from '@/lib/repositories/chats-web'
 
-function chats(): Promise<ChatsSpeicher> {
-  return waehleUmsetzung({ mongodb: mongoChats, postgres: sqlChats })
+/** Umsetzung fuer die Library: eigene Datenbank oder ihre Web-Instanz (Welle H2). */
+export function chatsSpeicher(libraryId: string): Promise<ChatsSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoChats, postgres: sqlChats, webInstanz: webChats }, { libraryId })
 }
 
 /** E-Mail-Adresse (enthaelt `@`) oder Session-ID fuer anonyme Nutzer. */
@@ -50,7 +52,7 @@ export async function createChat(libraryId: string, userEmailOrSessionId: string
     createdAt: now,
     updatedAt: now,
   }
-  await (await chats()).anlegen(payload)
+  await (await chatsSpeicher(libraryId)).anlegen(payload)
   return chatId
 }
 
@@ -60,25 +62,28 @@ export async function createChat(libraryId: string, userEmailOrSessionId: string
  */
 export async function listChats(libraryId: string, userEmailOrSessionId: string, limit?: number): Promise<Chat[]> {
   const lim = Math.max(1, Math.min(100, Number(limit ?? 50)))
-  return (await chats()).liste(libraryId, besitzVon(userEmailOrSessionId), lim)
+  return (await chatsSpeicher(libraryId)).liste(libraryId, besitzVon(userEmailOrSessionId), lim)
 }
 
-/** Lädt einen Chat anhand seiner ID, nur für dieselbe Person bzw. Session; null, wenn nicht gefunden. */
-export async function getChatById(chatId: string, userEmailOrSessionId: string): Promise<Chat | null> {
-  return (await chats()).lesen(chatId, besitzVon(userEmailOrSessionId))
+/**
+ * Lädt einen Chat der Library anhand seiner ID, nur für dieselbe Person bzw.
+ * Session; null, wenn nicht gefunden. Die Library waehlt den Ort (Welle H2).
+ */
+export async function getChatById(libraryId: string, chatId: string, userEmailOrSessionId: string): Promise<Chat | null> {
+  return (await chatsSpeicher(libraryId)).lesen(chatId, besitzVon(userEmailOrSessionId))
 }
 
 /** Aktualisiert den Titel eines Chats (max. ~60 Zeichen). */
-export async function updateChatTitle(chatId: string, title: string): Promise<void> {
-  await (await chats()).aendern(chatId, { title: title.slice(0, 60), updatedAt: new Date() })
+export async function updateChatTitle(libraryId: string, chatId: string, title: string): Promise<void> {
+  await (await chatsSpeicher(libraryId)).aendern(chatId, { title: title.slice(0, 60), updatedAt: new Date() })
 }
 
 /** Aktualisiert das updatedAt-Feld eines Chats (z.B. wenn eine neue Query hinzugefügt wird). */
-export async function touchChat(chatId: string): Promise<void> {
-  await (await chats()).aendern(chatId, { updatedAt: new Date() })
+export async function touchChat(libraryId: string, chatId: string): Promise<void> {
+  await (await chatsSpeicher(libraryId)).aendern(chatId, { updatedAt: new Date() })
 }
 
 /** Löscht einen Chat der Person bzw. Session; true, wenn gelöscht. */
-export async function deleteChat(chatId: string, userEmailOrSessionId: string): Promise<boolean> {
-  return (await chats()).loeschen(chatId, besitzVon(userEmailOrSessionId))
+export async function deleteChat(libraryId: string, chatId: string, userEmailOrSessionId: string): Promise<boolean> {
+  return (await chatsSpeicher(libraryId)).loeschen(chatId, besitzVon(userEmailOrSessionId))
 }

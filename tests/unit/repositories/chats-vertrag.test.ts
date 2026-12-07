@@ -34,28 +34,28 @@ describe.each(vertragsTreiber(['chats', 'user_story_perspektiven']))('chats und 
       chatId: a, libraryId: 'lib-1', userEmail: ANNA, title: 'x'.repeat(60), createdAt: expect.any(Date), updatedAt: liste[1].createdAt,
     })
     expect(await listChats('lib-1', ANNA, 1)).toHaveLength(1)
-    expect(await getChatById(anonym, 'sitzung-1')).toEqual({
+    expect(await getChatById('lib-1', anonym, 'sitzung-1')).toEqual({
       chatId: anonym, libraryId: 'lib-1', sessionId: 'sitzung-1', title: 'Anonym', createdAt: expect.any(Date), updatedAt: expect.any(Date),
     })
-    expect(await getChatById(anonym, ANNA)).toBeNull()
-    expect(await getChatById(a, 'sitzung-1')).toBeNull()
+    expect(await getChatById('lib-1', anonym, ANNA)).toBeNull()
+    expect(await getChatById('lib-1', a, 'sitzung-1')).toBeNull()
   })
 
   it('aendert Titel und Zeitstempel und loescht nur eigene Chats', async () => {
     const a = await createChat('lib-1', ANNA, 'Alt')
-    const vorher = (await getChatById(a, ANNA))!.updatedAt
+    const vorher = (await getChatById('lib-1', a, ANNA))!.updatedAt
     await pause()
-    await updateChatTitle(a, 'Neu')
-    const umbenannt = (await getChatById(a, ANNA))!
+    await updateChatTitle('lib-1', a, 'Neu')
+    const umbenannt = (await getChatById('lib-1', a, ANNA))!
     expect(umbenannt.title).toBe('Neu')
     expect(umbenannt.updatedAt.getTime()).toBeGreaterThan(vorher.getTime())
     await pause()
-    await touchChat(a)
-    expect((await getChatById(a, ANNA))!.updatedAt.getTime()).toBeGreaterThan(umbenannt.updatedAt.getTime())
+    await touchChat('lib-1', a)
+    expect((await getChatById('lib-1', a, ANNA))!.updatedAt.getTime()).toBeGreaterThan(umbenannt.updatedAt.getTime())
 
-    expect(await deleteChat(a, 'bernd@example.org')).toBe(false)
-    expect(await deleteChat(a, ANNA)).toBe(true)
-    expect(await deleteChat(a, ANNA)).toBe(false)
+    expect(await deleteChat('lib-1', a, 'bernd@example.org')).toBe(false)
+    expect(await deleteChat('lib-1', a, ANNA)).toBe(true)
+    expect(await deleteChat('lib-1', a, ANNA)).toBe(false)
     expect(await listChats('lib-1', ANNA)).toEqual([])
   })
 

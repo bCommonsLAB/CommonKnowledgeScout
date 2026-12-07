@@ -11,13 +11,16 @@
  * Nur `src/lib/db/` wertet den Datenort aus (Wahlstelle `umsetzung.ts`,
  * Zielbild §11, Leitplanke 2). Das Verzeichnis verbundener Libraries lebt im
  * Prozess; die Verbindung (`src/lib/verbindung/`) fuellt es bei jedem Abruf
- * der Liste neu und leert es, wenn die Verbindung wegfaellt. Ein Neustart
- * beginnt leer; das Merken ueber den Neustart kommt mit H2.
+ * der Liste neu und leert es, wenn die Verbindung wegfaellt. Nach einem
+ * Neustart fuellt `datenort-merken.ts` es aus der gespeicherten Verbindung
+ * (Welle H2), bevor die Wahlstelle das erste Mal je Library waehlt.
  *
  * Bewusst OHNE `server-only`: Die Wahlstelle importiert die Datei, und ueber
  * die Repos liegt sie (wie `umsetzung.ts`) im Browser-Graphen von
  * `LibraryService`. Die Datei enthaelt keinen Treiber- und keinen Netz-Code.
  */
+
+import type { LibraryFaehigkeiten } from '@ks/contracts'
 
 /** Wo die Datenbank einer Library liegt. */
 export type Datenort = { art: 'eigene-datenbank' } | { art: 'web-instanz'; adresse: string }
@@ -100,6 +103,36 @@ export function libraryHatMehrereNutzer(ort: Datenort, eigeneInstanzMehrereNutze
       return eigeneInstanzMehrereNutzer
     case 'web-instanz':
       return true
+    default: {
+      const unbekannt: never = ort
+      throw new Error(`Unbekannter Datenort: ${JSON.stringify(unbekannt)}`)
+    }
+  }
+}
+
+/** In der eigenen Datenbank geht alles, was die Instanz kann. */
+const ALLES: Readonly<LibraryFaehigkeiten> = Object.freeze({ lesen: true, aendern: true, auftraege: true, dateien: true })
+
+/**
+ * Was mit einer Library an diesem Ort geht (Welle H2). An einer Web-Instanz
+ * nur lesen; Aendern (H3), Auftraege (H4) und Dateien (H3) noch nicht.
+ */
+export function faehigkeitenAmDatenort(ort: Datenort): Readonly<LibraryFaehigkeiten> {
+  switch (ort.art) {
+    case 'eigene-datenbank':
+      return ALLES
+    case 'web-instanz':
+      return {
+        lesen: true,
+        aendern: false,
+        auftraege: false,
+        dateien: false,
+        kennzeichen: 'verbunden',
+        hinweis:
+          `Diese Bibliothek liegt an der Web-Instanz ${ort.adresse}. Hier kannst du sie lesen: Galerie, ` +
+          'Fragenverlauf, Vorlagen. Ändern, Fragen stellen, Aufträge und Dateien gehen von dieser App aus noch nicht; ' +
+          'das kommt mit den nächsten Ausbaustufen. Bis dahin bitte in der Web-Instanz im Browser.',
+      }
     default: {
       const unbekannt: never = ort
       throw new Error(`Unbekannter Datenort: ${JSON.stringify(unbekannt)}`)
