@@ -261,9 +261,11 @@ Offen nach O3 (nicht gebaut):
   ADR 0004).
 - **Sprachmodell-Liste** (`llm_models`) ist auf dem Gerät leer; wie sie dorthin
   kommt (mitgeliefert, aus der Datei, von Hand), ist offen.
-- **Angenäherter Vektorindex:** nur exakte Suche. Vorschlag: feste
-  Vektorgröße je Library (eigene Spalte oder Teilindex je Größe), damit
-  HNSW greift — Owner-Entscheid.
+- **Angenäherter Vektorindex:** nur exakte Suche, die Spalte `embedding` hat
+  keine feste Größe. Erst mit einer großen Library auf dem Gerät messen; ist
+  die Suche zu langsam, je Library einen Teilindex mit fester Größe nachrüsten
+  (keine Datenübernahme nötig). Steht dem Chat über mehrere Libraries nicht im
+  Weg, siehe ADR 0009, „Offener Gedanke".
 - **E9** (Hauptversion) vor der ersten Auslieferung an Nutzer neu prüfen;
   danach braucht ein Wechsel eine Datenübernahme auf dem Gerät.
 - **Monatlicher Speicher-Schnappschuss** (`speicher_schnappschuesse`) läuft
