@@ -4,37 +4,10 @@ import { useActiveLibrary } from '@ks/shell/react'
 import { getLibraryCreationConfig } from "@/lib/templates/library-creation-config"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Badge, Button } from '@ks/ui'
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, FileText, Mic } from "lucide-react"
+import { ArrowLeft, FileText } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import * as LucideIcons from "lucide-react"
-
-/**
- * Bekannte Icons direkt importieren — bei `import * as lucide-react` kann Tree-Shaking
- * einzelne Symbole (z. B. Mic) aus dem Namespace entfernen, dann wäre die Lookup-Map leer.
- */
-const STATIC_LUCIDE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  Mic,
-  FileText,
-}
-
-/**
- * Lädt ein Lucide-Icon dynamisch basierend auf dem Icon-Namen
- */
-function getIconComponent(iconName?: string) {
-  if (!iconName) {
-    return FileText
-  }
-  const staticIcon = STATIC_LUCIDE_ICONS[iconName]
-  if (staticIcon) return staticIcon
-
-  const IconComponent = (LucideIcons as Record<string, unknown>)[iconName] as React.ComponentType<{ className?: string }> | undefined
-  if (IconComponent && typeof IconComponent === 'function') {
-    return IconComponent
-  }
-
-  return FileText
-}
+import { IconByName } from "@/components/shared/icon-by-name"
 
 export default function CreateContentPage() {
   const activeLibrary = useActiveLibrary()
@@ -134,10 +107,7 @@ export default function CreateContentPage() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {creationTypes.map((type) => {
             // Diktat: immer Mikrofon (auch wenn Config/Icon-String aus API abweicht)
-            const Icon =
-              type.templateId === 'audio-transcript-de'
-                ? Mic
-                : getIconComponent(type.icon)
+            const iconName = type.templateId === 'audio-transcript-de' ? 'Mic' : type.icon
             const typeUrl = `/library/create/${type.id}${typeQuery}`
             const isDisabled = type.disabled === true
 
@@ -157,7 +127,7 @@ export default function CreateContentPage() {
                 <CardHeader>
                   <div className="flex items-start gap-4">
                     <div className={`p-3 rounded-lg ${isDisabled ? 'bg-muted' : 'bg-primary/10'}`}>
-                      <Icon className={`w-6 h-6 ${isDisabled ? 'text-muted-foreground' : 'text-primary'}`} />
+                      <IconByName name={iconName} fallback={FileText} className={`w-6 h-6 ${isDisabled ? 'text-muted-foreground' : 'text-primary'}`} />
                     </div>
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2">

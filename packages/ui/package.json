@@ -5,6 +5,7 @@
   "description": "KnowledgeScout \u2014 shadcn-Basis (UI-Primitives) und die Klassen-Zusammenfuehrung cn",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "sideEffects": false,
   "dependencies": {
     "@ks/util": "workspace:*"
   },

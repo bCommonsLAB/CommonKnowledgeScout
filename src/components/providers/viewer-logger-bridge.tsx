@@ -18,7 +18,9 @@
  * weiter (No-op-Default), die Anwendung bleibt funktionsfaehig.
  */
 
-import { setViewerLogger } from '@ks/viewers'
+// Bewusst der Unterpfad: Der Sammel-Einstieg `@ks/viewers` zieht den
+// Markdown-Renderer samt highlight.js (rund 1 MB) in den Grundstock jeder Seite.
+import { setViewerLogger } from '@ks/viewers/logger'
 import { FileLogger } from '@/lib/debug/logger'
 
 setViewerLogger(FileLogger)
