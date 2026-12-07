@@ -7,6 +7,7 @@
  * Rueckweg zur Konto-Seite mit `?onedrive=ok|error` (Fehlertext ohne Geheimnis).
  */
 
+import 'server-only'
 import { FileLogger } from '@/lib/debug/logger'
 import { exchangeOneDriveCode } from './onedrive-login'
 import { requireStorageConnection, setOneDriveTokens } from './connection-service'

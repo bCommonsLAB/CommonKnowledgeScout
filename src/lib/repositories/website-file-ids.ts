@@ -4,6 +4,7 @@
  * Meta-Dokument oben oder in `docMetaJson` (wie `distinctViewTypes`).
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
 import { f } from '@/lib/repositories/index-filter'
 import { waehleIndex, type IndexOrt } from '@/lib/repositories/index-ort'

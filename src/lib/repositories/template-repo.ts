@@ -11,6 +11,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { TemplateDocument, TemplateDocKind } from '@/lib/templates/template-types'
 import { mongoTemplates } from './template-mongo'

@@ -13,6 +13,8 @@
  * `quellenMitMindestSternen` sind die Bausteine, die eine SQL-Galerie ohne
  * `$lookup` braucht (Zahl, Namen, eigener Stern; Filter `starred=<k>`).
  */
+
+import 'server-only'
 import type { SourceUserStateValue } from '@/types/source-user-state'
 
 /** Ein Stern einer Person an einer Quelle. */

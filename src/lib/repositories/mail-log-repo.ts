@@ -10,6 +10,7 @@
  * laut geloggt (console.error), aber nicht geworfen.
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 

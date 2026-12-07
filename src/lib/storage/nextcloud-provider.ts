@@ -20,6 +20,7 @@
  * - @/lib/storage/types: StorageProvider Interface
  */
 
+import 'server-only'
 import { createClient, type WebDAVClient, type FileStat, type ResponseDataDetailed } from 'webdav'
 import { StorageProvider, StorageItem, StorageValidationResult } from './types'
 import type { StorageUpdateOptions, StorageUpdateResult, StorageVersioning } from './types'

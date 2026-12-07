@@ -14,6 +14,7 @@
  * Service speichert sie.
  */
 
+import 'server-only'
 import { createClient } from 'webdav'
 import { normalizeWebdavUrl } from '@/lib/storage/nextcloud-provider'
 import type { OneDriveTokens } from '@/lib/storage/onedrive/token-store'

@@ -7,6 +7,8 @@
  * trifft `src/lib/db/umsetzung.ts`. Ein- und Ausgaben sind einfache Daten
  * (Zielbild Betriebsarten §11, Leitplanke 1), ohne MongoDB-`_id`.
  */
+
+import 'server-only'
 import type { ProfilPerspektiveDto } from '@ks/contracts'
 import type { Chat } from '@/types/chat'
 

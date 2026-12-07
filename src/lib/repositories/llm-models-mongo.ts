@@ -2,6 +2,8 @@
  * @fileoverview Domaene `llm_models` in MongoDB (Server). Schnittstelle in
  * `llm-models-speicher.ts`.
  */
+
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { LlmModel } from '@/lib/db/llm-models-repo'

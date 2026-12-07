@@ -6,6 +6,7 @@
  * Env-Variable, damit der Wert spaeter ueber eine Admin-UI pflegbar ist.
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service'
 
 /** Globale, library-uebergreifende App-Einstellungen. */

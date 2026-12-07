@@ -7,6 +7,8 @@
  * kommen mit `Date` zurueck. Ein Ereignis haengt sich in einem einzigen
  * UPDATE an (wie `$push`/`$addToSet` in MongoDB).
  */
+
+import 'server-only'
 import { desc, eq, sql, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { wizardSessions } from '@/lib/db/schema'

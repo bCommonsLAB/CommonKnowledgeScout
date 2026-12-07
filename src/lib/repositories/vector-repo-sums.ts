@@ -19,6 +19,7 @@
  * - src/app/api/chat/[libraryId]/docs/route.ts (?aggregate=sums)
  */
 
+import 'server-only'
 import type { Collection, Document } from 'mongodb'
 import type { IndexFilter } from './index-filter'
 import { inMongoFilter } from './index-filter-mongo'

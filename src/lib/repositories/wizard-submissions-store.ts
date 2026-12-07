@@ -12,6 +12,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import { ObjectId, type Collection, type WithId } from 'mongodb';
 import { getCollection } from '@/lib/mongodb-service';
 import { normalizeEmail } from '@/lib/auth/user-email';

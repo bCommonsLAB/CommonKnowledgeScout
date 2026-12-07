@@ -36,6 +36,7 @@
  * - mongodb: MongoDB driver types
  */
 
+import 'server-only'
 import type { Collection, Document } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { Library } from '@/types/library'

@@ -6,6 +6,8 @@
  * Gruppe je Cache-Hash (ohne Hash je queryId), verwerfen setzt
  * `cache_invalidated_at` auf alle Eintraege der Gruppe, nie loeschen.
  */
+
+import 'server-only'
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { queries } from '@/lib/db/schema'

@@ -14,6 +14,7 @@
  * - src/app/api/chat: Chat API routes use repository
  */
 
+import 'server-only'
 import crypto from 'crypto'
 import type { Chat } from '@/types/chat'
 import { waehleUmsetzung } from './umsetzung'

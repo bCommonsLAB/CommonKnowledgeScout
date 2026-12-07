@@ -9,6 +9,8 @@
  * Gewollte Abweichung: Eine E-Mail hat hoechstens ein Konto (Primaerschluessel);
  * MongoDB erzwingt das nicht, der Dienst legt aber nur an, wenn keins existiert.
  */
+
+import 'server-only'
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { libraries, libraryAccounts } from '@/lib/db/schema'

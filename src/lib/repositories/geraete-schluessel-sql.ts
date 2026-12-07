@@ -1,6 +1,8 @@
 /**
  * @fileoverview Domaene `geraete_schluessel` in PostgreSQL/PGlite (Welle O4, H1).
  */
+
+import 'server-only'
 import { and, asc, eq, isNotNull, isNull, lt } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { geraeteSchluessel as g } from '@/lib/db/schema'

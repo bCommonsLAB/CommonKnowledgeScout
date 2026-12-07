@@ -7,6 +7,7 @@
  * - Events werden append-only geloggt
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service'
 import type { Collection, WithId } from 'mongodb'
 import type { WizardSession } from '@/types/wizard-session'

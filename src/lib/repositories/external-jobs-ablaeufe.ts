@@ -7,6 +7,8 @@
  * aus `src/lib/external-jobs-repository.ts` vor der Welle; das Aufraeumen
  * haengender Auftraege liegt in `external-jobs-aufraeumen.ts`.
  */
+
+import 'server-only'
 import type { ExternalJobStep } from '@/types/external-job'
 import type { ExternalJobsSpeicher } from './external-jobs-speicher'
 

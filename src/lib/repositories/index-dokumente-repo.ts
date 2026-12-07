@@ -12,6 +12,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Document, Filter } from 'mongodb'
 import { UEBERSETZUNGS_FELDER } from '@/lib/ingestion/uebersetzungen-bewahren'
 import { f, type IndexFilter } from './index-filter'

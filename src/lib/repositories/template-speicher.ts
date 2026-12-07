@@ -7,6 +7,8 @@
  *
  * `libraryId: undefined` heisst ueberall: ohne Library-Grenze (Admin-Sicht).
  */
+
+import 'server-only'
 import type { TemplateDocKind, TemplateDocument } from '@/lib/templates/template-types'
 
 export type TemplateAenderung = Partial<Omit<TemplateDocument, '_id' | 'createdAt' | 'version'>> & { updatedAt: Date }

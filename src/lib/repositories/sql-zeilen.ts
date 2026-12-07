@@ -4,6 +4,9 @@
  * postgres.js liefert ein Array, PGlite ein Objekt mit `rows`. Anderes ist ein
  * Fehler, kein leeres Ergebnis (no-silent-fallbacks).
  */
+
+import 'server-only'
+
 export function zeilenAus<T>(ergebnis: unknown): T[] {
   if (Array.isArray(ergebnis)) return ergebnis as T[]
   const mitRows = ergebnis as { rows?: unknown }

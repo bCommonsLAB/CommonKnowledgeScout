@@ -11,6 +11,8 @@
  * MongoDB-Dokuments ohne `_id`, Artefakte ueber ihren {@link ArtifactKey}.
  * Keine Filter- oder Pfad-Formen eines Treibers.
  */
+
+import 'server-only'
 import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
 import type { Quellkennung } from '@/lib/shadow-twin/quellkennung'
 import type { IndexVermerk } from './shadow-twin-index-vermerk'

@@ -10,6 +10,7 @@
  * die Tabelle `index_dokumente` (§11.10).
  */
 
+import 'server-only'
 import type { AnyBulkWriteOperation, Document } from 'mongodb'
 import { f } from './index-filter'
 import { waehleIndex, type IndexOrt } from './index-ort'

@@ -8,6 +8,8 @@
  *
  * Konto-Domaene, nicht je Library: Die Wahl faellt ohne Library-Angabe.
  */
+
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { mongoGeraeteSchluessel } from './geraete-schluessel-mongo'
 import type { GeraeteSchluesselSpeicher } from './geraete-schluessel-speicher'

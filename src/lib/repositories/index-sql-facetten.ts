@@ -10,6 +10,8 @@
  * - Typen: `detailViewType` oben, sonst in `docMetaJson`, nur Text ungleich leer.
  * - Summen: Wert in `docMetaJson`, sonst oben, als Zahl (`alsZahl`).
  */
+
+import 'server-only'
 import { sql } from 'drizzle-orm'
 import { indexDokumente as t } from '@/lib/db/schema'
 import { f, type IndexAuswahl, type IndexFilter } from './index-filter'

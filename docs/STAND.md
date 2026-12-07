@@ -451,7 +451,8 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Anlage-Assistent nachgeladen) und L3 (Punktwolke ruht, achtet „weniger
   Bewegung"). Geplant: L0 Messung auf einem schwachen Rechner (Owner), L2
   Bilder nie größer ausliefern als gezeigt, L4 Seite kommt fertig vom Server,
-  L5 schlanke Schale für öffentliche Seiten. L6 und L7 gehören zur Stufe 3
+  L5 schlanke Schale für öffentliche Seiten. L6 (gebaut 07.12.) und L7
+  gehören zur Stufe 3
   (Plan [`offline-desktop`](plans/geplant/offline-desktop.plan.md),
   „Leicht bleiben")
 - **Website-Startseite mit Story-Sektion** (Plan
@@ -781,7 +782,12 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   MCP-Schlüssel), Fern-Route mit Rechteprüfung je Aufruf, Einstellungen →
   Verbindung in der App, Libraries der Web-Instanz als „verbunden“ gelistet;
   Öffnen sagt, dass es mit H2 kommt (= H0+H1 aus
-  `analysis/helfer-schnittstelle-pruefung.md`).
+  `analysis/helfer-schnittstelle-pruefung.md`). Welle L6 (07.12., PR
+  offen): Server-Code aus dem Browser-Bündel — Speicher-Fabrik in Browser-
+  und Server-Teil, `server-only` an Treibern, Repositories, Datenbank und
+  Verbindung, Treiber-Ausnahmen in `next.config.js` gestrichen, Gewichts-Test
+  des Grundstocks (höchstens 1.060 KB, keine Treiber im Browser; Analyse
+  `ladezeiten-und-nachladen` §13 „Nach L6“).
   Geplant: H2 (lesende Domänen über die Web-Instanz, verbundene Library
   öffnen), danach H3–H5; Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,

@@ -5,6 +5,7 @@
  * Abfragen unveraendert aus dem frueheren Repo; die Ausgaben kommen ohne `_id`.
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service'
 import type { Collection, UpdateFilter, WithId } from 'mongodb'
 import type { Chat } from '@/types/chat'

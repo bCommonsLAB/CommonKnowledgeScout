@@ -16,6 +16,8 @@
  * kommt als Kennung herein; die Umsetzung legt ihn auf ihre Abfragen.
  * Zeitpunkte (`jetzt`) setzt die Fassade.
  */
+
+import 'server-only'
 import type { StartLock } from '@/lib/external-jobs/start-lock'
 import type { ExternalJob, ExternalJobLogEntry, ExternalJobStatus, ExternalJobStep } from '@/types/external-job'
 

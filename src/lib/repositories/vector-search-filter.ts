@@ -15,6 +15,8 @@
  * - Ein Objekt mit unbekanntem `$`-Operator wirft (kein stilles `$eq`).
  */
 
+import 'server-only'
+
 /** Operatoren, die Atlas Vector Search im `filter` kennt (ohne `$and`/`$or`, die hier nicht gebaut werden). */
 export const VECTOR_SEARCH_OPERATOREN: ReadonlySet<string> = new Set(['$eq', '$ne', '$gt', '$gte', '$lt', '$lte', '$in', '$nin'])
 

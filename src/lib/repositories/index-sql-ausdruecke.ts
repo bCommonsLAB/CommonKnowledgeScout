@@ -11,6 +11,8 @@
  *   NULL (Plan §11.10).
  * - `alsJsonZahl`: dasselbe als JSON-Wert fuer Sortierschluessel.
  */
+
+import 'server-only'
 import { sql, type SQL } from 'drizzle-orm'
 import { pfadText } from './index-filter-sql'
 

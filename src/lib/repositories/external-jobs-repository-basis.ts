@@ -3,6 +3,8 @@
  * Umsetzung, Lesen und Zugriffe des Workers. Die Klasse in
  * `external-jobs-repository.ts` erbt davon; Namen und Signaturen wie vor der Welle.
  */
+
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getJobsWorkerPoolId } from '@/lib/env'
 import type { ExternalJob, ExternalJobStatus } from '@/types/external-job'

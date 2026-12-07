@@ -2,6 +2,8 @@
  * @fileoverview Domaene `external_jobs` in MongoDB (Welle P4), Lesen.
  * Abfragen unveraendert aus `src/lib/external-jobs-repository.ts` vor der Welle.
  */
+
+import 'server-only'
 import { workerPoolMongoMatch } from '@/lib/env'
 import type { ExternalJob } from '@/types/external-job'
 import { jobsSammlung } from './external-jobs-mongo-sammlung'

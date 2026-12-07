@@ -13,6 +13,7 @@
  * weil beide `LibraryService` importieren (zirkulaere Abhaengigkeit).
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service'
 import { buildCaseInsensitiveEmailRegex } from '@/lib/auth/user-email'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'

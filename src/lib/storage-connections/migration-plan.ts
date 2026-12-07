@@ -9,6 +9,7 @@
  * Idempotent: schon umgehaengte Libraries ohne Altfelder werden uebersprungen.
  */
 
+import 'server-only'
 import type { StorageConnection, StorageConnectionType } from '@/types/storage-connection'
 
 /** Alt-Felder in `library.config`, die nach der Migration geleert sind. */

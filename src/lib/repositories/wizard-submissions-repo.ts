@@ -15,6 +15,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import { ObjectId, type UpdateFilter } from 'mongodb';
 import { normalizeEmail } from '@/lib/auth/user-email';
 import { isInitialStatus, transitionSubmission } from '@/lib/submissions/submission-status';

@@ -25,6 +25,7 @@
  * - dotenv: Environment variable loading
  */
 
+import 'server-only'
 import { MongoClient, Db, Collection, Document } from 'mongodb';
 import * as dotenv from 'dotenv';
 

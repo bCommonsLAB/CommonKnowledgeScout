@@ -13,6 +13,7 @@
  * liefert nur Zahlen und den Namen der Quelle.
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection } from './shadow-twin-repo'

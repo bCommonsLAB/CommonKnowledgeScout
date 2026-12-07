@@ -9,6 +9,8 @@
  * nicht zusammenfuehren laesst, ist ein Fehler statt eines stillen
  * Ueberschreibens.
  */
+
+import 'server-only'
 import type { IndexBedingung, IndexFilter } from './index-filter'
 
 type MongoFilter = Record<string, unknown>

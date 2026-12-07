@@ -13,6 +13,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
 import {
   SOURCE_USER_STATES_COLLECTION,

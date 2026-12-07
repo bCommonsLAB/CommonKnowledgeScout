@@ -19,6 +19,7 @@
  * zaehlt beim Lesen nicht als Schnappschuss.
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { FileLogger } from '@/lib/debug/logger'
 import { getCollection } from '@/lib/mongodb-service'

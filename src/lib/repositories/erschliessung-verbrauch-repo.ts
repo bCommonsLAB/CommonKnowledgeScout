@@ -16,6 +16,7 @@
  * traegt eine neue Kennung und zaehlt — er hat auch gekostet.
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { VerbrauchAufruf, VerbrauchHerkunft, VerbrauchSchritt } from '@/lib/verbrauch/erschliessung-typen'
 import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'

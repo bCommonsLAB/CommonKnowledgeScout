@@ -5,6 +5,8 @@
  * Lesewege gehen OHNE `createIndex` an die Sammlung: Vorschau und Stichprobe
  * des Nachtrags lesen jede Library der Plattform und duerfen dort nichts anlegen.
  */
+
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { ErschliessungVerbrauchDocument } from './erschliessung-verbrauch-repo'

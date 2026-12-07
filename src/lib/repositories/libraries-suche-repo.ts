@@ -8,6 +8,7 @@
  * `libraries-speicher.ts`. Konto-bezogene Zugriffe: `libraries-repo.ts`.
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { Library } from '@/types/library'
 import type { LibrarySucheSpeicher } from './libraries-speicher'

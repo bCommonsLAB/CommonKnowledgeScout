@@ -9,6 +9,7 @@
  * Index-Abfrage (`vector-repo`, P6) und bleiben MongoDB-Form.
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service';
 import { ObjectId, type Collection, type Document, type WithId } from 'mongodb';
 import type { SourceComment, SourceCommentRevision } from '@/types/source-comment';

@@ -15,6 +15,7 @@
  * alten, `korrektur_stand` macht die Version sichtbar.
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { IndexOrt } from '@/lib/repositories/index-ort'

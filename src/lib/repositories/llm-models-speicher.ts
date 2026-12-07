@@ -9,6 +9,8 @@
  * Die Umsetzungen melden Treffer als Zahl oder Wahrheitswert; die Fehlertexte
  * setzen die Fassaden, damit beide Umsetzungen gleich antworten.
  */
+
+import 'server-only'
 import type { LlmModel } from '@/lib/db/llm-models-repo'
 import type { LlmModelAdmin } from '@/lib/db/llm-models-admin-repo'
 

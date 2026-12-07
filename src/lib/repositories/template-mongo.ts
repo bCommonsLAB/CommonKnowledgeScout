@@ -2,6 +2,8 @@
  * @fileoverview Domaene `templates` in MongoDB (Server). Schnittstelle in
  * `template-speicher.ts`.
  */
+
+import 'server-only'
 import type { Collection, Filter } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { TemplateDocument } from '@/lib/templates/template-types'

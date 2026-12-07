@@ -7,6 +7,8 @@
  * Unklares wirft mit Klartext — kein stilles Ergaenzen von `https://`.
  */
 
+import 'server-only'
+
 const LOKALE_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 export class AdressFehler extends Error {}

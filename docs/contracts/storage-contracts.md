@@ -20,7 +20,9 @@ auf Funktions- und Fehler-Ebene.
 - Factory: `src/lib/storage/storage-factory.ts` (`StorageFactory`,
   Singleton, Provider-Auswahl, Server-Kontext)
 - Server-Provider: `src/lib/storage/server-provider.ts`
-  (`getServerProvider`, `setServerContext(true)`)
+  (`getServerProvider`); Server-Teil der Factory mit den Treibern:
+  `src/lib/storage/storage-factory-server.ts` (`getServerStorageFactory`,
+  `server-only`, Welle L6)
 - Provider-Implementierungen: `filesystem-provider.ts`, `nextcloud-provider.ts`,
   `onedrive-provider.ts` (Server-direkt) und die Client-Proxies in
   `storage-factory.ts` (`LocalStorageProvider`, `NextcloudClientProvider`)
@@ -104,10 +106,12 @@ auf Funktions- und Fehler-Ebene.
   **dokumentiert** in `storage-factory.ts:644-664` und absichtlich (sonst
   haetten leere Initial-Renderings existierende Provider invalidiert).
   Neue Sonderfaelle bitte mit Begruendung im Code-Kommentar versehen.
-- `serverContext` ist per Default `false` (Client-Kontext mit
-  HTTP-Proxy-Providern). Server-seitige Aufrufer **muessen** explizit
-  `setServerContext(true)` setzen, sonst landen Calls im falschen
-  HTTP-Pfad. `getServerProvider` macht das automatisch.
+- Ohne Server-Treiber arbeitet die Factory im Client-Kontext (mit
+  HTTP-Proxy-Providern). Server-seitige Aufrufer **muessen** sie ueber
+  `getServerStorageFactory()` holen, sonst landen Calls im falschen
+  HTTP-Pfad. `getServerProvider` macht das automatisch. Die Factory
+  selbst importiert keinen Treiber, auch nicht per `import()`: Sie liegt
+  im Browser-Code (Welle L6).
 - Mongo-Shadow-Twin-IDs sind virtuelle IDs (siehe
   `shadow-twin-architecture.mdc`). Storage-Provider, die diese IDs sehen,
   werfen statt sie zu interpretieren. Aufloesung passiert ausschliesslich

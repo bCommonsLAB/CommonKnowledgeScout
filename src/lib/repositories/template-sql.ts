@@ -2,6 +2,8 @@
  * @fileoverview Domaene `templates` in PostgreSQL/PGlite (Welle P1).
  * Schnittstelle in `template-speicher.ts`, Tabelle in `src/lib/db/schema/templates.ts`.
  */
+
+import 'server-only'
 import { and, desc, eq, isNull, or, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { templates } from '@/lib/db/schema'

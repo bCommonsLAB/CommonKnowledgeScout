@@ -17,6 +17,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
 import { f } from '@/lib/repositories/index-filter'
 import { waehleIndex, type IndexOrt } from '@/lib/repositories/index-ort'

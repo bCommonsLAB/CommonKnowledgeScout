@@ -15,6 +15,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { randomUUID } from 'crypto'
 import { getCollection } from '@/lib/mongodb-service'

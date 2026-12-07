@@ -17,6 +17,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung';
 import type { FavoriteVoter, SourceUserStateValue } from '@/types/source-user-state';
 import { normalizeEmail } from '@/lib/auth/user-email';

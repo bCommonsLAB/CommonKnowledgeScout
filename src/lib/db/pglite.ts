@@ -9,6 +9,8 @@
  * „PGlite failed to initialize properly“ (Probe, Abschnitt 7). Darum liest
  * diese Datei vorher `PG_VERSION` und meldet einen Wechsel ausdruecklich.
  */
+
+import 'server-only'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { PGlite } from '@electric-sql/pglite'

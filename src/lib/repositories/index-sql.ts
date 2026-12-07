@@ -10,6 +10,8 @@
  * gleichnamigen, andere bleiben stehen; Pfade mit Punkt legen fehlende
  * Zwischenobjekte an. `undefined` wird wie bei BSON zu `null`.
  */
+
+import 'server-only'
 import { sql, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { indexDokumente as t } from '@/lib/db/schema'

@@ -12,6 +12,7 @@
  * ein Umbenennen/Verschieben der Datei ueberleben.
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 

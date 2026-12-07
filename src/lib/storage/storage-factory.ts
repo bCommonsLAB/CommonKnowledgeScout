@@ -28,8 +28,9 @@
  */
 
 import { StorageProvider, StorageItem, StorageValidationResult } from './types';
-import { ClientLibrary, StorageConfig } from '@/types/library';
+import { ClientLibrary } from '@/types/library';
 import { OneDriveProvider } from './onedrive-provider';
+import type { OneDriveTokenStore } from './onedrive/token-store';
 import { getSupportedLibraryTypesString } from './supported-types';
 import { AuthLogger } from '@/lib/debug/logger';
 
@@ -604,6 +605,18 @@ export interface FactoryLibrary extends ClientLibrary {
   storageConnectionUpdatedAt?: string;
 }
 
+/**
+ * Treiber, die nur auf dem Server laufen (Welle L6). Die Fabrik liegt auch im
+ * Browser-Code und darf sie deshalb nicht selbst laden; der Server reicht sie
+ * ueber `getServerStorageFactory()` (`storage-factory-server.ts`) herein.
+ */
+export interface ServerStorageDrivers {
+  local(path: string): Promise<StorageProvider>;
+  oneDriveTokenStore(userEmail: string, libraryId: string): Promise<OneDriveTokenStore>;
+  nextcloud(library: FactoryLibrary): Promise<StorageProvider>;
+  inbox(library: FactoryLibrary): Promise<StorageProvider>;
+}
+
 export class StorageFactory {
   private static instance: StorageFactory;
   private libraries: FactoryLibrary[] = [];
@@ -613,9 +626,9 @@ export class StorageFactory {
   private providerConfigKeys = new Map<string, string>();
   private apiBaseUrl: string | null = null;
   private userEmail: string | null = null;
-  // Server-Kontext: true → direkte Provider (WebDAV) statt HTTP-Proxies erstellen.
+  // Server-Kontext: gesetzt → direkte Provider (WebDAV) statt HTTP-Proxies erstellen.
   // Nötig, weil Server-zu-Server-Aufrufe keine Clerk-Session haben.
-  private serverContext = false;
+  private serverDrivers: ServerStorageDrivers | null = null;
 
   private constructor() {}
 
@@ -632,12 +645,13 @@ export class StorageFactory {
   }
 
   /**
-   * Aktiviert den Server-Kontext.
+   * Aktiviert den Server-Kontext mit den Treibern des Servers.
    * Im Server-Kontext werden direkte Provider (z.B. NextcloudProvider via WebDAV)
    * statt HTTP-Proxies erstellt, da Server-zu-Server-Aufrufe keine Clerk-Session haben.
+   * Aufruf nur ueber `getServerStorageFactory()`; Browser-Code kennt die Treiber nicht.
    */
-  setServerContext(isServer: boolean) {
-    this.serverContext = isServer;
+  setServerDrivers(drivers: ServerStorageDrivers) {
+    this.serverDrivers = drivers;
   }
 
   /**
@@ -741,7 +755,7 @@ export class StorageFactory {
       return JSON.stringify({
         type: library.type,
         path: library.path ?? '',
-        server: this.serverContext,
+        server: this.serverDrivers !== null,
         connectionId: library.storageConnectionId,
         connectionUpdatedAt: library.storageConnectionUpdatedAt ?? '',
       });
@@ -749,7 +763,7 @@ export class StorageFactory {
     return JSON.stringify({
       type: library.type,
       path: library.path ?? '',
-      server: this.serverContext,
+      server: this.serverDrivers !== null,
       config: library.config ?? {},
     });
   }
@@ -789,18 +803,17 @@ export class StorageFactory {
 
     // Create provider based on library type
     let provider: StorageProvider;
+    const drivers = this.serverDrivers;
     switch (library.type) {
       case 'local':
-        if (this.serverContext) {
+        if (drivers) {
           // Server-Kontext: direkter Node-fs-Provider statt HTTP-Proxy (kein
           // Clerk-Session noetig). Ermoeglicht serverseitiges Schreiben in lokale
-          // Libraries, u.a. Promote (Inbox -> lokales Archiv, KI-2). Dynamischer
-          // Import, damit `fs` nicht im Client-Bundle landet.
+          // Libraries, u.a. Promote (Inbox -> lokales Archiv, KI-2).
           if (!library.path || library.path.trim().length === 0) {
             throw new Error('Lokale Library hat keinen Speicherpfad konfiguriert.');
           }
-          const { FileSystemProvider } = await import('./filesystem-provider');
-          provider = new FileSystemProvider(library.path);
+          provider = await drivers.local(library.path);
         } else {
           // Client-Kontext: HTTP-Proxy, der /api/storage/filesystem (mit Session) aufruft.
           provider = new LocalStorageProvider(library, this.apiBaseUrl || undefined);
@@ -808,7 +821,6 @@ export class StorageFactory {
         // Set user email if available
         if (this.userEmail && 'setUserEmail' in (provider as unknown as { setUserEmail?: (e: string) => void })) {
           (provider as unknown as { setUserEmail?: (e: string) => void }).setUserEmail?.(this.userEmail);
-          //console.log(`StorageFactory: User-Email an LocalStorageProvider gesetzt`);
         }
         break;
       case 'onedrive': {
@@ -818,38 +830,17 @@ export class StorageFactory {
           oneDrive.setUserEmail(this.userEmail);
         }
         // Server-Kontext: Token-Laden/-Speichern als direkter DB-Zugriff statt
-        // HTTP-Selbst-Aufruf (Testsession 25.08.2026 §2.1). Dynamischer Import,
-        // damit MongoDB nicht im Client-Bundle landet (Muster wie 'local'/'nextcloud').
-        if (this.serverContext && this.userEmail) {
-          const { createDbTokenStore } = await import('./onedrive/token-db');
-          oneDrive.setTokenStore(createDbTokenStore(this.userEmail, library.id));
+        // HTTP-Selbst-Aufruf (Testsession 25.08.2026 §2.1).
+        if (drivers && this.userEmail) {
+          oneDrive.setTokenStore(await drivers.oneDriveTokenStore(this.userEmail, library.id));
         }
         provider = oneDrive;
         break;
       }
       case 'nextcloud':
-        if (this.serverContext) {
+        if (drivers) {
           // Server-Kontext: Direkt den WebDAV-Provider erstellen (kein HTTP-Proxy nötig).
-          // Dynamischer Import, damit das webdav-Paket nicht im Client-Bundle landet.
-          const { NextcloudProvider } = await import('./nextcloud-provider');
-          const nc = (library.config as Record<string, unknown>)?.nextcloud as
-            | { webdavUrl?: string; username?: string; appPassword?: string }
-            | undefined;
-
-          const missing: string[] = [];
-          if (!nc?.webdavUrl) missing.push('webdavUrl');
-          if (!nc?.username) missing.push('username');
-          if (!nc?.appPassword) missing.push('appPassword');
-
-          if (missing.length > 0) {
-            throw new Error(
-              `Nextcloud-Zugangsdaten unvollständig (${missing.join(', ')}). ` +
-              `Die Library liegt auf einer Speicher-Verbindung; bitte unter Mein Konto → Speicher-Verbindungen prüfen.`
-            );
-          }
-
-          // library.path als Basispfad uebergeben (analog zum OneDrive-/Filesystem-Provider)
-          provider = new NextcloudProvider(nc!.webdavUrl!, nc!.username!, nc!.appPassword!, library.id, library.path);
+          provider = await drivers.nextcloud(library);
         } else {
           // Client-Kontext: HTTP-Proxy verwenden, der /api/storage/nextcloud aufruft
           provider = new NextcloudClientProvider(library, this.apiBaseUrl || undefined);
@@ -861,15 +852,10 @@ export class StorageFactory {
       case 'inbox': {
         // Interner, NUR serverseitig konstruierter Inbox-Provider (ADR-0004 II):
         // duenner, content-adressierter Blob-Bereich; kein Client-Proxy.
-        // Dynamischer Import, damit @azure/storage-blob nicht im Client-Bundle landet.
-        // Ablage nach KS_MEDIA_MODE (Welle O2): Azure Blob oder Ordner auf dem Geraet.
-        if (!this.serverContext) {
+        if (!drivers) {
           throw new Error('Inbox-Provider ist nur im Server-Kontext verfügbar (kein Client-Proxy).');
         }
-        const { InboxBlobProvider } = await import('./inbox/inbox-blob-provider');
-        const { createMediaStore } = await import('@/lib/media/create-media-store');
-        const inboxConfig = (library.config as unknown as StorageConfig | undefined) ?? null;
-        provider = new InboxBlobProvider(library.id, createMediaStore(inboxConfig));
+        provider = await drivers.inbox(library);
         break;
       }
       default:

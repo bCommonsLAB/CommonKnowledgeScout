@@ -5,6 +5,8 @@
  * Library). Felder ohne Wert stehen als `null` im Dokument, damit Anfrage und
  * aktives Geraet sich ueber `schluesselHash: null` unterscheiden lassen.
  */
+
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { GeraeteAnfrage, GeraeteSchluesselSpeicher } from './geraete-schluessel-speicher'

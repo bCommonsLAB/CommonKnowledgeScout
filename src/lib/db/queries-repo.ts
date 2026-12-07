@@ -30,6 +30,7 @@
  * - crypto: UUID generation
  */
 
+import 'server-only'
 import crypto from 'crypto'
 import type { QueryLog, QueryRetrievalStep } from '@/types/query-log'
 import { createCacheHash } from '@/lib/chat/utils/cache-key-utils'

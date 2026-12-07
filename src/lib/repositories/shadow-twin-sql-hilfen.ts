@@ -2,6 +2,8 @@
  * @fileoverview Hilfen der SQL-Umsetzung des Twin-Index (Welle P5): Zeile ↔
  * Twin-Dokument und Schreiben an einem Ort im JSON von `artifacts`.
  */
+
+import 'server-only'
 import { sql, type SQL } from 'drizzle-orm'
 import { shadowTwins as t } from '@/lib/db/schema'
 import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'

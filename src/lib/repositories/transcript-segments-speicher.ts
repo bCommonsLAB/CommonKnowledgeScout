@@ -6,6 +6,8 @@
  * mit Spalte `library_id`). Fassade ist `transcript-segments-repo.ts`; sie
  * prueft Eingaben, die Umsetzungen speichern nur. Ein Eintrag je Quelle.
  */
+
+import 'server-only'
 import type { TranscriptSegment } from '@/lib/transkript-verlaesslichkeit/segmente'
 import type { SaveTranscriptSegmentsArgs, TranscriptSegmentsDocument } from './transcript-segments-repo'
 

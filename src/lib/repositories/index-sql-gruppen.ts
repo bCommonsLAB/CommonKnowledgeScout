@@ -12,6 +12,8 @@
  * Objekt ist, laesst sich nicht als Filter-Wert beschreiben — Fehler statt
  * einer stillen leeren Gruppe.
  */
+
+import 'server-only'
 import { sql, type SQL } from 'drizzle-orm'
 import { f, istIndexWert, type IndexFilter, type IndexWert } from './index-filter'
 import type { SqlIndex } from './index-sql'

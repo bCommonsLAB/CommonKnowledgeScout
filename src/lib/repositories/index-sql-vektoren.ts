@@ -13,6 +13,8 @@
  * Laut statt still: Hat die Anfrage eine andere Laenge als die Library oder
  * liegen Vektoren anderer Laenge im Index, ist das ein Fehler.
  */
+
+import 'server-only'
 import { sql } from 'drizzle-orm'
 import type { Document } from 'mongodb'
 import { indexDokumente as t } from '@/lib/db/schema'

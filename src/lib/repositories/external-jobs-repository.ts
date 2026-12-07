@@ -12,6 +12,8 @@
  * Genutzt von Worker, Watchdog, den Routen unter `api/external/jobs` und den
  * Phasen unter `src/lib/external-jobs/`.
  */
+
+import 'server-only'
 import crypto from 'crypto'
 import { getJobsWorkerPoolId } from '@/lib/env'
 import type { StartLock } from '@/lib/external-jobs/start-lock'

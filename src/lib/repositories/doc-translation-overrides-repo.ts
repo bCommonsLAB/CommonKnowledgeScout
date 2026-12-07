@@ -9,6 +9,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { IndexOrt } from './index-ort'
 import { setzeMetaDokument } from './index-meta-schreiben'
 

@@ -8,6 +8,8 @@
  *   Wahrheitswert; Text nach Bytes. Gleichstaende ordnet zusaetzlich die
  *   Kennung (MongoDB: natuerliche Reihenfolge, nicht festgelegt).
  */
+
+import 'server-only'
 import { sql, type SQL } from 'drizzle-orm'
 import { indexDokumente as t } from '@/lib/db/schema'
 import { pfadText } from './index-filter-sql'

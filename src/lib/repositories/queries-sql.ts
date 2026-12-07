@@ -7,6 +7,8 @@
  * der Retrieval-Schritte liegen dort als ISO-Text und kommen mit `Date` zurueck.
  * Felder mit `undefined` fehlen in `daten` (MongoDB schreibt `null`).
  */
+
+import 'server-only'
 import { and, desc, eq, gte, lt, sql, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { queries } from '@/lib/db/schema'

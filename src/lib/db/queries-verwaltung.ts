@@ -13,6 +13,7 @@
  * @module chat
  */
 
+import 'server-only'
 import type { QueryLog } from '@/types/query-log'
 import { fragenSpeicher } from './queries-repo'
 

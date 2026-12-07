@@ -12,6 +12,7 @@
  * In SQL laeuft das Ersetzen in einer Transaktion (alles oder nichts).
  */
 
+import 'server-only'
 import type { VerbrauchAufruf, VerbrauchSchritt } from '@/lib/verbrauch/erschliessung-typen'
 import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'
 import {

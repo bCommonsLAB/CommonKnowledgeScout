@@ -7,6 +7,8 @@
  * Schluessel und Einmal-Code im Klartext kommen hier nie an.
  */
 
+import 'server-only'
+
 /** Eine Anfrage, die ein Geraet nach der Anmeldung einloesen darf. */
 export interface GeraeteAnfrage {
   kennung: string

@@ -12,6 +12,8 @@
  *   PostgreSQL haelt die Zeilensperre gleichzeitige Schreiber an; PGlite hat
  *   eine Verbindung und reiht jede Abfrage hinter die laufende Transaktion.
  */
+
+import 'server-only'
 import { eq } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { externalJobs } from '@/lib/db/schema'

@@ -11,6 +11,7 @@
  * das Migrationsskript, kein Rueckfall auf Altfelder (no-silent-fallbacks).
  */
 
+import 'server-only'
 import { LibraryService } from '@/lib/services/library-service'
 import { getStorageConnection } from '@/lib/repositories/storage-connections-repo'
 import { MIGRATION_HINWEIS } from '@/lib/storage/onedrive/browser-token-key'

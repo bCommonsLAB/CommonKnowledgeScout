@@ -14,6 +14,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
 import type { InstanzBereich, ZeilenArt } from '@/lib/library/instanzdaten-format'
 import { getCollection } from '@/lib/mongodb-service'

@@ -3,6 +3,8 @@
  * Alte Herzschlaege raeumt MongoDB per TTL-Index weg. Zugriffe unveraendert
  * aus `worker-herzschlag-repo.ts` vor der Welle.
  */
+
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import { HERZSCHLAG_TTL_SEKUNDEN, type HerzschlagSpeicher, type WorkerHerzschlag } from './worker-herzschlag-speicher'

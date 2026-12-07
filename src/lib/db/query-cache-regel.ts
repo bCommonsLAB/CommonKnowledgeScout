@@ -12,6 +12,7 @@
  * @module chat
  */
 
+import 'server-only'
 import type { QueryLog } from '@/types/query-log'
 import type { StoryTopicsData } from '@/types/story-topics'
 

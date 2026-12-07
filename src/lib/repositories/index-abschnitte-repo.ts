@@ -8,6 +8,7 @@
  * `index_dokumente`. Meta-Dokumente: `index-meta-lesen.ts`.
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
 import { f, type IndexFilter } from './index-filter'
 import { inMongoFilter } from './index-filter-mongo'

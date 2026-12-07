@@ -23,6 +23,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung';
 import type { SourceComment, SourceCommentRevision } from '@/types/source-comment';
 import { normalizeEmail } from '@/lib/auth/user-email';

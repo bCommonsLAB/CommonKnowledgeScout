@@ -13,6 +13,7 @@
  * Events werden append-only geloggt.
  */
 
+import 'server-only'
 import crypto from 'crypto'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type {

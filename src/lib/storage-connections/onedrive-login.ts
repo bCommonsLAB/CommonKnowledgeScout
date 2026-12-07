@@ -12,6 +12,7 @@
  * Geheimnisse werden nie geloggt.
  */
 
+import 'server-only'
 import type { OneDriveTokens } from '@/lib/storage/onedrive/token-store'
 import type { OneDriveConnectionData } from '@/types/storage-connection'
 import { StorageConnectionInputError } from './errors'

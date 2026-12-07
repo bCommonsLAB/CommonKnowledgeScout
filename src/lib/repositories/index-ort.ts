@@ -13,6 +13,8 @@
  * `waehleIndex` ist die eine Stelle, an der ein Index-Repo zwischen MongoDB
  * und SQL waehlt (ueber `waehleUmsetzung`, Modus nur in `src/lib/db/`).
  */
+
+import 'server-only'
 import type { Collection, Document } from 'mongodb'
 import { brauchtMongoForm, waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { Library } from '@/types/library'

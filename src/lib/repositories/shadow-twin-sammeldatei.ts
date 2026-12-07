@@ -12,6 +12,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection, ensureShadowTwinIndexes, type ShadowTwinDocument } from './shadow-twin-repo'
 import { sqlShadowTwinPflege } from './shadow-twin-pflege-sql'

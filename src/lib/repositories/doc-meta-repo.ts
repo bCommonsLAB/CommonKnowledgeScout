@@ -29,6 +29,7 @@
  * - crypto: Hash generation for collection names
  */
 
+import 'server-only'
 import type { Collection, Document } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { DocMeta } from '@ks/contracts'

@@ -9,6 +9,7 @@
  * Sitzungen, keine Personen: der Endpunkt ist anonym lesbar.
  */
 
+import 'server-only'
 import { STORY_TOC_QUESTION } from '@ks/contracts'
 import { fragenSpeicher } from './queries-repo'
 

@@ -12,6 +12,7 @@
  * @module storage/onedrive
  */
 
+import 'server-only'
 import { LibraryService } from '@/lib/services/library-service'
 import { loadLibraryConnection } from '@/lib/storage-connections/library-storage'
 import { setOneDriveTokens } from '@/lib/storage-connections/connection-service'

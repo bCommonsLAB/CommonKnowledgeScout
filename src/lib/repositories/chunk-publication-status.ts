@@ -14,6 +14,7 @@
  * 'published'.
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
 import { f } from './index-filter'
 import { waehleIndex, type IndexOrt } from './index-ort'

@@ -426,10 +426,10 @@ Damit die Anwendung trotz fünf Betriebsarten leicht bleibt:
 
 | Regel | Stand heute |
 |---|---|
-| **R1. Treiber-Code erreicht nie den Browser.** Datenbank-, Speicher- und Medien-Treiber liegen nur auf dem Server. | **Verletzt** **[gemessen]**. Die Speicher-Fabrik (`src/lib/storage/storage-factory.ts:802-870`) lädt Treiber per `import()` und liegt selbst im Browser-Code (`src/contexts/storage-context.tsx:35`). Der Build erzeugt deshalb Browser-Dateien mit Azure-Speicher (356 KB), WebDAV (101 KB), Drizzle und den Datenbank-Diensten; `next.config.js` muss `mongodb`, `postgres` und `pglite` eigens ausklammern. Im normalen Betrieb holt der Browser sie nicht, aber nur eine Zeile trennt ihn davon. Das Paket `server-only`, das so etwas beim Build abfängt, wird nirgends benutzt. |
+| **R1. Treiber-Code erreicht nie den Browser.** Datenbank-, Speicher- und Medien-Treiber liegen nur auf dem Server. | **Seit L6 gehalten** (Abschnitt 13, „Nach L6"): keine Browser-Datei mit Treiber-Code, `server-only` an Treibern und Repositories, Gewichts-Test prüft es. Vorher **verletzt** **[gemessen]**. Die Speicher-Fabrik (`src/lib/storage/storage-factory.ts:802-870`) lädt Treiber per `import()` und liegt selbst im Browser-Code (`src/contexts/storage-context.tsx:35`). Der Build erzeugt deshalb Browser-Dateien mit Azure-Speicher (356 KB), WebDAV (101 KB), Drizzle und den Datenbank-Diensten; `next.config.js` muss `mongodb`, `postgres` und `pglite` eigens ausklammern. Im normalen Betrieb holt der Browser sie nicht, aber nur eine Zeile trennt ihn davon. Das Paket `server-only`, das so etwas beim Build abfängt, wird nirgends benutzt. |
 | **R2. Was nur eine Betriebsart braucht, lädt nur sie.** | **Verletzt** **[Code]**. Clerk ist auch ohne Anmeldung im Bündel; der OneDrive-Anbieter (2.272 Zeilen) ist fest im Speicher-Kontext jeder Seite; das Auftrags-Panel läuft überall. |
 | **R3. Die Betriebsart entscheidet der Server, nicht der Browser nach dem Laden.** | Teilweise. `KS_DB_MODE` wird nur in `src/lib/db/` ausgewertet (Leitplanke des Zielbilds, eingehalten). Im Browser hängen aber Sprache, Anmeldung und Library-Auswahl an Abrufen nach dem Laden. |
-| **R4. Die Schale hat ein Gewicht, das geprüft wird.** Ein Test liest nach dem Build die Größe des Grundstocks und schlägt bei Überschreitung an, so wie `paket-schnitt.test.ts` die Paketgrenze prüft. | Fehlt. |
+| **R4. Die Schale hat ein Gewicht, das geprüft wird.** Ein Test liest nach dem Build die Größe des Grundstocks und schlägt bei Überschreitung an, so wie `paket-schnitt.test.ts` die Paketgrenze prüft. | Seit L6: `tests/unit/schale/schale-gewicht.test.ts`, Grenze 1.060 KB. |
 | **R5. Die Schale holt nichts über Sammel-Einstiege.** | Verletzt (Abschnitt 7). |
 | **R6. Der Start der Datenbank liegt nie vor dem ersten Bild.** Fenster zuerst, Datenbank danach, Datenbank auf dem Gerät im eigenen Thread. | Verletzt in der Desktop-App (Abschnitt 8). |
 
@@ -447,7 +447,7 @@ daneben.
 | **L3 Punktwolke ruht** (gebaut, Abschnitt 13) | Im Ruhezustand nicht neu zeichnen oder nur wenige Male je Sekunde; bei langsamen Bildwechseln auf ein stehendes Bild umschalten; Wunsch „weniger Bewegung" des Betriebssystems achten. | Rechner im Ruhezustand frei statt zu 99 % belegt. **Gemessen** bei Faktor 6: mit 600 Punkten 30–33 statt 99 %, mit 2.000 Punkten 30 statt 100 %; mit „weniger Bewegung" 8–9 % und kein Bild. | gering; das „Schweben" wird ruhiger, Owner-Entscheid |
 | **L4 Seite kommt fertig vom Server** | Sprache schon auf dem Server festlegen (Cookie und Browser-Sprache werden dort bereits gelesen), `LocaleGate` entfällt; Inhalt der Website-Landingpage auf dem Server holen und als fertige Seite schicken; Fragen und beliebte Fragen gleich mitgeben. | Erstes Bild nach dem ersten Abruf: bei Faktor 6 und langsamer Leitung geschätzt 1 bis 2 statt 11 Sekunden. Kette aus Befund 2 entfällt. | mittel; berührt den Vertrag `website-landingpage` und die Paketgrenze von `@ks/module-website` |
 | **L5 Schale teilen** | Öffentliche Seiten bekommen eine schlanke Schale ohne Speicher-Kontext, Auftrags-Panel und Navigation der App; Anmelde-Dienst blockiert Besucher nicht mehr; keine Dauerverbindung ohne Anmeldung. | Grundstock öffentlicher Seiten geschätzt unter 1 MB; ein Abruf weniger in der Kette. | mittel |
-| **L6 Server-Code aus dem Browser-Bündel** | Speicher-Fabrik in Browser- und Server-Teil trennen, `server-only` an Treibern und Repositories, Sonderregeln in `next.config.js` streichen, Gewichts-Test (R4). | Kein Laufzeitgewinn heute; verhindert, dass die zweite Datenbank im Browser landet. | mittel; gehört in den laufenden Umbau |
+| **L6 Server-Code aus dem Browser-Bündel** (gebaut, Abschnitt 13) | Speicher-Fabrik in Browser- und Server-Teil trennen, `server-only` an Treibern und Repositories, Sonderregeln in `next.config.js` streichen, Gewichts-Test (R4). | Kein Laufzeitgewinn heute; verhindert, dass die zweite Datenbank im Browser landet. **Gemessen:** Grundstock 1.010 → 1.006 KB; Browser-Dateien mit Treiber-Code 4 (500 KB) → keine; Browser-Bündel insgesamt 9,7 → 8,5 MB. | mittel; gehört in den laufenden Umbau |
 | **L7 Desktop-Start** | Fenster sofort mit Startbildschirm; Datenbank-Verbindung nicht im Weg der ersten Seite, kurze Wartezeit mit klarer Meldung; Clerk nicht im Bündel ohne Anmeldung. | Sofort sichtbare Rückmeldung; kein stummes Warten bis 30 Sekunden. | mittel; überschneidet sich mit Welle O3, erst danach |
 
 L1 bis L3 sind voneinander unabhängig und lassen sich getrennt bauen.
@@ -476,7 +476,7 @@ L1 bis L3 sind voneinander unabhängig und lassen sich getrennt bauen.
 - `package.json` verweist auf `scripts/prepare-package.js`, die Datei gibt es
   nicht.
 
-## 13. Nach L1 und L3 (gemessen, 07.12.2026)
+## 13. Nach L1, L3 und L6 (gemessen, 07.12.2026)
 
 Gebaut sind Welle L1 ohne Punkt (d) und Welle L3. Gemessen wurde mit demselben
 Verfahren wie in Abschnitt 2; „vorher" ist der Stand der Abschnitte 1 bis 12.
@@ -680,3 +680,75 @@ ist.
   Test absichern. Dann braucht keine Sprache mehr das deutsche Wörterbuch als
   Rückfall.
 - Danach Welle L2 (Bilder) wie in Abschnitt 10.
+
+### Nach L6 (gemessen, 07.12.2026)
+
+Welle L6 „Server-Code aus dem Browser-Bündel" ist gebaut. Gemessen wie oben:
+`pnpm build` mit frischem `.next`, einmal auf `master` (Stand nach #592,
+L1 (d) schon enthalten) und einmal auf dem Zweig der Welle. „Treiber-Dateien"
+sind Browser-Dateien, in denen das Kennzeichen eines Treibers steht (eine
+Zeichenkette aus dem Code des Pakets, die auch der verkleinerte Build behält;
+Liste in `tests/unit/schale/schale-gewicht.ts`).
+
+**Was gebaut wurde**
+
+- **Speicher-Fabrik geteilt.** `src/lib/storage/storage-factory.ts` lädt keinen
+  Treiber mehr, auch nicht per `import()`. Die Treiber (Dateisystem, WebDAV,
+  OneDrive-Zugangsdaten aus der Datenbank, Inbox mit Medienablage) stehen in
+  `storage-factory-server.ts`; Server-Code holt die Fabrik über
+  `getServerStorageFactory()`. Im Browser arbeitet sie wie bisher über die
+  HTTP-Stellvertreter.
+- **`server-only`** an 181 Dateien: alle Repositories, `src/lib/db` (außer
+  `datenort.ts`, das ohne Treiber ist und von der Anmelde-Schicht im Browser
+  gebraucht wird, und dem Schema, das `drizzle-kit` außerhalb von Next lädt),
+  `src/lib/verbindung`, `src/lib/storage-connections` (außer `errors.ts`),
+  `mongodb-service`, `LibraryService`, Speicher-Treiber und Medienablagen.
+  Ein Probe-Build mit `server-only` an einem Treiber, den Browser-Code
+  erreicht, brach ab; die Sperre wirkt also.
+- **Skripte:** `tsconfig.json` lässt `server-only` auf die leere Fassung zeigen.
+  So laufen `pnpm tsx scripts/…` weiter; Next prüft den Import beim Bauen
+  trotzdem (im Probe-Build belegt).
+- **`next.config.js`:** Die Ausnahmen für `mongodb`,
+  `mongodb-client-encryption`, `postgres`, PGlite, die Drizzle-Treiber und
+  `node:`-Module sind gestrichen. Der Build ist ohne sie grün. Die leeren
+  Node-Bordmittel (`fs`, `net`, `crypto` …) bleiben; sie halten
+  Ersatz-Pakete aus dem Browser fern und hängen nicht an den Treibern.
+- **Gewichts-Test (R4):** `tests/unit/schale/schale-gewicht.test.ts` liest nach
+  dem Build den Grundstock aus `.next/app-build-manifest.json` (Eintrag
+  `/layout`) und schlägt über **1.060 KB** an: gemessen 1.006 bis 1.010 KB, dazu
+  5 % Luft. Das fängt eine neue Abhängigkeit mittlerer Größe oder einen
+  Sammel-Einstieg im Layout, nicht aber kleine Änderungen. Derselbe Test prüft
+  R1: keine Browser-Datei mit Treiber-Kennzeichen. Ohne Build überspringt er
+  laut (Grund im Namen des Tests, Warnung im Protokoll).
+
+**Größen** **[gemessen]**, roh / komprimiert in KB
+
+| | `master` | nach L6 |
+|---|---|---|
+| Grundstock (jede Seite, 25 Dateien) | 1.010 / 305 | **1.006 / 304** |
+| Startseite `/` | 2.325 / 725 | 2.321 / 723 |
+| Galerie und Erkunden `/explore/<slug>` | 1.040 / 316 | 1.035 / 315 |
+| Archiv `/library` | 1.347 / 403 | 1.342 / 401 |
+| Galerie in der App `/library/gallery` | 2.999 / 917 | 2.994 / 915 |
+| alle Browser-Dateien | 483 Dateien, 9.670 | 466 Dateien, 8.527 |
+| davon mit Treiber-Code | **4 Dateien, 500** | **keine** |
+
+Die vier Treiber-Dateien auf `master`: Azure-Speicher (119 und 237 KB),
+WebDAV (101 KB), Drizzle (43 KB). Dazu kamen Datenbank-Dienste und
+Repositories des eigenen Codes; zusammen ist das Browser-Bündel um 1,1 MB
+leichter. MongoDB, postgres.js und PGlite lagen dank der Ausnahmen in
+`next.config.js` nie im Bündel.
+
+Wie Abschnitt 10 erwartet: **kein Laufzeitgewinn.** Der Grundstock bleibt
+gleich (4 KB weniger, das ist die Fabrik ohne ihre Nachlade-Stellen). Der
+Gewinn ist, dass H2 eine dritte Umsetzung „über die Web-Instanz" hinzufügen
+kann, ohne dass Datenbank-Code im Browser landet: Der Build bricht dann ab.
+
+**Geprüft:** `pnpm build` grün; `pnpm lint` ohne Fehler; Typprüfung gegen
+`master` verglichen, keine neuen Fehler; `pnpm test` allein gelaufen (Zahl im
+Hand-off der Welle). Gegen den Build von `master` schlägt der Treiber-Teil des
+Gewichts-Tests an, gegen den Build der Welle nicht.
+
+**Nicht geprüft:** Die Seiten im Browser (nur Build und Tests; das Verhalten
+der Fabrik halten die Tests der Provider-Auswahl fest), die Desktop-App und
+das Embed-Bündel. Die Sonderregel für Node-Bordmittel bleibt ungemessen.
