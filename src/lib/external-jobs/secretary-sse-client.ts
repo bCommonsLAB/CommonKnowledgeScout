@@ -12,6 +12,7 @@
 
 import { getSecretaryConfig } from '@/lib/env'
 import { FileLogger } from '@/lib/debug/logger'
+import { verlangeSecretaryVerbindung } from './secretary-url'
 
 /** SSE-Event vom Secretary Service */
 export interface SecretarySSEEvent {
@@ -59,9 +60,10 @@ export async function streamSecretaryJob(
   options?: SSEClientOptions
 ): Promise<Record<string, unknown>> {
   const envConfig = getSecretaryConfig()
-  const baseUrl = options?.overrideBaseUrl || envConfig.baseUrl
-  const apiKey = options?.overrideApiKey || envConfig.apiKey
-  if (!apiKey) throw new Error('SECRETARY_SERVICE_API_KEY fehlt')
+  const { baseUrl, apiKey } = verlangeSecretaryVerbindung(
+    options?.overrideBaseUrl || envConfig.baseUrl,
+    options?.overrideApiKey || envConfig.apiKey,
+  )
 
   const normalizedBase = baseUrl.replace(/\/$/, '')
   const streamUrl = normalizedBase.endsWith('/api')

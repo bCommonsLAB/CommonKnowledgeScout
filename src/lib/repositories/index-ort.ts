@@ -14,34 +14,48 @@
  * und SQL waehlt (ueber `waehleUmsetzung`, Modus nur in `src/lib/db/`).
  */
 import type { Collection, Document } from 'mongodb'
-import { waehleUmsetzung } from '@/lib/db/umsetzung'
+import { brauchtMongoForm, waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { Library } from '@/types/library'
 import { sqlIndex, type SqlIndex } from './index-sql'
 
 export interface IndexOrt {
   libraryId: string
-  /** Nur fuer die MongoDB-Umsetzung: Name der Index-Sammlung dieser Instanz. */
-  sammlung: string
+  /**
+   * Nur fuer die MongoDB-Umsetzung: Name der Index-Sammlung dieser Instanz.
+   * `null` unter `postgres`, wenn die Library keinen traegt (neu auf dem
+   * Desktop angelegt); die MongoDB-Umsetzung liest ihn ueber `mongoSammlung`.
+   */
+  sammlung: string | null
 }
 
 /** Library-Felder, aus denen der Ort folgt. */
 export type IndexLibrary = Pick<Library, 'id'> & { config?: Library['config'] }
 
+const OHNE_SAMMLUNG =
+  'Die Library muss migriert werden. Bitte Library einmal laden, um automatische Migration auszulösen.'
+
 /**
- * Index-Ort einer Library. Wirft, wenn die Konfiguration keinen
- * Sammlungsnamen traegt (wie bisher `getVectorCollectionName`: die Library
- * muss einmal geladen und damit migriert sein).
+ * Index-Ort einer Library. Unter `mongodb` wirft die Funktion, wenn die
+ * Konfiguration keinen Sammlungsnamen traegt (wie bisher
+ * `getVectorCollectionName`: die Library muss einmal geladen und damit
+ * migriert sein). Unter `postgres` ist der Name nicht noetig (Welle O3).
  */
 export function indexOrtFuer(library: IndexLibrary): IndexOrt {
   if (!library?.id) throw new Error('Index-Ort: Library ohne Kennung')
-  const sammlung = library.config?.chat?.vectorStore?.collectionName
-  if (!sammlung || sammlung.trim().length === 0) {
-    throw new Error(
-      `Collection-Name nicht in Config gefunden für Library ${library.id}. ` +
-      `Die Library muss migriert werden. Bitte Library einmal laden, um automatische Migration auszulösen.`,
-    )
+  const name = library.config?.chat?.vectorStore?.collectionName
+  const sammlung = name && name.trim().length > 0 ? name : null
+  if (sammlung === null && brauchtMongoForm()) {
+    throw new Error(`Collection-Name nicht in Config gefunden für Library ${library.id}. ${OHNE_SAMMLUNG}`)
   }
   return { libraryId: library.id, sammlung }
+}
+
+/** Sammlungsname fuer die MongoDB-Umsetzung; wirft, wenn der Ort keinen traegt. */
+export function mongoSammlung(ort: IndexOrt): string {
+  if (ort.sammlung === null) {
+    throw new Error(`Collection-Name nicht in Config gefunden für Library ${ort.libraryId}. ${OHNE_SAMMLUNG}`)
+  }
+  return ort.sammlung
 }
 
 export interface IndexUmsetzungen<T> {
@@ -55,7 +69,7 @@ export async function waehleIndex<T>(ort: IndexOrt, u: IndexUmsetzungen<T>): Pro
     mongodb: () => async () => {
       // Dynamisch, damit vector-repo (Sammlungs-Zwischenspeicher) nicht im Kreis laedt.
       const { getCollectionOnly } = await import('./vector-repo')
-      return u.mongodb(await getCollectionOnly(ort.sammlung), ort)
+      return u.mongodb(await getCollectionOnly(mongoSammlung(ort)), ort)
     },
     postgres: (db) => () => u.postgres(sqlIndex(db, ort.libraryId)),
   })

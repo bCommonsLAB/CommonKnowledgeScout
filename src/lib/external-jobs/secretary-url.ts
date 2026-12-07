@@ -143,3 +143,29 @@ export function getSecretaryAuthHeaders(
     'X-Secretary-Api-Key': apiKey,
   }
 }
+
+/** Wo Adresse und Schluessel einzutragen sind (Library-Einstellungen). */
+const WO_EINTRAGEN =
+  'Unter Einstellungen → Erweitert → Verarbeitung „Eigene Konfiguration“ einschalten und ' +
+  'Adresse und Schlüssel des Secretary eintragen.'
+
+/**
+ * Verlangt eine vollstaendige Verbindung zum Secretary (Adresse und
+ * Schluessel). Fehlt etwas, wirft sie mit Klartext, was fehlt und wo man es
+ * eintraegt; der Auftrag scheitert damit sichtbar (Welle O3: die
+ * Desktop-App hat keine Server-Umgebung mit `SECRETARY_SERVICE_*`).
+ */
+export function verlangeSecretaryVerbindung(
+  baseUrl: string | undefined,
+  apiKey: string | undefined,
+): { baseUrl: string; apiKey: string } {
+  const adresse = (baseUrl ?? '').trim()
+  const schluessel = (apiKey ?? '').trim()
+  if (adresse === '') {
+    throw new Error(`SECRETARY_SERVICE_URL fehlt: Keine Adresse des Secretary eingerichtet. ${WO_EINTRAGEN}`)
+  }
+  if (schluessel === '') {
+    throw new Error(`SECRETARY_SERVICE_API_KEY fehlt: Kein Schlüssel für den Secretary eingerichtet. ${WO_EINTRAGEN}`)
+  }
+  return { baseUrl: adresse, apiKey: schluessel }
+}
