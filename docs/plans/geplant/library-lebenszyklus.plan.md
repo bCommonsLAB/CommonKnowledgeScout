@@ -793,3 +793,133 @@ wählen über `waehleUmsetzung()` die SQL-Schwester; `src/lib/shadow-twin/**`
 - **Offen:** Wechselnde Datei-Kennungen (Z2) sind nicht gelöst; die
   Tabelle verlässt sich auf keine stabile Kennung. Wer die Migration
   einspielt, entscheidet O3.
+
+### 11.10 Welle P6 (07.12.2026)
+
+Der Index je Library (`doc_meta__<libraryId>`, Name aus
+`config.chat.vectorStore.collectionName`: Meta-Dokument je Datei,
+Abschnitte, Kapitel, Vektoren, Übersetzungen und ihre Korrekturen) hat
+zwei Umsetzungen. Die beiden Stellen aus §11.3, die die MongoDB-Form über
+die Repo-Grenze trugen, sind ersetzt:
+
+- **Index-Ort statt Sammlungsname.** Die Index-Repos bekommen einen
+  `IndexOrt` (`index-ort.ts`: `libraryId`, dazu `sammlung` nur für die
+  MongoDB-Umsetzung); `indexOrtFuer(library)` leitet ihn ab und wirft ohne
+  Sammlungsnamen mit demselben Text wie `getVectorCollectionName`.
+  `waehleIndex(ort, { mongodb, postgres })` ist die eine Stelle, an der ein
+  Index-Repo die Umsetzung wählt (über `waehleUmsetzung`).
+- **Filterbeschreibung statt MongoDB-Filter.** `index-filter.ts` beschreibt
+  Filter als reine Daten (`gleich`, `ungleich`, `einer`, `keiner`,
+  `vorhanden`, `groesser`, `istListe`, `muster`, `musterAlsText`, `oder`,
+  `und`; Hilfen `f.*`, `auswahlAlsFilter`, `rohauswahlAlsFilter`).
+  `inMongoFilter` (`index-filter-mongo.ts`) ergibt das Objekt, das Routen,
+  Retriever und Repos vorher selbst bauten; zwei Bedingungen, die sich nicht
+  zusammenführen lassen, sind ein Fehler statt eines stillen Überschreibens.
+  `filterSql` (`index-filter-sql.ts`) übersetzt in SQL über JSON-Pfade. Die
+  Retriever bekommen `built.index` statt `built.mongo`; Publikations-,
+  Entwurfs-, Website- und Typ-Ausschluss, Suche und Facetten-Auswahl liefern
+  Bedingungen, die der Aufrufer anhängt.
+
+Umgestellt sind die Repos `vector-repo`, `vector-repo-sums`, `vector-rekey`,
+`index-meta-lesen`, `index-meta-schreiben`, `index-abschnitte-repo`,
+`index-dokumente-repo`, `index-aufbau-vermerk`, `doc-meta-felder`,
+`doc-meta-liste`, `chunk-publication-status`, `website-file-ids`,
+`textumfang-zaehlen`, `bestand-zaehlen`, `vector-index-verwaltung` und ihre
+Aufrufer (Routen unter `api/chat/[libraryId]`, DIVA-Klassifikation,
+Retriever, Ingestion, Graph-Dienste, Brücken-Werkzeuge, Aufbau aus dem
+Ordner, Golden Set, Hochrechnung).
+
+- **Schema:** `src/lib/db/schema/index-dokumente.ts`, Migration
+  `drizzle/0006_p6_index.sql`. Eine Tabelle `index_dokumente`,
+  Primärschlüssel `(library_id, id)` (`id` = `_id` des MongoDB-Dokuments),
+  eigene Spalten für `kind` und `file_id` (Indizes je Library), das übrige
+  Dokument als `jsonb` in der Form des MongoDB-Dokuments. Der Vektor steht
+  in `embedding` (pgvector, 4 Byte je Wert) **ohne feste Dimension**, die
+  Dimension je Zeile daneben: Libraries rechnen mit verschiedenen Modellen.
+- **Galerie:** `index-sql-galerie.ts` verbindet Index, Sterne
+  (`source_user_states`) und Kommentare (`source_comments`) in einer
+  Abfrage, wie die `$lookup`-Pipeline: Mitglied bekommt Zahl, Namen und
+  „eigener Stern“, Gast bei `starCountsPublic` nur die Zahl, sonst nichts
+  (ADR 0012); Sortierung nach Sternen, Priorität und Datum wie
+  `buildGallerySort`, Spalten-Sortierung mit leeren Werten am Ende.
+  Facetten (`index-sql-facetten.ts`) zählen wie `$facet`: Wert oben oder in
+  `docMetaJson`, Listen je Element, Auswahl der eigenen Facette
+  ausgenommen, aufsteigend. Gruppen (`findDocsGrouped`) und Summen wie
+  bisher.
+- **Vektorsuche:** `index-sql-vektoren.ts`, exakt nach Kosinus-Abstand
+  (`<=>`), ohne Näherungs-Index. Bedeutung wie `$vectorSearch`: ohne
+  `kind` nur Abschnitte und Kapitel, Score = (1 + Kosinus) / 2 wie Atlas
+  bei `cosine`. Ein HNSW-Index bräuchte eine feste Dimension (und höchstens
+  2.000 Werte bei `vector`); Modelle mit 2.048 Werten gibt es im Bestand.
+  **Gemessene Grenze** (PGlite im Prozess, 2.048 Werte je Vektor, topK 20,
+  Median aus 5 Läufen, Test `index-vektoren-messung` mit
+  `KS_P6_MESSUNG=1`, Entwicklungsrechner unter Windows, 07.12.2026):
+
+  | Abschnitte | ohne Filter | mit Filter (Facette, ¼ der Abschnitte, + Entwurfs-Ausschluss) | Schreiben |
+  |---|---|---|---|
+  | 5.000 | 310 ms | 168 ms | 66 s |
+  | 10.000 | 575 ms | 270 ms | 61 s für 5.000 dazu |
+  | 20.000 | 1.540 ms | 579 ms | 134 s für 10.000 dazu |
+
+  Die Suche wächst mit der Zahl der Abschnitte (bei 20.000 etwas stärker
+  als linear). **Grenze:** Bis etwa 10.000 Abschnitte je Library bleibt
+  eine Frage unter 0,6 s, bei 20.000 sind es 1,5 s ohne Filter. Große
+  Konferenz-Libraries haben über 40.000 Abschnitte; für sie braucht die
+  Desktop-Instanz einen Näherungs-Index (offen für O3). Schreiben
+  kostet rund 13 s je 1.000 Vektoren (Aufbau aus dem Ordner).
+- **Laut statt still:** Ein Vektor mit anderer Länge als die Dimension der
+  Library wird beim Schreiben abgelehnt; eine Anfrage anderer Länge, oder
+  Vektoren anderer Länge im Index der Library, sind bei der Suche ein
+  Fehler. Nichts wird gekürzt oder umgerechnet.
+- **Index-Verwaltung und Diagnose:** `vektorSuchArt()` meldet `exakt`; die
+  Routen `index` und `index-status` antworten dann „exakte Suche, kein
+  Suchindex“ mit den Zahlen, statt Atlas zu fragen; `ensureVectorIndex`,
+  `dropVectorIndex` und `ensureFacetIndexes` haben nichts zu tun.
+  `index-status-extended` (Atlas-Diagnose mit Schreib-/Lese-Test) antwortet
+  unter `postgres` mit 501 und klarer Meldung; eine eigene Desktop-Diagnose
+  ist nicht gebaut.
+- **Gewollte Abweichungen in SQL:**
+  - Muster (`muster`) sind POSIX-Ausdrücke (`~`, `~*`) statt PCRE; für
+    die Muster im Code (Anfang, Text, Ziffern) gleich.
+  - Gleichstände ordnet zusätzlich die Kennung (Bytes); `favoriteVoters`
+    stehen nach Zeitpunkt des Sterns.
+  - Datumswerte kommen als ISO-Text zurück (der Index speichert sie so).
+  - Vektoren speichert SQL als float32, MongoDB als float64; Scores
+    weichen ab der siebten Stelle ab.
+  - Kein Zeitlimit für Textumfang und Vektorsuche (PGlite kennt kein
+    `statement_timeout` je Abfrage); `maxTimeMS` wirkt nur unter MongoDB.
+  - Gruppen-Schlüssel, die Listen sind, und Sortieren nach Listenfeldern
+    sind ein Fehler statt MongoDBs Sonderregeln.
+  - Falsche Vektorlänge wirft nur unter SQL (MongoDB unverändert).
+  - Ein Dokument ohne Kennung, Art oder `fileId` (Text) oder mit fremder
+    `libraryId` lehnt SQL beim Schreiben ab; MongoDB nimmt es an.
+  - Der Website-Ausschluss mit einer Website-Seite ohne `fileId` wirft,
+    statt sie still zu ersetzen.
+- **Contract-Tests:** `index-aufbau-vertrag` (Ingest, zweiter Ingest,
+  Vektoren zurücklesen, Seiten nach `fileId`, Aufbau-Vermerk, Umschlüsseln
+  und Löschen) und `index-galerie-vertrag` (Filter aller Arten) gegen
+  Mongo-Attrappe und PGlite; Galerie mit Sternen (ADR 0012), Seiten und
+  Facetten sowie `index-vektoren-vertrag` (Kosinus, Filter, Dokumentsuche,
+  Längenfehler, Index-Verwaltung) nur gegen PGlite mit festen Werten, weil
+  die Attrappe `$lookup`, `$facet` und Atlas `$vectorSearch` nicht
+  nachbildet. `index-filter-mongo` belegt, dass die Beschreibung unter
+  MongoDB die alten Objekte ergibt; die vorhandenen Tests der Filter
+  (`publication-filter`, `docs-suchfilter`, `facet-scope`,
+  `website-ausschluss`, `stern-filter`) vergleichen über `inMongoFilter`
+  mit den alten Objekten. Neue Fähigkeiten der Attrappe (Suchindex-Meldung,
+  `bulkWrite` mit Upsert, `$type`, `$gt`, `$expr` mit `$regexMatch`,
+  Pfad-Projektion an `find`): `tests/unit/db/mongo-attrappe-p6.ts`.
+- **Bleibt auf MongoDB:** `index-status-extended`, `storage-remap`
+  (`remap-index`), `integration-tests/validators`, `speicher/**`, Skripte
+  unter `scripts/`, die alte Sammlung `doc_meta` (`doc-meta-repo`,
+  nur `computeDocMetaCollectionName` wird noch genutzt) und
+  `doc_relations` (nicht Teil von P6).
+- **Vorgefunden, nicht behoben:** `summaryTask` in `chunks.ts` filtert mit
+  `kind: 'chunk'`; `convertShortTitleToFileIds` vergleicht mit der ganzen
+  Liste; die Summary-Retriever schließen Entwürfe nicht aus; Suchbegriffe
+  gehen unmaskiert als Muster in die Abfrage; `getDocumentCount` und
+  `getFilteredDocumentCount` liefern bei einem Fehler still 0.
+- **Offen für O3:** wer die Migration beim Start einspielt (pgvector lädt
+  `src/lib/db/pglite.ts` schon seit P0); ein Näherungs-Index, falls eine
+  Library über der gemessenen Grenze liegt (feste Dimension je Library
+  nötig, z. B. eigene Spalte oder Teil-Index je Dimension).
