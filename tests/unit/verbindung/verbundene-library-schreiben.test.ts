@@ -69,13 +69,16 @@ afterEach(() => {
 })
 
 describe('Faehigkeiten folgen der Rolle an der Web-Instanz', () => {
-  it('Co-Creator: Sterne setzen; Fragen, Aendern, Dateien, Auftraege gesperrt', async () => {
+  it('Co-Creator: Sterne setzen, Auftraege ansehen und steuern; Fragen, Aendern, Dateien, neue Auftraege gesperrt', async () => {
     expect(await faehigkeitenFuerLibrary('fern-ko', 'co-creator')).toMatchObject({
       lesen: true, sterneSetzen: true, fragenStellen: false, aendern: false, dateien: false, auftraege: false,
+      auftraegeSehen: true, auftraegeSteuern: true,
     })
   })
-  it('Leserin: keine Sterne', async () => {
-    expect(await faehigkeitenFuerLibrary('fern-lesen', 'reader')).toMatchObject({ sterneSetzen: false, fragenStellen: false })
+  it('Leserin: keine Sterne, Auftraege nur ansehen', async () => {
+    expect(await faehigkeitenFuerLibrary('fern-lesen', 'reader')).toMatchObject({
+      sterneSetzen: false, fragenStellen: false, auftraegeSehen: true, auftraegeSteuern: false,
+    })
   })
 })
 

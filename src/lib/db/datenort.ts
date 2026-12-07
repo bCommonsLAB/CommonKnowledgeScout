@@ -113,7 +113,8 @@ export function libraryHatMehrereNutzer(ort: Datenort, eigeneInstanzMehrereNutze
 
 /** In der eigenen Datenbank geht alles, was die Instanz kann. */
 const ALLES: Readonly<LibraryFaehigkeiten> = Object.freeze({
-  lesen: true, aendern: true, sterneSetzen: true, fragenStellen: true, auftraege: true, dateien: true,
+  lesen: true, aendern: true, sterneSetzen: true, fragenStellen: true,
+  auftraege: true, auftraegeSehen: true, auftraegeSteuern: true, dateien: true,
 })
 
 /**
@@ -123,26 +124,37 @@ const ALLES: Readonly<LibraryFaehigkeiten> = Object.freeze({
  * gesperrt: Der Chat braucht die Suche ueber die Web-Instanz und ein
  * Sprachmodell ueber den Secretary — ob der Helfer im Buero-Modus den
  * Secretary selbst ruft, ist eine offene Frage des Owners (Pruefung Frage 2).
- * Aendern, Dateien (H3b) und Auftraege (H4) noch nicht.
+ * Aendern und Dateien (H3b) noch nicht.
+ *
+ * Welle H4: Auftraege dieser Library liegen an der Web-Instanz und laufen
+ * dort mit ihrem Secretary. Ansehen darf jede lesende Person (die eigenen),
+ * abbrechen und neu einreihen Besitzerin und Co-Creators. Neue Auftraege
+ * anlegen bleibt gesperrt: Dafuer braeuchte die App die Dateien (H3b), und
+ * wer im Buero-Modus den Secretary ruft, ist offen (E10).
  */
 export function faehigkeitenAmDatenort(ort: Datenort, rolle?: FernRolle): Readonly<LibraryFaehigkeiten> {
   switch (ort.art) {
     case 'eigene-datenbank':
       return ALLES
-    case 'web-instanz':
+    case 'web-instanz': {
+      const mitgestalten = rolle === 'owner' || rolle === 'co-creator'
       return {
         lesen: true,
         aendern: false,
-        sterneSetzen: rolle === 'owner' || rolle === 'co-creator',
+        sterneSetzen: mitgestalten,
         fragenStellen: false,
         auftraege: false,
+        auftraegeSehen: true,
+        auftraegeSteuern: mitgestalten,
         dateien: false,
         kennzeichen: 'verbunden',
         hinweis:
           `Diese Bibliothek liegt an der Web-Instanz ${ort.adresse}. Hier kannst du sie lesen: Galerie, ` +
-          'Fragenverlauf, Vorlagen; als Besitzerin oder Co-Creator auch Sterne setzen. Ändern, Fragen stellen, ' +
+          'Fragenverlauf, Vorlagen und deine Aufträge; als Besitzerin oder Co-Creator auch Sterne setzen und ' +
+          'Aufträge abbrechen oder neu einreihen (die Web-Instanz führt sie aus). Ändern, Fragen stellen, neue ' +
           'Aufträge und Dateien gehen von dieser App aus noch nicht; bis dahin bitte in der Web-Instanz im Browser.',
       }
+    }
     default: {
       const unbekannt: never = ort
       throw new Error(`Unbekannter Datenort: ${JSON.stringify(unbekannt)}`)

@@ -83,7 +83,8 @@ describe('Datenort nach Neustart', () => {
     expect(await faehigkeitenFuerLibrary('fern-1')).toMatchObject({ lesen: true, aendern: false, auftraege: false, dateien: false, kennzeichen: 'verbunden' })
     expect(datenortDerLibrary('fern-1')).toEqual({ art: 'web-instanz', adresse: WEB })
     expect(await faehigkeitenFuerLibrary('lokal-1')).toEqual({
-      lesen: true, aendern: true, sterneSetzen: true, fragenStellen: true, auftraege: true, dateien: true,
+      lesen: true, aendern: true, sterneSetzen: true, fragenStellen: true,
+      auftraege: true, auftraegeSehen: true, auftraegeSteuern: true, dateien: true,
     })
     expect(aufrufe).toHaveLength(0)
   })
