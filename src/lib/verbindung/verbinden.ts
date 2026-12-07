@@ -97,6 +97,15 @@ async function einloesen(adresse: string, code: string, pruefwort: string): Prom
   return { schluessel: daten.schluessel, kennung: daten.kennung }
 }
 
+/** Fenster geschlossen, Zeit abgelaufen, Seite nicht ladbar: die Person soll den Grund lesen. */
+async function anmelden(bruecke: GeraeteBruecke, start: string, rueck: string): Promise<string> {
+  try {
+    return await bruecke.anmeldeFenster(start, rueck)
+  } catch (error) {
+    throw new VerbindenFehler(error instanceof Error ? error.message : String(error))
+  }
+}
+
 /** Verbindet dieses Geraet; haelt waehrenddessen das Anmelde-Fenster offen. */
 export async function verbinden(adresseRoh: unknown): Promise<VerbindungsStand> {
   const bruecke = sichereBruecke()
@@ -112,7 +121,7 @@ export async function verbinden(adresseRoh: unknown): Promise<VerbindungsStand> 
     const zustand = randomBytes(16).toString('hex')
     const name = geraetName()
     const start = `${adresse}/geraet-verbinden?${new URLSearchParams({ name, challenge: challengeAus(pruefwort), zustand })}`
-    const ziel = new URL(await bruecke.anmeldeFenster(start, `${adresse}/geraet-verbinden/fertig`))
+    const ziel = new URL(await anmelden(bruecke, start, `${adresse}/geraet-verbinden/fertig`))
     if (ziel.searchParams.get('zustand') !== zustand) throw new VerbindenFehler('Die Antwort gehört nicht zu dieser Anmeldung.')
     if (ziel.searchParams.get('abgebrochen') === '1') throw new VerbindenFehler('Verbinden abgebrochen.')
     const code = ziel.searchParams.get('code')

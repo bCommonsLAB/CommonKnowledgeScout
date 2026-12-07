@@ -24,13 +24,13 @@ import { POST as fernPost } from '@/app/api/geraete/fern/route'
 import { anfrageStellen, geraeteListen, geraetWiderrufen } from '@/lib/geraete/geraete-schluessel-service'
 import { datenortDerLibrary } from '@/lib/db/datenort'
 import { BRUECKE_SCHLUESSEL, type GeraeteBruecke } from '@/lib/verbindung/geraete-bruecke'
-import { trennen, verbinden, verbindungsStand } from '@/lib/verbindung/verbinden'
+import { trennen, verbinden, VerbindenFehler, verbindungsStand } from '@/lib/verbindung/verbinden'
 import { verbundeneLibrariesAbrufen } from '@/lib/verbindung/verbundene-libraries'
 
 const WEB = 'https://web.example.org'
 const PERSON = 'person@example.org'
 
-interface FensterVerhalten { art: 'bestaetigen' | 'abbrechen' | 'fremder-zustand' }
+interface FensterVerhalten { art: 'bestaetigen' | 'abbrechen' | 'fremder-zustand' | 'geschlossen' }
 
 function attrappenBruecke(sicher = true): GeraeteBruecke & { inhalt: string | null; fenster: FensterVerhalten } {
   const b = {
@@ -41,6 +41,7 @@ function attrappenBruecke(sicher = true): GeraeteBruecke & { inhalt: string | nu
     ablageSchreiben: async (s: string) => { b.inhalt = s },
     ablageLoeschen: async () => { b.inhalt = null },
     anmeldeFenster: async (start: string, rueck: string) => {
+      if (b.fenster.art === 'geschlossen') throw new Error('Das Anmelde-Fenster wurde geschlossen; Verbinden abgebrochen.')
       const p = new URL(start).searchParams
       const zustand = b.fenster.art === 'fremder-zustand' ? 'fremd' : p.get('zustand') ?? ''
       if (b.fenster.art === 'abbrechen') return `${rueck}?${new URLSearchParams({ abgebrochen: '1', zustand })}`
@@ -115,6 +116,8 @@ describe('Verbinden', () => {
     await expect(verbinden(WEB)).rejects.toThrow(/abgebrochen/)
     bruecke.fenster = { art: 'fremder-zustand' }
     await expect(verbinden(WEB)).rejects.toThrow(/nicht zu dieser Anmeldung/)
+    bruecke.fenster = { art: 'geschlossen' }
+    await expect(verbinden(WEB)).rejects.toThrow(VerbindenFehler)
     expect(bruecke.inhalt).toBeNull()
   })
 
