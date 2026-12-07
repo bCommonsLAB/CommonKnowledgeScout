@@ -1,10 +1,12 @@
 /**
- * @fileoverview Die Liste der Fern-Aufrufe (Welle O4, H2).
+ * @fileoverview Die Liste der Fern-Aufrufe (Welle O4, H2, H3).
  *
  * Jeder Eintrag nennt sein Recht (`fern-eintrag.ts`). H2 bringt die
  * lesenden Domaenen einer Library: Library-Steckbrief, Index (Galerie,
  * Facetten, Detail), Twin-Index, Vorlagen, Modelle, Chats mit Fragen, Sterne.
- * Schreibende Aufrufe kommen mit H3, Auftraege mit H4.
+ * H3 bringt die schreibenden: Sterne setzen, Chats und Fragen ablegen
+ * (Eigenes), Twin-Index, Index mit Vektoren und Verbrauch (Mitgestalten).
+ * Auftraege kommen mit H4.
  */
 import 'server-only'
 import type { FernEintrag } from './fern-eintrag'
@@ -14,6 +16,11 @@ import { FERN_LESEN_LIBRARY } from './fern-lesen-library'
 import { FERN_LESEN_STERNE } from './fern-lesen-sterne'
 import { FERN_LESEN_TWINS } from './fern-lesen-twins'
 import { FERN_LESEN_VORLAGEN } from './fern-lesen-vorlagen'
+import { FERN_SCHREIBEN_CHATS } from './fern-schreiben-chats'
+import { FERN_SCHREIBEN_INDEX } from './fern-schreiben-index'
+import { FERN_SCHREIBEN_STERNE } from './fern-schreiben-sterne'
+import { FERN_SCHREIBEN_TWINS } from './fern-schreiben-twins'
+import { FERN_SCHREIBEN_VERBRAUCH } from './fern-schreiben-verbrauch'
 import { geraetWiderrufen } from './geraete-schluessel-service'
 import { librariesDerPerson } from './libraries-der-person'
 
@@ -24,6 +31,7 @@ const O4: Record<string, FernEintrag> = {
 
 const TABELLEN: Array<Record<string, FernEintrag>> = [
   O4, FERN_LESEN_LIBRARY, FERN_LESEN_INDEX, FERN_LESEN_TWINS, FERN_LESEN_VORLAGEN, FERN_LESEN_CHATS, FERN_LESEN_STERNE,
+  FERN_SCHREIBEN_STERNE, FERN_SCHREIBEN_CHATS, FERN_SCHREIBEN_TWINS, FERN_SCHREIBEN_INDEX, FERN_SCHREIBEN_VERBRAUCH,
 ]
 
 function zusammenfuehren(): ReadonlyMap<string, FernEintrag> {

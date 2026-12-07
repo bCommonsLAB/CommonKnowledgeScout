@@ -99,3 +99,17 @@ export function projektion(a: Record<string, unknown>, name: string): Record<str
   }
   return p as Record<string, number>
 }
+
+/** Datum (kommt als `{ "@datum": … }` und ist nach `fernDurchgehen` ein `Date`). */
+export function datum(a: Record<string, unknown>, name: string): Date {
+  const w = a[name]
+  if (!(w instanceof Date) || Number.isNaN(w.getTime())) throw new FernArgumentFehler(`Argument „${name}“ muss ein Datum sein.`)
+  return w
+}
+
+/** Zeitpunkt als ISO-Text (Twins, Verbrauch schreiben ihn so). */
+export function isoZeit(a: Record<string, unknown>, name: string): string {
+  const w = text(a, name)
+  if (Number.isNaN(Date.parse(w))) throw new FernArgumentFehler(`Argument „${name}“ ist kein Zeitpunkt.`)
+  return w
+}
