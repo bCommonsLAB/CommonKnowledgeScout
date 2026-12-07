@@ -41,6 +41,7 @@ import { StorageProvider, StorageItem, StorageError } from '@/lib/storage/types'
 import { AuthLogger } from '@/lib/debug/logger';
 import { isSupportedLibraryType } from '@/lib/storage/supported-types';
 import { StorageReauthDialog } from '@/components/shared/storage-reauth-dialog';
+import { sollZumStartWeiterleiten } from './start-weiterleitung';
 
 // Erweitere den StorageProvider um getAuthInfo
 interface ExtendedStorageProvider extends StorageProvider {
@@ -388,8 +389,9 @@ export const StorageContextProvider = ({ children }: { children: React.ReactNode
           // Settings-Redirect nur wenn EIGENE Libraries fehlen und kein Co-Creator-Zugang besteht
           if (ownLibraries.length === 0 && coCreatorLibraries.length === 0 && !hasRedirectedToSettings && typeof window !== 'undefined') {
             const currentPath = window.location.pathname;
-            // Nur weiterleiten, wenn wir nicht bereits auf der Settings-Seite sind
-            if (!currentPath.startsWith('/settings')) {
+            // Nicht aus den Einstellungen und nicht von /start selbst weiterleiten
+            // (sonst laedt /start sich alle 500 ms neu, siehe start-weiterleitung.ts)
+            if (sollZumStartWeiterleiten(currentPath)) {
               setHasRedirectedToSettings(true);
               
               // Nur Creators zum angemeldeten Dashboard weiterleiten (dort
