@@ -12,6 +12,9 @@ export default defineConfig({
       // Nur fuer Tests: Zugriff auf Galerie-Interna im Paket. App-Code darf
       // diesen Pfad nicht nutzen (galerie-schnitt.test.ts prueft das).
       '@ks/module-explorer/gallery': fileURLToPath(new URL('./packages/module-explorer/src/gallery', import.meta.url)),
+      // `server-only` (Welle O4): Next loest es beim Bauen selbst auf; im Test
+      // gilt dieselbe leere Server-Fassung wie im Server-Buendel von Next.
+      'server-only': fileURLToPath(new URL('./node_modules/next/dist/compiled/server-only/empty.js', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
