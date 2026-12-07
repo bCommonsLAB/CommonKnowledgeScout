@@ -23,6 +23,8 @@ import { cleanup, render, screen, fireEvent } from '@testing-library/react'
 import { Provider, createStore } from 'jotai'
 import { CreateLibraryDialog } from '@/components/library/create-library-dialog'
 import { seedLibrarySelection } from '@ks/shell/testing'
+import { AuthModeProvider } from '@/lib/auth/mode-context'
+import type { AuthMode } from '@/lib/auth/mode'
 import type { ClientLibrary } from '@/types/library'
 
 vi.mock('@ks/ui', async (orig) => ({
@@ -39,11 +41,13 @@ function makeLibrary(overrides: Partial<ClientLibrary> = {}): ClientLibrary {
   } as ClientLibrary
 }
 
-async function renderDialog(store = createStore(), onOpenChange = () => {}) {
+async function renderDialog(store = createStore(), onOpenChange = () => {}, mode: AuthMode = 'clerk') {
   const view = render(
-    <Provider store={store}>
-      <CreateLibraryDialog open={true} onOpenChange={onOpenChange} />
-    </Provider>,
+    <AuthModeProvider mode={mode}>
+      <Provider store={store}>
+        <CreateLibraryDialog open={true} onOpenChange={onOpenChange} />
+      </Provider>
+    </AuthModeProvider>,
   )
   // Der Wizard kommt nachgeladen; der Titel zeigt, dass er steht.
   await screen.findByText('Neue Bibliothek erstellen', {}, { timeout: 10000 })
@@ -101,5 +105,12 @@ describe('CreateLibraryDialog (Anlege-Wizard)', () => {
     await renderDialog(createStore(), onOpenChange)
     fireEvent.click(screen.getByRole('button', { name: /Abbrechen/i }))
     expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('Welle O3: im Modus lokal fragt der Wizard keine Konto-Zugaenge ab', async () => {
+    await renderDialog(createStore(), () => {}, 'lokal')
+    expect(screen.getByText('Neue Bibliothek erstellen')).toBeTruthy()
+    const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]))
+    expect(urls.filter((u) => u.includes('storage-connections'))).toEqual([])
   })
 })

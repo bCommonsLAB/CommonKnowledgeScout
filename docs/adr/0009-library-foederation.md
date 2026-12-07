@@ -91,3 +91,39 @@ Rechtesystem.
   Korrektur-Notiz mit Verweis hierher ergänzt.
 - Umsetzung frühestens Welle M8 (siehe
   [`migrations-strategie.md`](../architecture/migrations-strategie.md)).
+
+## Offener Gedanke: ein Chat über mehrere Libraries (07.12.2026, nicht entschieden)
+
+Über die zwei Brückentypen hinaus soll ein Chat **mehrere Libraries zugleich**
+befragen können: Die Suche liefert Abschnitte aus mehreren Libraries, eine
+Antwort entsteht daraus, mit Belegen. Jeder Beleg muss sich öffnen lassen.
+Die Libraries können auf verschiedenen Instanzen liegen, etwa auf dem Server
+und auf Geräten (ADR 0013, ADR 0015). Festgehalten als Richtung, damit
+spätere Entscheidungen sie nicht verbauen:
+
+- **Die Frage wandert als Text, nicht als Vektor.** Vektoren aus
+  verschiedenen Einbettungsmodellen sind nicht vergleichbar. Jede befragte
+  Library übersetzt die Frage selbst mit ihrem eigenen Modell, sucht in ihrem
+  eigenen Index und gibt Kandidaten als Text zurück (Abschnitt, Dokument,
+  Fundstelle). Libraries mit demselben Modell können eine Übersetzung teilen.
+- **Das Sprachmodell läuft nur bei der fragenden Instanz.** Die befragten
+  Instanzen übersetzen eine kurze Frage und suchen; sie schreiben keine
+  Antwort. Das hält Kosten und Last dort klein.
+- **Trefferwerte verschiedener Libraries sind nicht vergleichbar.** Jedes
+  Modell misst anders; die Kandidaten werden deshalb nach Rang zusammengeführt
+  (z. B. reciprocal rank fusion) oder bei der fragenden Instanz einmal
+  gemeinsam neu geordnet — nicht nach dem rohen Wert sortiert.
+- **Die Vektorgröße bleibt Sache jeder Library.** Eine feste Größe je Library
+  (Voraussetzung für einen Näherungsindex, siehe Plan `offline-desktop`,
+  „Offen nach O3") steht dem nicht im Weg.
+
+Offen und noch auszutüfteln:
+
+1. **Belege über Instanzgrenzen:** Kann ein Beleg in die Library auf einer
+   anderen Instanz führen (Adresse, Berechtigung, Gerät offline), oder müssen
+   die Libraries für den gemeinsamen Chat auf einer Instanz zusammengeführt
+   werden, damit ihre Belege sichtbar sind?
+2. **Einwilligung:** Gilt das Modell aus §1 (B gibt sich frei, read-only)
+   unverändert für den gemeinsamen Chat?
+3. **Gerät als befragte Instanz:** Es braucht ein Modell, um Fragen zu
+   übersetzen (lokal oder über den Secretary).

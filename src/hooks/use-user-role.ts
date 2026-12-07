@@ -10,7 +10,7 @@
 
 "use client"
 
-import { useUser } from "@/lib/auth/client"
+import { useAuthCapabilities, useUser } from "@/lib/auth/client"
 import { useLibraries } from '@ks/shell/react'
 
 export type UserRole = 'creator' | 'guest'
@@ -31,6 +31,7 @@ export type UserRole = 'creator' | 'guest'
 export function useUserRole() {
   const { user, isLoaded } = useUser()
   const libraries = useLibraries()
+  const { multipleUsers } = useAuthCapabilities()
 
   if (!isLoaded || !user) {
     return {
@@ -45,8 +46,10 @@ export function useUserRole() {
   // Rollen werden über Library-Ownership verwaltet, nicht über Clerk Metadata
   // Wenn keine Libraries geladen sind, wird der Benutzer als Guest behandelt
   // (bis die Libraries geladen sind)
+  // Ohne mehrere Nutzer (Desktop, Welle O3) ist, wer die App oeffnet, ihr
+  // Besitzer (Entscheid E3) und legt auch die erste Library selbst an.
   const isOwnerOfLibrary = libraries.length > 0
-  const role: UserRole = isOwnerOfLibrary ? 'creator' : 'guest'
+  const role: UserRole = isOwnerOfLibrary || !multipleUsers ? 'creator' : 'guest'
 
   return {
     role,

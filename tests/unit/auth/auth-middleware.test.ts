@@ -80,6 +80,28 @@ describe('clerkMiddleware der Anmelde-Schicht', () => {
     expect(clerk.clerkAuth.protect).toHaveBeenCalledTimes(2)
   })
 
+  it('Welle O3: ohne mehrere Nutzer antworten Mitglieder, MCP und Wartekorb mit 404 und Klartext', async () => {
+    vi.stubEnv('KS_AUTH_MODE', 'lokal')
+    const handler = vi.fn(async () => NextResponse.next())
+    const mw = clerkMiddleware(handler)
+    const api = (await mw(anfrage('GET', '/api/libraries/abc/members'), event)) as Response
+    expect(api.status).toBe(404)
+    expect(await api.json()).toEqual({ error: expect.stringMatching(/nur in der Web-Instanz mit Anmeldung/) })
+    const seite = (await mw(anfrage('GET', '/library/inbox'), event)) as Response
+    expect(seite.status).toBe(404)
+    expect(await seite.text()).toMatch(/Desktop-App arbeitet lokal/)
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('Welle O3: im Modus clerk bleiben dieselben Pfade unberuehrt', async () => {
+    vi.stubEnv('KS_AUTH_MODE', 'clerk')
+    const handler = vi.fn(async () => NextResponse.next())
+    const mw = clerkMiddleware(handler)
+    await mw(anfrage('GET', '/api/libraries/abc/members'), event)
+    await mw(anfrage('GET', '/library/inbox'), event)
+    expect(handler).toHaveBeenCalledTimes(2)
+  })
+
   it('ohne KS_AUTH_MODE scheitert jede Anfrage laut', () => {
     vi.stubEnv('KS_AUTH_MODE', undefined)
     const handler = vi.fn()

@@ -201,6 +201,82 @@ Testprozess, ohne Docker; CI prüft zusätzlich gegen PostgreSQL 18.
 - Sicherung: Ordner kopieren, solange die App geschlossen ist; ein
   Export-Knopf ist ein späterer Schritt.
 
+Gebaut (Welle O3, 07.12.2026):
+
+- **Start an einer Stelle:** `electron/start-umgebung.js` setzt in der
+  paketierten App `KS_AUTH_MODE=lokal`, `KS_DB_MODE=postgres`,
+  `DATABASE_URL=pglite:<userData>/daten/datenbank`, `KS_MEDIA_MODE=lokal`,
+  `KS_MEDIA_DIR=<userData>/daten/medien`. Setzt die Systemumgebung einen davon
+  anders, startet die App nicht. Development liest wie bisher die `.env` im
+  Projektordner.
+- **Migrationen vor dem ersten Fenster:** `electron/datenbank-start.js` spielt
+  `drizzle/0000…` im Main-Prozess ein, schließt PGlite wieder, erst dann legt
+  `next-electron-rsc` den Server an (der über `instrumentation.ts` sofort den
+  Worker startet). Der Drizzle-Migrator läuft in einer Transaktion; ein zweiter
+  Start spielt nichts doppelt ein. Fehler (Paket unvollständig, andere
+  Hauptversion, Migration scheitert) zeigen einen Dialog mit Klartext und Pfad
+  des Protokolls, dann beendet sich die App. Weil der Handler nun nach
+  `app.ready` entstehen kann, registriert `electron/schema-vorab.js` das
+  http-Schema vorab mit genau den Rechten, die `next-electron-rsc` 0.3 verlangt.
+- **Installer:** `drizzle/**` gepackt, `node_modules/@electric-sql/**` entpackt
+  (WebAssembly und Erweiterungen), neue Electron-Dateien in `files`; das
+  Einrichtungsfenster startet nicht mehr und liegt nicht mehr im Installer
+  (Dateien bleiben für O4 im Repo); Menü „Einrichtung ändern…“ entfällt,
+  „Account wechseln“ nur im Modus `clerk`.
+- **Erste Library:** `/` leitet ohne mehrere Nutzer auf `/library`; die
+  lokale Besitzerin ist Creator; der Anlage-Assistent bietet als Quelle nur
+  „Ordner auf diesem Gerät“ (`local`) und lädt keine Konto-Zugänge.
+- **Ausgeblendet** über `multipleUsers` (`useAuthCapabilities`,
+  `getAuthCapabilities`): Räume weSpace, usSpace und Konto in den
+  Einstellungen, Wartekorb in der Navigation, Einladungs-Abfrage, geteilte
+  Libraries in `GET /api/libraries`, Startseite aus `app_config`. Die
+  Middleware weist die Pfade dazu ab (`src/lib/auth/mehrere-nutzer-pfade.ts`,
+  404 mit Klartext): Mitglieder, Einladungen, Zugriffsanfragen, öffentlicher
+  Auftritt und Website, Kontaktformular, MCP und Kontoschlüssel, Zugänge am
+  Konto, Wartekorb (`/api/submissions`).
+- **Pool je Installation:** `electron-<uuid>` in
+  `<userData>/jobs-worker-pool-id.txt`, einmal erzeugt; lässt sie sich nicht
+  speichern, startet die App nicht.
+- **Secretary:** Adresse und Schlüssel standen schon unter Einstellungen →
+  Erweitert → Verarbeitung. Neu: Fehlt eins davon, scheitert der Auftrag mit
+  Klartext, was fehlt und wo man es einträgt (`verlangeSecretaryVerbindung`).
+- **Index-Ort:** Unter `postgres` braucht `indexOrtFuer` keinen
+  MongoDB-Sammlungsnamen mehr (`sammlung: null`); die MongoDB-Umsetzung liest
+  ihn über `mongoSammlung` und wirft wie bisher.
+- **Befund bei der Probe behoben:** Die Ansichtstypen-Abfrage der Galerie
+  (`ansichtsTypenSql`) sortierte mit `ORDER BY 1 COLLATE "C"` nach der Zahl 1
+  und brach ab; Galerie und Facetten liefen unter `postgres` nicht.
+- **Befund im Installer behoben:** `react` und `react-dom` standen nur unter
+  `devDependencies`; der eingebettete Next-Server fand sie in der gepackten
+  App nicht (`Cannot find module 'react'`). Jetzt unter `dependencies`, mit
+  Riegel im Test `laufzeit-pakete-im-installer`.
+
+Offen nach O3 (nicht gebaut):
+
+- **Bibliothek prüfen** (`/api/library/[id]/verify`, Status in der Galerie)
+  liest unter `postgres` noch MongoDB und antwortet mit 500.
+- **Erfassungs-Assistent** reicht immer in den Wartekorb ein
+  (`wizard_submissions`, Nein-Domäne). Im Modus `lokal` ist `/api/submissions`
+  jetzt laut gesperrt; ein direkter Weg für die Besitzerin fehlt (Nachtrag
+  ADR 0004).
+- **Sprachmodell-Liste** (`llm_models`) ist auf dem Gerät leer; wie sie dorthin
+  kommt (mitgeliefert, aus der Datei, von Hand), ist offen.
+- **Angenäherter Vektorindex:** nur exakte Suche, die Spalte `embedding` hat
+  keine feste Größe. Erst mit einer großen Library auf dem Gerät messen; ist
+  die Suche zu langsam, je Library einen Teilindex mit fester Größe nachrüsten
+  (keine Datenübernahme nötig). Steht dem Chat über mehrere Libraries nicht im
+  Weg, siehe ADR 0009, „Offener Gedanke".
+- **E9** (Hauptversion) vor der ersten Auslieferung an Nutzer neu prüfen;
+  danach braucht ein Wechsel eine Datenübernahme auf dem Gerät.
+- **Monatlicher Speicher-Schnappschuss** (`speicher_schnappschuesse`) läuft
+  im Worker auch auf dem Desktop und scheitert dort an MongoDB (nur ein
+  Fehler im Protokoll, kein Absturz).
+- Nach der Anlage ist die neue Library nicht ausgewählt; man wählt sie einmal
+  auf der Startseite (wie auf dem Server, bewusst ohne Auto-Auswahl). Für
+  die erste und einzige Library auf dem Desktop wäre Auswählen naheliegend.
+- Hinweis zur Sicherung beim ersten Start, eigene Diagnose für den Desktop,
+  Einleitungstext der Einstellungen nennt noch „drei Räume".
+
 ### O4 — Verbindung zu einem Server, optional
 
 Das Einrichtungsfenster aus #552 wird zum Dialog „Mit Server verbinden…“ unter

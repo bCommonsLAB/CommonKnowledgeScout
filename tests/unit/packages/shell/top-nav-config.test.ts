@@ -12,6 +12,7 @@ describe('buildTopNavConfig', () => {
       agentViewEnabled: false,
       webViewEnabled: false,
       webViewTestHref: '',
+      wartekorbEnabled: true,
       t,
     })
 
@@ -26,6 +27,7 @@ describe('buildTopNavConfig', () => {
       agentViewEnabled: true,
       webViewEnabled: true,
       webViewTestHref: '/explore/test?view=site',
+      wartekorbEnabled: true,
       t,
     })
 
@@ -50,6 +52,7 @@ describe('buildTopNavConfig', () => {
       agentViewEnabled: false,
       webViewEnabled: false,
       webViewTestHref: '',
+      wartekorbEnabled: true,
       t,
     })
 
@@ -64,6 +67,7 @@ describe('buildTopNavConfig', () => {
       agentViewEnabled: false,
       webViewEnabled: false,
       webViewTestHref: '',
+      wartekorbEnabled: true,
       t,
     })
 
@@ -79,6 +83,7 @@ describe('buildTopNavConfig', () => {
       agentViewEnabled: false,
       webViewEnabled: true,
       webViewTestHref: '/explore/oldiesforfuture?view=site',
+      wartekorbEnabled: true,
       exploreContext: { slug: 'oldiesforfuture', siteEnabled: true },
       t,
     })
@@ -100,6 +105,7 @@ describe('buildTopNavConfig', () => {
       agentViewEnabled: false,
       webViewEnabled: false,
       webViewTestHref: '',
+      wartekorbEnabled: true,
       exploreContext: { slug: 'klimarat', siteEnabled: false },
       t,
     })
@@ -120,6 +126,7 @@ describe('buildTopNavConfig', () => {
       agentViewEnabled: false,
       webViewEnabled: true,
       webViewTestHref: '/explore/oldiesforfuture?view=site',
+      wartekorbEnabled: true,
       exploreContext: {
         slug: 'oldiesforfuture',
         siteEnabled: true,
@@ -143,6 +150,7 @@ describe('buildTopNavConfig', () => {
       agentViewEnabled: false,
       webViewEnabled: false,
       webViewTestHref: '',
+      wartekorbEnabled: true,
       exploreContext: {
         slug: 'oldiesforfuture',
         siteEnabled: true,
@@ -167,6 +175,7 @@ describe('buildTopNavConfig', () => {
       agentViewEnabled: false,
       webViewEnabled: true,
       webViewTestHref: '/explore/oldiesforfuture?view=site',
+      wartekorbEnabled: true,
       exploreContext: { slug: 'oldiesforfuture', siteEnabled: true },
       t,
     })
@@ -175,5 +184,30 @@ describe('buildTopNavConfig', () => {
       '/library',
       '/library/inbox',
     ])
+  })
+
+  it('ohne mehrere Nutzer (Desktop, Welle O3) gibt es keinen Wartekorb', () => {
+    const args = {
+      isCreator: true,
+      agentViewEnabled: false,
+      webViewEnabled: false,
+      webViewTestHref: '',
+      wartekorbEnabled: false,
+      t,
+    }
+    const ohneKontext = buildTopNavConfig(args)
+    const mitKontext = buildTopNavConfig({
+      ...args,
+      exploreContext: { slug: 'beispiel', siteEnabled: false },
+    })
+
+    const alle = [
+      ...ohneKontext.publicNavItems,
+      ...ohneKontext.primaryProtectedNavItems,
+      ...mitKontext.publicNavItems,
+      ...mitKontext.primaryProtectedNavItems,
+    ].map((item) => item.href)
+    expect(alle).not.toContain('/library/inbox')
+    expect(mitKontext.primaryProtectedNavItems.map((item) => item.href)).toEqual(['/library'])
   })
 })

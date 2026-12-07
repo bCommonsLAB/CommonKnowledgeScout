@@ -14,6 +14,7 @@ import { FileLogger } from '@/lib/debug/logger'
 import { buildAudioSecretaryRequest } from './secretary-request-audio'
 import type { AudioJobContext } from './audio-context'
 import { jobKorrelationsHeader } from './job-korrelation'
+import { verlangeSecretaryVerbindung } from './secretary-url'
 
 export interface SecretaryRequestConfig {
   url: string
@@ -59,12 +60,10 @@ export function prepareSecretaryRequest(
   const opts = (job.correlation?.options || {}) as Record<string, unknown>
   const envConfig = getSecretaryConfig()
   // Library-spezifische Config hat Vorrang vor ENV-Variablen
-  const baseUrl = options?.overrideBaseUrl || envConfig.baseUrl
-  const apiKey = options?.overrideApiKey || envConfig.apiKey
-
-  if (!apiKey) {
-    throw new Error('SECRETARY_SERVICE_API_KEY fehlt')
-  }
+  const { baseUrl, apiKey } = verlangeSecretaryVerbindung(
+    options?.overrideBaseUrl || envConfig.baseUrl,
+    options?.overrideApiKey || envConfig.apiKey,
+  )
 
   // Bild-Jobs nutzen in der Start-Route ausschließlich callImageAnalyzerTemplate – niemals PDF/Extract.
   if (job.job_type === 'image') {

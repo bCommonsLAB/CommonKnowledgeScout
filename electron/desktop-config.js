@@ -3,14 +3,17 @@
  *
  * Repo und Releases sind öffentlich. Der Installer bringt deshalb nur öffentliche
  * Werte mit: `electron/public.env`, ausschließlich `NEXT_PUBLIC_*` (die Werte sind
- * ohnehin in jedem Browser-Bundle sichtbar). Zugangsdaten (Clerk-Secret, MongoDB)
- * liegen in einer `.env` im userData-Ordner der Installation. Fehlen sie, startet
- * die App nicht still weiter, sondern öffnet das Einrichtungsfenster
- * (docs/contracts/no-silent-fallbacks.md).
+ * ohnehin in jedem Browser-Bundle sichtbar).
+ *
+ * Seit Welle O3 startet die App lokal (electron/start-umgebung.js) und liest nur
+ * noch `readPublicEnv`/`applyEnv`. Das Laden und Prüfen von Server-Zugangsdaten
+ * (Clerk-Secret, MongoDB) aus einer `.env` im userData-Ordner bleibt für die
+ * Verbindung zu einer Server-Instanz (Welle O4). Das Einrichtungsfenster
+ * (`electron/setup-*`, `electron/desktop-startup.js`) startet seit O3 nicht mehr
+ * und liegt nicht im Installer; O4 baut daraus den Dialog „Mit Server verbinden…“.
  *
  * Werte aus der Systemumgebung haben Vorrang vor beiden Dateien.
  *
- * @see electron/setup-window-main.js — Einrichtungsfenster
  * @see docs/guides/desktop-app-einrichten.md — Anleitung für Nutzer
  */
 const fs = require('fs');
