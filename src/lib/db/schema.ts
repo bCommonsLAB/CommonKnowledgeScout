@@ -31,3 +31,5 @@ export { externalJobs, workerHeartbeats } from './schema/external-jobs'
 export { shadowTwins, transcriptSegments } from './schema/shadow-twins'
 // Welle P6: Index je Library (Plan library-lebenszyklus §11.10).
 export { indexDokumente } from './schema/index-dokumente'
+// Welle O4: Geraete-Schluessel der Web-Instanz (Plan offline-desktop, O4).
+export { geraeteSchluessel } from './schema/geraete-schluessel'

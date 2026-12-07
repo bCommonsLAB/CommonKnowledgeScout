@@ -1,0 +1,108 @@
+/**
+ * @fileoverview Datenort je Library (Welle O4, H0 aus helfer-schnittstelle-pruefung §6).
+ *
+ * Eine Library liegt entweder in der EIGENEN Datenbank dieser Instanz (MongoDB
+ * auf dem Server, PGlite auf dem Geraet) oder bei einer verbundenen
+ * WEB-INSTANZ. Die eigene Datenbank haelt, was sie haelt; was eine Verbindung
+ * liefert, traegt die Adresse der Web-Instanz. Kommt eine Kennung an beiden
+ * Orten vor (dieselbe Library auf dem Geraet aus dem Ordner aufgebaut und an
+ * der Web-Instanz), ist das ein Fehler, kein Vorrang einer Seite.
+ *
+ * Nur `src/lib/db/` wertet den Datenort aus (Wahlstelle `umsetzung.ts`,
+ * Zielbild §11, Leitplanke 2). Das Verzeichnis verbundener Libraries lebt im
+ * Prozess; die Verbindung (`src/lib/verbindung/`) fuellt es bei jedem Abruf
+ * der Liste neu und leert es, wenn die Verbindung wegfaellt. Ein Neustart
+ * beginnt leer; das Merken ueber den Neustart kommt mit H2.
+ *
+ * Bewusst OHNE `server-only`: Die Wahlstelle importiert die Datei, und ueber
+ * die Repos liegt sie (wie `umsetzung.ts`) im Browser-Graphen von
+ * `LibraryService`. Die Datei enthaelt keinen Treiber- und keinen Netz-Code.
+ */
+
+/** Wo die Datenbank einer Library liegt. */
+export type Datenort = { art: 'eigene-datenbank' } | { art: 'web-instanz'; adresse: string }
+
+/** Die Arten als Liste (fuer Pruefungen und Anzeige). */
+export const DATENORT_ARTEN = ['eigene-datenbank', 'web-instanz'] as const
+
+const EIGENE_DATENBANK: Datenort = Object.freeze({ art: 'eigene-datenbank' })
+
+/**
+ * Prueft einen gespeicherten oder uebertragenen Datenort. Fehlt er oder ist
+ * die Art unbekannt, wirft die Funktion (kein Ausweichen auf die eigene
+ * Datenbank, no-silent-fallbacks).
+ */
+export function parseDatenort(roh: unknown): Datenort {
+  if (roh === null || typeof roh !== 'object') throw new Error('Datenort der Library fehlt.')
+  const { art, adresse } = roh as { art?: unknown; adresse?: unknown }
+  switch (art) {
+    case 'eigene-datenbank':
+      return EIGENE_DATENBANK
+    case 'web-instanz':
+      if (typeof adresse !== 'string' || adresse.trim() === '') {
+        throw new Error('Datenort „web-instanz“ ohne Adresse der Web-Instanz.')
+      }
+      return { art: 'web-instanz', adresse }
+    default:
+      throw new Error(`Unbekannter Datenort einer Library: ${JSON.stringify(art)}`)
+  }
+}
+
+interface VerbundenerEintrag {
+  adresse: string
+  /** Auch in der eigenen Datenbank vorhanden: weder hier noch dort eindeutig. */
+  doppelt: boolean
+}
+
+const verbunden = new Map<string, VerbundenerEintrag>()
+
+/**
+ * Traegt die Libraries einer Verbindung ein und ersetzt den vorigen Stand.
+ * `eigeneKennungen`: Kennungen der eigenen Datenbank, um Doppelte zu erkennen.
+ */
+export function merkeVerbundeneLibraries(adresse: string, kennungen: string[], eigeneKennungen: Iterable<string>): void {
+  const eigene = new Set(eigeneKennungen)
+  verbunden.clear()
+  for (const id of kennungen) verbunden.set(id, { adresse, doppelt: eigene.has(id) })
+}
+
+/** Leert das Verzeichnis (Verbindung getrennt, abgelehnt oder nicht erreichbar). */
+export function vergissVerbundeneLibraries(): void {
+  verbunden.clear()
+}
+
+/**
+ * Datenort einer Library nach Kennung. Eine Kennung aus der Verbindung traegt
+ * die Adresse; jede andere gehoert der eigenen Datenbank, denn eine Instanz
+ * kennt Libraries nur aus diesen beiden Quellen. Ob es sie dort gibt,
+ * beantwortet wie bisher das Repo („nicht gefunden“). Doppelte werfen.
+ */
+export function datenortDerLibrary(libraryId: string): Datenort {
+  const eintrag = verbunden.get(libraryId)
+  if (!eintrag) return EIGENE_DATENBANK
+  if (eintrag.doppelt) {
+    throw new Error(
+      `Die Library ${libraryId} liegt auf diesem Gerät und an der Web-Instanz ${eintrag.adresse}. ` +
+        'Welche gilt, ist nicht festgelegt; sie wird darum nicht geöffnet.',
+    )
+  }
+  return { art: 'web-instanz', adresse: eintrag.adresse }
+}
+
+/**
+ * Ob in einer Library mehrere Personen arbeiten koennen (Mitglieder,
+ * Einladungen): in der eigenen Datenbank so wie die Instanz selbst (Server ja,
+ * Geraet nein), an einer Web-Instanz immer — dort gibt es Mitglieder.
+ */
+export function libraryHatMehrereNutzer(ort: Datenort, eigeneInstanzMehrereNutzer: boolean): boolean {
+  switch (ort.art) {
+    case 'eigene-datenbank':
+      return eigeneInstanzMehrereNutzer
+    case 'web-instanz':
+      return true
+    default: {
+      const unbekannt: never = ort
+      throw new Error(`Unbekannter Datenort: ${JSON.stringify(unbekannt)}`)
+    }
+  }
+}

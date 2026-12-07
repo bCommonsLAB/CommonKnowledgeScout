@@ -50,6 +50,13 @@
       "when": 1796600707701,
       "tag": "0006_p6_index",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796646339804,
+      "tag": "0007_o4_geraete_schluessel",
+      "breakpoints": true
     }
   ]
 }
