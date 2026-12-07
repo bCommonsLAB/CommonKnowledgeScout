@@ -5,6 +5,7 @@ import { FileLogger } from '@/lib/debug/logger'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getCollectionNameForLibrary, upsertVectorMeta, getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const bodySchema = z.object({
   fileId: z.string().min(1),
@@ -55,6 +56,7 @@ export async function POST(
     if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
 
     const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
 
     const json = await request.json().catch(() => ({}))
     const parsed = bodySchema.safeParse(json)
@@ -89,7 +91,7 @@ export async function POST(
     // Bestehende Metadaten holen (für Merge)
     let existingMeta: Record<string, unknown> | undefined
     try {
-      const existing = await getMetaByFileId(libraryKey, fileId)
+      const existing = await getMetaByFileId(ort, fileId)
       if (existing) {
         existingMeta = existing as unknown as Record<string, unknown>
       }
@@ -159,7 +161,7 @@ export async function POST(
     const dimension = getEmbeddingDimensionForModel(ctx.library.config?.chat)
     
     // Upsert Meta-Dokument in MongoDB
-    await upsertVectorMeta(libraryKey, merged as typeof merged & { fileId: string }, dimension, ctx.library)
+    await upsertVectorMeta(ort, merged as typeof merged & { fileId: string }, dimension, ctx.library)
     FileLogger.info('upsert-doc-meta', 'Upsert erfolgreich', { fileId, collection: libraryKey })
     return NextResponse.json({ status: 'ok', fileId, collection: libraryKey })
   } catch (e) {

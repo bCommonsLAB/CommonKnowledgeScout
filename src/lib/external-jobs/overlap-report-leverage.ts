@@ -17,6 +17,7 @@
 import { getDocRelations, getLatestCatalogHash } from '@/lib/repositories/doc-relations-repo'
 import { computeEnablerLeverage, type LeverageEntry } from '@/lib/graph/enabler-leverage'
 import { setDocLeverage } from '@/lib/repositories/overlap-report-repo'
+import type { IndexOrt } from '@/lib/repositories/index-ort'
 
 /**
  * Minimaler Eingabe-Vertrag je Dokument (strukturell kompatibel zu
@@ -45,7 +46,7 @@ const fmt = (v: number): string => v.toLocaleString('de-DE', { maximumFractionDi
 
 export interface LeveragePassArgs {
   libraryId: string
-  libraryKey: string
+  ort: IndexOrt
   /** VOLLER Bestand (nicht das Stufe-3-Cap — Enabler haben oft CO2=0). */
   items: LeverageDocInput[]
   /** korrektur_faktor_co2 je fileId aus dem Faktoren-Pass (nur analysierte). */
@@ -181,7 +182,7 @@ export async function runLeveragePass(args: LeveragePassArgs): Promise<LeverageP
 
   let persisted = 0
   for (const [fileId, entry] of leverageByFileId) {
-    const ok = await setDocLeverage(args.libraryKey, fileId, {
+    const ok = await setDocLeverage(args.ort, fileId, {
       hebelCo2Kt: entry.leverage,
       aktiviert: entry.activated.slice(0, TOP_ACTIVATED).map((a) => label(infoByFileId.get(a.targetId), a.targetId)),
       beta,

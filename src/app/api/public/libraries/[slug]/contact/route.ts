@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { LibraryService } from '@/lib/services/library-service'
-import { getCollectionNameForLibrary, getByFileIds } from '@/lib/repositories/vector-repo'
+import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { sendContactFormMail } from '@/lib/services/contact-mail-service'
 import { explorerGate } from '@ks/module-explorer'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -109,8 +110,8 @@ export async function POST(
     }
 
     // Kontakt-Doc laden und `contact_email` serverseitig lesen.
-    const collection = getCollectionNameForLibrary(library)
-    const map = await getByFileIds(collection, library.id, [fileId])
+    const ort = indexOrtFuer(library)
+    const map = await getByFileIds(ort, [fileId])
     const docMeta = map.get(fileId)
     const docMetaJson = (docMeta?.docMetaJson && typeof docMeta.docMetaJson === 'object')
       ? docMeta.docMetaJson as Record<string, unknown>

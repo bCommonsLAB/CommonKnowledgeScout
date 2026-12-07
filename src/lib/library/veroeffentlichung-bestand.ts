@@ -24,7 +24,7 @@ import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { listeIndexDokumente } from '@/lib/repositories/index-dokumente-repo'
 import { findeIndexVermerke } from '@/lib/repositories/shadow-twin-index-vermerk'
 import { getShadowTwinsBySourceIds, type ShadowTwinDocument } from '@/lib/repositories/shadow-twin-repo'
-import { getVectorCollectionName } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer, type IndexOrt } from '@/lib/repositories/index-ort'
 import { resolveArtifact } from '@/lib/shadow-twin/artifact-resolver'
 import { checkMirrorAndResolveTarget, type CurationMirrorTarget } from '@/lib/shadow-twin/curation-patch'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
@@ -123,14 +123,14 @@ async function gleicheAb(
 }
 
 /** Twins mit `indexed: true`, deren Quelle kein Meta-Dokument mehr hat. */
-async function nichtMehrImIndex(auftrag: VeroeffentlichungAuftrag, libraryKey: string): Promise<VeroeffentlichungZeile[]> {
+async function nichtMehrImIndex(auftrag: VeroeffentlichungAuftrag, ort: IndexOrt): Promise<VeroeffentlichungZeile[]> {
   const vermerke = await findeIndexVermerke(auftrag.library.id, auftrag.fileIds)
   if (vermerke.length === 0) return []
   const sourceIds = [...new Set(vermerke.map((v) => v.sourceId))]
   const imIndex = new Set<string>()
   let ab: string | undefined
   do {
-    const seite = await listeIndexDokumente({ libraryKey, libraryId: auftrag.library.id, fileIds: sourceIds, ab, anzahl: 500 })
+    const seite = await listeIndexDokumente({ ort, fileIds: sourceIds, ab, anzahl: 500 })
     for (const dok of seite.dokumente) imIndex.add(dok.fileId)
     ab = seite.weiterAb ?? undefined
   } while (ab !== undefined)
@@ -154,8 +154,8 @@ async function nichtMehrImIndex(auftrag: VeroeffentlichungAuftrag, libraryKey: s
  */
 export async function gleicheVeroeffentlichungAb(auftrag: VeroeffentlichungAuftrag): Promise<VeroeffentlichungLauf> {
   const { library } = auftrag
-  const libraryKey = getVectorCollectionName(library)
-  const seite = await listeIndexDokumente({ libraryKey, libraryId: library.id, fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl })
+  const ort = indexOrtFuer(library)
+  const seite = await listeIndexDokumente({ ort, fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl })
   const twins = await getShadowTwinsBySourceIds({ libraryId: library.id, sourceIds: seite.dokumente.map((d) => d.fileId) })
   const zeilen: VeroeffentlichungZeile[] = []
   for (const dok of seite.dokumente) {
@@ -165,7 +165,7 @@ export async function gleicheVeroeffentlichungAb(auftrag: VeroeffentlichungAuftr
       () => sollFelderImIndex(dok),
     ))
   }
-  if (auftrag.ab === undefined) zeilen.push(...await nichtMehrImIndex(auftrag, libraryKey))
+  if (auftrag.ab === undefined) zeilen.push(...await nichtMehrImIndex(auftrag, ort))
   const zaehler: Record<VeroeffentlichungStand, number> = { gleich: 0, abweichend: 0, 'datei-fehlt': 0, 'nicht-zuordenbar': 0, fehler: 0 }
   for (const zeile of zeilen) zaehler[zeile.stand] += 1
   return { zeilen, zaehler, geschrieben: zeilen.filter((z) => z.geschrieben).length,

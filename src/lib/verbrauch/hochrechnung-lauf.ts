@@ -112,14 +112,14 @@ export async function rechneAltbestandHoch(a: HochrechnungAuftrag): Promise<Hoch
   // 2. Bestand zaehlen und planen.
   // Ueberschreitet die Zaehlung der Chunks das Zeitlimit, bricht der Lauf nicht ab: Die Einbettung wird je Dokument gerechnet, mit eigenem Grund.
   let indexZeitlimit = false
-  const indexUmfang = zaehleIndexUmfang(a.libraryKey, a.libraryId, null).catch((error: unknown) => {
+  const indexUmfang = zaehleIndexUmfang({ libraryId: a.libraryId, sammlung: a.libraryKey }, null).catch((error: unknown) => {
     if (!(error instanceof UmfangZeitlimitError)) throw error
     indexZeitlimit = true
     console.error('[verbrauch/hochrechnung] Bestand:', error.message)
     return new Map<string, number>()
   })
   const [zeilen, twinUmfang, ingestiert, indexZeichen, vorgaengerDocs] = await Promise.all([
-    zaehleTwinBestand(a.libraryId), zaehleTwinUmfang(a.libraryId, null), leseIngestierteFileIds(a.libraryKey, a.libraryId), indexUmfang, leseHochrechnungen(a.libraryId),
+    zaehleTwinBestand(a.libraryId), zaehleTwinUmfang(a.libraryId, null), leseIngestierteFileIds({ libraryId: a.libraryId, sammlung: a.libraryKey }), indexUmfang, leseHochrechnungen(a.libraryId),
   ])
   const quellen = zeilen.map((z): QuellBestand & { seitenAus: typeof z.seitenAus } => {
     const umfang = twinUmfang.get(z.sourceId)

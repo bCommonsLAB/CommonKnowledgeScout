@@ -17,9 +17,10 @@
  *   fallback). Schlagen ALLE Suchen fehl, wirft der Service.
  */
 
-import { getCollectionNameForLibrary, queryDocuments } from '@/lib/repositories/vector-repo'
+import { queryDocuments } from '@/lib/repositories/vector-repo'
 import { findMetaDocsByFileIds } from '@/lib/repositories/index-meta-lesen'
 import type { Library } from '@/types/library'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /** Obergrenze der pro Request verarbeiteten Seed-Knoten (Hairball-/Kostenschutz). */
 export const MAX_NODES = 200
@@ -80,10 +81,10 @@ export async function buildNeighborsPayload(
     ? [...new Set(neighborScopeInput.map((s) => s.trim()).filter(Boolean))]
     : null
 
-  const libraryKey = getCollectionNameForLibrary(library)
+  const ort = indexOrtFuer(library)
 
   // Embeddings der Seeds laden (eine Query, kein N+1).
-  const metaRows = await findMetaDocsByFileIds(libraryKey, seeds, { _id: 0, fileId: 1, embedding: 1 })
+  const metaRows = await findMetaDocsByFileIds(ort, seeds, { _id: 0, fileId: 1, embedding: 1 })
 
   const embByFileId = new Map<string, number[]>()
   for (const row of metaRows) {
@@ -108,7 +109,7 @@ export async function buildNeighborsPayload(
     if (!embedding) return
     let matches
     try {
-      matches = await queryDocuments(libraryKey, embedding, overFetch, {}, embedding.length, library, {
+      matches = await queryDocuments(ort, embedding, overFetch, [], embedding.length, library, {
         maxTimeMS: SEARCH_MAX_TIME_MS,
       })
     } catch (err) {

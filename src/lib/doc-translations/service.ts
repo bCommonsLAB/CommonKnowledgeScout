@@ -11,7 +11,7 @@
 
 import { SUPPORTED_LOCALES } from '@ks/i18n'
 import type { Library } from '@/types/library'
-import { getCollectionNameForLibrary, getMetaByFileId, setDocTranslationForLocale } from '@/lib/repositories/vector-repo'
+import { getMetaByFileId, setDocTranslationForLocale } from '@/lib/repositories/vector-repo'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 import { patchDocMetaJson } from '@/lib/repositories/doc-translation-overrides-repo'
 import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-translations'
@@ -19,21 +19,22 @@ import { buildLocaleState } from './state'
 import { buildOverridePatch } from './machine-result'
 import { computeMutation, TranslationInputError, type MutationAction } from './mutations'
 import type { DocTranslationsState, RowTarget } from './types'
+import { indexOrtFuer, type IndexOrt } from '@/lib/repositories/index-ort'
 
 interface LoadedDoc {
-  libraryKey: string
+  ort: IndexOrt
   docMetaJson: Record<string, unknown>
   title?: string
 }
 
 async function loadDoc(library: Library, fileId: string): Promise<LoadedDoc | null> {
-  const libraryKey = getCollectionNameForLibrary(library)
-  const meta = await getMetaByFileId(libraryKey, fileId)
+  const ort = indexOrtFuer(library)
+  const meta = await getMetaByFileId(ort, fileId)
   if (!meta) return null
   const head = meta as { title?: unknown; fileName?: unknown; docMetaJson?: Record<string, unknown> }
   const docMetaJson = head.docMetaJson ?? {}
   const title = [head.title, docMetaJson.title, head.fileName].find((t): t is string => typeof t === 'string' && t.trim() !== '')
-  return { libraryKey, docMetaJson, title }
+  return { ort, docMetaJson, title }
 }
 
 /**
@@ -111,7 +112,7 @@ export async function mutateDocTranslation(args: {
     throw new TranslationInputError(error instanceof Error ? error.message : String(error))
   }
   for (const [path, hash] of Object.entries(mutation.sourceSet)) patch.set[`translationSource.${args.locale}.${path}`] = hash
-  const written = await patchDocMetaJson(doc.libraryKey, args.fileId, patch)
+  const written = await patchDocMetaJson(doc.ort, args.fileId, patch)
   if (!written) throw new Error('Galerie-Eintrag konnte nicht geschrieben werden')
   // ADR 0015: Korrekturen sind Menschenarbeit — sie gehoeren in uebersetzungen.json. Wirft nicht; Abstand zeigt verzeichnis_pruefen.
   await zieheVerzeichnisNach({ library: args.library, userEmail: args.userEmail, fileIds: [args.fileId], anlass: 'uebersetzt' })
@@ -124,7 +125,7 @@ export async function retranslateDocLocale(args: { library: Library; fileId: str
   if (!(SUPPORTED_LOCALES as readonly string[]).includes(args.locale)) {
     throw new TranslationInputError(`Unbekannte Zielsprache „${args.locale}" — erlaubt sind ${SUPPORTED_LOCALES.join(', ')}`)
   }
-  const marked = await setDocTranslationForLocale(doc.libraryKey, args.fileId, args.locale, { status: 'pending' })
+  const marked = await setDocTranslationForLocale(doc.ort, args.fileId, args.locale, { status: 'pending' })
   if (!marked) throw new Error('Galerie-Eintrag konnte nicht geschrieben werden')
   const jobs = await enqueueTranslationJobsForLocales(
     { libraryId: args.library.id, fileId: args.fileId, sourceLocale: doc.sourceLocale, userEmail: args.userEmail, force: true, sourceName: doc.title, detailViewType: viewTypeOf(doc.docMetaJson) },

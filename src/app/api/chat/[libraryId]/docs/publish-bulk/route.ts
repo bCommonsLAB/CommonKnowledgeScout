@@ -32,7 +32,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import {
-  getCollectionNameForLibrary,
   getMetaByFileId,
   setDocPublication,
 } from '@/lib/repositories/vector-repo'
@@ -40,6 +39,7 @@ import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-translations'
 import type { Locale } from '@ks/i18n'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 interface BulkPublishRequestBody {
   fileIds?: unknown
@@ -109,7 +109,7 @@ export async function POST(
     }
 
     // 4) Library-Config fuer Translations einmal vorab laden (gilt fuer alle Docs).
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     const transCfg = ctx.library.config?.translations
     const autoTranslate = transCfg?.autoTranslateOnPublish !== false
     const configuredTargets = (transCfg?.targetLocales || []).filter(
@@ -126,7 +126,7 @@ export async function POST(
 
     for (const fileId of fileIds) {
       try {
-        const meta = await getMetaByFileId(libraryKey, fileId)
+        const meta = await getMetaByFileId(ort, fileId)
         if (!meta) {
           skipped++
           continue
@@ -153,7 +153,7 @@ export async function POST(
         const targetLocales = configuredTargets.filter((l) => l !== sourceLocale)
         const initStatusLocales = status === 'published' && autoTranslate ? targetLocales : []
 
-        const updated = await setDocPublication(libraryKey, fileId, {
+        const updated = await setDocPublication(ort, fileId, {
           status,
           publishedBy: userEmail,
           targetLocales: initStatusLocales,

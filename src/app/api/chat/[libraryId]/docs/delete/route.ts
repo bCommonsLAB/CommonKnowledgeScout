@@ -2,9 +2,10 @@ import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppic
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { deleteVectorsByFileId, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { deleteVectorsByFileId } from '@/lib/repositories/vector-repo'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * DELETE /api/chat/[libraryId]/docs/delete
@@ -78,7 +79,7 @@ export async function DELETE(
     }
 
     // Collection-Name ermitteln
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
 
     // Lösche alle Vektoren für jede fileId
     let deletedCount = 0
@@ -86,7 +87,7 @@ export async function DELETE(
 
     for (const fileId of fileIds) {
       try {
-        await deleteVectorsByFileId(libraryKey, fileId)
+        await deleteVectorsByFileId(ort, fileId)
         deletedCount++
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Unbekannter Fehler'

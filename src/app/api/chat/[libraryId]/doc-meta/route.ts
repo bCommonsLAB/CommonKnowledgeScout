@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getCollectionNameForLibrary, getByFileIds } from '@/lib/repositories/vector-repo'
+import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { explorerGate } from '@ks/module-explorer'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * GET /api/chat/[libraryId]/doc-meta
@@ -62,10 +63,10 @@ export async function GET(
     }
 
     // Verwende Collection-Name aus Config (deterministisch, keine Owner-Email-Ermittlung mehr)
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
 
     // Dokument aus MongoDB laden
-    const map = await getByFileIds(libraryKey, libraryId, [fileId])
+    const map = await getByFileIds(ort, [fileId])
     const docMeta = map.get(fileId)
 
     if (!docMeta) {

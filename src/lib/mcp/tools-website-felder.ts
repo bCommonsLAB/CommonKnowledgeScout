@@ -17,12 +17,12 @@ import { createMarkdownWithFrontmatter } from '@/lib/markdown/compose'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { patchChunkFelder, patchMetaDokumentFelder } from '@/lib/repositories/doc-meta-felder'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { selectShadowTwinArtifact } from '@/lib/shadow-twin/shadow-twin-select'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 import { ersetzeText, wendeFelderAn, type ErsetzungsErgebnis } from './website-felder'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const MAX_STAPEL = 30
 const SKALAR = z.union([z.string(), z.number(), z.boolean()])
@@ -83,7 +83,7 @@ export function registerWebsiteFelderTool(server: McpServer): void {
             const userEmail = mcpUserEmail()
             const library = await requireLibrary(userEmail, libraryId)
             const provider = await requireProvider(userEmail, libraryId)
-            const libraryKey = getCollectionNameForLibrary(library)
+            const ort = indexOrtFuer(library)
             const sprache = zielsprache ?? 'de'
             const twins = await getShadowTwinsBySourceIds({ libraryId, sourceIds })
 
@@ -116,9 +116,9 @@ export function registerWebsiteFelderTool(server: McpServer): void {
                   kind: 'transformation', targetLanguage: artefakt.targetLanguage,
                   templateName: artefakt.templateName, markdown: createMarkdownWithFrontmatter(text.body, text.meta),
                 })
-                const publiziert = await patchMetaDokumentFelder(libraryKey, sourceId, geaendert)
+                const publiziert = await patchMetaDokumentFelder(ort, sourceId, geaendert)
                 // Welle C: Index folgt dem Twin — die Chunks tragen die Facettenwerte als Kopie.
-                const chunks = publiziert ? await patchChunkFelder(libraryKey, sourceId, geaendert) : 0
+                const chunks = publiziert ? await patchChunkFelder(ort, sourceId, geaendert) : 0
                 zeilen.push({
                   sourceId, quelle: doc.sourceName, geaendert,
                   metaDokument: publiziert ? 'aktualisiert' : 'nicht_publiziert',

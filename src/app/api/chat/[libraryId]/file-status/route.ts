@@ -3,8 +3,9 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { LibraryService } from '@/lib/services/library-service'
 import { FileLogger } from '@/lib/debug/logger'
-import { getCollectionNameForLibrary, getMetaByFileId } from '@/lib/repositories/vector-repo'
+import { getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { explorerGate } from '@ks/module-explorer'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 export async function GET(
   request: NextRequest,
@@ -31,12 +32,12 @@ export async function GET(
     const ctx = await loadLibraryChatContext(userEmail, libraryId)
     if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
     
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     let lookupMethod: 'id' | 'other-index' | 'filter' | 'none' = 'none'
     let foundId: string | undefined
     
     // Hole Meta-Dokument direkt aus MongoDB
-    let metaDoc = await getMetaByFileId(libraryKey, fileId)
+    let metaDoc = await getMetaByFileId(ort, fileId)
     if (metaDoc) {
       lookupMethod = 'id'
       foundId = `${fileId}-meta`
@@ -49,8 +50,7 @@ export async function GET(
       for (const lib of libs) {
         if (lib.id === libraryId) continue
         try {
-          const altLibraryKey = getCollectionNameForLibrary(lib)
-          const altMeta = await getMetaByFileId(altLibraryKey, fileId)
+          const altMeta = await getMetaByFileId(indexOrtFuer(lib), fileId)
           if (altMeta) {
             metaDoc = altMeta
             lookupMethod = 'other-index'

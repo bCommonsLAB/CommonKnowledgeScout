@@ -112,12 +112,12 @@ export function registerBestandTools(server: McpServer): void {
         const userEmail = mcpUserEmail()
         const library = await requireLibrary(userEmail, libraryId)
         const fileIds = ordner ? await quellIdsImOrdner({ userEmail, libraryId, ordner }) : undefined
-        const { filter, defs, typ, libraryKey } = await baueBestandFilter({ library, detailViewType, facettenWerte, suche, fileIds })
+        const { filter, defs, typ, ort } = await baueBestandFilter({ library, detailViewType, facettenWerte, suche, fileIds })
         const limit = proSeite ?? 50
         const skip = ((seite ?? 1) - 1) * limit
         const galleryCfg = library.config?.chat?.gallery as { defaultSortField?: string; defaultSortDirection?: 'asc' | 'desc' } | undefined
         const sort = buildGallerySort({ rawSort: null, isMember: true, config: galleryCfg, facetDefs: defs })
-        const { zeilen, total } = await findeMetaFelder(libraryKey, library.id, filter, { skip, limit, sort })
+        const { zeilen, total } = await findeMetaFelder(ort, filter, { skip, limit, sort })
         return jsonResult({
           total, seite: seite ?? 1, proSeite: limit, typ, ordner: ordner ?? null, facetten: defs.map((d) => d.metaKey),
           dokumente: zeilen.map((z) => ({
@@ -159,8 +159,8 @@ export function registerBestandTools(server: McpServer): void {
         const library = await requireLibrary(userEmail, libraryId)
         const provider = await requireProvider(userEmail, libraryId)
         const fileIds = ordner ? await quellIdsImOrdner({ userEmail, libraryId, ordner }) : undefined
-        const { filter, defs, typ, standardTyp, libraryKey } = await baueBestandFilter({ library, detailViewType, facettenWerte, fileIds })
-        const { zeilen, total, abgeschnitten } = await alleMetaFelder(libraryKey, library.id, filter, maxDokumente ?? MAX_PRUEFUNG)
+        const { filter, defs, typ, standardTyp, ort } = await baueBestandFilter({ library, detailViewType, facettenWerte, fileIds })
+        const { zeilen, total, abgeschnitten } = await alleMetaFelder(ort, filter, maxDokumente ?? MAX_PRUEFUNG)
         const eintraege = await alsEintraege(zeilen, { libraryId: library.id, provider })
         const pruefung = pruefeBestand(eintraege, { defs, kennungsfeld, standardTyp, pflichtfelder: getRequiredFields })
         return jsonResult({

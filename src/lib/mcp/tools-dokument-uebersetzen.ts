@@ -14,13 +14,14 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { SUPPORTED_LOCALES } from '@ks/i18n'
-import { getCollectionNameForLibrary, getMetaByFileId, setDocPublication } from '@/lib/repositories/vector-repo'
+import { getMetaByFileId, setDocPublication } from '@/lib/repositories/vector-repo'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-translations'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { planeUebersetzung } from './dokument-uebersetzen'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const MAX_STAPEL = 30
 
@@ -75,18 +76,18 @@ export function registerDokumentUebersetzenTool(server: McpServer): void {
             const ids = stapel ? sourceIds ?? [] : sourceId ? [sourceId] : []
             if (ids.length === 0) throw new Error('sourceId oder sourceIds ist Pflicht')
 
-            const libraryKey = getCollectionNameForLibrary(library)
+            const ort = indexOrtFuer(library)
             const konfiguriert = library.config?.translations?.targetLocales
             const zeilen: Zeile[] = []
             for (const fileId of ids) {
               try {
-                const meta = await getMetaByFileId(libraryKey, fileId)
+                const meta = await getMetaByFileId(ort, fileId)
                 if (!meta) throw new Error('Kein Galerie-Eintrag zu dieser Quelle — erst dokument_publizieren')
                 const kopf = meta as { title?: unknown; fileName?: unknown; docMetaJson?: Record<string, unknown> }
                 const docMetaJson = kopf.docMetaJson
                 const plan = planeUebersetzung(docMetaJson, konfiguriert, zielsprachen)
                 const titel = [kopf.title, docMetaJson?.title, kopf.fileName].find((t): t is string => typeof t === 'string' && t.trim() !== '')
-                const gesetzt = await setDocPublication(libraryKey, fileId, { status: 'published', publishedBy: userEmail, targetLocales: plan.zielsprachen })
+                const gesetzt = await setDocPublication(ort, fileId, { status: 'published', publishedBy: userEmail, targetLocales: plan.zielsprachen })
                 if (!gesetzt) throw new Error('Publikationsstatus konnte nicht gesetzt werden')
                 const jobs = await enqueueTranslationJobsForLocales(
                   {

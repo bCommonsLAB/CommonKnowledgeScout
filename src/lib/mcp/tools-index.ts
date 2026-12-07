@@ -17,7 +17,8 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { enqueueIngestOnlyJob } from '@/lib/external-jobs/enqueue-ingest-job'
 import { ZAUN_BESCHREIBUNG } from '@/lib/pipeline/batch-zaun'
-import { getByFileIds, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { getByFileIds } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
 import { MAX_ORDNER, MAX_STAPEL, quellenAusAufruf, waehleFuerIndex } from './index-quellen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
@@ -91,7 +92,7 @@ export function registerIndexTools(server: McpServer): void {
           const ids = kandidaten.map((k) => k.source.itemId)
           const twins = await getShadowTwinsBySourceIds({ libraryId, sourceIds: ids })
           const publiziert = nurPub && ids.length > 0
-            ? new Set((await getByFileIds(getCollectionNameForLibrary(library), libraryId, ids)).keys())
+            ? new Set((await getByFileIds(indexOrtFuer(library), ids)).keys())
             : new Set<string>()
           const uebersprungen: Array<{ quelle: string; grund: string }> = []
           const auswahl = kandidaten.filter(({ source, anzeige }) => {

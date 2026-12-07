@@ -14,6 +14,8 @@ import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
 import { parseFacetDefs } from '@/lib/chat/dynamic-facets'
 import { embedQuestionWithSecretary } from '@/lib/chat/rag-embeddings'
 import { buildVectorSearchIndexDefinition } from '@/lib/chat/vector-search-index'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { f } from '@/lib/repositories/index-filter'
 
 /**
  * GET /api/chat/[libraryId]/index-status-extended
@@ -55,6 +57,7 @@ export async function GET(
     }
 
     const libraryKey = getVectorCollectionName(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     const dimension = getEmbeddingDimensionForModel(ctx.library.config?.chat)
     const expectedIndexName = libraryKey
 
@@ -192,7 +195,7 @@ export async function GET(
         tags: ['index-test']
       }
 
-      await upsertVectorMeta(libraryKey, testMetaDoc, dimension, ctx.library)
+      await upsertVectorMeta(ort, testMetaDoc, dimension, ctx.library)
       results.writeTest = { success: true, fileId: testFileId }
     } catch (error) {
       results.writeTest = {
@@ -246,10 +249,10 @@ export async function GET(
 
       // Führe Vector Search durch (typischer Filter: nur chunks)
       const searchResults = await queryVectors(
-        libraryKey,
+        ort,
         queryEmbedding,
         5, // topK
-        { kind: 'chunk', libraryId },
+        [f.gleich('kind', 'chunk'), f.gleich('libraryId', libraryId)],
         dimension,
         ctx.library
       )
@@ -277,9 +280,8 @@ export async function GET(
       
       if (facetDefs.length > 0) {
         const facets = await aggregateFacets(
-          libraryKey,
-          libraryId,
-          {},
+          ort,
+          [],
           facetDefs.map(d => ({ metaKey: d.metaKey, type: d.type, label: d.label }))
         )
 

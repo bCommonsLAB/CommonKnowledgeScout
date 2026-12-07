@@ -328,9 +328,12 @@ async function runMarkdownIngestWorkflow(args: {
 
     // Optional: Vector/Meta-Checks
     const { getMetaByFileId, findVectorsByFilter } = await import('@/lib/repositories/vector-repo')
+    const { indexOrtFuer } = await import('@/lib/repositories/index-ort')
+    const { f } = await import('@/lib/repositories/index-filter')
+    const ort = indexOrtFuer(library)
 
     if (testCase.expected.expectMetaDocument) {
-      const metaDoc = await getMetaByFileId(ing.index, saved.id)
+      const metaDoc = await getMetaByFileId(ort, saved.id)
       if (!metaDoc) {
         pushValidationMessage(validation, 'error', 'Meta-Dokument wird erwartet, aber nicht gefunden')
       } else {
@@ -340,8 +343,8 @@ async function runMarkdownIngestWorkflow(args: {
 
     if (testCase.expected.expectChunkVectors) {
       const chunks = await findVectorsByFilter(
-        ing.index,
-        { kind: 'chunk', libraryId, user: userEmail, fileId: saved.id },
+        ort,
+        [f.gleich('kind', 'chunk'), f.gleich('libraryId', libraryId), f.gleich('user', userEmail), f.gleich('fileId', saved.id)],
         50
       )
       if (chunks.length === 0) {

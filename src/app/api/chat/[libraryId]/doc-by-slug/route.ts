@@ -5,6 +5,7 @@ import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { countMetaDocs, findMetaDocBySlug, listMetaDocsForSlugScan } from '@/lib/repositories/index-meta-lesen'
 import { canSeeDrafts } from '@/lib/chat/publication-filter'
 import { explorerGate } from '@ks/module-explorer'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * GET /api/chat/[libraryId]/doc-by-slug
@@ -61,6 +62,7 @@ export async function GET(
 
     // Verwende Collection-Name aus Config (deterministisch, keine Owner-Email-Ermittlung mehr)
     const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     console.log('[doc-by-slug] MongoDB Collection:', {
       libraryKey,
     })
@@ -70,11 +72,11 @@ export async function GET(
     console.log('[doc-by-slug] Suche Dokument mit slug:', slug)
     
     // Prüfe zuerst, wie viele Meta-Dokumente in der Collection sind
-    const totalDocs = await countMetaDocs(libraryKey)
+    const totalDocs = await countMetaDocs(ort)
     console.log('[doc-by-slug] Anzahl Meta-Dokumente in Collection:', totalDocs)
     
     // Versuche zuerst mit dot-notation (wenn docMetaJson als Objekt gespeichert ist)
-    let doc = await findMetaDocBySlug(libraryKey, slug)
+    let doc = await findMetaDocBySlug(ort, slug)
     
     console.log('[doc-by-slug] Query mit dot-notation Ergebnis:', {
       found: !!doc,
@@ -85,7 +87,7 @@ export async function GET(
     if (!doc) {
       console.log('[doc-by-slug] Dokument nicht mit dot-notation gefunden, versuche String-Suche...')
       // Lade alle Meta-Dokumente und suche manuell
-      const allDocs = await listMetaDocsForSlugScan(libraryKey, 1000)
+      const allDocs = await listMetaDocsForSlugScan(ort, 1000)
       
       console.log('[doc-by-slug] Lade Dokumente für String-Suche:', {
         count: allDocs.length,

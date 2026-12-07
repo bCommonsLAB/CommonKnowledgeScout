@@ -32,7 +32,6 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import {
   getMetaByFileId,
-  getVectorCollectionName,
   setDocPass1Classification,
 } from '@/lib/repositories/vector-repo'
 import {
@@ -44,6 +43,7 @@ import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { applyMaterialPatch, type MaterialPatch } from '@/lib/diva-texture/group-classify'
 import { FileLogger } from '@/lib/debug/logger'
 import { setClassificationFlags } from '@/lib/repositories/index-meta-schreiben'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 interface MaterialClassificationBody {
   libraryId?: string
@@ -87,7 +87,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     if (!library) {
       return NextResponse.json({ error: 'Library nicht gefunden oder kein Zugriff' }, { status: 404 })
     }
-    const libraryKey = getVectorCollectionName(library)
+    const ort = indexOrtFuer(library)
     const targetLanguage =
       typeof body.targetLanguage === 'string' && body.targetLanguage.trim().length > 0
         ? body.targetLanguage.trim()
@@ -98,7 +98,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
         : 'Diva-Texture-Analysis'
 
     // Aktuellen Stand laden (fuer Vergleich material_class/_type)
-    const metaDoc = await getMetaByFileId(libraryKey, fileId)
+    const metaDoc = await getMetaByFileId(ort, fileId)
     const current = readCurrentState(metaDoc ?? undefined)
 
     const { updates, triggersVisualRefresh } = applyMaterialPatch(current, body.patch)
@@ -141,7 +141,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 
     // docMetaJson im vector-repo entsprechend updaten (Snapshot fuer Galerie)
     const { meta: patchedMeta } = parseFrontmatter(patchedMarkdown)
-    await setDocPass1Classification(libraryKey, fileId, {
+    await setDocPass1Classification(ort, fileId, {
       material_class: typeof patchedMeta.material_class === 'string' ? patchedMeta.material_class : '',
       material_type: typeof patchedMeta.material_type === 'string' ? patchedMeta.material_type : '',
       confidence_class:
@@ -158,7 +158,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     // Galerie sie sofort sieht (ohne Ingest-Round-Trip).
     if (typeof body.patch.classification_locked === 'boolean' ||
         typeof body.patch.classification_rejected === 'boolean') {
-      await setClassificationFlags(libraryKey, fileId, {
+      await setClassificationFlags(ort, fileId, {
         classification_locked: body.patch.classification_locked,
         classification_rejected: body.patch.classification_rejected,
       })

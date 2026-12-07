@@ -22,7 +22,8 @@ import { getShadowTwinsBySourceIds, readTranscriptRecord } from '@/lib/repositor
 import { selectShadowTwinArtifact } from '@/lib/shadow-twin/shadow-twin-select';
 import { buildArtifactName } from '@/lib/shadow-twin/artifact-naming';
 import { buildMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id';
-import { getCollectionNameForLibrary, getByFileIds } from '@/lib/repositories/vector-repo';
+import { getByFileIds } from '@/lib/repositories/vector-repo';
+import { indexOrtFuer } from '@/lib/repositories/index-ort';
 
 /**
  * Extrahiert ListMeta aus Transformations-Frontmatter für die Dateiliste.
@@ -451,9 +452,8 @@ export async function POST(
       let ingestionStatus: Record<string, IngestionStatus> | undefined;
       if (body.includeIngestionStatus === true) {
         try {
-          const libraryKey = getCollectionNameForLibrary(library);
           const fileIds = body.sources.map(s => s.sourceId);
-          const ingestionMap = await getByFileIds(libraryKey, libraryId, fileIds);
+          const ingestionMap = await getByFileIds(indexOrtFuer(library), fileIds);
           
           ingestionStatus = {};
           for (const source of body.sources) {

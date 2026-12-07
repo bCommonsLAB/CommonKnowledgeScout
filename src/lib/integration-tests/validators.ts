@@ -20,6 +20,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import path from 'path'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 export interface ValidationMessage {
   type: 'info' | 'warn' | 'error';
@@ -444,11 +445,12 @@ async function validateMongoVectorUpsert(
     }
 
     const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     const dimension = getEmbeddingDimensionForModel(ctx.library.config?.chat)
 
     // 1. Prüfe Meta-Dokument (kind: 'meta')
     if (expected.expectMetaDocument || expected.expectMongoUpsert) {
-      const metaDoc = await getMetaByFileId(libraryKey, fileId)
+      const metaDoc = await getMetaByFileId(ort, fileId)
       if (!metaDoc) {
         pushMessage(
           messages,
@@ -470,14 +472,14 @@ async function validateMongoVectorUpsert(
     if (expected.expectChunkVectors || expected.expectMongoUpsert) {
       // Verwende direkte MongoDB-Query statt Vector Search für Validierung
       const { findVectorsByFilter } = await import('@/lib/repositories/vector-repo')
-      const chunkVectors = await findVectorsByFilter(
-        libraryKey,
-        {
-          libraryId: job.libraryId,
-          user: job.userEmail,
-          fileId,
-          kind: 'chunk',
-        },
+      const { f } = await import('@/lib/repositories/index-filter')
+      const chunkVectors = await findVectorsByFilter(ort,
+        [
+          f.gleich('libraryId', job.libraryId),
+          f.gleich('user', job.userEmail),
+          f.gleich('fileId', fileId),
+          f.gleich('kind', 'chunk'),
+        ],
         100
       )
 
@@ -571,7 +573,7 @@ async function validateMongoVectorUpsert(
     if (expected.expectChapterSummaries) {
       // Chapter-Summaries werden nicht als separate Vektoren gespeichert,
       // sondern nur im Meta-Dokument im chapters-Array
-      const metaDoc = await getMetaByFileId(libraryKey, fileId)
+      const metaDoc = await getMetaByFileId(ort, fileId)
       
       if (!metaDoc) {
         pushMessage(messages, 'error', 'Meta-Dokument nicht gefunden, kann Chapter-Summaries nicht prüfen')

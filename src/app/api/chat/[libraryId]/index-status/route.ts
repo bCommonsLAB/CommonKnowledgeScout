@@ -5,6 +5,7 @@ import { getCollectionNameForLibrary, getVectorSearchIndexDefinition, VECTOR_SEA
 import { ensureVectorIndex } from '@/lib/repositories/vector-index-verwaltung'
 import { countVectorAndMetaDocs, hasIndexDocs } from '@/lib/repositories/index-abschnitte-repo'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * GET /api/chat/[libraryId]/index-status
@@ -47,6 +48,7 @@ export async function GET(
     }
 
     const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     const dimension = getEmbeddingDimensionForModel(ctx.library.config?.chat)
     const expectedIndexName = libraryKey
 
@@ -67,7 +69,7 @@ export async function GET(
       
       if (indexDefinition) {
         // Index existiert - hole Stats
-        const { vectorCount, metaCount } = await countVectorAndMetaDocs(libraryKey)
+        const { vectorCount, metaCount } = await countVectorAndMetaDocs(ort)
         
         // Analysiere Index-Definition für Filter-Felder
         let filterFieldsInfo: { dynamic?: boolean; explicitFields?: string[]; hasKind?: boolean; hasLibraryId?: boolean; hasUser?: boolean } | undefined
@@ -103,7 +105,7 @@ export async function GET(
         console.log('[index-status] Vector Search Index nicht gefunden')
         
         // Prüfe ob Collection existiert
-        const collectionExists = await hasIndexDocs(libraryKey).catch(() => false)
+        const collectionExists = await hasIndexDocs(ort).catch(() => false)
         
         return NextResponse.json({
           exists: false,
