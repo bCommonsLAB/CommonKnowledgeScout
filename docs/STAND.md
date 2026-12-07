@@ -763,9 +763,18 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Migrationen vor dem ersten Fenster, kein Einrichtungsfenster, erste Library
   mit Speicher `local`, Funktionen mehrerer Nutzer ausgeblendet und gesperrt,
   Pool je Installation, fehlende Secretary-Verbindung meldet der Auftrag
-  (Plan `offline-desktop` §6 O3, „Gebaut“).
-  Geplant: O4 (Verbindung zu einem Server, optional); Reste aus der Probe
-  O3 im Plan (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
+  (Plan `offline-desktop` §6 O3, „Gebaut“). Zielbild Betriebsarten
+  freigegeben (Z0, 07.12.), E4 als dritte Form entschieden. Welle O4
+  (07.12., PR offen): „Mit einer Web-Instanz verbinden“ ohne Neustart —
+  Datenort je Library als Gerüst (`src/lib/db/datenort.ts`), Geräte-Schlüssel
+  je Gerät (nur Prüfwert auf dem Server, einzeln widerrufbar, getrennt vom
+  MCP-Schlüssel), Fern-Route mit Rechteprüfung je Aufruf, Einstellungen →
+  Verbindung in der App, Libraries der Web-Instanz als „verbunden“ gelistet;
+  Öffnen sagt, dass es mit H2 kommt (= H0+H1 aus
+  `analysis/helfer-schnittstelle-pruefung.md`).
+  Geplant: H2 (lesende Domänen über die Web-Instanz, verbundene Library
+  öffnen), danach H3–H5; Reste aus der Probe O3 im Plan
+  (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
   angenäherter Vektorindex)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),

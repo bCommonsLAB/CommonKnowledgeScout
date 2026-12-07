@@ -22,8 +22,8 @@ todos:
     content: "O3 — Desktop startet lokal: Datenbank im Datenordner, Schema-Migration beim Start, Modus lokal, kein Einrichtungsfenster; erster Start führt zur Anlage der ersten Library (Speicher lokal); Funktionen ohne Sinn im lokalen Modus ausgeblendet; Verarbeitung meldet fehlende Verbindung laut."
     status: pending
   - id: o4-verbindung-optional
-    content: "O4 — Mit einer Web-Instanz verbinden (Form des Zielbilds, Owner 07.12.2026): App bleibt lokal; Datenort je Library (H0); Geräte-Schlüssel, Fern-Route mit Rechteprüfung je Aufruf, Geräte-Seite (H1); Dialog unter Einstellungen, Anmeldung im Fenster, Schlüssel verschlüsselt auf dem Gerät; verbundene Libraries sichtbar, Öffnen erst H2. Kein Moduswechsel, kein Neustart."
-    status: pending
+    content: "O4 — Mit einer Web-Instanz verbinden (Form des Zielbilds, Owner 07.12.2026): App bleibt lokal; Datenort je Library (H0); Geräte-Schlüssel, Fern-Route mit Rechteprüfung je Aufruf, Geräte-Seite (H1); Dialog unter Einstellungen, Anmeldung im Fenster, Schlüssel verschlüsselt auf dem Gerät; verbundene Libraries sichtbar, Öffnen erst H2. Kein Moduswechsel, kein Neustart. Gebaut 07.12.2026."
+    status: completed
   - id: p7-uebernahme
     content: "P7 — Datenübernahme des Servers, Cutover, Mongo-Skripte archivieren, Docs und Contracts umschreiben (aus der Analyse)."
     status: pending
@@ -221,7 +221,7 @@ Gebaut (Welle O3, 07.12.2026):
 - **Installer:** `drizzle/**` gepackt, `node_modules/@electric-sql/**` entpackt
   (WebAssembly und Erweiterungen), neue Electron-Dateien in `files`; das
   Einrichtungsfenster startet nicht mehr und liegt nicht mehr im Installer
-  (Dateien bleiben für O4 im Repo); Menü „Einrichtung ändern…“ entfällt,
+  (mit O4 entfernt); Menü „Einrichtung ändern…“ entfällt,
   „Account wechseln“ nur im Modus `clerk`.
 - **Erste Library:** `/` leitet ohne mehrere Nutzer auf `/library`; die
   lokale Besitzerin ist Creator; der Anlage-Assistent bietet als Quelle nur
@@ -384,6 +384,28 @@ Domänen, Speichertyp „Dateien bei den Helfern“, Pfad je Rechner. H4
 Aufträge über die Web-Instanz, Pool je Rechner, Secretary. H5 Messung.
 Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
 
+**Gebaut (07.12.2026):**
+
+- Web-Seite: Tabelle `geraete_schluessel` (Migration 0007, beide Treiber
+  hinter `src/lib/repositories/geraete-schluessel-repo.ts`, Vertragstest);
+  `src/lib/geraete/**` (Format, Dienst, Fern-Route, Libraries der Person);
+  Routen unter `src/app/api/geraete/**`; Seiten `/geraet-verbinden` und
+  `/settings/account/geraete`; Middleware lässt nur Info, Einlösen und
+  Fern-Route ohne Sitzung zu (`src/lib/geraete/routen-ohne-sitzung.ts`).
+- App-Seite: `src/lib/verbindung/**` (Adresse, Ablage, Fern-Client,
+  Verbinden/Trennen, verbundene Libraries), Routen `src/app/api/verbindung/**`,
+  Seite `/settings/verbindung` (Raum „Verbindung“, nur mit der Fähigkeit
+  `webInstanzVerbinden`), `electron/geraete-bruecke.js`.
+- Datenort: `src/lib/db/datenort.ts`, Wahl je Library in
+  `waehleUmsetzung(…, { libraryId })`, `faehigkeitenDerLibrary`.
+- Entfernt: `electron/setup-window.html`, `setup-window.js`,
+  `setup-window-main.js`, `setup-preload.js`, `setup-logic.js`,
+  `desktop-startup.js` samt Test; `electron/desktop-config.js` hält nur noch
+  die öffentlichen Build-Werte.
+- Bewusst offen: Der Datenort verbundener Libraries lebt nur im Arbeitsspeicher
+  und entsteht beim Abruf der Liste (Neustart ohne Abruf: H2). Die Liste steht
+  unter Einstellungen → Verbindung, nicht in der Library-Auswahl.
+
 ## 7. Reihenfolge und Umfang
 
 | Welle | Hängt an | Umfang | Modell |
@@ -393,7 +415,7 @@ Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
 | O2 Medienablage | — | mittel | Sonnet |
 | P0–P6 | O0 (Treiberwahl) | 6–10 Wellen laut Analyse | je Welle |
 | O3 Desktop lokal | P6, O1, O2 | 1–2 Wellen | Opus |
-| O4 Verbindung optional | O3 | 1 Welle | Sonnet |
+| O4 Mit einer Web-Instanz verbinden | O3 | 1 Welle (gebaut 07.12.2026) | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
 O0, O1 und O2 können parallel laufen. Insgesamt rund 11 bis 16 Wellen. Ohne
@@ -407,7 +429,7 @@ doppelte Pflege.
 | E1 | Weg A (Server zieht mit um) oder B (nur Desktop auf PostgreSQL)? | **entschieden: A** (Owner 04.12.2026, ADR 0013); **erweitert 05.12.2026**: Server bleibt auf MongoDB, Datenbank je Instanz aus dem Ordner abgeleitet (ADR 0015, akzeptiert 05.12.2026) |
 | E2 | Reicht Verarbeitung über den Secretary mit Netz, oder sollen Sprachmodelle lokal laufen (z. B. Ollama, eigenes Vorhaben)? | Netz reicht zunächst; lokale Modelle später |
 | E3 | Lokaler Besitzer fest (`lokal@knowledgescout.invalid`) oder Name/E-Mail beim ersten Start? | fest, änderbar unter Einstellungen |
-| E4 | „Verbunden“ heißt: (a) wie heute direkt Clerk und Datenbank des Servers, mit Zugangsdaten auf dem Gerät, oder (b) das Fenster zeigt die Server-Instanz, die Anmeldung läuft normal über Clerk? | (b) als Standard; (a) nur für den Owner |
+| E4 | „Verbunden“ heißt: (a) wie heute direkt Clerk und Datenbank des Servers, mit Zugangsdaten auf dem Gerät, oder (b) das Fenster zeigt die Server-Instanz, die Anmeldung läuft normal über Clerk? | **entschieden 07.12.2026: (c)** — die App bleibt lokal und verbindet sich als Helfer: einmal im Fenster der Web-Instanz anmelden, danach ein eigener Geräte-Schlüssel; nur Datenbank-Aufrufe gehen an die Web-Instanz (Weg ii, Zielbild `zielbild-betriebsarten` §3). (a) und (b) entfallen. |
 | E5 | Abgleich lokaler Daten mit einem Server? | nicht jetzt; Vorrat |
 | E6 | Embedding-Dimension (Entscheid 1 der Analyse) | 1024 für neue Libraries; entlastet den Desktop |
 | E7 | Bis O3: Soll die App schon jetzt ohne Einrichtungsfenster starten und die Server-Instanz zeigen, mit der lokalen Instanz nur nach Einrichtung unter Einstellungen? | ja, als kleiner Zwischenschritt |
