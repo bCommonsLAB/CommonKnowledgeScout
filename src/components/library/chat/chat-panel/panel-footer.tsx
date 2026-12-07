@@ -19,6 +19,8 @@ export interface ChatPanelFooterProps {
   setAnswerLength: (v: AnswerLength) => void
   placeholder?: string
   inputRef: RefObject<HTMLInputElement | null>
+  /** Klartext, warum hier keine Fragen gehen (Welle H3); gesetzt = Eingabe gesperrt. */
+  gesperrt?: string
 }
 
 export function ChatPanelFooter(p: ChatPanelFooterProps) {
@@ -33,6 +35,7 @@ export function ChatPanelFooter(p: ChatPanelFooterProps) {
         setAnswerLength={p.setAnswerLength}
         placeholder={p.placeholder}
         inputRef={p.inputRef}
+        gesperrt={p.gesperrt}
       />
     </div>
   )
