@@ -15,7 +15,8 @@
  *
  * Welle H2: Die Wahl gilt je Library. Fuer eine verbundene Library gehen die
  * lesenden Abfragen der Galerie ueber `indexLesen` an ihre Web-Instanz
- * (`index-web.ts`); jede andere Index-Abfrage wirft fuer sie laut.
+ * (`index-web.ts`), Welle H3: Vektoren schreiben und entfernen ueber
+ * `indexSchreiben`; jede andere Index-Abfrage wirft fuer sie laut.
  */
 
 import 'server-only'
@@ -87,8 +88,9 @@ export async function waehleIndex<T>(ort: IndexOrt, u: IndexUmsetzungen<T>): Pro
 }
 
 /**
- * Lesende Index-Abfrage mit dritter Umsetzung (Welle H2): fuer eine verbundene
- * Library `web`, sonst `lokal` (die bisherige Abfrage ueber `waehleIndex`).
+ * Index-Abfrage mit dritter Umsetzung (Welle H2 lesen, H3 schreiben): fuer
+ * eine verbundene Library `web`, sonst `lokal` (die bisherige Abfrage ueber
+ * `waehleIndex`).
  */
 export async function indexLesen<T>(ort: IndexOrt, web: (w: WebInstanzOrt) => Promise<T>, lokal: () => Promise<T>): Promise<T> {
   const lauf = await waehleUmsetzung<() => Promise<T>>(
@@ -97,3 +99,6 @@ export async function indexLesen<T>(ort: IndexOrt, web: (w: WebInstanzOrt) => Pr
   )
   return lauf()
 }
+
+/** Schreibende Index-Abfrage mit dritter Umsetzung (Welle H3); Wahl wie `indexLesen`. */
+export const indexSchreiben = indexLesen

@@ -24,7 +24,7 @@ export type { HochrechnungErsetzt } from './erschliessung-verbrauch-speicher'
 
 /** `process_id` aller gemessenen Aufrufe einer Library — ueber alle Jobs und Schritte. */
 export async function leseGespeicherteProzessIds(libraryId: string): Promise<Set<string>> {
-  const ids = await (await erschliessungVerbrauchSpeicher()).leseProzessIds(libraryId)
+  const ids = await (await erschliessungVerbrauchSpeicher(libraryId)).leseProzessIds(libraryId)
   return new Set(ids.filter((id): id is string => typeof id === 'string' && id !== ''))
 }
 
@@ -37,14 +37,14 @@ export interface GemessenerVerbrauch {
 
 /** Gemessene Eintraege einer Library als Grundlage fuer Preise und „schon gemessen". */
 export async function leseGemessenenVerbrauch(libraryId: string): Promise<{ eintraege: GemessenerVerbrauch[]; abgeschnitten: boolean }> {
-  const docs = await (await erschliessungVerbrauchSpeicher()).leseGemessene(libraryId, VERBRAUCH_AUSWERTUNG_MAX + 1)
+  const docs = await (await erschliessungVerbrauchSpeicher(libraryId)).leseGemessene(libraryId, VERBRAUCH_AUSWERTUNG_MAX + 1)
   const eintraege = docs.slice(0, VERBRAUCH_AUSWERTUNG_MAX).map((d) => ({ jobId: d.jobId, schritt: d.schritt, sourceItemId: d.sourceItemId ?? null, aufrufe: d.aufrufe }))
   return { eintraege, abgeschnitten: docs.length > VERBRAUCH_AUSWERTUNG_MAX }
 }
 
 /** Hochgerechnete Eintraege einer Library (alle Laeufe, die noch stehen). */
 export async function leseHochrechnungen(libraryId: string): Promise<ErschliessungVerbrauchDocument[]> {
-  return (await erschliessungVerbrauchSpeicher()).leseHochrechnungen(libraryId)
+  return (await erschliessungVerbrauchSpeicher(libraryId)).leseHochrechnungen(libraryId)
 }
 
 /** Ein Posten der Hochrechnung, wie er gespeichert wird. */
@@ -91,5 +91,5 @@ export async function ersetzeHochrechnung(libraryId: string, lauf: string, poste
     herkunft: 'hochgerechnet', nachtragLauf: lauf, hochrechnung: p.hochrechnung,
     zeit: p.hochrechnung.datum, aufrufe: [], createdAt: jetzt, updatedAt: jetzt,
   }))
-  return (await erschliessungVerbrauchSpeicher()).ersetzeHochrechnung(libraryId, lauf, docs)
+  return (await erschliessungVerbrauchSpeicher(libraryId)).ersetzeHochrechnung(libraryId, lauf, docs)
 }

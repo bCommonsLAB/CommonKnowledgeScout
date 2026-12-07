@@ -10,7 +10,7 @@
  * - `nicht-verbunden`: kein Schluessel auf diesem Geraet,
  * - `abgelehnt`: die Web-Instanz kennt den Schluessel nicht (mehr) — widerrufen,
  * - `kein-zugriff`: Schluessel gilt, aber die Person darf diese Library dort
- *   nicht (mehr) lesen (Welle H2),
+ *   nicht (mehr) lesen (Welle H2) oder darin nicht schreiben (Welle H3),
  * - `nicht-erreichbar`: keine Antwort (Netz, Adresse, Zeitueberschreitung),
  * - `fehler`: Antwort, aber kein brauchbares Ergebnis.
  */
@@ -68,7 +68,10 @@ export async function fernAufrufMit(verbindung: GespeicherteVerbindung, aufruf: 
   }
   if (!antwort.ok || daten === null) {
     console.warn('[Verbindung] Aufruf gescheitert', { aufruf, adresse, status: antwort.status })
-    return { ok: false, grund: 'fehler', adresse, meldung: `Die Web-Instanz hat den Aufruf nicht beantwortet (Status ${antwort.status}).` }
+    // Bei 400 nennt die Web-Instanz den Grund (falsche Argumente, fremder Eintrag); er geht mit.
+    const grund = (daten as { meldung?: unknown } | null)?.meldung
+    const zusatz = antwort.status === 400 && typeof grund === 'string' ? ` ${grund}` : ''
+    return { ok: false, grund: 'fehler', adresse, meldung: `Die Web-Instanz hat den Aufruf nicht beantwortet (Status ${antwort.status}).${zusatz}` }
   }
   return { ok: true, adresse, daten }
 }

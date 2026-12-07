@@ -1,6 +1,6 @@
 /**
  * Geraete-Seite einer verbundenen Library (Welle H2): Die Wahlstelle schickt
- * Lesen an die Web-Instanz, Schreiben wirft laut, eine Kennung an beiden Orten
+ * Lesen (und seit H3 Schreiben) an die Web-Instanz, eine Kennung an beiden Orten
  * bleibt ein Fehler. Der Datenort ueberlebt einen Neustart (gemerkt in der
  * verschluesselten Verbindungsdatei). Nicht erreichbar: Fehler mit Klartext,
  * kein Rueckgriff auf lokale Daten. Widerrufen: Meldung und keine verbundenen
@@ -82,7 +82,9 @@ describe('Datenort nach Neustart', () => {
   it('kommt aus der Verbindungsdatei, ohne die Web-Instanz zu fragen', async () => {
     expect(await faehigkeitenFuerLibrary('fern-1')).toMatchObject({ lesen: true, aendern: false, auftraege: false, dateien: false, kennzeichen: 'verbunden' })
     expect(datenortDerLibrary('fern-1')).toEqual({ art: 'web-instanz', adresse: WEB })
-    expect(await faehigkeitenFuerLibrary('lokal-1')).toEqual({ lesen: true, aendern: true, auftraege: true, dateien: true })
+    expect(await faehigkeitenFuerLibrary('lokal-1')).toEqual({
+      lesen: true, aendern: true, sterneSetzen: true, fragenStellen: true, auftraege: true, dateien: true,
+    })
     expect(aufrufe).toHaveLength(0)
   })
 })
@@ -95,9 +97,12 @@ describe('Wahlstelle', () => {
     expect(chats).toEqual([expect.objectContaining({ chatId: 'c1', userEmail: LOCAL_OWNER_EMAIL, createdAt: new Date(ERSTELLT) })])
   })
 
-  it('Schreiben wirft laut und schickt nichts', async () => {
-    await expect(createChat('fern-1', LOCAL_OWNER_EMAIL, 'Neu')).rejects.toThrow(/Welle H3/)
-    expect(aufrufe).toHaveLength(0)
+  it('Schreiben geht seit H3 an die Web-Instanz, ohne die lokale Kennung der Person', async () => {
+    antwortDerWebInstanz = () => json(200, { ok: true })
+    await createChat('fern-1', LOCAL_OWNER_EMAIL, 'Neu')
+    expect(aufrufe).toEqual([{ aufruf: 'chats.anlegen', argumente: expect.objectContaining({ libraryId: 'fern-1' }) }])
+    expect(aufrufe[0].argumente.chat).toMatchObject({ title: 'Neu', createdAt: { '@datum': expect.any(String) } })
+    expect(JSON.stringify(aufrufe)).not.toContain(LOCAL_OWNER_EMAIL)
   })
 
   it('eine Kennung an beiden Orten bleibt ein Fehler', async () => {
