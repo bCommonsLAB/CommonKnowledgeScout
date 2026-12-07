@@ -482,8 +482,9 @@ die Web-Instanz.
   Co-Creators; Co-Creators nur, wenn die Library den geteilten Zugang erlaubt
   (`geteilterZugang`, ADR 0011/0016). Keine neue Rechte-Logik: die Prüfung
   setzt sich aus `isOwner`, `getActiveMemberRole` und `geteilterZugang`
-  zusammen. Nicht `isCoCreatorOrOwner`: die Funktion lässt jede Person durch,
-  die die Library lesen darf (Befund, Entscheid E14). Sterne setzen nur
+  zusammen. Nicht `isCoCreatorOrOwner`: die Funktion ließ jede Person durch,
+  die die Library lesen darf (Befund, Entscheid E14; geschlossen 07.12.2026,
+  seitdem prüft sie dieselben Rollen). Sterne setzen nur
   Mitglieder mit Gestaltungsrecht (ADR 0012); den Anzeigenamen schickt das
   Gerät nicht mit. Jeder Aufruf prüft neu; der Wächter-Test aus H2 verlangt
   ein Recht je Eintrag, ein neuer Test (`tests/unit/geraete/fern-schreiben.test.ts`)
@@ -636,7 +637,8 @@ doppelte Pflege.
 | E11 | (Q3, 07.12.2026) Öffentliche Galerie einer Büro-Library: zeigt die Web-Instanz sie, obwohl sie die Dateien nicht hat? | offen |
 | E12 | (Z2, 07.12.2026) Dateikennungen zwischen Rechnern auf einem NAS messen; danach entscheiden, ob die Kennung so bleibt oder aus dem Pfad entsteht. Hängt daran: H3b. | messen, dann entscheiden |
 | E13 | (Z3, 07.12.2026) Wie zeigt die App, dass eine Library „nur lokal“ bei bestehender Verbindung nichts sendet? | offen |
-| E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | ja, eigene Welle; vorher je Stelle klären, was gemeint war |
+| E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
+| E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
 
 ## 9. Risiken
 
