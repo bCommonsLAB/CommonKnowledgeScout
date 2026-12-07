@@ -13,7 +13,7 @@ import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { LibraryService } from '@/lib/services/library-service'
 import { verbundeneLibrariesAbrufen } from '@/lib/verbindung/verbundene-libraries'
 
-const HTTP_STATUS = { ok: 200, 'nicht-verbunden': 409, abgelehnt: 403, 'nicht-erreichbar': 502, fehler: 502 } as const
+const HTTP_STATUS = { ok: 200, 'nicht-verbunden': 409, abgelehnt: 403, 'kein-zugriff': 403, 'nicht-erreichbar': 502, fehler: 502 } as const
 
 export async function GET(): Promise<NextResponse> {
   if (!getAuthCapabilities().webInstanzVerbinden) {

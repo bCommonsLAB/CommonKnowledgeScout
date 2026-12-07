@@ -61,6 +61,15 @@ export function useStorageProvider() {
       return
     }
 
+    // Welle H2: Eine Library ohne Dateizugriff (verbunden, Daten an der
+    // Web-Instanz) bekommt keinen Speicher-Provider; die Oberflaeche zeigt
+    // das Archiv als gesperrt (siehe `ArchivGesperrt`).
+    if (libraries.find(lib => lib.id === activeLibraryId)?.faehigkeiten?.dateien === false) {
+      console.log('[useStorageProvider] ⏸️ Library ohne Dateizugriff hier (verbunden) - kein Provider')
+      setProvider(null)
+      return
+    }
+
     // OPTIMIERUNG: Prüfe ob es eine öffentliche Library ist
     // Öffentliche Libraries brauchen normalerweise keinen Storage Provider (werden nur für Gallery/Chat verwendet)
     // ABER: Für die normale Library-Ansicht (Archiv) brauchen sie trotzdem einen Provider
