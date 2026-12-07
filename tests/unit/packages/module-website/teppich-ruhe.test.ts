@@ -52,6 +52,34 @@ describe('TeppichRuheTakt', () => {
     expect(gezeichnetMs).toBeGreaterThan(0)
   })
 
+  it('kommt der naechste Bildwechsel spaet, zaehlt der Abstand als Aufwand (das Fuellen der Flaeche laeuft nach dem Zeichnen)', () => {
+    const takt = new TeppichRuheTakt()
+    let bilder = 0
+    let zeit = 0
+    while (zeit < 10_000) {
+      takt.bildwechsel(zeit)
+      if (takt.faellig(zeit, ruhe)) {
+        bilder += 1
+        takt.gezeichnet(zeit, 2, 'a') // das Zeichnen selbst kommt schnell zurueck …
+        zeit += 50 // … aber der Rechner ist 50 ms belegt
+      } else zeit += BILD
+    }
+    // Pause 250 ms: rund 4 Bilder je Sekunde statt 15.
+    expect(bilder).toBeLessThanOrEqual(45)
+    expect(bilder).toBeGreaterThanOrEqual(30)
+  })
+
+  it('eine lange Luecke (Reiter im Hintergrund) ist keine Messung: die Pause bleibt hoechstens eine Sekunde', () => {
+    const takt = new TeppichRuheTakt()
+    takt.gezeichnet(0, 2, 'a')
+    takt.bildwechsel(60_000)
+    expect(takt.faellig(60_000, ruhe)).toBe(true)
+    takt.gezeichnet(60_000, 2, 'a')
+    takt.bildwechsel(60_000 + BILD)
+    expect(takt.faellig(60_100, ruhe)).toBe(false)
+    expect(takt.faellig(61_000, ruhe)).toBe(true)
+  })
+
   it('ohne erlaubte Bewegung: in Ruhe gar kein Bild', () => {
     const takt = new TeppichRuheTakt()
     takt.gezeichnet(0, 2, 'a')

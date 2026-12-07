@@ -24,6 +24,7 @@ export function useTeppichSchleife(szene: TeppichSzene, sichtbar: boolean, beweg
     const schritt = (zeit: number) => {
       const dt = vorher ? Math.min(0.05, (zeit - vorher) / 1000) : 0
       vorher = zeit
+      takt.bildwechsel(zeit)
       if (document.visibilityState === 'visible') {
         const s = szene.sicht
         const marke = `${szene.stempel}|${s.z}|${s.x}|${s.y}`
