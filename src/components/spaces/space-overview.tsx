@@ -14,6 +14,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, Button } fro
 import { BookOpen, Users, Globe, ChevronRight, KeyRound, Plus } from "lucide-react"
 import { LibrarySetupStatus } from "@/components/settings/library/library-setup-status"
 import { useKsAdmin } from "@/hooks/use-ks-admin"
+import { useAuthCapabilities } from "@/lib/auth/client"
+import { RAEUME_MIT_MEHREREN_NUTZERN } from "@/components/settings/settings-nav-gruppen"
 
 const spaceCards = [
   {
@@ -84,11 +86,13 @@ const sprachmodelleLink = { title: "Sprachmodelle", href: "/settings/account/spr
 
 export function SpaceOverview({ onCreateNew }: SpaceOverviewProps) {
   const istAdmin = useKsAdmin()
+  const { multipleUsers } = useAuthCapabilities()
+  const karten = multipleUsers ? spaceCards : spaceCards.filter((card) => !RAEUME_MIT_MEHREREN_NUTZERN.has(card.id))
   return (
     <div className="space-y-6">
       <LibrarySetupStatus />
       <div className="grid gap-4 md:grid-cols-3">
-        {spaceCards.map((card) => (
+        {karten.map((card) => (
           <Card key={card.id} className="flex flex-col">
             <CardHeader>
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

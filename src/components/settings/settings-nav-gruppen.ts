@@ -72,10 +72,22 @@ const adminItems: SidebarNavItem[] = [
   { title: "Belege", href: "/settings/account/kosten/belege" },
 ]
 
-/** Haengt die Admin-Eintraege an „Mein Konto", wenn die Person Admin ist. */
-export function gruppenFuer(istAdmin: boolean): SidebarNavGroup[] {
-  if (!istAdmin) return sidebarGroups
-  return sidebarGroups.map(g => (g.id === "account" ? { ...g, items: [...g.items, ...adminItems] } : g))
+/**
+ * Raeume, die mehrere Nutzer voraussetzen (Welle O3): Personen teilen,
+ * Veroeffentlichen, das eigene Konto (MCP-Schluessel, Zugaenge, Video-Anmeldung).
+ * Ohne die Faehigkeit `multipleUsers` (Desktop) blenden Seitenleiste und
+ * Uebersicht sie aus; die Middleware weist ihre Pfade ab.
+ */
+export const RAEUME_MIT_MEHREREN_NUTZERN: ReadonlySet<string> = new Set(["wespace", "usspace", "account"])
+
+/**
+ * Haengt die Admin-Eintraege an „Mein Konto", wenn die Person Admin ist;
+ * ohne mehrere Nutzer bleibt nur der eigene Raum.
+ */
+export function gruppenFuer(istAdmin: boolean, mehrereNutzer: boolean): SidebarNavGroup[] {
+  const sichtbar = mehrereNutzer ? sidebarGroups : sidebarGroups.filter(g => !RAEUME_MIT_MEHREREN_NUTZERN.has(g.id))
+  if (!istAdmin) return sichtbar
+  return sichtbar.map(g => (g.id === "account" ? { ...g, items: [...g.items, ...adminItems] } : g))
 }
 
 // E7 (Welle 3-IV-UX-4): Moderatoren einer fremden Bibliothek sehen statt

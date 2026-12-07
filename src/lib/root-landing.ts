@@ -16,6 +16,7 @@
 
 import { unstable_cache } from 'next/cache'
 import { getAppConfig } from '@/lib/repositories/app-config-repo'
+import { getAuthCapabilities } from '@/lib/auth/capabilities'
 import { LibraryService } from '@/lib/services/library-service'
 import { normalizeHost, resolveSiteConfigForHost } from '@ks/shell'
 import { isSitePrimaryBySlug, type SiteTheme } from '@ks/contracts'
@@ -56,7 +57,7 @@ async function resolveTargetBySlug(slug: string): Promise<RootLandingTarget | nu
  * `host` MUSS uebergeben werden (aus `headers()`), damit die Entscheidung pro
  * Domain gecacht werden kann. Nur zur Laufzeit aufrufen (DB-Zugriff).
  */
-export const getRootLandingTargetForHost = unstable_cache(
+const rootLandingTargetCached = unstable_cache(
   async (host: string | null): Promise<RootLandingTarget | null> => {
     const site = resolveSiteConfigForHost(host)
     const primary = site.libraries.primary
@@ -77,3 +78,14 @@ export const getRootLandingTargetForHost = unstable_cache(
   ['root-landing-target-for-host-v1'],
   { revalidate: 60 },
 )
+
+/**
+ * Wie oben; ohne mehrere Nutzer (Modus `lokal`, Desktop) gibt es keine
+ * oeffentliche Startseite: Besucher erreichen nur die Web-Instanz (Plan
+ * `library-lebenszyklus` §11.0). Dann `null`, ohne die Server-Einstellung
+ * `app_config` zu lesen, die der Desktop nicht hat (Welle O3).
+ */
+export async function getRootLandingTargetForHost(host: string | null): Promise<RootLandingTarget | null> {
+  if (!getAuthCapabilities().multipleUsers) return null
+  return rootLandingTargetCached(host)
+}
