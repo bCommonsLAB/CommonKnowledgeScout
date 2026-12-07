@@ -17,6 +17,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Alle Woerterbuecher sofort, wie auf dem Server: im Browser laedt die
+    // Anwendung nur die aktive Sprache nach (Welle L1, `packages/i18n/src/woerterbuch.ts`).
+    setupFiles: ['./tests/setup/woerterbuecher.ts'],
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx'],
     // Vitest-Default ist 5000ms. Heavy-Import-Char-Tests (z.B.
     // chat-panel-facade, story-topics-contract) laden grosse
