@@ -43,6 +43,13 @@
       "when": 1796596146021,
       "tag": "0005_p5_twins",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796600707701,
+      "tag": "0006_p6_index",
+      "breakpoints": true
     }
   ]
 }

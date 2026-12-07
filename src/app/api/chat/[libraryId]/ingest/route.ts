@@ -4,6 +4,7 @@ import { IngestionService } from '@/lib/chat/ingestion-service'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { deleteAllIndexDocsOfLibrary } from '@/lib/repositories/index-abschnitte-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 export async function POST(
   request: NextRequest,
@@ -29,8 +30,9 @@ export async function POST(
       const ctx = await loadLibraryChatContext(userEmail, libraryId)
       if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
       const libraryKey = getCollectionNameForLibrary(ctx.library)
+      const ort = indexOrtFuer(ctx.library)
       // Alle Vektoren der Library löschen
-      await deleteAllIndexDocsOfLibrary(libraryKey, libraryId)
+      await deleteAllIndexDocsOfLibrary(ort)
       return NextResponse.json({ status: 'cleared', collection: libraryKey })
     }
 

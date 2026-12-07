@@ -4,8 +4,9 @@ import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
 import { baueSuchFilter } from '@/lib/chat/docs-suchfilter'
 import { resolveFacetScope } from '@/lib/chat/facet-scope'
-import { facetsSelectedToMongoFilter } from '@/lib/chat/common/filters'
-import { findDocs, findDocsGrouped, distinctViewTypes, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { findDocs, findDocsGrouped, distinctViewTypes } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { auswahlAlsFilter, f } from '@/lib/repositories/index-filter'
 import { findMetaDoc } from '@/lib/repositories/index-meta-lesen'
 import { maybePublicationFilter } from '@/lib/chat/publication-filter'
 import { isValidDetailViewType, getSummableFields } from '@/lib/detail-view-types/registry'
@@ -63,7 +64,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     }
 
     const url = new URL(req.url)
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
 
     // A4a — Typ als Leitfilter: optionaler `detailViewType`-Parameter scoped die
     // Facetten + filtert die Liste streng auf den gewaehlten Typ.
@@ -89,48 +90,27 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     // gesetzter Facettenfilter fiel still weg (Liste und `total` ungefiltert).
     const presentTypes = selectedType
       ? []
-      : (await distinctViewTypes(libraryKey, libraryId)).filter((vt) => vt !== excludeType)
+      : (await distinctViewTypes(ort)).filter((vt) => vt !== excludeType)
     const scope = resolveFacetScope({ library: ctx.library, selectedType, presentTypes, libraryDefaultType })
     const defs = scope.defs
 
     // PERFORMANCE: Index-Erstellung zur Laufzeit entfernen
     // await ensureFacetIndexes(libraryKey, defs)
     const builtin = buildFilterFromQuery(url, defs)
-    // buildFilterFromQuery liefert normalisierte Filter-Form; auf MongoDB-Form abbilden
-    // Verwende Utility-Funktion für shortTitle-Mapping zu docMetaJson.shortTitle
-    const filter = facetsSelectedToMongoFilter(builtin)
-    
-    // Unterstütze auch dynamische Facettenfelder (z.B. event, track, speakers aus Session-Daten)
-    // Die Utility-Funktion behandelt bereits alle Facetten, aber wir stellen sicher,
-    // dass alle Facetten aus builtin enthalten sind (falls sie nicht bereits durch facetsSelectedToMongoFilter behandelt wurden)
-    for (const def of defs) {
-      if (builtin[def.metaKey] && !filter[def.metaKey]) {
-        // Konvertiere zu MongoDB-Format falls nötig
-        const value = builtin[def.metaKey]
-        if (Array.isArray(value)) {
-          filter[def.metaKey] = { $in: value }
-        } else {
-          filter[def.metaKey] = value
-        }
-      }
-    }
+    // Facetten-Auswahl je Feld „einer der Werte" (shortTitle → docMetaJson.shortTitle)
+    const filter = auswahlAlsFilter(builtin)
 
     // A4a: strenger Typ-Filter (nur bei gewaehltem Typ). Per $and anhaengen,
     // damit ein eventuelles $or (Default-Typ-Einbezug / Suche) erhalten bleibt.
-    if (scope.typeFilter) {
-      const existing = Array.isArray(filter.$and) ? filter.$and : []
-      filter.$and = [...existing, scope.typeFilter]
-    }
+    if (scope.typeFilter) filter.push(f.und(scope.typeFilter))
 
     // Exclude-Filter anhaengen: prueft beide Ablagen (Top-Level + docMetaJson),
     // da der Typ in beiden liegen kann.
     if (excludeType) {
-      const existing = Array.isArray(filter.$and) ? filter.$and : []
-      filter.$and = [
-        ...existing,
-        { detailViewType: { $ne: excludeType } },
-        { 'docMetaJson.detailViewType': { $ne: excludeType } },
-      ]
+      filter.push(f.und(
+        [f.ungleich('detailViewType', excludeType)],
+        [f.ungleich('docMetaJson.detailViewType', excludeType)],
+      ))
     }
 
     // Prüfe, ob Image-URLs mitgeladen werden sollen (für Kompatibilität)
@@ -163,14 +143,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     // siehe docs-suchfilter.ts.
     const search = url.searchParams.get('search')
     if (search) {
-      filter.$or = baueSuchFilter(defs, search)
+      filter.push(f.oder(...baueSuchFilter(defs, search)))
     }
 
     // Doc-Publication: Owner/Moderatoren sehen alle Dokumente, anonyme und
     // nicht-Owner sehen nur Dokumente ohne `publication.status = 'draft'`.
     // Bestandsdokumente OHNE das Feld bleiben sichtbar (lax/backwards-compatible).
     const pubFilter = await maybePublicationFilter(libraryId, userEmail || null)
-    if (pubFilter) Object.assign(filter, pubFilter)
+    if (pubFilter) filter.push(...pubFilter)
 
     // ADR 0012 (Fokus aus Sternen): Sterne sind Mitglieder-Sache; mit dem
     // Library-Schalter `starCountsPublic` wird die ZAHL oeffentlich (nie die
@@ -203,7 +183,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
           { status: 400 }
         )
       }
-      const sumsResult = await aggregateDocFieldSums(libraryKey, libraryId, filter, sumFields)
+      const sumsResult = await aggregateDocFieldSums(ort, filter, sumFields)
       return NextResponse.json(sumsResult, { status: 200 })
     }
 
@@ -259,7 +239,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
 
     // Bei gruppenweiser Pagination: findDocsGrouped nutzen, sonst klassische findDocs
     if (useGrouped) {
-      const groupedResult = await findDocsGrouped(libraryKey, libraryId, filter, {
+      const groupedResult = await findDocsGrouped(ort, filter, {
         groupBy: groupByParam,
         groupOffset,
         groupsLimit,
@@ -280,7 +260,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
       )
     }
 
-    const result = await findDocs(libraryKey, libraryId, filter, {
+    const result = await findDocs(ort, filter, {
       limit,
       skip,
       // columnSort (Spaltenkopf) hat Vorrang; sonst Config-Default/stars/rating.
@@ -299,7 +279,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
         result.items.map(async (item) => {
           if (!item.fileId) return item
           
-          const doc = await findMetaDoc(libraryKey, item.fileId, {
+          const doc = await findMetaDoc(ort, item.fileId, {
             _id: 0,
             speakers_image_url: 1,
             'docMetaJson.speakers_image_url': 1,

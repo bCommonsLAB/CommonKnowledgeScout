@@ -22,7 +22,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
-import { getVectorCollectionName } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { runGroupClassification } from '@/lib/diva-texture/group-classify-runner'
 import { FileLogger } from '@/lib/debug/logger'
 
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (!library) {
       return NextResponse.json({ error: 'Library nicht gefunden oder kein Zugriff' }, { status: 404 })
     }
-    const libraryKey = getVectorCollectionName(library)
+    const ort = indexOrtFuer(library)
 
     const targetLanguage =
       typeof body.targetLanguage === 'string' && body.targetLanguage.trim().length > 0
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     const result = await runGroupClassification({
       library,
-      libraryKey,
+      ort,
       libraryId,
       userEmail,
       groupName,

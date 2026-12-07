@@ -15,7 +15,8 @@
  */
 
 import type { Document } from 'mongodb'
-import { getCollectionOnly } from './vector-repo'
+import { f } from './index-filter'
+import { waehleIndex, type IndexOrt } from './index-ort'
 
 export type PublicationStatus = 'draft' | 'published'
 
@@ -38,9 +39,14 @@ export function chunkPublicationUpdate(fileId: string, status: PublicationStatus
 }
 
 /** Setzt den Status an allen Chunks und Kapitel-Zusammenfassungen einer Quelle; liefert die Zahl der getroffenen Dokumente. */
-export async function setChunkPublicationStatus(libraryKey: string, fileId: string, status: PublicationStatus): Promise<number> {
-  const col = await getCollectionOnly(libraryKey)
-  const { filter, update } = chunkPublicationUpdate(fileId, status)
-  const res = await col.updateMany(filter, update)
-  return res.matchedCount
+export async function setChunkPublicationStatus(ort: IndexOrt, fileId: string, status: PublicationStatus): Promise<number> {
+  return waehleIndex(ort, {
+    mongodb: async (col) => {
+      const { filter, update } = chunkPublicationUpdate(fileId, status)
+      const res = await col.updateMany(filter, update)
+      return res.matchedCount
+    },
+    postgres: async (ix) =>
+      (await ix.setze([f.gleich('fileId', fileId), f.einer('kind', [...CHUNK_KINDS])], { publicationStatus: status }, [], true)).getroffen,
+  })
 }

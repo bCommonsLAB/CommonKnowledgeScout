@@ -14,7 +14,7 @@
 
 import type { Library } from '@/types/library'
 import type { StorageProvider } from '@/lib/storage/types'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { rekeyVectorsFileId } from '@/lib/repositories/vector-rekey'
 import { FileLogger } from '@/lib/debug/logger'
 
@@ -57,6 +57,6 @@ export async function zieheSchaufensterNach(args: {
     })
     return { umgeschrieben: null }
   }
-  const { umgeschrieben } = await rekeyVectorsFileId(getCollectionNameForLibrary(library), alteSourceId, neueSourceId)
+  const { umgeschrieben } = await rekeyVectorsFileId(indexOrtFuer(library), alteSourceId, neueSourceId)
   return { umgeschrieben }
 }

@@ -4,7 +4,7 @@
  * @description
  * Baut den Mongo-Filter so, wie ihn die Galerie-Route baut: Typ-Scope
  * (`resolveFacetScope`), Facettenwerte (`buildFilterFromQuery` ueber dieselbe
- * URL-Form), Abbildung auf Mongo (`facetsSelectedToMongoFilter`) und die
+ * URL-Form), Abbildung auf die Filter-Beschreibung (`auswahlAlsFilter`) und die
  * Freitextsuche (`baueSuchFilter`). Die Bruecke bekommt Werte als Objekt,
  * nicht als URL — deshalb wird hier eine URL gebaut, statt die Logik zu
  * kopieren.
@@ -13,22 +13,23 @@
  */
 
 import { getDetailViewType } from '@ks/contracts'
-import { facetsSelectedToMongoFilter } from '@/lib/chat/common/filters'
 import { buildFilterFromQuery, type FacetDef } from '@/lib/chat/dynamic-facets'
 import { baueSuchFilter } from '@/lib/chat/docs-suchfilter'
 import { resolveFacetScope } from '@/lib/chat/facet-scope'
 import { isValidDetailViewType } from '@/lib/detail-view-types/registry'
-import { distinctViewTypes, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { distinctViewTypes } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer, type IndexOrt } from '@/lib/repositories/index-ort'
+import { auswahlAlsFilter, f, type IndexFilter } from '@/lib/repositories/index-filter'
 import type { Library } from '@/types/library'
 
 export interface BestandFilter {
-  filter: Record<string, unknown>
+  filter: IndexFilter
   defs: FacetDef[]
   /** Gewaehlter Typ oder null (dann gemeinsame Facetten aller Typen). */
   typ: string | null
   /** Typ, der fuer Dokumente ohne eigenes Feld gilt (Library-Vorgabe). */
   standardTyp: string
-  libraryKey: string
+  ort: IndexOrt
 }
 
 /** Facettenwerte als URL-Suchparameter, damit `buildFilterFromQuery` sie liest. */
@@ -51,9 +52,9 @@ export async function baueBestandFilter(args: {
   const { library } = args
   const typ = args.detailViewType?.trim() || null
   if (typ && !isValidDetailViewType(typ)) throw new Error(`Unbekannter detailViewType "${typ}"`)
-  const libraryKey = getCollectionNameForLibrary(library)
+  const ort = indexOrtFuer(library)
   const standardTyp = getDetailViewType({}, library.config?.chat)
-  const presentTypes = typ ? [] : await distinctViewTypes(libraryKey, library.id)
+  const presentTypes = typ ? [] : await distinctViewTypes(ort)
   const scope = resolveFacetScope({ library, selectedType: typ, presentTypes, libraryDefaultType: standardTyp })
   const defs = scope.defs
 
@@ -63,10 +64,10 @@ export async function baueBestandFilter(args: {
       `Unbekannte Facette(n) im Filter: ${unbekannt.join(', ')} — bekannt sind ${defs.map((d) => d.metaKey).join(', ') || '(keine)'}`,
     )
   }
-  const filter = facetsSelectedToMongoFilter(buildFilterFromQuery(alsUrl(args.facettenWerte), defs))
-  if (scope.typeFilter) filter.$and = [scope.typeFilter]
+  const filter = auswahlAlsFilter(buildFilterFromQuery(alsUrl(args.facettenWerte), defs))
+  if (scope.typeFilter) filter.push(f.und(scope.typeFilter))
   const suche = args.suche?.trim()
-  if (suche) filter.$or = baueSuchFilter(defs, suche)
-  if (args.fileIds) filter.fileId = { $in: args.fileIds }
-  return { filter, defs, typ, standardTyp, libraryKey }
+  if (suche) filter.push(f.oder(...baueSuchFilter(defs, suche)))
+  if (args.fileIds) filter.push(f.einer('fileId', args.fileIds))
+  return { filter, defs, typ, standardTyp, ort }
 }

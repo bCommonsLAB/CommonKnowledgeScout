@@ -3,7 +3,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
 import { resolveFacetScope } from '@/lib/chat/facet-scope'
-import { aggregateFacets, distinctViewTypes, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { aggregateFacets, distinctViewTypes } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { f, type IndexAuswahl, type IndexFilter } from '@/lib/repositories/index-filter'
 import { maybePublicationFilter } from '@/lib/chat/publication-filter'
 import { isValidDetailViewType } from '@/lib/detail-view-types/registry'
 import { getDetailViewType } from '@ks/contracts'
@@ -34,7 +36,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ lib
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
 
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     const url = new URL(_req.url)
 
     // A4a — Typ als Leitfilter: optionaler `detailViewType`-Parameter scoped die
@@ -58,7 +60,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ lib
     // Immer die vorhandenen Typen ermitteln: dienen als Leitfilter-Optionen (UI)
     // UND als Basis fuer die gemeinsamen Facetten (ohne Typ-Wahl). Ein
     // ausgeschlossener Typ zaehlt in beidem nicht mit.
-    const availableViewTypes = (await distinctViewTypes(libraryKey, libraryId)).filter(
+    const availableViewTypes = (await distinctViewTypes(ort)).filter(
       (vt) => vt !== excludeType,
     )
     const scope = resolveFacetScope({
@@ -79,7 +81,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ lib
     // ausser der eigenen. Sonst filtert sich eine Single-Wert-Facette nach dem
     // ersten Klick selbst leer und Multi-Select ist im UI unmoeglich.
     const builtin = buildFilterFromQuery(url, defs)
-    const facetSelections: Record<string, unknown> = {}
+    const facetSelections: IndexAuswahl = {}
     for (const def of defs) {
       if (builtin[def.metaKey]) {
         facetSelections[def.metaKey] = builtin[def.metaKey]
@@ -87,29 +89,24 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ lib
     }
 
     // Facetten-unabhaengige Basis-Bedingungen (gelten fuer ALLE Gruppen).
-    const filter: Record<string, unknown> = {}
+    const filter: IndexFilter = []
 
     // A4a: strenger Typ-Filter (nur bei gewaehltem Typ). Per $and anhaengen,
     // damit ein eventuelles $or (Default-Typ-Einbezug) nichts ueberschreibt.
-    if (scope.typeFilter) {
-      const existing = Array.isArray(filter.$and) ? filter.$and : []
-      filter.$and = [...existing, scope.typeFilter]
-    }
+    if (scope.typeFilter) filter.push(f.und(scope.typeFilter))
     // Ausgeschlossener Typ: auch aus den Zaehlwerten nehmen, damit die
     // Facetten-Zahlen zur Galerie-Liste passen (beide Ablagen pruefen, wie /docs).
     if (excludeType) {
-      const existing = Array.isArray(filter.$and) ? filter.$and : []
-      filter.$and = [
-        ...existing,
-        { detailViewType: { $ne: excludeType } },
-        { 'docMetaJson.detailViewType': { $ne: excludeType } },
-      ]
+      filter.push(f.und(
+        [f.ungleich('detailViewType', excludeType)],
+        [f.ungleich('docMetaJson.detailViewType', excludeType)],
+      ))
     }
 
     // Doc-Publication: Drafts werden bei nicht-Owner-Sichten aus den Facetten-
     // Counts ausgeschlossen, damit Filter-Zaehler konsistent zur Galerie-Liste sind.
     const pubFilter = await maybePublicationFilter(libraryId, userEmail || null)
-    if (pubFilter) Object.assign(filter, pubFilter)
+    if (pubFilter) filter.push(...pubFilter)
 
     // ADR 0012: `starred=<k>` wie in der Docs-Route, damit die Facetten-Zahlen
     // zur gefilterten Liste passen.
@@ -122,8 +119,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ lib
     sternFilterAnhaengen(filter, sternFilter.fileIds)
 
     const counts = await aggregateFacets(
-      libraryKey,
-      libraryId,
+      ort,
       filter,
       visibleDefs.map((d) => ({ metaKey: d.metaKey, type: d.type, label: d.label })),
       facetSelections

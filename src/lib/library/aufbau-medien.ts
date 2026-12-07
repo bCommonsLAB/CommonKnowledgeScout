@@ -18,6 +18,7 @@
 
 import { getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { setzeMetaFelder } from '@/lib/repositories/index-dokumente-repo'
+import type { IndexOrt } from '@/lib/repositories/index-ort'
 import { medienAblagen } from './medien/ablage'
 import { findeMedienVerweise, istEigeneLibrary, schreibeAdressenUm, zeichenketten, type MedienVerweis } from './medien/adressen'
 import type { Library } from '@/types/library'
@@ -90,13 +91,13 @@ export async function schreibeWertUm<T>(wert: T, umschreiber: MedienUmschreiber)
 const META_BLEIBT = new Set(['_id', 'kind', 'fileId', 'libraryId', 'user', 'embedding'])
 
 /** Nach dem Ingest eines Dokuments: Adressen im Meta-Dokument (oberste Ebene und docMetaJson) umschreiben. */
-export async function setzeMedienAdressen(libraryKey: string, fileId: string, umschreiber: MedienUmschreiber): Promise<MedienUmschreibung> {
-  const meta = await getMetaByFileId(libraryKey, fileId)
+export async function setzeMedienAdressen(ort: IndexOrt, fileId: string, umschreiber: MedienUmschreiber): Promise<MedienUmschreibung> {
+  const meta = await getMetaByFileId(ort, fileId)
   if (!meta) throw new Error('Meta-Dokument fuer die Medien-Adressen nicht gefunden')
   const felder = Object.fromEntries(Object.entries(meta).filter(([k]) => !META_BLEIBT.has(k)))
   const { wert, ...umschreibung } = await schreibeWertUm(felder, umschreiber)
   if (umschreibung.umgeschrieben === 0) return umschreibung
   const geaendert = Object.fromEntries(Object.entries(wert).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(felder[k])))
-  if (!(await setzeMetaFelder(libraryKey, fileId, geaendert))) throw new Error('Meta-Dokument fuer die Medien-Adressen nicht gefunden')
+  if (!(await setzeMetaFelder(ort, fileId, geaendert))) throw new Error('Meta-Dokument fuer die Medien-Adressen nicht gefunden')
   return umschreibung
 }

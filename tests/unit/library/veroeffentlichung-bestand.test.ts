@@ -12,7 +12,7 @@ vi.mock('@/lib/shadow-twin/artifact-resolver', () => ({ resolveArtifact: stub.re
 vi.mock('@/lib/repositories/index-dokumente-repo', () => ({ listeIndexDokumente: stub.listeIndexDokumente }))
 vi.mock('@/lib/repositories/shadow-twin-index-vermerk', () => ({ findeIndexVermerke: stub.findeIndexVermerke }))
 vi.mock('@/lib/repositories/shadow-twin-repo', () => ({ getShadowTwinsBySourceIds: stub.getShadowTwinsBySourceIds }))
-vi.mock('@/lib/repositories/vector-repo', () => ({ getVectorCollectionName: () => 'vektoren' }))
+vi.mock('@/lib/repositories/index-ort', () => ({ indexOrtFuer: (lib: { id: string }) => ({ libraryId: lib.id, sammlung: 'vektoren' }) }))
 vi.mock('@/lib/shadow-twin/curation-patch', () => ({ checkMirrorAndResolveTarget: stub.checkMirrorAndResolveTarget }))
 vi.mock('@/lib/shadow-twin/store/shadow-twin-service', () => ({
   ShadowTwinService: class { patchArtifactFrontmatter = stub.patch },

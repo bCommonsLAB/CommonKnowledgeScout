@@ -14,6 +14,7 @@
  */
 
 import type { Library } from '@/types/library'
+import { f, type IndexFilter } from '@/lib/repositories/index-filter'
 import { parseFacetDefs, type FacetDef } from './dynamic-facets'
 import { isBaseFacetField } from '@/lib/detail-view-types/base-fields'
 import {
@@ -111,18 +112,18 @@ export function dedupeValidTypes(types: readonly string[]): string[] {
 export function viewTypeMatchFilter(
   viewType: string,
   libraryDefaultType: string,
-): Record<string, unknown> {
+): IndexFilter {
   if (!isValidDetailViewType(viewType)) throw new UnknownDetailViewTypeError(viewType)
   if (viewType === libraryDefaultType) {
-    return {
-      $or: [
-        { [DETAIL_VIEW_TYPE_PATH]: viewType },
-        { [DETAIL_VIEW_TYPE_PATH]: { $exists: false } },
-        { [DETAIL_VIEW_TYPE_PATH]: null },
-      ],
-    }
+    return [
+      f.oder(
+        [f.gleich(DETAIL_VIEW_TYPE_PATH, viewType)],
+        [f.vorhanden(DETAIL_VIEW_TYPE_PATH, false)],
+        [f.gleich(DETAIL_VIEW_TYPE_PATH, null)],
+      ),
+    ]
   }
-  return { [DETAIL_VIEW_TYPE_PATH]: viewType }
+  return [f.gleich(DETAIL_VIEW_TYPE_PATH, viewType)]
 }
 
 /** Ergebnis der Scope-Aufloesung fuer eine Route. */
@@ -130,7 +131,7 @@ export interface FacetScope {
   /** Facetten fuer Sidebar/Filter (bereits typ-gescoped). */
   defs: FacetDef[]
   /** Zusatz-Filter (nur bei gewaehltem Typ), sonst null. */
-  typeFilter: Record<string, unknown> | null
+  typeFilter: IndexFilter | null
   /** Der aufgeloeste, gewaehlte Typ (oder null). */
   selectedType: string | null
 }

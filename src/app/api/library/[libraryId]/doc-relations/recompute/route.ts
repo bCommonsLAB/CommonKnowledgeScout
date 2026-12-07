@@ -4,9 +4,10 @@ import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { isLibraryOwner } from '@/lib/repositories/library-members-repo'
 import { enqueueDocRelationsJob } from '@/lib/external-jobs/enqueue-doc-relations'
 import { LibraryService } from '@/lib/services/library-service'
-import { getCollectionNameForLibrary, findDocs } from '@/lib/repositories/vector-repo'
-import { facetsSelectedToMongoFilter } from '@/lib/chat/common/filters'
+import { findDocs } from '@/lib/repositories/vector-repo'
+import { facetsSelectedToIndexFilter } from '@/lib/chat/common/filters'
 import { RELATIONS_BATCH_SIZE } from '@/lib/documents/relations-limits'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -86,9 +87,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // scope='library': Maßnahmen-Bestand (optional gefiltert) in Batches aufteilen.
     const library = await LibraryService.getInstance().getLibraryById(libraryId)
     if (!library) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
-    const libraryKey = getCollectionNameForLibrary(library)
-    const docFilter = facetsSelectedToMongoFilter(filters)
-    const { items } = await findDocs(libraryKey, libraryId, docFilter, { limit: 5000 })
+    const ort = indexOrtFuer(library)
+    const docFilter = facetsSelectedToIndexFilter(filters)
+    const { items } = await findDocs(ort, docFilter, { limit: 5000 })
     const fileIds = [
       ...new Set(
         items

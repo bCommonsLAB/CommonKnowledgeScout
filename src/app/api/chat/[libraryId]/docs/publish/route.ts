@@ -22,7 +22,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import {
-  getCollectionNameForLibrary,
   getMetaByFileId,
   setDocPublication,
 } from '@/lib/repositories/vector-repo'
@@ -30,6 +29,7 @@ import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-translations'
 import type { Locale } from '@ks/i18n'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * Request-Body:
@@ -87,8 +87,8 @@ export async function POST(
     }
 
     // 4) Quellsprache aus Dokument lesen (bestimmt Default-Source-Locale).
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
-    const meta = await getMetaByFileId(libraryKey, fileId)
+    const ort = indexOrtFuer(ctx.library)
+    const meta = await getMetaByFileId(ort, fileId)
     if (!meta) {
       return NextResponse.json({ error: 'Dokument nicht gefunden' }, { status: 404 })
     }
@@ -118,7 +118,7 @@ export async function POST(
 
     // 6) Patch in Mongo: publication.status + initiale translationStatus.<locale>.
     const initStatusLocales = status === 'published' && autoTranslate ? targetLocales : []
-    const updated = await setDocPublication(libraryKey, fileId, {
+    const updated = await setDocPublication(ort, fileId, {
       status,
       publishedBy: userEmail,
       targetLocales: initStatusLocales,

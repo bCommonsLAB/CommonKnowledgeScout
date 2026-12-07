@@ -13,7 +13,8 @@
  */
 
 import type { Document } from 'mongodb'
-import { getCollectionOnly } from './vector-repo'
+import { f } from './index-filter'
+import { waehleIndex, type IndexOrt } from './index-ort'
 
 /** Felder, die `buildMetaDocument` zusaetzlich auf oberster Ebene ablegt. */
 export const TOP_LEVEL_SPIEGEL: ReadonlySet<string> = new Set([
@@ -26,7 +27,7 @@ export const TOP_LEVEL_SPIEGEL: ReadonlySet<string> = new Set([
  * die Quelle ist nicht publiziert (der Aufrufer sagt das dem Menschen).
  */
 export async function patchMetaDokumentFelder(
-  libraryKey: string,
+  ort: IndexOrt,
   fileId: string,
   felder: Record<string, unknown>,
 ): Promise<boolean> {
@@ -37,12 +38,16 @@ export async function patchMetaDokumentFelder(
     set[`docMetaJson.${key}`] = felder[key]
     if (TOP_LEVEL_SPIEGEL.has(key)) set[key] = felder[key]
   }
-  const col = await getCollectionOnly(libraryKey)
-  const ergebnis = await col.updateOne(
-    { _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>,
-    { $set: set },
-  )
-  return ergebnis.matchedCount > 0
+  return waehleIndex(ort, {
+    mongodb: async (col) => {
+      const ergebnis = await col.updateOne(
+        { _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>,
+        { $set: set },
+      )
+      return ergebnis.matchedCount > 0
+    },
+    postgres: async (ix) => (await ix.setze([f.gleich('_id', `${fileId}-meta`), f.gleich('kind', 'meta')], set, [], false)).getroffen > 0,
+  })
 }
 
 /**
@@ -52,7 +57,7 @@ export async function patchMetaDokumentFelder(
  * Zahl der geaenderten Chunks; 0 bei einer Quelle ohne Chunks.
  */
 export async function patchChunkFelder(
-  libraryKey: string,
+  ort: IndexOrt,
   fileId: string,
   felder: Record<string, unknown>,
 ): Promise<number> {
@@ -60,7 +65,8 @@ export async function patchChunkFelder(
   if (keys.length === 0) return 0
   const set: Record<string, unknown> = { upsertedAt: new Date().toISOString() }
   for (const key of keys) set[key] = felder[key]
-  const col = await getCollectionOnly(libraryKey)
-  const ergebnis = await col.updateMany({ kind: 'chunk', fileId } as Partial<Document>, { $set: set })
-  return ergebnis.modifiedCount
+  return waehleIndex(ort, {
+    mongodb: async (col) => (await col.updateMany({ kind: 'chunk', fileId } as Partial<Document>, { $set: set })).modifiedCount,
+    postgres: async (ix) => (await ix.setze([f.gleich('kind', 'chunk'), f.gleich('fileId', fileId)], set, [], true)).geaendert,
+  })
 }

@@ -114,7 +114,7 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
   // Nachprüfung (m4) brauchen sie je Textstelle. Eine Abfrage, nur bei Lücke.
   if (sources.length > 0) {
     const rc = await getRetrieverContext(run.userEmail || '', run.libraryId)
-    const ergaenzung = await ergaenzeFacettenAusMeta(sources, rc.facetDefs, rc.libraryKey, run.libraryId)
+    const ergaenzung = await ergaenzeFacettenAusMeta(sources, rc.facetDefs, rc.ort)
     if (ergaenzung.dokumenteMitLuecke > 0) {
       console.info('[orchestrator] Facettenwerte aus Meta-Dokumenten ergänzt:', ergaenzung)
     }
@@ -540,7 +540,7 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
       try {
         const uniqueFileIds = [...new Set(references.map((r) => r.fileId).filter(Boolean))]
         const { getByFileIds } = await import('@/lib/repositories/vector-repo')
-        const metaByFileId = await getByFileIds(collectionName, run.libraryId, uniqueFileIds)
+        const metaByFileId = await getByFileIds({ libraryId: run.libraryId, sammlung: collectionName }, uniqueFileIds)
         references = attachViewTypeToReferences(references, buildViewTypeByFileId(metaByFileId))
         // D12k: Dokumenttitel fuer Tooltip und Belegkarte aus denselben Meta-Dokumenten.
         references = attachTitleToReferences(references, buildTitleByFileId(metaByFileId))

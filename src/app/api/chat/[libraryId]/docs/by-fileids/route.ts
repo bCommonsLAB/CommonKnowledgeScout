@@ -1,12 +1,13 @@
 import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getByFileIds, getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { findMetaDoc } from '@/lib/repositories/index-meta-lesen'
 import { convertMongoDocToDocCardMeta, type MongoDocForConversion } from '@/lib/repositories/doc-meta-formatter'
 import { canSeeDrafts } from '@/lib/chat/publication-filter'
 import type { DocCardMeta } from '@ks/contracts'
 import { explorerGate } from '@ks/module-explorer'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * GET /api/chat/[libraryId]/docs/by-fileids
@@ -68,7 +69,7 @@ export async function GET(
     }
 
     const url = new URL(request.url)
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
 
     // Aktive UI-Locale (Header) und Fallback aus Library-Config (Doc-Translations)
     const headerLocale = request.headers.get('x-locale') || undefined
@@ -82,7 +83,7 @@ export async function GET(
     }
 
     // Lade Dokumente nach fileIds
-    const docsMap = await getByFileIds(libraryKey, libraryId, fileIds)
+    const docsMap = await getByFileIds(ort, fileIds)
 
     if (docsMap.size === 0) {
       return NextResponse.json({ items: [] }, { status: 200 })
@@ -109,8 +110,7 @@ export async function GET(
     const items: DocCardMeta[] = await Promise.all(
       Array.from(docsMap.values()).map(async (doc) => {
         // Lade vollständige Dokument-Daten für docMetaJson (falls benötigt)
-        const fullDoc = await findMetaDoc(
-          libraryKey,
+        const fullDoc = await findMetaDoc(ort,
           doc.fileId,
           {
               _id: 0,

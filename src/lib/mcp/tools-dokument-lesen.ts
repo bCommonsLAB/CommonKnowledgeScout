@@ -14,7 +14,8 @@
 
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { getCollectionNameForLibrary, getMetaByFileId } from '@/lib/repositories/vector-repo'
+import { getMetaByFileId } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { galerieAdresse, lesersichtAusMeta } from './lesersicht'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 import { resolveSourceItem } from './tools-erschliessen-shared'
@@ -47,7 +48,7 @@ export function registerDokumentLesenTool(server: McpServer): void {
           : null
         const fileId = quelle?.itemId ?? sourceId
         if (!fileId) throw new Error('sourceId oder pfad ist Pflicht')
-        const doc = await getMetaByFileId(getCollectionNameForLibrary(library), fileId)
+        const doc = await getMetaByFileId(indexOrtFuer(library), fileId)
         if (!doc) {
           return jsonResult({
             sourceId: fileId, quelle: quelle?.name ?? null, vorhanden: false,

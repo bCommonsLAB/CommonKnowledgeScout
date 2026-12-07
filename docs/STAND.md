@@ -754,10 +754,12 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Sammel-PR: Sterne, Kommentare, Chats, Fragen-Log, Story-Perspektiven
   und Erfassungs-Assistent (§11.7), Aufträge und Worker-Herzschlag mit
   Holen ohne Doppelvergabe (§11.8), Twin-Index und Transkript-Abschnitte
-  (§11.9); Migrationen 0003–0005.
-  Geplant: P6 (Index, Vektorsuche, Galerie-Abfrage mit Sternen,
-  Retriever-Filter ohne MongoDB-Form), dann O3 (App startet lokal,
-  spielt die Migrationen ein)
+  (§11.9); Migrationen 0003–0005. Welle P6 (07.12., PR offen): Index je
+  Library in SQL (Meta, Abschnitte, Kapitel, Facetten, Galerie mit Sternen
+  und Kommentaren, exakte Vektorsuche mit pgvector), Index-Ort statt
+  Sammlungsname und Filterbeschreibung statt MongoDB-Filter an der
+  Repo-Grenze (§11.10); Migration 0006.
+  Geplant: O3 (App startet lokal, spielt die Migrationen ein)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),
   Wellen Z1–Z4; nimmt A4 des Speicher-Zwischenschnitts auf und löst ADR 0005

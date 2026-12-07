@@ -14,6 +14,7 @@
  */
 
 import { fileIdsMitMindestSternen } from '@/lib/repositories/source-user-states-count'
+import { f, type IndexFilter } from '@/lib/repositories/index-filter'
 
 export interface SternFilterKontext {
   libraryId: string
@@ -77,14 +78,13 @@ export async function sternFilterAusQuery(
 }
 
 /**
- * Haengt die fileId-Liste per `$and` an einen Mongo-Filter — so bleibt ein
- * vorhandenes `$or` (Suche, Default-Typ) oder `fileId`-Fragment unangetastet.
- * Eine leere Liste ergibt bewusst keine Treffer (`$in: []`).
+ * Haengt die fileId-Liste als eigene Gruppe (`$and`) an den Filter — so bleibt
+ * ein vorhandenes `$or` (Suche, Default-Typ) oder `fileId`-Fragment
+ * unangetastet. Eine leere Liste ergibt bewusst keine Treffer (`$in: []`).
  */
-export function sternFilterAnhaengen(filter: Record<string, unknown>, fileIds: string[] | null): void {
+export function sternFilterAnhaengen(filter: IndexFilter, fileIds: string[] | null): void {
   if (fileIds === null) return
-  const existing = Array.isArray(filter.$and) ? (filter.$and as unknown[]) : []
-  filter.$and = [...existing, { fileId: { $in: fileIds } }]
+  filter.push(f.und([f.einer('fileId', fileIds)]))
 }
 
 /**

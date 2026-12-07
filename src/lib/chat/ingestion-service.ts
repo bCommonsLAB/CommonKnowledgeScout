@@ -83,14 +83,14 @@ export class IngestionService {
    */
   static async runMinimalTest(userEmail: string, libraryId: string): Promise<{ index: string; id: string }> {
     const retrieverCtx = await getRetrieverContext(userEmail, libraryId)
-    const { ctx, libraryKey, dimension } = retrieverCtx
+    const { ctx, libraryKey, ort, dimension } = retrieverCtx
 
     const text = `Testchunk for ${ctx.library.label} at ${new Date().toISOString()}`
     const { embedQuestionWithSecretary } = await import('@/lib/chat/rag-embeddings')
     const embedding = await embedQuestionWithSecretary(text, ctx)
     const id = `test-${randomUUID()}`
     
-      await upsertVectors(libraryKey, [{
+      await upsertVectors(ort, [{
       _id: id,
       kind: 'chunk',
       libraryId,
@@ -139,7 +139,7 @@ export class IngestionService {
   }> {
     const repo = new ExternalJobsRepository()
     const retrieverCtx = await getRetrieverContext(userEmail, libraryId)
-    const { ctx, libraryKey, facetDefs } = retrieverCtx
+    const { ctx, libraryKey, ort, facetDefs } = retrieverCtx
     /** Azure: Library-spezifische ingestionStorage oder globale ENV */
     const libraryConfig = ctx.library.config
 
@@ -189,7 +189,7 @@ export class IngestionService {
     const chaptersInput = Array.isArray(chaptersRaw) ? chaptersRaw as Array<Record<string, unknown>> : []
 
     // Idempotenz: Alte Vektoren dieses Dokuments löschen
-    await deleteVectorsByFileId(libraryKey, fileId)
+    await deleteVectorsByFileId(ort, fileId)
     FileLogger.info('ingestion', 'Vorherige Vektoren gelöscht', { fileId })
     if (jobId) bufferLog(jobId, { phase: 'indextidy', message: 'Alte Vektoren entfernt' })
 
@@ -1473,7 +1473,7 @@ export class IngestionService {
       // Adresse stabil halten (Owner 26.11.2026, adresse-bewahren.ts): Traegt das Dokument im Index
       // schon eine Adresse, bleibt sie — der neue Vorschlag aus dem Frontmatter wird verworfen und genannt.
       try {
-        const adresse = entscheideSlug(docMetaJsonObj.slug, await ladeBestehendenSlug(libraryKey, fileId))
+        const adresse = entscheideSlug(docMetaJsonObj.slug, await ladeBestehendenSlug(ort, fileId))
         if (adresse.herkunft === 'bestehend') {
           docMetaJsonObj.slug = adresse.slug
           if (adresse.verworfen) {
@@ -1559,7 +1559,7 @@ export class IngestionService {
       // Ingest nicht blockieren, aber sichtbar bleiben
       // (chat-contracts.mdc §2).
       try {
-        await ensureFacetIndexes(libraryKey, facetDefs)
+        await ensureFacetIndexes(ort, facetDefs)
       } catch (err) {
         console.warn('[chat/ingest] ensureFacetIndexes fehlgeschlagen:', err)
       }
@@ -1678,14 +1678,14 @@ export class IngestionService {
       
       // MongoDB-Vektoren upserten
       if (vectors.length > 0) {
-        await upsertVectors(libraryKey, vectors, dimension, retrieverCtx.ctx.library)
+        await upsertVectors(ort, vectors, dimension, retrieverCtx.ctx.library)
         FileLogger.info('ingestion', 'MongoDB-Vektoren upsertet', { fileId, chunks: chunksUpserted })
         if (jobId) bufferLog(jobId, { phase: 'ingest_vectors_upserted', message: `${chunksUpserted} Chunks in MongoDB upsertet` })
       }
       // Aufbau aus dem Ordner: Kapitel-Vektoren der Embedding-Datei (ADR 0015) — sonst bettet der Ingest keine Kapitel ein.
       if (vorberechnet && vorberechnet.kapitel.length > 0) {
         const kapitelVektoren = baueKapitelVektoren({ kapitel: vorberechnet.kapitel, fileId, fileName, libraryId, userEmail })
-        await upsertVectors(libraryKey, kapitelVektoren, dimension, retrieverCtx.ctx.library)
+        await upsertVectors(ort, kapitelVektoren, dimension, retrieverCtx.ctx.library)
         FileLogger.info('ingestion', 'Kapitel-Vektoren aus der Embedding-Datei', { fileId, herkunft: vorberechnet.herkunft, kapitel: kapitelVektoren.length })
       }
       
@@ -1758,7 +1758,7 @@ export class IngestionService {
       let existingMetaDoc: Awaited<ReturnType<typeof getMetaByFileId>> = null
       if (!isSessionMode) {
         try {
-          existingMetaDoc = await getMetaByFileId(libraryKey, fileId)
+          existingMetaDoc = await getMetaByFileId(ort, fileId)
         } catch (error) {
           coverPreserveDiag.error = error instanceof Error ? error.message : String(error)
           FileLogger.warn('ingestion', 'Bestehendes Meta-Dokument nicht lesbar', { fileId, error: coverPreserveDiag.error })
@@ -1845,9 +1845,9 @@ export class IngestionService {
       }
       
       try {
-        await upsertVectorMeta(libraryKey, metaDoc, dimension, retrieverCtx.ctx.library)
+        await upsertVectorMeta(ort, metaDoc, dimension, retrieverCtx.ctx.library)
         // Spiegel an den Chunks (siehe chunk-publication-status.ts); die Chunks liegen schon in MongoDB.
-        const chunksMitStatus = await setChunkPublicationStatus(libraryKey, fileId, publicationStatus)
+        const chunksMitStatus = await setChunkPublicationStatus(ort, fileId, publicationStatus)
         FileLogger.info('ingestion', 'Veroeffentlichungs-Status an Chunks gespiegelt', { fileId, publicationStatus, chunks: chunksMitStatus })
         FileLogger.info('ingestion', 'Meta-Dokument gespeichert', { fileId, chunks: chunksUpserted, hasEmbedding: !!documentEmbedding })
         // Der Index hat sich geaendert: Nachbarn und Teppich ziehen von selbst nach (Owner 29.11.2026).

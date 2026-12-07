@@ -11,6 +11,8 @@ vi.mock('@/lib/repositories/vector-repo', () => ({
 
 import { INDEX_UMFANG_MAX_MS, UmfangZeitlimitError, indexUmfangPipeline, twinUmfangPipeline, zaehleIndexUmfang, zaehleTwinUmfang } from '@/lib/repositories/textumfang-zaehlen'
 
+const ORT = { libraryId: 'lib-1', sammlung: 'doc_meta__lib-1' }
+
 beforeEach(() => { vi.clearAllMocks(); h.indexFehler = null })
 
 describe('twinUmfangPipeline', () => {
@@ -55,7 +57,7 @@ describe('twinUmfangPipeline', () => {
 
   it('fragt bei leerer Liste nicht an', async () => {
     expect((await zaehleTwinUmfang('lib-1', [])).size).toBe(0)
-    expect((await zaehleIndexUmfang('doc_meta__lib-1', 'lib-1', [])).size).toBe(0)
+    expect((await zaehleIndexUmfang(ORT, [])).size).toBe(0)
     expect(h.aggregate).not.toHaveBeenCalled()
   })
 })
@@ -76,7 +78,7 @@ describe('indexUmfangPipeline', () => {
 
   it('liefert nur Dokumente mit Zeichen; ohne Chunks fehlt das Dokument (Umfang nicht zaehlbar)', async () => {
     h.chunks = [{ _id: 'f1', zeichen: 91000, chunks: 96 }, { _id: 'f2', zeichen: 0, chunks: 1 }, { _id: null, zeichen: 5 }]
-    const karte = await zaehleIndexUmfang('doc_meta__lib-1', 'lib-1', null)
+    const karte = await zaehleIndexUmfang(ORT, null)
     expect([...karte.entries()]).toEqual([['f1', 91000]])
     expect(h.aggregate).toHaveBeenCalledWith('doc_meta__lib-1', expect.anything(), { maxTimeMS: INDEX_UMFANG_MAX_MS })
   })
@@ -84,9 +86,9 @@ describe('indexUmfangPipeline', () => {
   it('begrenzt die Zaehlung auf 60 Sekunden und meldet das Zeitlimit als eigenen Fehler — andere Fehler bleiben, was sie sind', async () => {
     expect(INDEX_UMFANG_MAX_MS).toBe(60_000)
     h.indexFehler = Object.assign(new Error('operation exceeded time limit'), { code: 50, codeName: 'MaxTimeMSExpired' })
-    await expect(zaehleIndexUmfang('doc_meta__lib-1', 'lib-1', null)).rejects.toBeInstanceOf(UmfangZeitlimitError)
+    await expect(zaehleIndexUmfang(ORT, null)).rejects.toBeInstanceOf(UmfangZeitlimitError)
     h.indexFehler = new Error('Sammlung nicht lesbar')
-    await expect(zaehleIndexUmfang('doc_meta__lib-1', 'lib-1', null)).rejects.toThrow('Sammlung nicht lesbar')
-    await expect(zaehleIndexUmfang('doc_meta__lib-1', 'lib-1', null)).rejects.not.toBeInstanceOf(UmfangZeitlimitError)
+    await expect(zaehleIndexUmfang(ORT, null)).rejects.toThrow('Sammlung nicht lesbar')
+    await expect(zaehleIndexUmfang(ORT, null)).rejects.not.toBeInstanceOf(UmfangZeitlimitError)
   })
 })

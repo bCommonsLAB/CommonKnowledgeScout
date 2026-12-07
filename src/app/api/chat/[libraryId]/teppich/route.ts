@@ -2,7 +2,8 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { maybePublicationFilter } from '@/lib/chat/publication-filter'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { f, type IndexFilter } from '@/lib/repositories/index-filter'
 import { findIndexDocsByFilter } from '@/lib/repositories/index-meta-lesen'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { TEPPICH_PROJEKTION, type TeppichMetaZeile } from '@/lib/graph/teppich-felder'
@@ -35,12 +36,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
 
-    const filter: Record<string, unknown> = { kind: 'meta', libraryId }
+    const filter: IndexFilter = [f.gleich('kind', 'meta'), f.gleich('libraryId', libraryId)]
     const pubFilter = await maybePublicationFilter(libraryId, userEmail)
-    if (pubFilter) Object.assign(filter, pubFilter)
+    if (pubFilter) filter.push(...pubFilter)
 
     const zeilen = await findIndexDocsByFilter(
-      getCollectionNameForLibrary(ctx.library), filter, TEPPICH_PROJEKTION,
+      indexOrtFuer(ctx.library), filter, TEPPICH_PROJEKTION,
     ) as unknown as TeppichMetaZeile[]
 
     return NextResponse.json(baueTeppichAntwort(zeilen), {

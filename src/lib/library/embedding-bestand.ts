@@ -17,7 +17,7 @@
 import { getDefaultEmbeddings } from '@/lib/chat/config'
 import { ladeIndexMarkdown, ladeIndexVektoren, listeIndexDokumente, type IndexDokument } from '@/lib/repositories/index-dokumente-repo'
 import { getShadowTwinsBySourceIds, type ShadowTwinDocument } from '@/lib/repositories/shadow-twin-repo'
-import { getVectorCollectionName } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer, type IndexOrt } from '@/lib/repositories/index-ort'
 import { twinBestandExportOffen } from '@/lib/shadow-twin/shadow-twin-config'
 import { findShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import type { StorageProvider } from '@/lib/storage/types'
@@ -85,7 +85,7 @@ export interface EmbeddingAuftrag {
 }
 
 async function bearbeite(
-  auftrag: EmbeddingAuftrag, modell: EmbeddingModell, libraryKey: string, dok: IndexDokument, twinDoc: ShadowTwinDocument | undefined,
+  auftrag: EmbeddingAuftrag, modell: EmbeddingModell, ort: IndexOrt, dok: IndexDokument, twinDoc: ShadowTwinDocument | undefined,
 ): Promise<EmbeddingZeile> {
   const zeile = { fileId: dok.fileId, fileName: dok.fileName }
   const wahl = waehleIndexTwin(twinDoc, dok)
@@ -113,7 +113,7 @@ async function bearbeite(
 
   const beleg = await belegeTwinStand({
     twinMarkdown: twin.markdown, twinUpdatedAt: twin.updatedAt, upsertedAt: dok.upsertedAt, fingerabdruckVorhanden,
-    ladeIndexMarkdown: () => ladeIndexMarkdown(libraryKey, dok.fileId),
+    ladeIndexMarkdown: () => ladeIndexMarkdown(ort, dok.fileId),
   })
   if (!beleg) {
     return {
@@ -122,7 +122,7 @@ async function bearbeite(
     }
   }
   const datei = baueEmbeddingDateiAusIndex({
-    vektoren: await ladeIndexVektoren(libraryKey, dok.fileId),
+    vektoren: await ladeIndexVektoren(ort, dok.fileId),
     anbieter: modell.anbieter, modell: modell.modell, dimension: modell.dimension, twin,
   })
   const abschnitte = datei.kopf.abschnitte.length
@@ -142,15 +142,15 @@ export async function gleicheEmbeddingsAb(auftrag: EmbeddingAuftrag): Promise<Em
     throw new Error('Twins liegen noch nicht im Verzeichnis (twins.exportOffen) — erst twins: "exportieren" abschliessen')
   }
   const modell = embeddingModellDerLibrary(library)
-  const libraryKey = getVectorCollectionName(library)
-  const seite = await listeIndexDokumente({ libraryKey, libraryId: library.id, fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl })
+  const ort = indexOrtFuer(library)
+  const seite = await listeIndexDokumente({ ort, fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl })
   const twins = await getShadowTwinsBySourceIds({ libraryId: library.id, sourceIds: seite.dokumente.map((d) => d.fileId) })
   const zaehler: Record<EmbeddingStand, number> = { aktuell: 0, fehlt: 0, veraltet: 0, 'nicht-belegbar': 0, fehler: 0 }
   const zeilen: EmbeddingZeile[] = []
   for (const dok of seite.dokumente) {
     let zeile: EmbeddingZeile
     try {
-      zeile = await bearbeite(auftrag, modell, libraryKey, dok, twins.get(dok.fileId))
+      zeile = await bearbeite(auftrag, modell, ort, dok, twins.get(dok.fileId))
     } catch (error) {
       // Ein Dokument darf den Lauf nicht abbrechen; der Grund steht in der Zeile.
       const grund = error instanceof Error ? error.message : String(error)

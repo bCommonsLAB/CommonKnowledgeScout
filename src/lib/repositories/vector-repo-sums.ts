@@ -13,12 +13,17 @@
  * in doc-meta-mappers, 2026-07-08) — $convert deckt beide Pfade ab; nicht
  * parsebare Strings zaehlen als missing, nicht als 0.
  *
+ * Welle P6: unter `postgres` dieselbe Rechnung in SQL (`feldSummenSql`).
+ *
  * @usedIn
  * - src/app/api/chat/[libraryId]/docs/route.ts (?aggregate=sums)
  */
 
-import type { Document } from 'mongodb'
-import { getCollection } from '@/lib/mongodb-service'
+import type { Collection, Document } from 'mongodb'
+import type { IndexFilter } from './index-filter'
+import { inMongoFilter } from './index-filter-mongo'
+import { waehleIndex, type IndexOrt } from './index-ort'
+import { feldSummenSql } from './index-sql-facetten'
 
 /** Aggregat eines einzelnen Summenfeldes. */
 export interface FieldSumAggregate {
@@ -43,15 +48,36 @@ export interface DocFieldSumsResult {
  * Ein einziger $group-Lauf fuer alle Felder — kein $facet noetig.
  */
 export async function aggregateDocFieldSums(
-  libraryKey: string,
-  libraryId: string,
-  filter: Record<string, unknown>,
+  ort: IndexOrt,
+  filter: IndexFilter,
   fields: string[],
 ): Promise<DocFieldSumsResult> {
   if (fields.length === 0) {
     throw new Error('aggregateDocFieldSums: fields darf nicht leer sein')
   }
-  const col = await getCollection<Document>(libraryKey)
+  const row = await waehleIndex<Record<string, unknown> | undefined>(ort, {
+    mongodb: (col) => summenMongo(col, ort.libraryId, inMongoFilter(filter), fields),
+    postgres: async (ix) => {
+      const z = await feldSummenSql(ix, filter, fields)
+      // Leerer Bestand: wie `$group` keine Zeile.
+      if (z.total === 0) return undefined
+      const zeile: Record<string, unknown> = { __total: z.total }
+      for (const field of fields) {
+        zeile[`${field}__sum`] = z.felder[field].sum
+        zeile[`${field}__count`] = z.felder[field].count
+      }
+      return zeile
+    },
+  })
+  return auswerten(row, fields)
+}
+
+async function summenMongo(
+  col: Collection<Document>,
+  libraryId: string,
+  filter: Record<string, unknown>,
+  fields: string[],
+): Promise<Record<string, unknown> | undefined> {
 
   const groupStage: Document = { _id: null, __total: { $sum: 1 } }
   for (const field of fields) {
@@ -74,9 +100,11 @@ export async function aggregateDocFieldSums(
     { $group: groupStage },
   ]
   const rows = await col.aggregate(pipeline).toArray()
+  return rows[0] as Record<string, unknown> | undefined
+}
 
+function auswerten(row: Record<string, unknown> | undefined, fields: string[]): DocFieldSumsResult {
   // Leerer Bestand: $group liefert keine Zeile -> alles 0 (kein Fehlerfall).
-  const row = rows[0] as Record<string, unknown> | undefined
   const total = typeof row?.__total === 'number' ? row.__total : 0
 
   const sums: Record<string, FieldSumAggregate> = {}

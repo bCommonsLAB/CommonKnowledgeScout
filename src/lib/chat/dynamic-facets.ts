@@ -3,6 +3,7 @@ import { Library } from '@/types/library'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { BASE_FACET_DEFS, isBaseFacetField } from '@/lib/detail-view-types/base-fields'
 import type { FacetWert } from './facet-werte'
+import type { IndexAuswahl } from '@/lib/repositories/index-filter'
 
 export type FacetType = 'string' | 'number' | 'boolean' | 'string[]' | 'date' | 'integer-range'
 
@@ -126,8 +127,13 @@ export function getTopLevelValue(rawMeta: Record<string, unknown> | undefined, d
   }
 }
 
-export function buildFilterFromQuery(query: URL, defs: FacetDef[]): Record<string, unknown> {
-  const filter: Record<string, unknown> = {}
+/**
+ * Facetten-Auswahl aus der Adresse: je Feld die gewaehlten Werte (Welle P6:
+ * reine Daten statt `{ $in: [...] }`; `auswahlAlsFilter` macht daraus den
+ * Filter, MongoDB bekommt wie bisher `{ feld: { $in: werte } }`).
+ */
+export function buildFilterFromQuery(query: URL, defs: FacetDef[]): IndexAuswahl {
+  const filter: IndexAuswahl = {}
   for (const def of defs) {
     const values = query.searchParams.getAll(def.metaKey)
     if (values.length === 0) continue
@@ -135,19 +141,19 @@ export function buildFilterFromQuery(query: URL, defs: FacetDef[]): Record<strin
       case 'string':
       case 'date':
       case 'boolean':
-        filter[def.metaKey] = { $in: values.map(v => def.type === 'boolean' ? v === 'true' : v) }
+        filter[def.metaKey] = values.map(v => def.type === 'boolean' ? v === 'true' : v)
         break
       case 'number':
-        filter[def.metaKey] = { $in: values.map(v => Number(v)) }
+        filter[def.metaKey] = values.map(v => Number(v))
         break
       case 'string[]':
-        filter[def.metaKey] = { $in: values }
+        filter[def.metaKey] = values
         break
       case 'integer-range': {
         // Falls Buckets definiert sind, erwarten wir Label-Werte; alternativ erwarten wir konkrete min/max in Query nicht
         // Vereinfachung: map auf numerische year-Werte falls übergeben
         const nums = values.map(v => Number(v)).filter(n => !Number.isNaN(n))
-        if (nums.length > 0) filter[def.metaKey] = { $in: nums }
+        if (nums.length > 0) filter[def.metaKey] = nums
         break
       }
     }
@@ -157,13 +163,13 @@ export function buildFilterFromQuery(query: URL, defs: FacetDef[]): Record<strin
   // Wird später zu fileIds gemappt über MongoDB
   const shortTitleValues = query.searchParams.getAll('shortTitle')
   if (shortTitleValues.length > 0) {
-    filter.shortTitle = { $in: shortTitleValues }
+    filter.shortTitle = shortTitleValues
   }
   
   // Legacy: fileId-Filter für Rückwärtskompatibilität (wird später zu shortTitle konvertiert)
   const fileIdValues = query.searchParams.getAll('fileId')
   if (fileIdValues.length > 0) {
-    filter.fileId = { $in: fileIdValues }
+    filter.fileId = fileIdValues
   }
   
   return filter

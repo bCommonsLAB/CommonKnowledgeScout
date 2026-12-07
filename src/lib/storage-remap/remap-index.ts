@@ -17,6 +17,7 @@ import { getCollection } from '@/lib/mongodb-service'
 import { getCollectionNameForLibrary, getCollectionOnly } from '@/lib/repositories/vector-repo'
 import { rekeyVectorsFileId } from '@/lib/repositories/vector-rekey'
 import { getDocRelationsCollectionName } from '@/lib/repositories/doc-relations-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 export interface IndexErgebnis {
   /** null = Library hat keinen Suchindex konfiguriert. */
@@ -63,6 +64,7 @@ export async function remapIndex(library: Library, idMap: Map<string, string>, p
 
   if (library.config?.chat?.vectorStore?.collectionName?.trim()) {
     const name = getCollectionNameForLibrary(library)
+    const ort = indexOrtFuer(library)
     const col = await getCollectionOnly(name)
     const fileIds = (await col.distinct('fileId')) as unknown[]
     ergebnis.quellenImIndex = fileIds.length
@@ -70,7 +72,7 @@ export async function remapIndex(library: Library, idMap: Map<string, string>, p
       if (typeof alt !== 'string' || !idMap.has(alt)) continue
       ergebnis.quellenUmgeschrieben++
       if (!probelauf) {
-        const { umgeschrieben } = await rekeyVectorsFileId(name, alt, idMap.get(alt) as string)
+        const { umgeschrieben } = await rekeyVectorsFileId(ort, alt, idMap.get(alt) as string)
         ergebnis.dokumenteUmgeschrieben += umgeschrieben
       }
     }

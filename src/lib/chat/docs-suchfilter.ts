@@ -11,34 +11,31 @@
  * @module chat
  */
 
+import { f, type IndexBedingung, type IndexFilter } from '@/lib/repositories/index-filter'
 import type { FacetDef } from './dynamic-facets'
 
-/** `$or`-Zweige fuer eine Teilstring-Suche (case-insensitiv). */
+/**
+ * Zweige fuer eine Teilstring-Suche (case-insensitiv), als Filter-Beschreibung
+ * (Welle P6). MongoDB bekommt daraus `$or: [{ title: { $regex, $options: 'i' } }, …]`
+ * und fuer Zahl-Facetten `$expr`/`$regexMatch` wie bisher.
+ */
 export function baueSuchFilter(
   defs: ReadonlyArray<Pick<FacetDef, 'metaKey' | 'type'>>,
   suche: string,
-): Array<Record<string, unknown>> {
-  const suchRegex = { $regex: suche, $options: 'i' }
-  const felder: Array<Record<string, unknown>> = [
-    { title: suchRegex },
-    { shortTitle: suchRegex },
-    { 'docMetaJson.title': suchRegex },
-    { 'docMetaJson.shortTitle': suchRegex },
+): IndexFilter[] {
+  const muster = (feld: string): IndexBedingung => f.muster(feld, suche, true)
+  const felder: IndexFilter[] = [
+    [muster('title')],
+    [muster('shortTitle')],
+    [muster('docMetaJson.title')],
+    [muster('docMetaJson.shortTitle')],
   ]
   for (const def of defs) {
     if (def.type === 'string' || def.type === 'string[]') {
-      felder.push({ [def.metaKey]: suchRegex })
-      felder.push({ [`docMetaJson.${def.metaKey}`]: suchRegex })
+      felder.push([muster(def.metaKey)])
+      felder.push([muster(`docMetaJson.${def.metaKey}`)])
     } else if (def.type === 'number' || def.type === 'integer-range') {
-      felder.push({
-        $expr: {
-          $regexMatch: {
-            input: { $toString: { $ifNull: [`$docMetaJson.${def.metaKey}`, ''] } },
-            regex: suche,
-            options: 'i',
-          },
-        },
-      })
+      felder.push([f.musterAlsText(`docMetaJson.${def.metaKey}`, suche)])
     }
   }
   return felder

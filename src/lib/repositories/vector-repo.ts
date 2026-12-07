@@ -6,6 +6,11 @@
  * Handles CRUD operations for vectors, supports vector search queries with filtering,
  * and manages meta-documents (kind: 'meta') alongside chunk vectors (kind: 'chunk').
  * Uses per-library collection strategy for data isolation.
+ *
+ * Welle P6 (Plan `library-lebenszyklus` §11.10): Die oeffentlichen Funktionen
+ * bekommen den `IndexOrt` und Filter als Beschreibung (`index-filter.ts`) und
+ * waehlen ueber `waehleIndex` zwischen MongoDB (Funktionen `…Mongo` hier,
+ * Abfragen unveraendert) und SQL (`index-sql-*.ts`).
  * 
  * @module chat
  * 
@@ -43,7 +48,15 @@ import { waehleSterneStages } from './source-user-states-count'
 import { buildCommentLookupStages } from './source-comments-mongo'
 import { buildColumnSortStages, type GalleryColumnSortSpec } from '@/lib/documents/column-sort'
 import { vectorSearchFilterAus } from './vector-search-filter'
-import { chunkPublicationUpdate } from './chunk-publication-status'
+import { setChunkPublicationStatus } from './chunk-publication-status'
+import { f, type IndexAuswahl, type IndexFilter } from './index-filter'
+import { auswahlInMongo, inMongoFilter } from './index-filter-mongo'
+import { waehleIndex, type IndexOrt } from './index-ort'
+import { setzeMetaDokument } from './index-meta-schreiben'
+import { galerieZeilenSql, kurztitelListeSql } from './index-sql-galerie'
+import { gruppenFilter, gruppenSchluesselSql } from './index-sql-gruppen'
+import { ansichtsTypenSql, facettenSql } from './index-sql-facetten'
+import { vektorSucheSql } from './index-sql-vektoren'
 
 /**
  * Konstante für den Vector Search Index-Namen.
@@ -617,12 +630,37 @@ async function ensureVectorSearchIndex(
 
 /**
  * Batch-Upsert von Vektoren.
- * @param libraryKey Collection-Name
+ * @param ort Index-Ort der Library (Welle P6)
  * @param vectors Array von Vektor-Dokumenten
  * @param dimension Embedding-Dimension (MUSS explizit angegeben sein)
  * @param library Library-Objekt (MUSS vorhanden sein)
  */
 export async function upsertVectors(
+  ort: IndexOrt,
+  vectors: Array<Omit<VectorDocument, '_id'> & { _id: string }>,
+  dimension: number,
+  library: Library
+): Promise<void> {
+  await waehleIndex(ort, {
+    mongodb: () => upsertVectorsMongo(ort.sammlung, vectors, dimension, library),
+    postgres: async (ix) => {
+      validateDimension(dimension)
+      pruefeVektorLaengen(vectors, dimension)
+      await ix.schreibe(vectors)
+    },
+  })
+}
+
+/** Kein Vektor wird gekuerzt oder aufgefuellt: falsche Laenge ist ein Fehler. */
+function pruefeVektorLaengen(docs: Array<{ _id: string; embedding?: unknown }>, dimension: number): void {
+  for (const d of docs) {
+    if (Array.isArray(d.embedding) && d.embedding.length !== dimension) {
+      throw new Error(`Vektor ${d._id}: ${d.embedding.length} Werte, die Library erwartet ${dimension}`)
+    }
+  }
+}
+
+async function upsertVectorsMongo(
   libraryKey: string,
   vectors: Array<Omit<VectorDocument, '_id'> & { _id: string }>,
   dimension: number,
@@ -649,50 +687,48 @@ export async function upsertVectors(
 
 /**
  * Upsert eines Meta-Dokuments (kind: 'meta').
- * @param libraryKey Collection-Name
+ * @param ort Index-Ort der Library (Welle P6)
  * @param metaDoc Meta-Dokument (ohne _id, wird automatisch generiert)
  * @param dimension Embedding-Dimension (MUSS explizit angegeben sein)
  * @param library Library-Objekt (MUSS vorhanden sein)
  */
 export async function upsertVectorMeta(
-  libraryKey: string,
+  ort: IndexOrt,
   metaDoc: Omit<VectorDocument, '_id' | 'kind'> & { fileId: string },
   dimension: number,
   library: Library
 ): Promise<void> {
-  const col = await getVectorCollection(libraryKey, dimension, library)
-  
   const doc: VectorDocument = {
     _id: `${metaDoc.fileId}-meta`,
     kind: 'meta',
     ...metaDoc,
   } as VectorDocument
-  
-  await col.updateOne(
-    { _id: doc._id } as Partial<Document>,
-    { $set: doc },
-    { upsert: true }
-  )
+  await waehleIndex(ort, {
+    mongodb: async () => {
+      const col = await getVectorCollection(ort.sammlung, dimension, library)
+      await col.updateOne(
+        { _id: doc._id } as Partial<Document>,
+        { $set: doc },
+        { upsert: true }
+      )
+    },
+    postgres: async (ix) => {
+      validateDimension(dimension)
+      pruefeVektorLaengen([doc], dimension)
+      await ix.schreibe([doc])
+    },
+  })
 }
 
+
 /**
- * Vector Search Query mit Filterung.
- * @param libraryKey Collection-Name
+ * Vektorsuche ueber Abschnitte und Kapitel einer Library.
+ * @param ort Index-Ort der Library (Welle P6)
  * @param queryVector Query-Vektor
  * @param topK Anzahl der Ergebnisse
- * @param filter MongoDB-Filter
- * @param dimension Embedding-Dimension (für Index-Setup)
- * @returns Array von Query-Matches
- */
-/**
- * Query Vectors mit Vector Search
- * 
- * @param libraryKey - Collection-Name für die Library
- * @param queryVector - Query-Vektor für Suche
- * @param topK - Anzahl der Ergebnisse
- * @param filter - MongoDB-Filter (kann kind überschreiben)
- * @param dimension - Embedding-Dimension (optional)
- * @returns Array von Query-Matches
+ * @param filter Filter-Beschreibung (`index-filter.ts`); ohne `kind` nur Abschnitte und Kapitel
+ * @param dimension Embedding-Dimension der Library
+ * @returns Treffer mit Score (MongoDB: `$vectorSearch`; SQL: exakte Kosinus-Suche, §11.10)
  */
 // Bekannte Array-Felder, die Token-Indexe benötigen
 const ARRAY_FIELDS_REQUIRING_TOKEN_INDEX = new Set([
@@ -711,18 +747,38 @@ function requiresTokenIndex(key: string): boolean {
 }
 
 export async function queryVectors(
-  libraryKey: string,
+  ort: IndexOrt,
   queryVector: number[],
   topK: number,
-  filter: Record<string, unknown>,
+  filter: IndexFilter,
   dimension: number,
   library: Library,
   /**
    * `maxTimeMS`: hartes Server-Zeitlimit fuer die Aggregation. Ohne Limit
    * blockiert eine haengende Vector-Suche die Pool-Connection minutenlang
    * (Befund doc-neighbors 2026-07-08). Optional — Standard: kein Limit,
-   * bestehende Aufrufer (Chat-Retrieval) bleiben unveraendert.
+   * bestehende Aufrufer (Chat-Retrieval) bleiben unveraendert. Unter
+   * postgres ohne Wirkung (exakte Suche, Plan §11.10).
    */
+  opts?: { maxTimeMS?: number }
+): Promise<QueryMatch[]> {
+  return waehleIndex(ort, {
+    mongodb: () => queryVectorsMongo(ort.sammlung, queryVector, topK, inMongoFilter(filter), dimension, library, opts),
+    postgres: async (ix) => {
+      validateDimension(dimension)
+      validateLibrary(library)
+      return (await vektorSucheSql(ix, queryVector, topK, filter, dimension)).map(alsTreffer)
+    },
+  })
+}
+
+async function queryVectorsMongo(
+  libraryKey: string,
+  queryVector: number[],
+  topK: number,
+  filter: Record<string, unknown>,
+  dimension: number,
+  library: Library,
   opts?: { maxTimeMS?: number }
 ): Promise<QueryMatch[]> {
   validateDimension(dimension)
@@ -837,7 +893,11 @@ Siehe: docs/mongodb-vector-search-index.md für Details.`
     throw error
   }
 
-  return results.map(doc => {
+  return results.map(alsTreffer)
+}
+
+/** Treffer der Vektorsuche (beide Umsetzungen): Score, Basis- und dynamische Felder. */
+function alsTreffer(doc: Document): QueryMatch {
     const score = typeof doc.score === 'number' ? doc.score : 0
     const kind = doc.kind ? String(doc.kind) : 'chunk'
     
@@ -915,24 +975,23 @@ Siehe: docs/mongodb-vector-search-index.md für Details.`
       score,
       metadata,
     }
-  })
 }
 
 /**
  * Query Documents (Meta-Dokumente) mit Vector Search für globale Dokumentensuche.
  * 
- * @param libraryKey - Collection-Name für die Library
+ * @param ort Index-Ort der Library (Welle P6)
  * @param queryVector - Query-Vektor für Suche
  * @param topK - Anzahl der Ergebnisse
- * @param filter - MongoDB-Filter (libraryId, user, etc.)
+ * @param filter - Filter-Beschreibung (`index-filter.ts`)
  * @param dimension - Embedding-Dimension (optional)
  * @returns Array von Query-Matches (nur Meta-Dokumente)
  */
 export async function queryDocuments(
-  libraryKey: string,
+  ort: IndexOrt,
   queryVector: number[],
   topK: number,
-  filter: Record<string, unknown> = {},
+  filter: IndexFilter = [],
   dimension: number,
   library: Library,
   /** Optionales Zeitlimit fuer die Aggregation — siehe `queryVectors`. */
@@ -942,13 +1001,11 @@ export async function queryDocuments(
   validateLibrary(library)
 
   return queryVectors(
-    libraryKey,
+    ort,
     queryVector,
     topK,
-    {
-      ...filter,
-      kind: 'meta', // Nur Meta-Dokumente
-    },
+    // Nur Meta-Dokumente; eine `kind`-Bedingung des Aufrufers wird ersetzt (wie `{ ...filter, kind: 'meta' }`).
+    [...filter.filter((b) => !('feld' in b && b.feld === 'kind')), f.gleich('kind', 'meta')],
     dimension,
     library,
     opts
@@ -959,14 +1016,12 @@ export async function queryDocuments(
  * Konvertiert shortTitle-Filter zu File-IDs.
  * Sucht Dokumente mit dem angegebenen shortTitle und gibt deren fileIds zurück.
  * 
- * @param libraryKey Collection-Name für die Library
- * @param libraryId Library-ID
+ * @param ort Index-Ort der Library (Welle P6)
  * @param shortTitle shortTitle-Wert oder Array von Werten
  * @returns Array von File-IDs
  */
 export async function convertShortTitleToFileIds(
-  libraryKey: string,
-  libraryId: string,
+  ort: IndexOrt,
   shortTitle: string | string[]
 ): Promise<string[]> {
   const shortTitleArray = Array.isArray(shortTitle) ? shortTitle : [shortTitle]
@@ -975,35 +1030,46 @@ export async function convertShortTitleToFileIds(
     return []
   }
   
-  const docs = await findDocs(
-    libraryKey,
-    libraryId,
-    { shortTitle: shortTitleArray },
-    {
-      limit: 1000,
-      sort: { upsertedAt: -1 },
-    }
-  )
-  
-  return docs.items
-    .map(d => d.fileId)
-    .filter((id): id is string => typeof id === 'string' && id.length > 0)
+  // Der Filter vergleicht `shortTitle` mit der ganzen Liste (nicht „einer der
+  // Werte“) — so seit jeher; die SQL-Fassung tut dasselbe (Befund §11.10).
+  return waehleIndex(ort, {
+    mongodb: async () => {
+      const docs = await findDocsMongo(
+        ort.sammlung,
+        ort.libraryId,
+        { shortTitle: shortTitleArray },
+        {
+          limit: 1000,
+          sort: { upsertedAt: -1 },
+        }
+      )
+      return docs.items
+        .map(d => d.fileId)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    },
+    postgres: (ix) => kurztitelListeSql(ix, shortTitleArray, 1000),
+  })
 }
 
 /**
  * Löscht alle Vektoren für eine bestimmte FileID.
- * @param libraryKey Collection-Name
+ * @param ort Index-Ort der Library (Welle P6)
  * @param fileId File-ID
  */
 export async function deleteVectorsByFileId(
-  libraryKey: string,
+  ort: IndexOrt,
   fileId: string
 ): Promise<void> {
   // Reine Delete-Operation - kein Index-Setup benötigt
-  const col = await getCollectionOnly(libraryKey)
-  
-  await col.deleteMany({
-    fileId,
+  await waehleIndex(ort, {
+    mongodb: async (col) => {
+      await col.deleteMany({
+        fileId,
+      })
+    },
+    postgres: async (ix) => {
+      await ix.loesche([f.gleich('fileId', fileId)])
+    },
   })
 }
 
@@ -1183,27 +1249,64 @@ function sortNeedsFavoriteLookup(sort: GallerySort | undefined): boolean {
  * `source_user_states` an die Pipeline angehaengt wird. Damit muss das
  * Frontend keinen separaten Aggregations-Endpoint mehr aufrufen.
  *
- * @param libraryKey Collection-Name
- * @param libraryId Library-ID
- * @param filter MongoDB-Filter
+ * @param ort Index-Ort der Library (Welle P6)
+ * @param filter Filter-Beschreibung (`index-filter.ts`)
  * @param options Query-Optionen (inkl. optional `userEmail` fuer `isFavorite`)
  * @returns Items mit Sterne-Daten + Gesamtcount
  */
 export async function findDocs(
+  ort: IndexOrt,
+  filter: IndexFilter,
+  options: FindDocsOptions = {}
+): Promise<{ items: DocCardMeta[]; total: number }> {
+  return waehleIndex(ort, {
+    mongodb: () => findDocsMongo(ort.sammlung, ort.libraryId, inMongoFilter(filter), options),
+    postgres: async (ix) => {
+      const [rows, total] = await Promise.all([
+        galerieZeilenSql(ix, {
+          filter,
+          projektion: buildGalleryProjection(options.locale, options.fallbackLocale),
+          sort: options.sort,
+          columnSort: options.columnSort,
+          skip: options.skip,
+          limit: options.limit,
+          sterne: { userEmail: options.userEmail, starCountsPublic: options.starCountsPublic },
+        }),
+        ix.zaehle([f.gleich('kind', 'meta'), ...filter]),
+      ])
+      return { items: rows.map((r) => alsKarte(r, options)), total }
+    },
+  })
+}
+
+type FindDocsOptions = SharedFindDocsOptions & {
+  limit?: number
+  skip?: number
+  sort?: GallerySort
+  /**
+   * Globale Spalten-Sortierung (Tabellenansicht): validierte Spec aus dem
+   * API-Layer. Hat Vorrang vor `sort`; leere Werte sortieren ans Ende
+   * (siehe lib/documents/column-sort.ts).
+   */
+  columnSort?: GalleryColumnSortSpec
+}
+
+/** Zeile der Galerie-Abfrage → Karte (beide Umsetzungen, mit Locale-Overlay). */
+function alsKarte(r: Document, options: SharedFindDocsOptions): DocCardMeta {
+  if (typeof r === 'object' && r !== null && 'fileId' in r && typeof r.fileId === 'string') {
+    return convertMongoDocToDocCardMeta(r as unknown as MongoDocForConversion, {
+      locale: options.locale,
+      fallbackLocale: options.fallbackLocale,
+    })
+  }
+  throw new Error('Document missing fileId field')
+}
+
+async function findDocsMongo(
   libraryKey: string,
   libraryId: string,
   filter: Record<string, unknown>,
-  options: SharedFindDocsOptions & {
-    limit?: number
-    skip?: number
-    sort?: GallerySort
-    /**
-     * Globale Spalten-Sortierung (Tabellenansicht): validierte Spec aus dem
-     * API-Layer. Hat Vorrang vor `sort`; leere Werte sortieren ans Ende
-     * (siehe lib/documents/column-sort.ts).
-     */
-    columnSort?: GalleryColumnSortSpec
-  } = {}
+  options: FindDocsOptions = {}
 ): Promise<{ items: DocCardMeta[]; total: number }> {
   // PERFORMANCE: Nutze direkt getCollection statt getVectorCollection, um Overhead (Dimension-Check, Index-Check) zu vermeiden
   const col = await getCollection<Document>(libraryKey)
@@ -1273,15 +1376,7 @@ export async function findDocs(
   ])
 
   return {
-    items: rows.map(r => {
-      if (typeof r === 'object' && r !== null && 'fileId' in r && typeof r.fileId === 'string') {
-        return convertMongoDocToDocCardMeta(r as unknown as MongoDocForConversion, {
-          locale: options.locale,
-          fallbackLocale: options.fallbackLocale,
-        })
-      }
-      throw new Error('Document missing fileId field')
-    }),
+    items: rows.map((r) => alsKarte(r, options)),
     total: totalCount
   }
 }
@@ -1295,28 +1390,56 @@ const NO_GROUP_OTHER = 'Ohne Zuordnung'
  * Pagination erfolgt nach Gruppen: jede "Seite" liefert die nächsten N Gruppen inkl. aller Docs,
  * sodass neue Inhalte unten angehängt werden und kein sprunghaftes Scrollen entsteht.
  *
- * @param libraryKey Collection-Name
- * @param libraryId Library-ID
+ * @param ort Index-Ort der Library (Welle P6)
  * @param filter MongoDB-Basis-Filter (wie bei findDocs)
  * @param options groupBy (z.B. 'year' oder 'category'), groupOffset, groupsLimit
  * @returns Gruppen mit Items und totalGroups
  */
 export async function findDocsGrouped(
-  libraryKey: string,
-  libraryId: string,
-  filter: Record<string, unknown>,
-  options: SharedFindDocsOptions & {
-    groupBy: string
-    groupOffset: number
-    groupsLimit: number
-    sortWithinGroup?: GallerySort
-  }
-): Promise<{
+  ort: IndexOrt,
+  filter: IndexFilter,
+  options: GroupedOptions
+): Promise<GroupedResult> {
+  return waehleIndex(ort, {
+    mongodb: () => findDocsGroupedMongo(ort.sammlung, ort.libraryId, inMongoFilter(filter), options),
+    postgres: async (ix) => {
+      const ohneGruppe = options.groupBy === 'year' ? NO_GROUP_YEAR : NO_GROUP_OTHER
+      const seite = await gruppenSchluesselSql(ix, filter, { ...options, ohneGruppe })
+      const groups: GroupedResult['groups'] = []
+      for (const key of seite.keys) {
+        const rows = await galerieZeilenSql(ix, {
+          filter: [...filter, ...gruppenFilter(options.groupBy, key, ohneGruppe)],
+          projektion: buildGalleryProjection(options.locale, options.fallbackLocale),
+          sort: options.sortWithinGroup ?? { year: -1, upsertedAt: -1 },
+          sterne: { userEmail: options.userEmail, starCountsPublic: options.starCountsPublic },
+        })
+        groups.push({ key, items: rows.map((r) => alsKarte(r, options)) })
+      }
+      return { groups, totalGroups: seite.totalGroups, totalDocs: seite.totalDocs }
+    },
+  })
+}
+
+type GroupedOptions = SharedFindDocsOptions & {
+  groupBy: string
+  groupOffset: number
+  groupsLimit: number
+  sortWithinGroup?: GallerySort
+}
+
+interface GroupedResult {
   groups: Array<{ key: string | number; items: DocCardMeta[] }>
   totalGroups: number
   /** Gesamtzahl aller Dokumente (unabhängig von Gruppierung/Pagination) */
   totalDocs: number
-}> {
+}
+
+async function findDocsGroupedMongo(
+  libraryKey: string,
+  libraryId: string,
+  filter: Record<string, unknown>,
+  options: GroupedOptions
+): Promise<GroupedResult> {
   const col = await getCollection<Document>(libraryKey)
   const baseQuery = { kind: 'meta' as const, libraryId, ...filter }
   const groupBy = options.groupBy
@@ -1443,19 +1566,8 @@ export async function findDocsGrouped(
     groupPipeline.push({ $project: projectionWithFavorites })
 
     const rows = await col.aggregate(groupPipeline).toArray()
-    groups.push({
-      key,
-      items: rows.map(r => {
-        if (typeof r === 'object' && r !== null && 'fileId' in r && typeof (r as unknown as { fileId: unknown }).fileId === 'string') {
-          // Locale-Overlay: siehe findDocs (gleiches Vorgehen fuer gruppierte Galerie).
-          return convertMongoDocToDocCardMeta(r as unknown as MongoDocForConversion, {
-            locale: options.locale,
-            fallbackLocale: options.fallbackLocale,
-          })
-        }
-        throw new Error('Document missing fileId field')
-      }),
-    })
+    // Locale-Overlay: siehe findDocs (gleiches Vorgehen fuer gruppierte Galerie).
+    groups.push({ key, items: rows.map((r) => alsKarte(r, options)) })
   }
 
   return { groups, totalGroups, totalDocs: totalDocsCount }
@@ -1463,13 +1575,25 @@ export async function findDocsGrouped(
 
 /**
  * Aggregiert Facetten-Werte aus Meta-Dokumenten.
- * @param libraryKey Collection-Name
- * @param libraryId Library-ID
- * @param filter MongoDB-Filter
+ * @param ort Index-Ort der Library (Welle P6)
+ * @param filter Filter-Beschreibung (`index-filter.ts`)
  * @param defs Facetten-Definitionen
  * @returns Aggregierte Facetten-Werte
  */
 export async function aggregateFacets(
+  ort: IndexOrt,
+  filter: IndexFilter,
+  defs: Array<{ metaKey: string; type: string; label?: string }>,
+  /** Auswahl je Feld (siehe `aggregateFacetsMongo`); Mongo-Form `{ feld: { $in } }`. */
+  facetSelections: IndexAuswahl = {}
+): Promise<Record<string, Array<{ value: string; count: number }>>> {
+  return waehleIndex(ort, {
+    mongodb: () => aggregateFacetsMongo(ort.sammlung, ort.libraryId, inMongoFilter(filter), defs, auswahlInMongo(facetSelections)),
+    postgres: (ix) => facettenSql(ix, filter, defs, facetSelections),
+  })
+}
+
+async function aggregateFacetsMongo(
   libraryKey: string,
   libraryId: string,
   filter: Record<string, unknown>,
@@ -1569,7 +1693,14 @@ export async function aggregateFacets(
  * auf — sie gelten als Library-Default und werden vom Aufrufer ergaenzt.
  * Coalesct Top-Level und `docMetaJson.detailViewType` (wie aggregateFacets).
  */
-export async function distinctViewTypes(
+export async function distinctViewTypes(ort: IndexOrt): Promise<string[]> {
+  return waehleIndex(ort, {
+    mongodb: () => distinctViewTypesMongo(ort.sammlung, ort.libraryId),
+    postgres: (ix) => ansichtsTypenSql(ix),
+  })
+}
+
+async function distinctViewTypesMongo(
   libraryKey: string,
   libraryId: string,
 ): Promise<string[]> {
@@ -1588,21 +1719,22 @@ export async function distinctViewTypes(
 
 /**
  * Holt Meta-Dokument nach FileID.
- * @param libraryKey Collection-Name
+ * @param ort Index-Ort der Library (Welle P6)
  * @param fileId File-ID
  * @returns Meta-Dokument oder null
  */
 export async function getMetaByFileId(
-  libraryKey: string,
+  ort: IndexOrt,
   fileId: string
 ): Promise<VectorDocument | null> {
   // Reine Lese-Operation - kein Index-Setup benötigt
-  const col = await getCollectionOnly(libraryKey)
-  
-  const doc = await col.findOne({
-    _id: `${fileId}-meta`,
-    kind: 'meta',
-  } as Partial<Document>)
+  const doc = await waehleIndex<Document | null>(ort, {
+    mongodb: (col) => col.findOne({
+      _id: `${fileId}-meta`,
+      kind: 'meta',
+    } as Partial<Document>),
+    postgres: (ix) => ix.eins([f.gleich('_id', `${fileId}-meta`), f.gleich('kind', 'meta')]),
+  })
   
   return doc as VectorDocument | null
 }
@@ -1616,7 +1748,7 @@ export async function getMetaByFileId(
  * aufgerufen.
  */
 export async function setDocTranslationForLocale(
-  libraryKey: string,
+  ort: IndexOrt,
   fileId: string,
   locale: string,
   payload: {
@@ -1630,7 +1762,6 @@ export async function setDocTranslationForLocale(
     source?: Record<string, unknown>
   },
 ): Promise<boolean> {
-  const col = await getCollectionOnly(libraryKey)
   const set: Record<string, unknown> = {
     [`docMetaJson.translationStatus.${locale}`]: payload.status,
   }
@@ -1645,11 +1776,7 @@ export async function setDocTranslationForLocale(
   if (payload.error) {
     set[`docMetaJson.translationErrors.${locale}`] = payload.error
   }
-  const res = await col.updateOne(
-    { _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>,
-    { $set: set },
-  )
-  return res.matchedCount > 0
+  return setzeMetaDokument(ort, fileId, set)
 }
 
 /**
@@ -1664,7 +1791,7 @@ export async function setDocTranslationForLocale(
  * Wird ausschliesslich von der Publish-API aufgerufen.
  */
 export async function setDocPublication(
-  libraryKey: string,
+  ort: IndexOrt,
   fileId: string,
   patch: {
     status: 'draft' | 'published'
@@ -1672,7 +1799,6 @@ export async function setDocPublication(
     targetLocales?: string[]
   },
 ): Promise<boolean> {
-  const col = await getCollectionOnly(libraryKey)
   const set: Record<string, unknown> = {
     'docMetaJson.publication.status': patch.status,
     'docMetaJson.publication.publishedAt': patch.status === 'published' ? new Date().toISOString() : null,
@@ -1684,15 +1810,10 @@ export async function setDocPublication(
       set[`docMetaJson.translationStatus.${loc}`] = 'pending'
     }
   }
-  const res = await col.updateOne(
-    { _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>,
-    { $set: set },
-  )
-  if (res.matchedCount === 0) return false
+  if (!(await setzeMetaDokument(ort, fileId, set))) return false
   // Spiegel an den Chunks (Befund 06.11.2026): der Gast-Filter der Vektorsuche
   // prueft `publicationStatus` statt einer Liste aller Entwurfs-Ids.
-  const spiegel = chunkPublicationUpdate(fileId, patch.status)
-  await col.updateMany(spiegel.filter as Partial<Document>, spiegel.update)
+  await setChunkPublicationStatus(ort, fileId, patch.status)
   return true
 }
 
@@ -1705,7 +1826,7 @@ export async function setDocPublication(
  * damit die Galerie die neuen Badges sofort zeigt — ohne komplettes Re-Ingest.
  */
 export async function setDocPass1Classification(
-  libraryKey: string,
+  ort: IndexOrt,
   fileId: string,
   patch: {
     material_class: string
@@ -1724,7 +1845,6 @@ export async function setDocPass1Classification(
     needs_visual_refresh?: boolean
   },
 ): Promise<boolean> {
-  const col = await getCollectionOnly(libraryKey)
   const set: Record<string, unknown> = {
     'docMetaJson.material_class': patch.material_class,
     'docMetaJson.material_type': patch.material_type,
@@ -1737,36 +1857,31 @@ export async function setDocPass1Classification(
   if (patch.needs_visual_refresh === true) {
     set['docMetaJson.needs_visual_refresh'] = true
   }
-  const res = await col.updateOne(
-    { _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>,
-    { $set: set },
-  )
-  return res.matchedCount > 0
+  return setzeMetaDokument(ort, fileId, set)
 }
 
 /**
  * Holt Meta-Dokumente nach FileIDs (für Kompatibilität mit doc-meta-repo).
- * @param libraryKey Collection-Name
- * @param libraryId Library-ID
+ * @param ort Index-Ort der Library (Welle P6)
  * @param fileIds Array von File-IDs
  * @returns Map von FileID zu VectorDocument
  */
 export async function getByFileIds(
-  libraryKey: string,
-  libraryId: string,
+  ort: IndexOrt,
   fileIds: string[]
 ): Promise<Map<string, VectorDocument>> {
   // Reine Lese-Operation - kein Index-Setup benötigt
-  const col = await getCollectionOnly(libraryKey)
-  
-  const rows = await col.find(
-    {
-      kind: 'meta',
-      libraryId,
-      fileId: { $in: fileIds },
-    },
-    { projection: { _id: 0 } }
-  ).toArray()
+  const rows = await waehleIndex<Document[]>(ort, {
+    mongodb: (col) => col.find(
+      {
+        kind: 'meta',
+        libraryId: ort.libraryId,
+        fileId: { $in: fileIds },
+      },
+      { projection: { _id: 0 } }
+    ).toArray(),
+    postgres: (ix) => ix.finde([f.gleich('kind', 'meta'), f.einer('fileId', fileIds)], { projektion: { _id: 0 } }),
+  })
   
   const map = new Map<string, VectorDocument>()
   for (const r of rows) {
@@ -1780,17 +1895,15 @@ export async function getByFileIds(
 
 /**
  * Findet Dokument-Summaries (für Summary-Retriever).
- * @param libraryKey Collection-Name
- * @param libraryId Library-ID
- * @param filter MongoDB-Filter
+ * @param ort Index-Ort der Library (Welle P6)
+ * @param filter Filter-Beschreibung (`index-filter.ts`)
  * @param options Query-Optionen
  * @param skipChapters Ob Chapters übersprungen werden sollen
  * @returns Array von Dokument-Summaries
  */
 export async function findDocSummaries(
-  libraryKey: string,
-  libraryId: string,
-  filter: Record<string, unknown>,
+  ort: IndexOrt,
+  filter: IndexFilter,
   options: {
     limit?: number
     skip?: number
@@ -1807,14 +1920,6 @@ export async function findDocSummaries(
   teaser?: string       // Neues Feld
 }>> {
   // Reine Lese-Operation - kein Index-Setup benötigt
-  const col = await getCollectionOnly(libraryKey)
-  
-  const query: Record<string, unknown> = {
-    kind: 'meta',
-    libraryId,
-    ...filter,
-  }
-  
   const projection: Record<string, 0 | 1> = {
     _id: 0,
     libraryId: 1,
@@ -1831,19 +1936,32 @@ export async function findDocSummaries(
     projection.chapters = 1
   }
   
-  const cursor = col.find(query, { projection })
-  
-  if (options.sort) {
-    cursor.sort(options.sort)
-  }
-  if (typeof options.skip === 'number') {
-    cursor.skip(options.skip)
-  }
-  if (typeof options.limit === 'number') {
-    cursor.limit(options.limit)
-  }
-  
-  const rows = await cursor.toArray()
+  const rows = await waehleIndex<Document[]>(ort, {
+    mongodb: (col) => {
+      const query: Record<string, unknown> = {
+        kind: 'meta',
+        libraryId: ort.libraryId,
+        ...inMongoFilter(filter),
+      }
+      const cursor = col.find(query, { projection })
+      if (options.sort) {
+        cursor.sort(options.sort)
+      }
+      if (typeof options.skip === 'number') {
+        cursor.skip(options.skip)
+      }
+      if (typeof options.limit === 'number') {
+        cursor.limit(options.limit)
+      }
+      return cursor.toArray()
+    },
+    postgres: (ix) => ix.finde([f.gleich('kind', 'meta'), ...filter], {
+      projektion: projection,
+      sortierung: options.sort,
+      ueberspringen: options.skip,
+      anzahl: options.limit,
+    }),
+  })
   
   return rows.map(r => {
     const docMeta = r.docMetaJson && typeof r.docMetaJson === 'object'
@@ -1878,50 +1996,20 @@ export async function findDocSummaries(
 }
 
 /**
- * Summiert die chunkCount aller gefilterten Meta-Dokumente.
- * @param libraryKey Collection-Name
- * @param filter MongoDB-Filter
- * @returns Summe aller chunkCount-Werte und Anzahl der Dokumente
- */
-export async function sumChunkCounts(
-  libraryKey: string,
-  filter: Record<string, unknown>
-): Promise<{ totalChunks: number; docCount: number }> {
-  // Reine Lese-Operation - kein Index-Setup benötigt
-  const col = await getCollectionOnly(libraryKey)
-  
-  const query: Record<string, unknown> = {
-    kind: 'meta',
-    ...filter,
-  }
-  
-  const cursor = col.find(query, {
-    projection: {
-      _id: 0,
-      chunkCount: 1,
-    },
-  })
-  
-  const rows = await cursor.toArray()
-  
-  let totalChunks = 0
-  let docCount = 0
-  
-  for (const r of rows) {
-    docCount++
-    const chunkCount = typeof r.chunkCount === 'number' ? r.chunkCount : 0
-    totalChunks += chunkCount
-  }
-  
-  return { totalChunks, docCount }
-}
-
-/**
  * Erstellt Facetten-Indizes für Meta-Dokumente.
- * @param libraryKey Collection-Name
+ * @param ort Index-Ort der Library (Welle P6)
  * @param defs Facetten-Definitionen
  */
-export async function ensureFacetIndexes(libraryKey: string, defs: FacetDef[]): Promise<void> {
+export async function ensureFacetIndexes(ort: IndexOrt, defs: FacetDef[]): Promise<void> {
+  await waehleIndex(ort, {
+    mongodb: () => ensureFacetIndexesMongo(ort.sammlung, defs),
+    // Unter postgres gibt es keine Indizes je Facette: Facetten lesen nur
+    // Meta-Zeilen (Index `index_dokumente_art`), gemessen in Probe O0 (§11.10).
+    postgres: async () => undefined,
+  })
+}
+
+async function ensureFacetIndexesMongo(libraryKey: string, defs: FacetDef[]): Promise<void> {
   // Facetten-Indizes erstellen - kein Vector Search Index-Setup benötigt
   const col = await getCollectionOnly(libraryKey)
   const jobs: Array<Promise<string | void>> = []
@@ -1969,52 +2057,50 @@ export async function ensureFacetIndexes(libraryKey: string, defs: FacetDef[]): 
 
 /**
  * Findet Vektoren nach Filter (ohne Vector Search, für Validierung/Admin-Zwecke).
- * @param libraryKey Collection-Name
- * @param filter MongoDB-Filter
+ * @param ort Index-Ort der Library (Welle P6)
+ * @param filter Filter-Beschreibung (`index-filter.ts`)
  * @param limit Maximale Anzahl der Ergebnisse
  * @returns Array von Vector-Dokumenten
  */
 export async function findVectorsByFilter(
-  libraryKey: string,
-  filter: Record<string, unknown>,
+  ort: IndexOrt,
+  filter: IndexFilter,
   limit: number = 100
 ): Promise<VectorDocument[]> {
   // Reine Lese-Operation - kein Index-Setup benötigt
-  const col = await getCollectionOnly(libraryKey)
-  
-  const cursor = col.find(filter, {
-    limit,
-    projection: {
-      _id: 1,
-      kind: 1,
-      libraryId: 1,
-      user: 1,
-      fileId: 1,
-      fileName: 1,
-      chunkIndex: 1,
-      text: 1,
-      embedding: 1,
-      headingContext: 1,
-      startChar: 1,
-      endChar: 1,
-      upsertedAt: 1,
-      // Facetten-Metadaten
-      year: 1,
-      authors: 1,
-      region: 1,
-      docType: 1,
-      source: 1,
-      tags: 1,
-      topics: 1,
-      track: 1,
-      speakers: 1,
-      date: 1,
-      shortTitle: 1,
-    },
+  const rows = await waehleIndex<Document[]>(ort, {
+    mongodb: (col) => col.find(inMongoFilter(filter), { limit, projection: VEKTOR_FELDER }).toArray(),
+    postgres: (ix) => ix.finde(filter, { projektion: VEKTOR_FELDER, anzahl: limit }),
   })
-  
-  const rows = await cursor.toArray()
   return rows as unknown as VectorDocument[]
+}
+
+const VEKTOR_FELDER: Record<string, 1> = {
+  _id: 1,
+  kind: 1,
+  libraryId: 1,
+  user: 1,
+  fileId: 1,
+  fileName: 1,
+  chunkIndex: 1,
+  text: 1,
+  embedding: 1,
+  headingContext: 1,
+  startChar: 1,
+  endChar: 1,
+  upsertedAt: 1,
+  // Facetten-Metadaten
+  year: 1,
+  authors: 1,
+  region: 1,
+  docType: 1,
+  source: 1,
+  tags: 1,
+  topics: 1,
+  track: 1,
+  speakers: 1,
+  date: 1,
+  shortTitle: 1,
 }
 
 /**

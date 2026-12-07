@@ -22,6 +22,7 @@ import { fileIdVonQuelle } from '@/lib/chat/common/zitatmarken'
 import { extractFacetMetadata } from '@/lib/chat/retrievers/metadata-extractor'
 import type { FacetDef } from '@/lib/chat/dynamic-facets'
 import type { RetrievedSource } from '@/types/retriever'
+import type { IndexOrt } from '@/lib/repositories/index-ort'
 
 export interface FacettenErgaenzung {
   /** Dokumente (fileIds), bei denen mindestens eine Facette auf einer Textstelle fehlte. */
@@ -48,8 +49,7 @@ function facettenDesMetaDokuments(doc: IndexZeile, facetDefs: ReadonlyArray<Face
 export async function ergaenzeFacettenAusMeta(
   sources: RetrievedSource[],
   facetDefs: ReadonlyArray<FacetDef>,
-  libraryKey: string,
-  libraryId: string,
+  ort: IndexOrt,
 ): Promise<FacettenErgaenzung> {
   const keys = facetDefs.map((f) => f.metaKey)
   const fehlt = (s: RetrievedSource) => keys.some((k) => s.metadata?.[k] === undefined)
@@ -58,7 +58,7 @@ export async function ergaenzeFacettenAusMeta(
 
   const projection: Record<string, 1> = { fileId: 1, docMetaJson: 1 }
   for (const k of keys) projection[k] = 1
-  const docs = await findLibraryMetaDocsOfFiles(libraryKey, libraryId, fileIds, projection)
+  const docs = await findLibraryMetaDocsOfFiles(ort, fileIds, projection)
   const werteJeDatei = new Map<string, Record<string, unknown>>()
   for (const doc of docs) {
     if (typeof doc.fileId === 'string') werteJeDatei.set(doc.fileId, facettenDesMetaDokuments(doc, facetDefs))

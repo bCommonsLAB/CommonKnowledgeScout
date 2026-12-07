@@ -16,7 +16,7 @@
  */
 
 import { IngestionService } from '@/lib/chat/ingestion-service'
-import { deleteVectorsByFileId, getCollectionNameForLibrary, getMetaByFileId } from '@/lib/repositories/vector-repo'
+import { deleteVectorsByFileId, getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import { ensureShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import type { StorageProvider } from '@/lib/storage/types'
@@ -25,6 +25,7 @@ import { getEffectiveDocumentNavigationSlug } from '@ks/util'
 import type { ResolvedSource } from './tools-erschliessen-shared'
 import { istMarkdownQuelle } from './transformation-markdown'
 import { pruefeMarkdownDokument } from './website-pruefung'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 export const VORLAGE_WEBSITE = 'website-page'
 export const VORLAGE_MARKDOWN = 'markdown-page'
@@ -115,9 +116,9 @@ export async function depubliziereQuelle(args: {
   library: Library
   fileId: string
 }): Promise<{ fileId: string; warPubliziert: boolean }> {
-  const libraryKey = getCollectionNameForLibrary(args.library)
-  const meta = await getMetaByFileId(libraryKey, args.fileId)
+  const ort = indexOrtFuer(args.library)
+  const meta = await getMetaByFileId(ort, args.fileId)
   if (!meta) return { fileId: args.fileId, warPubliziert: false }
-  await deleteVectorsByFileId(libraryKey, args.fileId)
+  await deleteVectorsByFileId(ort, args.fileId)
   return { fileId: args.fileId, warPubliziert: true }
 }

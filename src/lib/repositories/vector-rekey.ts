@@ -18,12 +18,20 @@
  */
 
 import type { Document } from 'mongodb'
-import { getCollectionOnly } from '@/lib/repositories/vector-repo'
+import { f } from '@/lib/repositories/index-filter'
+import { waehleIndex, type IndexOrt } from '@/lib/repositories/index-ort'
 import { FileLogger } from '@/lib/debug/logger'
 
 export interface RekeyResult {
   /** Anzahl umgeschriebener Dokumente (Meta + Chunks). 0 = es gab keinen Eintrag. */
   umgeschrieben: number
+}
+
+interface RekeySpeicher {
+  finde: (fileId: string) => Promise<Document[]>
+  gibtEs: (fileId: string) => Promise<boolean>
+  fuegeEin: (docs: Document[]) => Promise<void>
+  loesche: (fileId: string) => Promise<void>
 }
 
 function neueId(alteId: unknown, alteFileId: string, neueFileId: string): unknown {
@@ -37,17 +45,37 @@ function neueId(alteId: unknown, alteFileId: string, neueFileId: string): unknow
  * der Aufrufer entscheidet (z. B. alten Eintrag bewusst loeschen).
  */
 export async function rekeyVectorsFileId(
-  libraryKey: string,
+  ort: IndexOrt,
   alteFileId: string,
   neueFileId: string,
 ): Promise<RekeyResult> {
   if (alteFileId === neueFileId) return { umgeschrieben: 0 }
-  const col = await getCollectionOnly(libraryKey)
+  // Unter postgres dieselben Schritte auf `index_dokumente` (Welle P6).
+  const speicher = await waehleIndex<RekeySpeicher>(ort, {
+    mongodb: async (col) => ({
+      finde: (fileId) => col.find({ fileId }).toArray(),
+      gibtEs: async (fileId) => (await col.countDocuments({ fileId }, { limit: 1 })) > 0,
+      fuegeEin: async (docs) => {
+        await col.insertMany(docs)
+      },
+      loesche: async (fileId) => {
+        await col.deleteMany({ fileId })
+      },
+    }),
+    postgres: async (ix) => ({
+      finde: (fileId) => ix.finde([f.gleich('fileId', fileId)]),
+      gibtEs: async (fileId) => (await ix.zaehle([f.gleich('fileId', fileId)], 1)) > 0,
+      fuegeEin: (docs) => ix.fuegeEin(docs),
+      loesche: async (fileId) => {
+        await ix.loesche([f.gleich('fileId', fileId)])
+      },
+    }),
+  })
 
-  const alt = await col.find({ fileId: alteFileId }).toArray()
+  const alt = await speicher.finde(alteFileId)
   if (alt.length === 0) return { umgeschrieben: 0 }
 
-  const vorhanden = await col.countDocuments({ fileId: neueFileId }, { limit: 1 })
+  const vorhanden = (await speicher.gibtEs(neueFileId)) ? 1 : 0
   if (vorhanden > 0) {
     throw new Error(
       `Schaufenster: unter der neuen fileId liegt schon ein Eintrag (${neueFileId}) — alter Eintrag ` +
@@ -60,11 +88,11 @@ export async function rekeyVectorsFileId(
     _id: neueId(doc._id, alteFileId, neueFileId),
     fileId: neueFileId,
   }))
-  await col.insertMany(kopien)
-  await col.deleteMany({ fileId: alteFileId })
+  await speicher.fuegeEin(kopien)
+  await speicher.loesche(alteFileId)
 
   FileLogger.info('vector-rekey', 'Schaufenster-Eintrag auf neue fileId umgeschrieben', {
-    libraryKey, alteFileId, neueFileId, anzahl: kopien.length,
+    libraryKey: ort.sammlung, alteFileId, neueFileId, anzahl: kopien.length,
   })
   return { umgeschrieben: kopien.length }
 }

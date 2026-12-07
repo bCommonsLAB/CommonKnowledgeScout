@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getVectorSearchIndexDefinition, getVectorCollectionName, VECTOR_SEARCH_INDEX_NAME, clearVectorSearchIndexCache } from '@/lib/repositories/vector-repo'
-import { dropVectorIndex, ensureVectorIndex } from '@/lib/repositories/vector-index-verwaltung'
+import { dropVectorIndex, ensureVectorIndex, HINWEIS_EXAKTE_SUCHE, vektorSuchArt } from '@/lib/repositories/vector-index-verwaltung'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
 
 /**
@@ -28,6 +28,11 @@ export async function DELETE(
     const ctx = await loadLibraryChatContext(userEmail, libraryId)
     if (!ctx) {
       return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+    }
+
+    // Unter postgres (P6): kein Suchindex, also nichts anzulegen oder zu loeschen.
+    if ((await vektorSuchArt()) === 'exakt') {
+      return NextResponse.json({ status: 'exakteSuche', message: HINWEIS_EXAKTE_SUCHE })
     }
 
     const libraryKey = getVectorCollectionName(ctx.library)
@@ -92,6 +97,11 @@ export async function POST(
     const ctx = await loadLibraryChatContext(userEmail, libraryId)
     if (!ctx) {
       return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+    }
+
+    // Unter postgres (P6): kein Suchindex, also nichts anzulegen oder zu loeschen.
+    if ((await vektorSuchArt()) === 'exakt') {
+      return NextResponse.json({ status: 'exakteSuche', message: HINWEIS_EXAKTE_SUCHE })
     }
 
     const dimension = getEmbeddingDimensionForModel(ctx.library.config?.chat)

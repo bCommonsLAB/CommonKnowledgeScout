@@ -17,8 +17,8 @@
 
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { LibraryService } from '@/lib/services/library-service'
-import { getCollectionNameForLibrary, findDocs, findDocSummaries } from '@/lib/repositories/vector-repo'
-import { facetsSelectedToMongoFilter } from '@/lib/chat/common/filters'
+import { findDocs, findDocSummaries } from '@/lib/repositories/vector-repo'
+import { facetsSelectedToIndexFilter } from '@/lib/chat/common/filters'
 import { callLlmJson } from '@/lib/chat/common/llm'
 import { callTemplateTransform } from '@/lib/secretary/adapter'
 import { getSecretaryConfig } from '@/lib/env'
@@ -51,6 +51,7 @@ import type { DocCardMeta } from '@ks/contracts'
 import type { Library } from '@/types/library'
 import { jobKorrelation, jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { mitVerbrauchsSchritt } from '@/lib/verbrauch/erschliessung-erfassen'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
 /** Default/Hard-Cap der analysierten Massnahmen (Output-Token-Schutz). */
@@ -95,11 +96,11 @@ export async function runOverlapReportPhase(job: ExternalJob): Promise<OverlapRe
   // ── 1) Bestand laden und Massnahmen auswaehlen ────────────────────────────
   const library = await LibraryService.getInstance().getLibraryById(job.libraryId)
   if (!library) throw new Error('phase-overlap-report: Library nicht gefunden')
-  const libraryKey = getCollectionNameForLibrary(library)
-  const docFilter = facetsSelectedToMongoFilter(opts.filters)
-  const { items } = await findDocs(libraryKey, job.libraryId, docFilter, { limit: 2000 })
+  const ort = indexOrtFuer(library)
+  const docFilter = facetsSelectedToIndexFilter(opts.filters)
+  const { items } = await findDocs(ort, docFilter, { limit: 2000 })
 
-  const summaryRows = await findDocSummaries(libraryKey, job.libraryId, docFilter, { limit: 2000 }, true)
+  const summaryRows = await findDocSummaries(ort, docFilter, { limit: 2000 }, true)
   const summaryByFileId = new Map<string, string>()
   for (const r of summaryRows) {
     const s = r.summary || r.teaser || r.docSummary
@@ -199,7 +200,7 @@ export async function runOverlapReportPhase(job: ExternalJob): Promise<OverlapRe
   }
   const groupField = library.config?.chat?.gallery?.graph?.colorField || 'dominant_perspektive'
   const leverage = await runLeveragePass({
-    libraryId: job.libraryId, libraryKey, items, factorCo2ByFileId, groupField, stand,
+    libraryId: job.libraryId, ort, items, factorCo2ByFileId, groupField, stand,
   })
   await repo.traceAddEvent(job.jobId, {
     spanId: 'phase-overlap-report', name: 'overlap_leverage_computed', level: 'info',
@@ -216,7 +217,7 @@ export async function runOverlapReportPhase(job: ExternalJob): Promise<OverlapRe
     if (!f) continue // ohne Faktor nichts schreiben (kein stilles 1.0)
     const fileId = fileIdByRef.get(e.ref)
     if (!fileId) continue
-    await setDocOverlapFactors(libraryKey, fileId, { ...f, modell: model, stand })
+    await setDocOverlapFactors(ort, fileId, { ...f, modell: model, stand })
   }
 
   await repo.updateStep(job.jobId, 'phase-overlap-report', {

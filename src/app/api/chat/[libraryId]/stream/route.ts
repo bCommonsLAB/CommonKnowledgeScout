@@ -42,11 +42,10 @@ import { runChatOrchestrated } from '@/lib/chat/orchestrator'
 import { LlmProviderError } from '@/lib/chat/common/llm'
 import { ersatzNachAusfall, waehleChatModell } from '@/lib/llm-models/chat-ausweich'
 import type { QueryLog } from '@/types/query-log'
-import { buildFilters } from '@/lib/chat/common/filters'
+import { buildFilters, type BuiltFilters } from '@/lib/chat/common/filters'
 import { parseFacetDefs } from '@/lib/chat/dynamic-facets'
 import { applyDraftExclusionToChunkFilter } from '@/lib/chat/publication-filter'
 import { applyWebsiteExclusionToChunkFilter } from '@/lib/chat/website-ausschluss'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { decideRetrieverMode } from '@/lib/chat/common/retriever-decider'
 import { createChat, touchChat, getChatById, updateChatTitle } from '@/lib/db/chats-repo'
 import {
@@ -66,6 +65,7 @@ import type { ChatProcessingStep } from '@/types/chat-processing'
 import { formatSSE } from '@/types/chat-processing'
 import { explorerGate } from '@ks/module-explorer'
 import { mitDokumentNummer } from '@ks/util'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const chatRequestSchema = z.object({
   message: z.string().min(1).max(4000),
@@ -235,11 +235,11 @@ export async function POST(
         // WICHTIG: facetsSelected wird für MongoDB modifiziert, aber facetsSelectedForCache behält shortTitle für Cache
         if (facetsSelected.shortTitle && Array.isArray(facetsSelected.shortTitle) && facetsSelected.shortTitle.length > 0) {
           const { findMetaDocsByShortTitles } = await import('@/lib/repositories/index-meta-lesen')
-          const libraryKey = getCollectionNameForLibrary(ctx.library)
+          const ort = indexOrtFuer(ctx.library)
 
           const shortTitles = facetsSelected.shortTitle as string[]
           // Exakte Suche nach shortTitle in Meta-Dokumenten (kind: 'meta')
-          const docs = await findMetaDocsByShortTitles(libraryKey, shortTitles)
+          const docs = await findMetaDocsByShortTitles(ort, shortTitles)
           
           const fileIds = docs
             .map(d => typeof d.fileId === 'string' ? d.fileId : null)
@@ -428,19 +428,18 @@ export async function POST(
           // applyDraftExclusionToChunkFilter). Owner/Mod sehen alles, andere
           // bekommen Drafts auch nicht als Quelle ins Chat zitiert.
           await applyDraftExclusionToChunkFilter(
-            built.mongo as Record<string, unknown>,
-            getCollectionNameForLibrary(ctx.library),
+            built.index,
             libraryId,
             userEmail || null,
           )
           // Erzeugte Webseiten sind keine Quelle — fuer alle Fragenden (website-ausschluss.ts).
-          await applyWebsiteExclusionToChunkFilter(built.mongo as Record<string, unknown>, getCollectionNameForLibrary(ctx.library), libraryId)
+          await applyWebsiteExclusionToChunkFilter(built.index, indexOrtFuer(ctx.library))
 
           // Schritt 2: Retriever-Modus automatisch entscheiden (für Cache-Hash benötigt)
           const retrieverDecision = await decideRetrieverMode({
             libraryId,
             userEmail: userEmail || '',
-            filter: built.mongo,
+            filter: built.index,
             isTOCQuery,
             explicitRetriever: explicitRetrieverValue,
           })
@@ -679,7 +678,7 @@ export async function POST(
         
         // Wenn Cache-Check bereits durchgeführt wurde, wurden Filter bereits aufgebaut
         // Ansonsten baue Filter jetzt auf
-        let built: { normalized: Record<string, unknown>; mongo: Record<string, unknown> }
+        let built: BuiltFilters
         let retrieverDecision: { mode: 'chunk' | 'chunkSummary' | 'summary'; reason: string }
         let effectiveRetriever: 'chunk' | 'summary'
         let internalRetriever: 'chunk' | 'chunkSummary' | 'summary'
@@ -693,17 +692,16 @@ export async function POST(
             : (isTOCQuery ? 'summary' : 'chunk')
           built = buildFilters(parsedUrl, ctx.library, userEmail || '', libraryId, tempRetrieverForFilters)
           await applyDraftExclusionToChunkFilter(
-            built.mongo as Record<string, unknown>,
-            getCollectionNameForLibrary(ctx.library),
+            built.index,
             libraryId,
             userEmail || null,
           )
           // Erzeugte Webseiten sind keine Quelle — fuer alle Fragenden (website-ausschluss.ts).
-          await applyWebsiteExclusionToChunkFilter(built.mongo as Record<string, unknown>, getCollectionNameForLibrary(ctx.library), libraryId)
+          await applyWebsiteExclusionToChunkFilter(built.index, indexOrtFuer(ctx.library))
           retrieverDecision = await decideRetrieverMode({
             libraryId,
             userEmail: userEmail || '',
-            filter: built.mongo,
+            filter: built.index,
             isTOCQuery,
             explicitRetriever: explicitRetrieverValue,
           })
@@ -720,17 +718,16 @@ export async function POST(
             : (isTOCQuery ? 'summary' : 'chunk')
           built = buildFilters(parsedUrl, ctx.library, userEmail || '', libraryId, tempRetrieverForFilters)
           await applyDraftExclusionToChunkFilter(
-            built.mongo as Record<string, unknown>,
-            getCollectionNameForLibrary(ctx.library),
+            built.index,
             libraryId,
             userEmail || null,
           )
           // Erzeugte Webseiten sind keine Quelle — fuer alle Fragenden (website-ausschluss.ts).
-          await applyWebsiteExclusionToChunkFilter(built.mongo as Record<string, unknown>, getCollectionNameForLibrary(ctx.library), libraryId)
+          await applyWebsiteExclusionToChunkFilter(built.index, indexOrtFuer(ctx.library))
           retrieverDecision = await decideRetrieverMode({
             libraryId,
             userEmail: userEmail || '',
-            filter: built.mongo,
+            filter: built.index,
             isTOCQuery,
             explicitRetriever: explicitRetrieverValue,
           })
@@ -829,7 +826,7 @@ export async function POST(
           llmModel, // LLM-Modell (muss gesetzt sein)
           temperature: temperature, // Temperature (muss gesetzt sein)
           answerLength,
-          filters: built.mongo,
+          filters: built.index,
           queryId: laufQueryId,
           chatId: activeChatId,
           chatConfig: normalizedChatConfig,

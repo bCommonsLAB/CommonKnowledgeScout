@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { FileLogger } from '@/lib/debug/logger'
-import { getCollectionNameForLibrary, getByFileIds } from '@/lib/repositories/vector-repo'
+import { getByFileIds } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 interface ChapterDto {
   chapterId: string
@@ -73,9 +74,9 @@ export async function GET(
     }
 
     // Verwende Collection-Name aus Config (deterministisch, keine Owner-Email-Ermittlung mehr)
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
 
-    const map = await getByFileIds(libraryKey, libraryId, [fileId])
+    const map = await getByFileIds(ort, [fileId])
     const docMeta = map.get(fileId)
 
     if (!docMeta) {

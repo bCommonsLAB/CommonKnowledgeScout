@@ -21,7 +21,6 @@
 
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import {
-  getCollectionNameForLibrary,
   getMetaByFileId,
   setDocTranslationForLocale,
 } from '@/lib/repositories/vector-repo'
@@ -41,6 +40,7 @@ import type { ExternalJob } from '@/types/external-job'
 import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { mitVerbrauchsSchritt } from '@/lib/verbrauch/erschliessung-erfassen'
 import type { TargetLanguage } from '@/lib/chat/constants'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /** Erwartete Optionen aus job.correlation.options (gesetzt vom Enqueue-Helper). */
 interface PhaseTranslationsOptions {
@@ -83,9 +83,9 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
   const libraryService = LibraryService.getInstance()
   const library = await libraryService.getLibraryById(job.libraryId)
   if (!library) throw new Error('phase-translations: Library nicht gefunden')
-  const libraryKey = getCollectionNameForLibrary(library)
+  const ort = indexOrtFuer(library)
 
-  const meta = await getMetaByFileId(libraryKey, fileId)
+  const meta = await getMetaByFileId(ort, fileId)
   if (!meta) throw new Error('phase-translations: Doc-Meta nicht gefunden')
   const docMetaJson = (meta as { docMetaJson?: Record<string, unknown> }).docMetaJson || {}
 
@@ -235,7 +235,7 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
     llmDetail = finalized.detail
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    await setDocTranslationForLocale(libraryKey, fileId, targetLocale, {
+    await setDocTranslationForLocale(ort, fileId, targetLocale, {
       status: 'failed',
       error: msg,
     })
@@ -253,7 +253,7 @@ export async function runPhaseTranslations(job: ExternalJob): Promise<{
   }
 
   // ── 5) Atomar in Mongo schreiben ─────────────────────────────────────────
-  await setDocTranslationForLocale(libraryKey, fileId, targetLocale, {
+  await setDocTranslationForLocale(ort, fileId, targetLocale, {
     gallery: llmGallery,
     detail: llmDetail,
     status: 'done',

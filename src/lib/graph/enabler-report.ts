@@ -14,11 +14,11 @@
  * - src/app/api/library/[libraryId]/enabler-report/recompute/route.ts
  */
 
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { findLibraryMetaDocs } from '@/lib/repositories/index-meta-lesen'
 import { runLeveragePass, DEFAULT_LEVERAGE_BETA, type LeverageDocInput } from '@/lib/external-jobs/overlap-report-leverage'
 import { insertOverlapReport, type OverlapReportStats } from '@/lib/repositories/overlap-report-repo'
 import type { Library } from '@/types/library'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const DEFAULT_GROUP_FIELD = 'dominant_perspektive'
 const CATALOG_LIMIT = 2000
@@ -40,15 +40,12 @@ function toNumber(value: unknown): number | undefined {
 /** Rechnet den Enabler-Bericht und persistiert ihn (kind 'enabler'). */
 export async function computeAndStoreEnablerReport(library: Library): Promise<EnablerReportResult> {
   const libraryId = library.id
-  const libraryKey = getCollectionNameForLibrary(library)
+  const ort = indexOrtFuer(library)
   const groupField = library.config?.chat?.gallery?.graph?.colorField || DEFAULT_GROUP_FIELD
 
   // Lean-Query statt findDocs: nur die Felder des Hebel-Passes (kein Embedding,
   // keine Lookups). korrektur_faktor_co2 kommt aus dem letzten Stufe-3-Lauf.
-  const rows = await findLibraryMetaDocs(
-    libraryKey,
-    libraryId,
-    {
+  const rows = await findLibraryMetaDocs(ort, {
       _id: 0, fileId: 1, title: 1, shortTitle: 1, fileName: 1,
       [`docMetaJson.co2_einsparung_kt`]: 1, [`docMetaJson.massnahme_nr`]: 1,
       [`docMetaJson.korrektur_faktor_co2`]: 1, [`docMetaJson.${groupField}`]: 1,
@@ -82,7 +79,7 @@ export async function computeAndStoreEnablerReport(library: Library): Promise<En
   const createdAt = new Date()
   const stand = createdAt.toISOString()
   const leverage = await runLeveragePass({
-    libraryId, libraryKey, items, factorCo2ByFileId, groupField, stand,
+    libraryId, ort, items, factorCo2ByFileId, groupField, stand,
   })
 
   const markdown =

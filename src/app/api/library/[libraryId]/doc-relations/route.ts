@@ -2,10 +2,11 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
-import { getCollectionNameForLibrary, findDocs } from '@/lib/repositories/vector-repo'
+import { findDocs } from '@/lib/repositories/vector-repo'
 import { getDocRelations, getLatestCatalogHash } from '@/lib/repositories/doc-relations-repo'
 import { computeCatalogHash } from '@/lib/documents/relations-staleness'
 import type { Library } from '@/types/library'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * GET/POST /api/library/[libraryId]/doc-relations — Quelle A des Graph-Modus
@@ -63,8 +64,8 @@ async function buildRelationsPayload(
   const { catalogHash: storedHash, computedAt } = await getLatestCatalogHash(libraryId)
 
   // Aktuellen Katalog-Hash bestimmen (gleiche Signatur wie beim Recompute).
-  const libraryKey = getCollectionNameForLibrary(library)
-  const { items } = await findDocs(libraryKey, libraryId, {}, { limit: 500 })
+  const ort = indexOrtFuer(library)
+  const { items } = await findDocs(ort, [], { limit: 500 })
   const currentHash = computeCatalogHash(
     items.map((d) => ({ fileId: d.fileId || d.id, updatedAt: d.upsertedAt })),
   )

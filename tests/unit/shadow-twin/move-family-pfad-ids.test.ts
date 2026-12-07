@@ -34,7 +34,6 @@ vi.mock('@/lib/storage/shadow-twin', async (importOriginal) => ({
 
 const rekeyMocks = vi.hoisted(() => ({ rekeyVectorsFileId: vi.fn() }))
 vi.mock('@/lib/repositories/vector-rekey', () => rekeyMocks)
-vi.mock('@/lib/repositories/vector-repo', () => ({ getCollectionNameForLibrary: () => 'vectors__aeced' }))
 const segmentMocks = vi.hoisted(() => ({ rekeyTranscriptSegments: vi.fn() }))
 vi.mock('@/lib/repositories/transcript-segments-repo', () => segmentMocks)
 vi.mock('@/lib/debug/logger', () => ({ FileLogger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
@@ -110,7 +109,7 @@ describe('moveFamily — pfadbasierte Ids (Nextcloud)', () => {
       libraryId: 'lib-1', sourceId: pid(ALT), newSourceId: pid(NEU),
       sourceName: 'methode-08-commoning-kompass.md', parentId: pid('methoden'),
     })
-    expect(rekeyMocks.rekeyVectorsFileId).toHaveBeenCalledWith('vectors__aeced', pid(ALT), pid(NEU))
+    expect(rekeyMocks.rekeyVectorsFileId).toHaveBeenCalledWith({ libraryId: 'lib-1', sammlung: 'aeced' }, pid(ALT), pid(NEU))
     // Satz-Segmente (Verlaesslichkeit) ziehen mit, sonst gehen sie beim Umbenennen verloren.
     expect(segmentMocks.rekeyTranscriptSegments).toHaveBeenCalledWith('lib-1', pid(ALT), pid(NEU))
     // Export laeuft mit der NEUEN Id — mit der alten fand die Engine nichts.

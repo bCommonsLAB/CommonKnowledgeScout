@@ -15,9 +15,10 @@
  * alten, `korrektur_stand` macht die Version sichtbar.
  */
 
-import type { Collection, Document } from 'mongodb'
+import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
-import { getCollectionOnly } from '@/lib/repositories/vector-repo'
+import type { IndexOrt } from '@/lib/repositories/index-ort'
+import { setzeMetaDokument } from '@/lib/repositories/index-meta-schreiben'
 
 const REPORTS_COLLECTION = 'overlap_reports'
 
@@ -108,25 +109,18 @@ export interface DocOverlapFactors {
  * (dot-notation, ueberschreibt nur die korrektur_*-Felder).
  */
 export async function setDocOverlapFactors(
-  libraryKey: string,
+  ort: IndexOrt,
   fileId: string,
   factors: DocOverlapFactors,
 ): Promise<boolean> {
-  const col = await getCollectionOnly(libraryKey)
-  const res = await col.updateOne(
-    { _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>,
-    {
-      $set: {
-        'docMetaJson.korrektur_faktor_co2': factors.faktorCo2,
-        'docMetaJson.korrektur_faktor_kosten': factors.faktorKosten,
-        'docMetaJson.korrektur_ueberlappt_mit': factors.ueberlapptMit,
-        'docMetaJson.korrektur_begruendung': factors.begruendung,
-        'docMetaJson.korrektur_modell': factors.modell,
-        'docMetaJson.korrektur_stand': factors.stand,
-      },
-    },
-  )
-  return res.matchedCount > 0
+  return setzeMetaDokument(ort, fileId, {
+    'docMetaJson.korrektur_faktor_co2': factors.faktorCo2,
+    'docMetaJson.korrektur_faktor_kosten': factors.faktorKosten,
+    'docMetaJson.korrektur_ueberlappt_mit': factors.ueberlapptMit,
+    'docMetaJson.korrektur_begruendung': factors.begruendung,
+    'docMetaJson.korrektur_modell': factors.modell,
+    'docMetaJson.korrektur_stand': factors.stand,
+  })
 }
 
 /** Enabler-Hebel einer Massnahme (Stufe 4 — deterministisch aus den Kanten). */
@@ -148,22 +142,15 @@ export interface DocLeverage {
  * 2026-07-09). Nur fuer Massnahmen mit >= 1 Enabler-Kante aufrufen.
  */
 export async function setDocLeverage(
-  libraryKey: string,
+  ort: IndexOrt,
   fileId: string,
   leverage: DocLeverage,
 ): Promise<boolean> {
-  const col = await getCollectionOnly(libraryKey)
-  const res = await col.updateOne(
-    { _id: `${fileId}-meta`, kind: 'meta' } as Partial<Document>,
-    {
-      $set: {
-        'docMetaJson.hebel_co2_kt': leverage.hebelCo2Kt,
-        'docMetaJson.hebel_aktiviert': leverage.aktiviert,
-        'docMetaJson.hebel_beta': leverage.beta,
-        'docMetaJson.hebel_stand': leverage.stand,
-        'docMetaJson.hebel_relations_stand': leverage.relationsStand,
-      },
-    },
-  )
-  return res.matchedCount > 0
+  return setzeMetaDokument(ort, fileId, {
+    'docMetaJson.hebel_co2_kt': leverage.hebelCo2Kt,
+    'docMetaJson.hebel_aktiviert': leverage.aktiviert,
+    'docMetaJson.hebel_beta': leverage.beta,
+    'docMetaJson.hebel_stand': leverage.stand,
+    'docMetaJson.hebel_relations_stand': leverage.relationsStand,
+  })
 }

@@ -4,6 +4,7 @@ import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { findMetaDoc } from '@/lib/repositories/index-meta-lesen'
 import { explorerGate } from '@ks/module-explorer'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * API-Route für lazy-loading von Speaker-Image-URLs
@@ -51,10 +52,11 @@ export async function GET(
 
     // Verwende Collection-Name aus Config (deterministisch, keine Owner-Email-Ermittlung mehr)
     const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     console.log('[API][speaker-images] MongoDB Collection:', { libraryKey })
 
     // Lade nur speakers_image_url für das spezifische Meta-Dokument
-    const doc = await findMetaDoc(libraryKey, fileId, {
+    const doc = await findMetaDoc(ort, fileId, {
       _id: 0,
       fileId: 1,
       speakers_image_url: 1,
