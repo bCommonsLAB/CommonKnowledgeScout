@@ -2,12 +2,13 @@
  * @fileoverview Dritte Umsetzung der Domaene `templates`: ueber die Web-Instanz (Welle H2).
  *
  * Nur Vorlagen der verbundenen Library; eine Abfrage ohne oder mit anderer
- * Library-Grenze ist hier ein Fehler. Anlegen, Aendern, Loeschen kommen mit H3.
+ * Library-Grenze ist hier ein Fehler. Anlegen, Aendern, Loeschen gehoeren zur
+ * Library-Datei (ADR 0015) und kommen mit den Dateien (Welle H3b).
  */
 import 'server-only'
 import type { TemplateDocument } from '@/lib/templates/template-types'
 import type { WebInstanzOrt } from '@/lib/db/umsetzung'
-import { alsListe, alsObjektOderNull, fernLesen, schreibenKommtMitH3 } from '@/lib/verbindung/fern-lesen'
+import { alsListe, alsObjektOderNull, fernLesen, kommtMitWelle } from '@/lib/verbindung/fern-lesen'
 import type { TemplateSpeicher } from './template-speicher'
 
 function gleicheLibrary(ort: WebInstanzOrt, libraryId: string | undefined): void {
@@ -26,8 +27,8 @@ export function webTemplates(ort: WebInstanzOrt): TemplateSpeicher {
       gleicheLibrary(ort, libraryId)
       return alsObjektOderNull<TemplateDocument>(await fernLesen(ort, 'vorlagen.finde', { id }), 'vorlagen.finde')
     },
-    legeAn: async () => schreibenKommtMitH3('Vorlage anlegen'),
-    aendere: async () => schreibenKommtMitH3('Vorlage ändern'),
-    loesche: async () => schreibenKommtMitH3('Vorlage löschen'),
+    legeAn: async () => kommtMitWelle('Vorlage anlegen', 'H3b'),
+    aendere: async () => kommtMitWelle('Vorlage ändern', 'H3b'),
+    loesche: async () => kommtMitWelle('Vorlage löschen', 'H3b'),
   }
 }

@@ -30,7 +30,7 @@ vi.mock('@/lib/services/library-service', () => {
 
 import { attrappe } from '../db/mongo-attrappe'
 import { beantworteFernAufruf, FERN_AUFRUFE } from '@/lib/geraete/fern-route'
-import { FERN_RECHTE } from '@/lib/geraete/fern-eintrag'
+import { FERN_RECHTE, LIBRARY_RECHTE } from '@/lib/geraete/fern-eintrag'
 import { anfrageStellen, codeEinloesen, geraetWiderrufen } from '@/lib/geraete/geraete-schluessel-service'
 import { challengeAus, neuesPruefwort } from '@/lib/geraete/geraete-format'
 import { createChat } from '@/lib/db/chats-repo'
@@ -79,7 +79,7 @@ describe('Waechter: jeder Fern-Aufruf hat ein Recht', () => {
 
   it('ausser den zwei O4-Aufrufen prueft jeder die Library der Person', () => {
     for (const [name, eintrag] of FERN_AUFRUFE) {
-      if (!O4_AUFRUFE.has(name)) expect(eintrag.recht, name).toBe('library-lesen')
+      if (!O4_AUFRUFE.has(name)) expect(LIBRARY_RECHTE.has(eintrag.recht), `${name}: ${eintrag.recht}`).toBe(true)
     }
     expect(LESENDE.length).toBeGreaterThanOrEqual(25)
   })

@@ -44,6 +44,7 @@ import { useChatStream } from './hooks/use-chat-stream'
 import { useChatTOC } from './hooks/use-chat-toc'
 import type { UseChatTOCResult } from './hooks/use-chat-toc/types'
 import { ChatPanelFooter } from './chat-panel/panel-footer'
+import { useFragenGesperrt } from '@/components/library/verbunden/use-fragen-gesperrt'
 import { ChatPanelHeader } from './chat-panel/panel-header'
 import { useActiveChatId } from './chat-panel/hooks/use-active-chat-id'
 import { useChatActions } from './chat-panel/hooks/use-chat-actions'
@@ -62,6 +63,7 @@ export function ChatPanel({ libraryId, variant = 'default' }: ChatPanelProps) {
   const [configPopoverOpen, setConfigPopoverOpen] = useState(false)
 
   const { cfg, loading, error: configError } = useLibraryConfig(libraryId)
+  const fragenGesperrt = useFragenGesperrt(libraryId)
   const [error, setError] = useState<string | null>(configError)
   const [input, setInput] = useState('')
   const { activeChatId, setActiveChatId } = useActiveChatId(libraryId)
@@ -252,6 +254,7 @@ export function ChatPanel({ libraryId, variant = 'default' }: ChatPanelProps) {
           setAnswerLength={setAnswerLength}
           placeholder={cfg.config.placeholder}
           inputRef={inputRef}
+          gesperrt={fragenGesperrt}
         />
 
         {cfg.config.footerText && variant !== 'compact' && (

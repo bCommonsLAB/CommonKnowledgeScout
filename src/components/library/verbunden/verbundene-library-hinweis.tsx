@@ -6,20 +6,23 @@
  * Steht ueber Galerie und Archiv, wenn die aktive Library ihre Daten an
  * einer Web-Instanz hat. Die Oberflaeche fragt nur die Faehigkeiten der
  * Library (`faehigkeiten`), nie den Datenort oder die Desktop-Bruecke.
- * Was hier noch nicht geht (aendern, Auftraege, Dateien), steht im Klartext
+ * Was hier noch nicht geht (aendern, Sterne, Fragen, Auftraege, Dateien), steht im Klartext
  * da. „Erneut pruefen“ fragt die Web-Instanz; ist sie nicht erreichbar oder
  * das Geraet nicht mehr zugelassen, sagt der Hinweis das, statt still auf
  * etwas anderes auszuweichen.
  */
 import { useState } from "react"
+import type { LibraryFaehigkeiten } from "@ks/contracts"
 import { Alert, AlertDescription, AlertTitle, Button } from "@ks/ui"
 import { useActiveLibrary, useSetLibraries } from "@ks/shell/react"
 import { librariesNeuLaden, verbundeneLibraryOeffnen } from "@/components/settings/verbindung/verbundene-library-oeffnen"
 
 /** Welche Arbeiten bei dieser Library gesperrt sind, als lesbare Liste. */
-export function gesperrteArbeiten(f: { aendern: boolean; auftraege: boolean; dateien: boolean }): string[] {
+export function gesperrteArbeiten(f: LibraryFaehigkeiten): string[] {
   const gesperrt: string[] = []
-  if (!f.aendern) gesperrt.push("Ändern (Texte, Felder, Sterne, Chats speichern)")
+  if (!f.aendern) gesperrt.push("Ändern (Texte, Felder, Vorlagen, Einstellungen)")
+  if (!f.sterneSetzen) gesperrt.push("Sterne setzen (nur Besitzerin und Co-Creators)")
+  if (!f.fragenStellen) gesperrt.push("Fragen stellen")
   if (!f.auftraege) gesperrt.push("Aufträge (Transformieren, Übersetzen, Erschließen)")
   if (!f.dateien) gesperrt.push("Dateien und Archiv")
   return gesperrt
@@ -49,7 +52,7 @@ export function VerbundeneLibraryHinweis() {
   const gesperrt = gesperrteArbeiten(faehigkeiten)
   return (
     <Alert className="mb-3">
-      <AlertTitle>Verbundene Library: nur lesen</AlertTitle>
+      <AlertTitle>{faehigkeiten.sterneSetzen ? "Verbundene Library: lesen und Sterne setzen" : "Verbundene Library: nur lesen"}</AlertTitle>
       <AlertDescription className="space-y-2">
         {faehigkeiten.hinweis && <p>{faehigkeiten.hinweis}</p>}
         {gesperrt.length > 0 && <p>Hier noch gesperrt: {gesperrt.join("; ")}. Das geht in der Web-Instanz im Browser.</p>}

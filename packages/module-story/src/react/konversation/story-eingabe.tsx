@@ -5,6 +5,9 @@
  * `embedded`): ein runder Knopf unten rechts klappt eine Karte mit mehrzeiligem
  * Feld, Antwortlaenge und Senden auf. Enter mit Strg/Cmd sendet, Escape
  * schliesst. Nach dem Senden klappt die Karte zu.
+ *
+ * Mit `gesperrt` (Klartext) ist der Knopf ausgegraut und oeffnet nichts; der
+ * Grund steht im Tooltip und fuer Vorleseprogramme im Namen (Welle H3).
  */
 
 import { useEffect, useRef } from 'react'
@@ -23,6 +26,8 @@ export interface StoryEingabeProps {
   antwortLaenge: AntwortLaenge
   setAntwortLaenge: (l: AntwortLaenge) => void
   placeholder?: string
+  /** Warum hier keine Fragen gehen; gesetzt = Eingabe gesperrt. */
+  gesperrt?: string
 }
 
 export function StoryEingabe(p: StoryEingabeProps) {
@@ -44,7 +49,7 @@ export function StoryEingabe(p: StoryEingabeProps) {
 
   return (
     <>
-      {p.offen && (
+      {p.offen && p.gesperrt === undefined && (
         <div className="absolute bottom-4 left-4 right-14 z-50" data-story-eingabe>
           <Card className="flex max-h-full flex-col border-2 bg-background shadow-lg">
             <CardContent className="flex min-h-0 flex-1 flex-col space-y-3 overflow-y-auto p-3 sm:p-4">
@@ -87,12 +92,13 @@ export function StoryEingabe(p: StoryEingabeProps) {
           </Card>
         </div>
       )}
-      <div className="absolute bottom-4 right-4 z-[51]">
+      <div className="absolute bottom-4 right-4 z-[51]" title={p.gesperrt}>
         <Button
+          disabled={p.gesperrt !== undefined}
           onClick={() => p.setOffen(!p.offen)}
           // Owner 20.10.: derselbe Frage-Akzent wie die Fragen-Karten — hier stellt man Fragen.
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-frage-foreground/30 bg-frage p-0 text-frage-foreground shadow-lg transition-all hover:bg-frage/80 hover:shadow-xl"
-          aria-label={p.offen ? t('chat.input.closeChat') : t('chat.input.askQuestion')}
+          aria-label={p.gesperrt ?? (p.offen ? t('chat.input.closeChat') : t('chat.input.askQuestion'))}
         >
           {p.offen ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
         </Button>

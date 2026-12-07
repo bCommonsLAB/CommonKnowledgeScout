@@ -1,14 +1,14 @@
 /**
- * @fileoverview Fern-Route der Web-Instanz: `POST /api/geraete/fern` (Welle O4, H1; H2).
+ * @fileoverview Fern-Route der Web-Instanz: `POST /api/geraete/fern` (Welle O4, H1; H2, H3).
  *
  * Nimmt Aufrufe verbundener Geraete an: `{ aufruf, argumente }` mit
  * `Authorization: Bearer ksg_…`. Bei JEDEM Aufruf:
  * 1. Schluessel pruefen (Form, Pruefwert in der Datenbank, nicht widerrufen),
  * 2. den Aufruf aus der festen Liste nehmen (unbekannt = 400),
  * 3. die Argumente pruefen (`fern-argumente.ts`, falsch = 400),
- * 4. das Recht des Eintrags pruefen (`fern-eintrag.ts`): fuer eine Library
- *    dieselbe Pruefung wie jede Route; ohne Recht 403. Der Schluessel bringt
- *    keine eigenen Rechte mit.
+ * 4. das Recht des Eintrags pruefen (`fern-eintrag.ts`, `fern-rechte.ts`):
+ *    Lesen, Eigenes oder Mitgestalten mit den Pruefungen der Web-Instanz;
+ *    ohne Recht 403. Der Schluessel bringt keine eigenen Rechte mit.
  *
  * Nur Geraete-Schluessel: Clerk-Sitzungen, MCP-Kontoschluessel und der
  * MCP-Pilotschluessel werden hier abgelehnt, und umgekehrt kennt die Bruecke
@@ -17,11 +17,11 @@
  */
 import 'server-only'
 import { NextResponse } from 'next/server'
-import { LibraryService } from '@/lib/services/library-service'
 import { FERN_AUFRUFE } from './fern-aufrufe'
 import { argumenteObjekt, FernArgumentFehler, text } from './fern-argumente'
 import { fernDurchgehen, fernText, personVerbergen } from './fern-daten'
 import type { FernKontext, FernPerson, FernRecht } from './fern-eintrag'
+import { libraryMitRecht } from './fern-rechte'
 import { schluesselAufloesen } from './geraete-schluessel-service'
 
 export { FERN_AUFRUFE } from './fern-aufrufe'
@@ -46,9 +46,10 @@ async function kontextMitRecht(recht: FernRecht, person: FernPerson, argumente: 
     case 'person':
     case 'geraet':
       return { person, library: null, argumente }
-    case 'library-lesen': {
-      const libraryId = text(argumente, 'libraryId')
-      const library = await LibraryService.getInstance().getLibrary(person.userEmail, libraryId)
+    case 'library-lesen':
+    case 'library-eigenes':
+    case 'library-mitgestalten': {
+      const library = await libraryMitRecht(recht, person.userEmail, text(argumente, 'libraryId'))
       if (!library) return null
       const rest = { ...argumente }
       delete rest.libraryId
@@ -59,6 +60,13 @@ async function kontextMitRecht(recht: FernRecht, person: FernPerson, argumente: 
       throw new Error(`Unbekanntes Recht eines Fern-Aufrufs: ${String(unbekannt)}`)
     }
   }
+}
+
+/** Klartext fuer 403: Lesen oder Mitgestalten fehlt. */
+function keinZugriff(recht: FernRecht): string {
+  return recht === 'library-mitgestalten'
+    ? 'Das darfst du in dieser Library an der Web-Instanz nicht: Mitgestalten ist Besitzerin und Co-Creators vorbehalten.'
+    : 'Diese Library ist für dich an der Web-Instanz nicht (mehr) freigegeben.'
 }
 
 export async function beantworteFernAufruf(request: Request): Promise<NextResponse> {
@@ -84,7 +92,7 @@ export async function beantworteFernAufruf(request: Request): Promise<NextRespon
     const geprueft = argumenteObjekt(fernDurchgehen(argumente ?? {}))
     const kontext = await kontextMitRecht(eintrag.recht, person, geprueft)
     if (!kontext) {
-      return ablehnen('kein-zugriff', 403, 'Diese Library ist für dich an der Web-Instanz nicht (mehr) freigegeben.')
+      return ablehnen('kein-zugriff', 403, keinZugriff(eintrag.recht))
     }
     const ergebnis = await eintrag.ausfuehren(kontext)
     return new NextResponse(fernText(personVerbergen(ergebnis, person.userEmail)), {

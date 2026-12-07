@@ -22,9 +22,11 @@ interface ChatInputProps {
   setAnswerLength: (value: AnswerLength) => void
   placeholder?: string
   inputRef?: React.RefObject<HTMLInputElement | HTMLTextAreaElement | null>
+  /** Klartext, warum hier keine Fragen gehen (Welle H3); gesetzt = Feld und Knopf gesperrt. */
+  gesperrt?: string
 }
 
-export function ChatInput({ input, setInput, onSend, isSending, answerLength, setAnswerLength, placeholder, inputRef: externalInputRef }: ChatInputProps) {
+export function ChatInput({ input, setInput, onSend, isSending, answerLength, setAnswerLength, placeholder, inputRef: externalInputRef, gesperrt }: ChatInputProps) {
   const { t } = useTranslation()
   const internalInputRef = useRef<HTMLTextAreaElement>(null)
   const inputRef = externalInputRef || internalInputRef
@@ -51,11 +53,13 @@ export function ChatInput({ input, setInput, onSend, isSending, answerLength, se
         <textarea
           ref={inputRef as React.LegacyRef<HTMLTextAreaElement>}
           className="w-full min-h-[80px] rounded-md border border-input bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none"
-          placeholder={placeholder || t('chat.input.writeYourQuestion')}
+          placeholder={gesperrt ?? (placeholder || t('chat.input.writeYourQuestion'))}
+          disabled={gesperrt !== undefined}
+          title={gesperrt}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !isSending) {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !isSending && gesperrt === undefined) {
               e.preventDefault()
               onSend(asTOC)
             }
@@ -69,7 +73,7 @@ export function ChatInput({ input, setInput, onSend, isSending, answerLength, se
               {t('chat.input.showAsTopics')}
             </label>
           </div>
-          <Button type="button" size="sm" onClick={() => onSend(asTOC)} disabled={isSending}>
+          <Button type="button" size="sm" onClick={() => onSend(asTOC)} disabled={isSending || gesperrt !== undefined}>
             {isSending ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />

@@ -8,7 +8,7 @@
 import 'server-only'
 import type { LlmModel } from '@/lib/db/llm-models-repo'
 import type { WebInstanzOrt } from '@/lib/db/umsetzung'
-import { alsListe, alsObjektOderNull, fernLesen, nurAnDerWebInstanz, schreibenKommtMitH3 } from '@/lib/verbindung/fern-lesen'
+import { alsListe, alsObjektOderNull, fernLesen, nurAnDerWebInstanz } from '@/lib/verbindung/fern-lesen'
 import type { LlmModelleSpeicher } from './llm-models-speicher'
 
 export function webLlmModelle(ort: WebInstanzOrt): LlmModelleSpeicher {
@@ -17,9 +17,9 @@ export function webLlmModelle(ort: WebInstanzOrt): LlmModelleSpeicher {
     findeAktiv: async (id) => alsObjektOderNull<LlmModel>(await fernLesen(ort, 'modelle.aktiv', { id }), 'modelle.aktiv'),
     listeAlle: async () => nurAnDerWebInstanz('Verwaltung der Sprachmodelle'),
     finde: async () => nurAnDerWebInstanz('Verwaltung der Sprachmodelle'),
-    legeAn: async () => schreibenKommtMitH3('Sprachmodell anlegen'),
-    aendere: async () => schreibenKommtMitH3('Sprachmodell ändern'),
-    setzeReihenfolge: async () => schreibenKommtMitH3('Reihenfolge der Sprachmodelle'),
-    loesche: async () => schreibenKommtMitH3('Sprachmodell löschen'),
+    legeAn: async () => nurAnDerWebInstanz('Sprachmodell anlegen'),
+    aendere: async () => nurAnDerWebInstanz('Sprachmodell ändern'),
+    setzeReihenfolge: async () => nurAnDerWebInstanz('Reihenfolge der Sprachmodelle'),
+    loesche: async () => nurAnDerWebInstanz('Sprachmodell löschen'),
   }
 }

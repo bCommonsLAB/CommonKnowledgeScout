@@ -21,6 +21,7 @@
  */
 
 import type { LibraryFaehigkeiten } from '@ks/contracts'
+import type { FernRolle } from '@/lib/geraete/fern-typen'
 
 /** Wo die Datenbank einer Library liegt. */
 export type Datenort = { art: 'eigene-datenbank' } | { art: 'web-instanz'; adresse: string }
@@ -111,13 +112,20 @@ export function libraryHatMehrereNutzer(ort: Datenort, eigeneInstanzMehrereNutze
 }
 
 /** In der eigenen Datenbank geht alles, was die Instanz kann. */
-const ALLES: Readonly<LibraryFaehigkeiten> = Object.freeze({ lesen: true, aendern: true, auftraege: true, dateien: true })
+const ALLES: Readonly<LibraryFaehigkeiten> = Object.freeze({
+  lesen: true, aendern: true, sterneSetzen: true, fragenStellen: true, auftraege: true, dateien: true,
+})
 
 /**
- * Was mit einer Library an diesem Ort geht (Welle H2). An einer Web-Instanz
- * nur lesen; Aendern (H3), Auftraege (H4) und Dateien (H3) noch nicht.
+ * Was mit einer Library an diesem Ort geht (Wellen H2, H3). An einer
+ * Web-Instanz: lesen; Sterne setzen fuer Besitzerin und Co-Creators (die
+ * Web-Instanz prueft es bei jedem Aufruf noch einmal). Fragen stellen bleibt
+ * gesperrt: Der Chat braucht die Suche ueber die Web-Instanz und ein
+ * Sprachmodell ueber den Secretary — ob der Helfer im Buero-Modus den
+ * Secretary selbst ruft, ist eine offene Frage des Owners (Pruefung Frage 2).
+ * Aendern, Dateien (H3b) und Auftraege (H4) noch nicht.
  */
-export function faehigkeitenAmDatenort(ort: Datenort): Readonly<LibraryFaehigkeiten> {
+export function faehigkeitenAmDatenort(ort: Datenort, rolle?: FernRolle): Readonly<LibraryFaehigkeiten> {
   switch (ort.art) {
     case 'eigene-datenbank':
       return ALLES
@@ -125,13 +133,15 @@ export function faehigkeitenAmDatenort(ort: Datenort): Readonly<LibraryFaehigkei
       return {
         lesen: true,
         aendern: false,
+        sterneSetzen: rolle === 'owner' || rolle === 'co-creator',
+        fragenStellen: false,
         auftraege: false,
         dateien: false,
         kennzeichen: 'verbunden',
         hinweis:
           `Diese Bibliothek liegt an der Web-Instanz ${ort.adresse}. Hier kannst du sie lesen: Galerie, ` +
-          'Fragenverlauf, Vorlagen. Ändern, Fragen stellen, Aufträge und Dateien gehen von dieser App aus noch nicht; ' +
-          'das kommt mit den nächsten Ausbaustufen. Bis dahin bitte in der Web-Instanz im Browser.',
+          'Fragenverlauf, Vorlagen; als Besitzerin oder Co-Creator auch Sterne setzen. Ändern, Fragen stellen, ' +
+          'Aufträge und Dateien gehen von dieser App aus noch nicht; bis dahin bitte in der Web-Instanz im Browser.',
       }
     default: {
       const unbekannt: never = ort

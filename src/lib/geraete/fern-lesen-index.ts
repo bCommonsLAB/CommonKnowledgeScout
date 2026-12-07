@@ -3,7 +3,7 @@
  *
  * Galerie (Liste, Gruppen, Facetten, Summen), Detail und Slug-Suche. Den
  * Index-Ort leitet die Web-Instanz aus IHRER Library ab (`indexOrtFuer`);
- * vom Geraet kommen nur die Filter-Beschreibung und die Optionen, die hier
+ * vom Geraet kommen nur die gepruefte Filter-Beschreibung und die Optionen, die hier
  * einzeln uebernommen werden. Sterne gelten fuer die Person des Schluessels,
  * ob ihre Zahl oeffentlich ist, sagt die Library der Web-Instanz (ADR 0012).
  */
@@ -13,16 +13,15 @@ import type { IndexAuswahl, IndexFilter } from '@/lib/repositories/index-filter'
 import { countMetaDocs, findMetaDoc, findMetaDocBySlug, listMetaDocsForSlugScan } from '@/lib/repositories/index-meta-lesen'
 import { aggregateFacets, distinctViewTypes, findDocs, findDocsGrouped, getByFileIds } from '@/lib/repositories/vector-repo'
 import { aggregateDocFieldSums } from '@/lib/repositories/vector-repo-sums'
+import { pruefeIndexFilter } from './fern-index-filter'
 import { pruefeGalerieOptionen, pruefeGruppenOptionen } from './fern-index-optionen'
 import { FELD_MUSTER, FernArgumentFehler, ganzzahl, liste, objekt, projektion, text, textListe } from './fern-argumente'
 import { libraryAus, type FernEintrag, type FernKontext } from './fern-eintrag'
 import type { IndexOrt } from '@/lib/repositories/index-ort'
 import type { Library } from '@/types/library'
 
-/** Filter-Beschreibung; Schluessel und Feldnamen prueft schon `argumenteObjekt`. */
-function filter(a: Record<string, unknown>): IndexFilter {
-  return liste(a, 'filter') as IndexFilter
-}
+/** Filter-Beschreibung, Stueck fuer Stueck geprueft (Welle H3, `fern-index-filter.ts`). */
+const filter = (a: Record<string, unknown>): IndexFilter => pruefeIndexFilter(a)
 
 function feldname(wert: unknown, wo: string): string {
   if (typeof wert !== 'string' || !FELD_MUSTER.test(wert)) throw new FernArgumentFehler(`Unzulässiger Feldname in ${wo}: ${JSON.stringify(wert)}`)

@@ -387,7 +387,9 @@ Verbinden, Trennen), die Liste verbundener Libraries.
 Twin-Index, Vorlagen, Modelle, Chats, Sterne) und das Öffnen einer
 verbundenen Library; Datenort beim Neustart ohne Abruf merken (gebaut
 07.12.2026, Abschnitt „Gebaut (H2)“ unten). H3 schreibende
-Domänen, Speichertyp „Dateien bei den Helfern“, Pfad je Rechner. H4
+Domänen (gebaut 07.12.2026, Abschnitt „Gebaut (H3)“ unten). H3b Speichertyp
+„Dateien bei den Helfern“, Pfad je Rechner, Vorlagen schreiben (geplant,
+hängt an Z2). H4
 Aufträge über die Web-Instanz, Pool je Rechner, Secretary. H5 Messung.
 Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
 
@@ -469,6 +471,87 @@ Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
   Owner-Entscheide (Secretary im Büro-Modus, öffentliche Galerie einer
   Büro-Library) sind nicht berührt.
 
+**Gebaut (H3, 07.12.2026):** Die App schreibt in eine verbundene Library über
+die Web-Instanz.
+
+- **Rechte je Aufruf** (`fern-eintrag.ts`, `fern-rechte.ts`): zu
+  `library-lesen` kommen `library-eigenes` und `library-mitgestalten`.
+  Eigenes (eigene Chats und Fragen) darf jede Person, die die Library lesen
+  darf — so wie die Chat-Routen der Web-Instanz heute. Mitgestalten (Sterne,
+  Twin-Index, Index mit Vektoren, Verbrauch) dürfen die Besitzerin und
+  Co-Creators; Co-Creators nur, wenn die Library den geteilten Zugang erlaubt
+  (`geteilterZugang`, ADR 0011/0016). Keine neue Rechte-Logik: die Prüfung
+  setzt sich aus `isOwner`, `getActiveMemberRole` und `geteilterZugang`
+  zusammen. Nicht `isCoCreatorOrOwner`: die Funktion lässt jede Person durch,
+  die die Library lesen darf (Befund, Entscheid E14). Sterne setzen nur
+  Mitglieder mit Gestaltungsrecht (ADR 0012); den Anzeigenamen schickt das
+  Gerät nicht mit. Jeder Aufruf prüft neu; der Wächter-Test aus H2 verlangt
+  ein Recht je Eintrag, ein neuer Test (`tests/unit/geraete/fern-schreiben.test.ts`)
+  prüft jeden schreibenden Aufruf auf erlaubt, zu niedrige Stufe 403, fremde
+  Library 403, widerrufenes Gerät 401.
+- **Was die Web-Instanz selbst setzt:** Library und Person kommen aus der
+  Prüfung, nie vom Gerät (Twin-Kopf `userEmail`, Vektor `libraryId`/`user`,
+  Chat- und Fragen-Besitz). Kennfelder einer Frage (`queryId`, `userEmail`,
+  …) lassen sich nicht ändern. Vektoren: Länge gleich Dimension, höchstens
+  100 je Aufruf (das Gerät teilt größere Mengen auf).
+- **Keine fremden Abfragen:** Filter für den Index kommen nur als
+  Beschreibung aus P6 (`index-filter.ts`); `fern-index-filter.ts` prüft sie
+  streng (bekannte Arten, Feldnamen nach Muster, Grenzen für Tiefe und
+  Menge, Muster als gültiger Ausdruck). Ein roher MongoDB-Filter oder ein
+  `$`-Schlüssel wird abgelehnt.
+- **Dritte Umsetzung schreibt:** Sterne, Chats, Fragen (anlegen, Schritt,
+  ändern, löschen, Cache-Treffer), Twin-Index, Index (`indexSchreiben`) und
+  Verbrauch (`erschliessungVerbrauchSpeicher(libraryId)`, neu je Library).
+  Was nicht gebaut ist, wirft laut mit der Welle, die es bringt: Vorlagen
+  schreiben → H3b, Aufträge → H4; Modelle und Fragen-Verwaltung bleiben an
+  der Web-Instanz. `doppelt` bleibt ein Fehler.
+- **Oberfläche:** `LibraryFaehigkeiten` hat `sterneSetzen` und
+  `fragenStellen`. Bei einer verbundenen Library sind Sterne für
+  Besitzerin und Co-Creators frei; Fragen stellen bleibt gesperrt, das
+  Eingabefeld im Chat und in der Story ist grau mit Klartext. Der Hinweis
+  sagt „lesen und Sterne setzen“ oder „nur lesen“ und nennt, was gesperrt
+  ist. Die Library-Auswahl ist nicht angefasst.
+- **Warum Fragen stellen gesperrt bleibt:** Die Antwort braucht den
+  Secretary (offener Entscheid Q2, hier E10) und eine Vektorsuche über die
+  Web-Instanz. Dazu kommt eine Voraussetzung im Code: Der Fragen-Protokollierer
+  (`query-logger`, `appendRetrievalStep`, `updateQueryLogPartial`) holt den
+  Speicher ohne Library und würde für eine verbundene Library in die lokale
+  Datenbank schreiben. Das muss vor dem Freischalten die Library mitgeben.
+- **Nicht gebaut:** Library-Datei nachziehen. Das ist eine Dateiarbeit auf
+  dem Gerät und hängt an den Dateien der Library (H3b).
+- **Bewusst offen:** Dateien und Archiv, Vorlagen schreiben, Aufträge;
+  offene Owner-Entscheide E10–E14 unten.
+
+**H3b (geplant): Dateien bei den Helfern, Pfad je Rechner.** Nicht gebaut,
+weil die Dateikennungen zwischen Rechnern nicht gemessen sind (Z2 im
+Zielbild): Der Filesystem-Provider bildet die Kennung aus Name, Größe,
+Zeiten, Inode und dem Anfang der Datei; lokal gemessen ändert sie sich beim
+Umbenennen, Verschieben und Bearbeiten. Ob zwei Rechner für dieselbe Datei
+auf einem NAS dieselbe Kennung sehen, ist offen. Sehen sie verschiedene,
+fände ein Rechner die Twins des anderen nicht. Eine stille Annahme wäre ein
+Fehler, der erst bei der zweiten Person auffällt. Bausteine, wenn Z2
+gemessen ist:
+
+1. **Speichertyp „Dateien bei den Helfern“:** Die Library an der
+   Web-Instanz hat keinen Speicherzugang; jeder Helfer liest die Dateien
+   lokal. Neuer Typ im Speicher-Vertrag mit Prüfung in Fabrik und
+   Einstellungen; die Web-Instanz meldet für diesen Typ laut, dass sie die
+   Dateien nicht selbst liest.
+2. **Pfad je Rechner:** in der verschlüsselten Verbindungsdatei beim
+   Library-Eintrag (`verbindung-ablage.ts`), gewählt über den
+   Ordner-Dialog der Brücke; nie an der Web-Instanz.
+3. **Kennungsprüfung beim Öffnen:** eine Stichprobe von Dokumenten aus dem
+   Index der Web-Instanz (Kennung und Pfad) gegen die Kennung, die der
+   Rechner für denselben Pfad bildet. Weicht eine ab, bleibt die Library
+   gesperrt mit Klartext („Dieser Rechner sieht die Dateien anders als die
+   Web-Instanz“), ohne Schreiben.
+4. **Dateizugriff einer verbundenen Library über den lokalen Speicher**,
+   dann Archiv, Library-Datei nachziehen und Vorlagen schreiben.
+
+Je nach Ergebnis von Z2 braucht 3 eine andere Kennung (etwa aus dem Pfad
+relativ zum Library-Ordner); das ist ein Entscheid zum Speicher-Vertrag und
+gehört vor den Bau.
+
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
 Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt
@@ -526,6 +609,8 @@ Zwei Wellen daraus gehören hierher:
 | O4 Mit einer Web-Instanz verbinden | O3 | 1 Welle (gebaut 07.12.2026) | Opus |
 | L6 Server-Code aus dem Browser-Bündel | — | 1 Welle, vor H2 (gebaut 07.12.2026) | Opus |
 | H2 Verbundene Library lesen und öffnen | O4, L6 | 1 Welle (gebaut 07.12.2026) | Opus |
+| H3 Verbundene Library schreiben | H2 | 1 Welle (gebaut 07.12.2026) | Opus |
+| H3b Dateien bei den Helfern, Pfad je Rechner | H3, Z2-Messung | 1 Welle | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
@@ -546,6 +631,12 @@ doppelte Pflege.
 | E7 | Bis O3: Soll die App schon jetzt ohne Einrichtungsfenster starten und die Server-Instanz zeigen, mit der lokalen Instanz nur nach Einrichtung unter Einstellungen? | ja, als kleiner Zwischenschritt |
 | E8 | Einordnung in `STAND.md`: eigenes Vorhaben, Umzug der Datenhaltung eingeschlossen | ja |
 | E9 | Hauptversion: PostgreSQL 18 (Server) mit PGlite 0.5.x, oder 19 mit PGlite 0.6.x? (Probe, Abschnitt 9) | **entschieden: 18** (Owner 05.12.2026): Server PostgreSQL 18 (Image `pgvector/pgvector:0.8.7-pg18-bookworm`), Gerät PGlite 0.5.17 (PostgreSQL 18.7) mit `@electric-sql/pglite-pgvector` 0.0.18, Versionen fest gepinnt. Grund: 19.0 ist erst seit 19.11.2026 draußen, ohne Fehlerbehebungs-Version. Vor P7 und O3 neu prüfen (Todo `e9-hauptversion-pruefen`); bis dahin ist ein Wechsel ohne Datenübernahme möglich. |
+
+| E10 | (Q2, 07.12.2026) Secretary im Büro-Modus: wer ruft ihn, mit wessen Zugang? Hängt daran: Fragen stellen in einer verbundenen Library (H3 gesperrt), Aufträge (H4). | offen |
+| E11 | (Q3, 07.12.2026) Öffentliche Galerie einer Büro-Library: zeigt die Web-Instanz sie, obwohl sie die Dateien nicht hat? | offen |
+| E12 | (Z2, 07.12.2026) Dateikennungen zwischen Rechnern auf einem NAS messen; danach entscheiden, ob die Kennung so bleibt oder aus dem Pfad entsteht. Hängt daran: H3b. | messen, dann entscheiden |
+| E13 | (Z3, 07.12.2026) Wie zeigt die App, dass eine Library „nur lokal“ bei bestehender Verbindung nichts sendet? | offen |
+| E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | ja, eigene Welle; vorher je Stelle klären, was gemeint war |
 
 ## 9. Risiken
 

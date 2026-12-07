@@ -3,7 +3,7 @@
  *
  * Twins (Transkript, Transformationen, Bild-Fragmente) einer Library, immer
  * die der gepruefen Library: Die Kennung der Library kommt aus der Pruefung,
- * nicht aus den Argumenten. Schreiben (Artefakte, Fragmente) kommt mit H3.
+ * nicht aus den Argumenten. Schreiben steht in `fern-schreiben-twins.ts` (H3).
  */
 import 'server-only'
 import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
@@ -13,7 +13,8 @@ import { libraryAus, type FernEintrag, type FernKontext } from './fern-eintrag'
 
 const ARTEN: ReadonlySet<string> = new Set(['transcript', 'transformation', 'canonical', 'raw'])
 
-function artefaktSchluessel(roh: Record<string, unknown>): ArtifactKey {
+/** Artefakt-Schluessel mit bekannter Art (auch fuer die schreibenden Aufrufe, H3). */
+export function artefaktSchluessel(roh: Record<string, unknown>): ArtifactKey {
   const kind = text(roh, 'kind')
   if (!ARTEN.has(kind)) throw new FernArgumentFehler(`Unbekannte Art eines Artefakts: ${JSON.stringify(kind)}`)
   return {

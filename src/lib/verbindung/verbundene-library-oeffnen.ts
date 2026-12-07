@@ -27,7 +27,7 @@ export async function alsListenEintrag(gemerkt: GemerkteLibrary, steckbrief: Rec
     ...(steckbrief as unknown as ClientLibrary),
     isShared: true,
     accessRole: gemerkt.rolle,
-    faehigkeiten: { ...(await faehigkeitenFuerLibrary(gemerkt.id)) },
+    faehigkeiten: { ...(await faehigkeitenFuerLibrary(gemerkt.id, gemerkt.rolle)) },
   }
 }
 

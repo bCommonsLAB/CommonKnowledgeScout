@@ -7,13 +7,17 @@
  * fallen `userEmail` und `starCountsPublic` hier weg. Den Index-Ort (Sammlung)
  * leitet die Web-Instanz aus ihrer eigenen Library ab.
  *
- * Schreibende Index-Abfragen (Vektoren, Uebersetzungen, Veroeffentlichung)
- * haben keine dritte Umsetzung und werfen fuer verbundene Libraries in der
- * Wahl (`waehleIndex`); sie kommen mit Welle H3.
+ * Welle H3: Vektoren schreiben und entfernen (`indexWebSchreiben`, Recht
+ * `library-mitgestalten` an der Web-Instanz). Groessere Mengen teilt das
+ * Geraet in Aufrufe zu hoechstens 100 Dokumenten. `libraryId` und `user`
+ * setzt die Web-Instanz; sie gehen nicht mit. Die uebrigen schreibenden
+ * Index-Abfragen (Uebersetzungen, Veroeffentlichung, Meta-Felder) haben keine
+ * dritte Umsetzung und werfen fuer verbundene Libraries in der Wahl
+ * (`waehleIndex`).
  */
 import 'server-only'
 import type { WebInstanzOrt } from '@/lib/db/umsetzung'
-import { alsListe, alsObjektOderNull, alsZahl, fernLesen, WebInstanzFehler } from '@/lib/verbindung/fern-lesen'
+import { alsErledigt, alsListe, alsObjektOderNull, alsZahl, fernLesen, fernSchreiben, WebInstanzFehler } from '@/lib/verbindung/fern-lesen'
 import type { IndexAuswahl, IndexFilter } from './index-filter'
 import type { IndexProjektion, IndexZeile } from './index-meta-lesen'
 import type { aggregateFacets, findDocs, findDocsGrouped, VectorDocument } from './vector-repo'
@@ -59,4 +63,28 @@ export const indexWeb = {
     alsListe<IndexZeile>(await fernLesen(w, 'index.listMetaDocsForSlugScan', { limit }), 'index.listMetaDocsForSlugScan'),
   getByFileIds: (fileIds: string[]) => async (w: WebInstanzOrt) =>
     new Map(alsListe<[string, VectorDocument]>(await fernLesen(w, 'index.getByFileIds', { fileIds }), 'index.getByFileIds')),
+}
+
+/** Teilt die Dokumente in Aufrufe (Grenze der Web-Instanz: `MAX_VEKTOREN_JE_AUFRUF`). */
+const JE_AUFRUF = 100
+
+/** Ohne Library und Person: Beides setzt die Web-Instanz. */
+function ohneHerkunft(doc: object): Record<string, unknown> {
+  const aus: Record<string, unknown> = { ...doc }
+  delete aus.libraryId
+  delete aus.user
+  return aus
+}
+
+export const indexWebSchreiben = {
+  upsertVectors: (vectors: Array<Omit<VectorDocument, '_id'> & { _id: string }>, dimension: number) => async (w: WebInstanzOrt) => {
+    for (let i = 0; i < vectors.length; i += JE_AUFRUF) {
+      const teil = vectors.slice(i, i + JE_AUFRUF).map(ohneHerkunft)
+      alsErledigt(await fernSchreiben(w, 'index.upsertVectors', { vectors: teil, dimension }), 'index.upsertVectors')
+    }
+  },
+  upsertVectorMeta: (metaDoc: object, dimension: number) => async (w: WebInstanzOrt) =>
+    alsErledigt(await fernSchreiben(w, 'index.upsertVectorMeta', { metaDoc: ohneHerkunft(metaDoc), dimension }), 'index.upsertVectorMeta'),
+  deleteVectorsByFileId: (fileId: string) => async (w: WebInstanzOrt) =>
+    alsErledigt(await fernSchreiben(w, 'index.deleteVectorsByFileId', { fileId }), 'index.deleteVectorsByFileId'),
 }

@@ -10,13 +10,18 @@
  * `webInstanz`; alle anderen wie bisher nach `KS_DB_MODE`.
  *
  * Welle H2: Die lesenden Domaenen (Library-Steckbrief, Index, Twin-Index,
- * Vorlagen, Modelle, Chats mit Fragen, Sterne) haben die dritte Umsetzung;
- * ihre schreibenden Methoden werfen bis H3. Vor der ersten Wahl je Library
- * laedt die Wahlstelle einmal den gemerkten Datenort (Neustart ohne Abruf).
+ * Vorlagen, Modelle, Chats mit Fragen, Sterne) haben die dritte Umsetzung.
+ * Vor der ersten Wahl je Library laedt die Wahlstelle einmal den gemerkten
+ * Datenort (Neustart ohne Abruf).
+ *
+ * Welle H3: Schreiben ueber die dritte Umsetzung fuer Sterne, Chats, Fragen,
+ * Twin-Index, Index mit Vektoren und Verbrauch. Was nicht gebaut ist, wirft
+ * mit dem Namen der Welle, die es bringt (H3b Dateien, H4 Auftraege).
  */
 
 import 'server-only'
 import type { LibraryFaehigkeiten } from '@ks/contracts'
+import type { FernRolle } from '@/lib/geraete/fern-typen'
 import { datenortDerLibrary, faehigkeitenAmDatenort } from './datenort'
 import { getDbMode } from './modus'
 import { getDatenbank, type Datenbank } from './postgres'
@@ -51,10 +56,14 @@ async function datenortBereit(): Promise<void> {
   await (await import('@/lib/verbindung/datenort-merken')).stelleDatenortBereit()
 }
 
-/** Was mit der Library hier geht; die einzige Antwort auf „wo liegt sie“ fuer die Oberflaeche. */
-export async function faehigkeitenFuerLibrary(libraryId: string): Promise<Readonly<LibraryFaehigkeiten>> {
+/**
+ * Was mit der Library hier geht; die einzige Antwort auf „wo liegt sie“ fuer
+ * die Oberflaeche. `rolle`: die Rolle der Person an der Web-Instanz, wie
+ * `libraries.meine` sie meldet (nur fuer verbundene Libraries von Belang).
+ */
+export async function faehigkeitenFuerLibrary(libraryId: string, rolle?: FernRolle): Promise<Readonly<LibraryFaehigkeiten>> {
   await datenortBereit()
-  return faehigkeitenAmDatenort(datenortDerLibrary(libraryId))
+  return faehigkeitenAmDatenort(datenortDerLibrary(libraryId), rolle)
 }
 
 /**
@@ -73,7 +82,8 @@ export async function waehleUmsetzung<T>(umsetzungen: Umsetzungen<T>, fuer?: Ums
         if (!umsetzungen.webInstanz) {
           throw new Error(
             `Die Library ${fuer.libraryId} liegt an der Web-Instanz ${ort.adresse}. ` +
-              'Dieser Zugriff geht von hier aus noch nicht (Ändern kommt mit Welle H3, Aufträge mit H4); ' +
+              'Dieser Zugriff geht von hier aus noch nicht (Dateien, Archiv und Einstellungen kommen mit Welle H3b, ' +
+              'Aufträge mit H4); ' +
               'bitte in der Web-Instanz im Browser.',
           )
         }

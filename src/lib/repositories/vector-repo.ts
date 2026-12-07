@@ -52,8 +52,8 @@ import { vectorSearchFilterAus } from './vector-search-filter'
 import { setChunkPublicationStatus } from './chunk-publication-status'
 import { f, type IndexAuswahl, type IndexFilter } from './index-filter'
 import { auswahlInMongo, inMongoFilter } from './index-filter-mongo'
-import { indexLesen, mongoSammlung, waehleIndex, type IndexOrt } from './index-ort'
-import { indexWeb } from './index-web'
+import { indexLesen, indexSchreiben, mongoSammlung, waehleIndex, type IndexOrt } from './index-ort'
+import { indexWeb, indexWebSchreiben } from './index-web'
 import { setzeMetaDokument } from './index-meta-schreiben'
 import { galerieZeilenSql, kurztitelListeSql } from './index-sql-galerie'
 import { gruppenFilter, gruppenSchluesselSql } from './index-sql-gruppen'
@@ -643,14 +643,14 @@ export async function upsertVectors(
   dimension: number,
   library: Library
 ): Promise<void> {
-  await waehleIndex(ort, {
+  await indexSchreiben(ort, indexWebSchreiben.upsertVectors(vectors, dimension), () => waehleIndex(ort, {
     mongodb: () => upsertVectorsMongo(mongoSammlung(ort), vectors, dimension, library),
     postgres: async (ix) => {
       validateDimension(dimension)
       pruefeVektorLaengen(vectors, dimension)
       await ix.schreibe(vectors)
     },
-  })
+  }))
 }
 
 /** Kein Vektor wird gekuerzt oder aufgefuellt: falsche Laenge ist ein Fehler. */
@@ -705,7 +705,7 @@ export async function upsertVectorMeta(
     kind: 'meta',
     ...metaDoc,
   } as VectorDocument
-  await waehleIndex(ort, {
+  await indexSchreiben(ort, indexWebSchreiben.upsertVectorMeta(metaDoc, dimension), () => waehleIndex(ort, {
     mongodb: async () => {
       const col = await getVectorCollection(mongoSammlung(ort), dimension, library)
       await col.updateOne(
@@ -719,7 +719,7 @@ export async function upsertVectorMeta(
       pruefeVektorLaengen([doc], dimension)
       await ix.schreibe([doc])
     },
-  })
+  }))
 }
 
 
@@ -1063,7 +1063,7 @@ export async function deleteVectorsByFileId(
   fileId: string
 ): Promise<void> {
   // Reine Delete-Operation - kein Index-Setup benötigt
-  await waehleIndex(ort, {
+  await indexSchreiben(ort, indexWebSchreiben.deleteVectorsByFileId(fileId), () => waehleIndex(ort, {
     mongodb: async (col) => {
       await col.deleteMany({
         fileId,
@@ -1072,7 +1072,7 @@ export async function deleteVectorsByFileId(
     postgres: async (ix) => {
       await ix.loesche([f.gleich('fileId', fileId)])
     },
-  })
+  }))
 }
 
 /**
