@@ -15,6 +15,9 @@ todos:
   - id: z3-lokale-modelle
     content: "Z3 — Baustein „lokale Modelle in der App“ (Ollama: Transformation, Embeddings, Chat; später Whisper) nach Abschluss der Messungen planen."
     status: pending
+  - id: z4-richtwerte-messen
+    content: "Z4 — Richtwerte für die Systemvoraussetzungen messen (Abschnitt 12): Speicher im Haus, gemeinsame Datenbank je Bestandsgröße, Web-Instanz mit Worker, Webdienst im Eigenbetrieb; Geräteklassen für lokale Modelle aus den Messungen im Archiv ableiten."
+    status: pending
 ---
 
 # Zielbild: Betriebsarten einer Library
@@ -58,6 +61,9 @@ Büro-Mode ist **kein** Privacy Mode: Die Datenbank darf in der Cloud liegen,
 und externe Modelle sind erlaubt, wenn der Auftraggeber zustimmt. Die Dateien
 bleiben im Haus, weil sie dort schnell erreichbar sind, nicht weil sie
 geheim wären.
+
+Welche Rechner eine Betriebsart braucht und wer darin die Last trägt, steht
+in [Abschnitt 12](#12-systemvoraussetzungen-je-betriebsart).
 
 ## 3. Start und Verbinden
 
@@ -248,3 +254,41 @@ Was **nicht** vor der Freigabe (Z0) gebaut werden soll: O4 in der Form
 nach P6. O3 (App startet lokal, zeigt die Libraries der lokalen Datenbank)
 passt; das Ausblenden von Mitgliedern und Einladungen gilt dort für lokale
 Libraries, nicht für die App als Ganzes.
+
+## 12. Systemvoraussetzungen je Betriebsart
+
+Ergänzt am 07.12.2026 (Owner). Jede Betriebsart ist ein verteiltes System
+aus bis zu drei Stellen: dem **Gerät der Person**, dem **Speicher** und dem
+**Server, den wir selbst betreiben** (Web-Instanz, gemeinsame Datenbank,
+Webdienst für Modelle). Der Bedarf hängt weniger an der Betriebsart als
+daran, welche Stelle welche Aufgabe übernimmt. Deshalb steht er hier in
+einer eigenen Übersicht und nicht als Spalte in Abschnitt 2.
+
+Speicher und Modelle bei fremden Cloud-Anbietern sind nicht Teil dieser
+Rechnung; dort trägt der Anbieter die Ressourcen. Betreiben wir Web-Instanz,
+Datenbank oder Webdienst selbst, zählen deren Ressourcen mit.
+
+### 12.1 Wer trägt in welcher Betriebsart die Last
+
+| Betriebsart | Gerät der Person | Speicher | Server, den wir selbst betreiben |
+|---|---|---|---|
+| **Privacy Mode** | trägt alles: App, eigene Datenbank, lokale Modelle; ohne passende Grafikkarte bleiben Funktionen gesperrt | Platte des Geräts | keiner |
+| **Me in der Cloud** | kaum Last, ein Browser genügt | Cloud-Anbieter | Web-Instanz, Datenbank und Webdienst tragen alles |
+| **We ohne festes Netz** | App und eigene Datenbank mit dem Index der ganzen Library, auf jedem Gerät | geteilter Ordner, Kopie auf dem Gerät | nur der Webdienst, und nur wenn Netz da ist; keine gemeinsame Datenbank |
+| **Büro-Mode** | App als Helfer; mindestens ein Rechner mit Grafikkarte für lokale Modelle; schnelles Hausnetz zum Speicher | Speicher im Haus, Terabytes | Web-Instanz und gemeinsame Datenbank; der Index über den ganzen Bestand ist der größte Posten; Webdienst, wenn die Library ihn erlaubt |
+| **Us** | Browser | Cloud-Anbieter | wie „Me in der Cloud“, dazu die Last durch öffentliche Besucher |
+
+### 12.2 Was die Größe je Stelle bestimmt
+
+| Stelle | Was den Bedarf treibt | Stand der Richtwerte |
+|---|---|---|
+| Gerät: eigene Datenbank | Zahl der Abschnitte im Index der Library | gemessen (Plan `library-lebenszyklus` §11.10): bis etwa 10.000 Abschnitte bleibt eine Frage unter 0,6 s; darüber braucht das Gerät einen Näherungs-Index |
+| Gerät: lokale Modelle | Arbeitsspeicher und Grafikkarte, je Aufgabe (Transformation, Embeddings, Chat, Transkription) | Messungen liegen im Wissensarchiv; ins Repo kommt nur die daraus abgeleitete Geräteklasse (Z3, Z4) |
+| Speicher im Haus | Datenmenge, Geschwindigkeit im Hausnetz, stabile Datei-Kennungen | offen; Messung auf dem Speicher steht aus (Z2) |
+| Server: gemeinsame Datenbank | Zahl der Abschnitte mal Vektorgröße, das liegt im Arbeitsspeicher; dazu die Zahl der Libraries mit eigenem Suchindex | offen; keine Richtwerte je Bestandsgröße (Z4) |
+| Server: Web-Instanz und Worker | gleichzeitige Nutzer, laufende Aufträge, im Büro-Mode die Zahl verbundener Helfer | offen (Z4) |
+| Server: Webdienst für Modelle | Transkription und große Modelle, falls wir ihn selbst betreiben | offen (Z4) |
+
+Feste Zahlen (Arbeitsspeicher, Kerne, Grafikkarte) kommen erst in diese
+Tabelle, wenn sie gemessen sind. Bis dahin nennt sie nur, was den Bedarf
+treibt, und wo eine Messung fehlt.
