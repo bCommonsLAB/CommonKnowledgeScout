@@ -10,6 +10,7 @@ import { TeppichWolkenPhysik } from './teppich-wolken-physik'
 import { TeppichStaffel, dreheWolke } from './teppich-wolken-schein'
 import { TeppichDrehung, type DrehModus } from './teppich-wolken-drehung'
 import { weich } from './teppich-wolken-takt'
+import { RUHE_SCHRITT_HOECHSTENS_MS } from './teppich-ruhe-takt'
 
 /** So lange finden die Belege nach der Antwort in die Drehung der Wolke zurueck. */
 const ZURUECK_MS = 5000
@@ -44,6 +45,11 @@ export class TeppichWolkenBuehne {
   }
   lasse(): void { this.physik.lasse() }
 
+  /** Nur noch die langsame Drehung der Ruhe? (Physik schlaeft, die Belege sind zurueck in der Drehung.) */
+  ruht(zeit: number): boolean {
+    return (this.phase === 'ruhe' || this.phase === 'antwort') && this.physik.ruht && zeit - this.antwortSeit > ZURUECK_MS
+  }
+
   /** Ein Bild: `x`/`y` kommen mit den festen Plaetzen und gehen mit den Lagen des Bilds. */
   schritt(s: TeppichSzenenStand, zeit: number, kandidaten: ReadonlySet<number>, belege: readonly number[], x: Float32Array, y: Float32Array): void {
     if (s.phase !== this.phase) {
@@ -51,7 +57,9 @@ export class TeppichWolkenBuehne {
       this.phase = s.phase
     }
     // Zeit seit dem letzten Bild; nach einer Pause (Reiter im Hintergrund) kein Sprung der Drehung.
-    const dt = Math.min(50, Math.max(0, zeit - this.zeit))
+    // In Ruhe kommen die Bilder seltener (`teppich-ruhe-takt.ts`): dort zaehlt die Pause bis zu ihrer
+    // Grenze voll, sonst liefe die Drehung langsamer als bisher.
+    const dt = Math.min(this.ruht(zeit) ? RUHE_SCHRITT_HOECHSTENS_MS : 50, Math.max(0, zeit - this.zeit))
     this.zeit = zeit
     this.mitte = { x: s.breite / 2, y: s.hoehe / 2 }
     // In der Suche setzen die Kandidaten nacheinander ein; danach zaehlen alle.

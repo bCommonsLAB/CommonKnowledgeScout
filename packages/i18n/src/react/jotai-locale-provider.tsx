@@ -4,7 +4,7 @@ import { useLayoutEffect } from 'react'
 import { Provider, useSetAtom } from 'jotai'
 import { localeAtom } from './locale-atom'
 import { LocaleProvider } from './locale-provider'
-import type { Locale } from '../core'
+import type { Locale } from '../locale'
 
 interface JotaiLocaleProviderProps {
 	serverLocale: Locale

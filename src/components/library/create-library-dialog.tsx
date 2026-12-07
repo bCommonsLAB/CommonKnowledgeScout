@@ -10,7 +10,8 @@
  * Vektor-Index).
  */
 
-import { CreateLibraryWizard } from "@/components/flows/create-library-wizard"
+// Die Huelle laedt den Wizard erst beim Oeffnen: Der Library-Switcher steht auf jeder Seite.
+import { CreateLibraryWizardLazy } from "@/components/flows/create-library-wizard-lazy"
 
 interface CreateLibraryDialogProps {
   open: boolean
@@ -20,5 +21,5 @@ interface CreateLibraryDialogProps {
 }
 
 export function CreateLibraryDialog({ open, onOpenChange, onCreated }: CreateLibraryDialogProps) {
-  return <CreateLibraryWizard open={open} onOpenChange={onOpenChange} onCreated={onCreated} />
+  return <CreateLibraryWizardLazy open={open} onOpenChange={onOpenChange} onCreated={onCreated} />
 }

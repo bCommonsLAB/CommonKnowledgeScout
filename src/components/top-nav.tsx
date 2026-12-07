@@ -40,7 +40,7 @@ import { useUserRole } from "@/hooks/use-user-role"
 import { useSiteMenuItems } from "@/hooks/use-site-menu-items"
 import { buildTopNavConfig } from "@ks/shell"
 import { SiteLogo } from "@/components/site-logo"
-import { CreateLibraryWizard } from "@/components/flows/create-library-wizard"
+import { CreateLibraryWizardLazy } from "@/components/flows/create-library-wizard-lazy"
 
 interface TopNavProps {
   /**
@@ -457,7 +457,7 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
       </div>
 
       {/* Anlage-Wizard (Petra-Flow): vom "Neue Bibliothek"-Button geöffnet */}
-      <CreateLibraryWizard open={wizardOpen} onOpenChange={setWizardOpen} />
+      <CreateLibraryWizardLazy open={wizardOpen} onOpenChange={setWizardOpen} />
     </>
   )
 }

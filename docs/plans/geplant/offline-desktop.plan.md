@@ -406,6 +406,38 @@ Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
   und entsteht beim Abruf der Liste (Neustart ohne Abruf: H2). Die Liste steht
   unter Einstellungen → Verbindung, nicht in der Library-Auswahl.
 
+### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
+
+Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt
+keine Funktionen, die an dieser Stelle keinen Sinn ergeben. Grundlage ist
+[`ladezeiten-und-nachladen`](../../analysis/ladezeiten-und-nachladen.md)
+(§9 Regeln, §10 Wellen, §13 Messung nach L1 und L3). Regeln für jede weitere
+Welle der Stufe 3:
+
+1. **Treiber-Code erreicht nie den Browser.** Datenbank-, Speicher-, Medien-
+   und Verbindungs-Code nur auf dem Server, mit `server-only`. Heute verletzt:
+   Die Speicher-Fabrik liegt im Browser-Code und zieht Treiber als
+   nachladbare Teile mit.
+2. **Was nur eine Betriebsart braucht, lädt nur sie** (Anmeldung, Speicher-
+   Anbieter, Auftrags-Panel, Verbindung).
+3. **Die Betriebsart entscheidet der Server**, nicht der Browser nach dem
+   Laden.
+4. **Die Schale hat ein geprüftes Gewicht:** Ein Test liest nach dem Build
+   die Größe des Grundstocks und schlägt bei Überschreitung an.
+5. **Keine Sammel-Einstiege in der Schale.**
+6. **Der Start der Datenbank liegt nie vor dem ersten Bild.** O3 spielt die
+   Migrationen heute vor dem ersten Fenster ein; das löst L7.
+
+Zwei Wellen daraus gehören hierher:
+
+- **L6 Server-Code aus dem Browser-Bündel:** Speicher-Fabrik in Browser- und
+  Server-Teil trennen, `server-only` an Treibern und Repositories,
+  Sonderregeln in `next.config.js` streichen, Gewichts-Test (Regel 4). Vor
+  H2, weil H2 eine dritte Umsetzung „über die Web-Instanz“ hinzufügt.
+- **L7 Desktop-Start:** Fenster sofort mit Startbildschirm, Migrationen und
+  Datenbank danach mit klarer Meldung; Anmelde-Bibliothek nicht im Bündel,
+  wenn ohne Anmeldung gestartet wird.
+
 ## 7. Reihenfolge und Umfang
 
 | Welle | Hängt an | Umfang | Modell |
@@ -416,6 +448,8 @@ Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
 | P0–P6 | O0 (Treiberwahl) | 6–10 Wellen laut Analyse | je Welle |
 | O3 Desktop lokal | P6, O1, O2 | 1–2 Wellen | Opus |
 | O4 Mit einer Web-Instanz verbinden | O3 | 1 Welle (gebaut 07.12.2026) | Opus |
+| L6 Server-Code aus dem Browser-Bündel | — | 1 Welle, vor H2 | Opus |
+| L7 Desktop-Start ohne Warten | O3 | 1 Welle | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
 O0, O1 und O2 können parallel laufen. Insgesamt rund 11 bis 16 Wellen. Ohne

@@ -12,7 +12,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useSearchParams } from 'next/navigation'
 import { localeAtom } from './locale-atom'
-import { getLocale, type Locale } from '../core'
+import { getLocale, type Locale } from '../locale'
 
 interface LocaleProviderProps {
   children: React.ReactNode
