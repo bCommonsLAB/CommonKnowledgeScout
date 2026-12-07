@@ -67,6 +67,27 @@ Schlüssel trägt man unter **Einstellungen → Erweitert → Verarbeitung** ein
 („Eigene Konfiguration"). Fehlt beides, startet ein Auftrag nicht still, sondern
 endet als fehlgeschlagen mit dem Hinweis, wo die Angaben einzutragen sind.
 
+## Mit einer Web-Instanz verbinden
+
+Freiwillig und jederzeit wieder lösbar: **Einstellungen → Verbindung →
+Web-Instanz**. Man gibt die Adresse der Web-Instanz ein (`https://…`) und
+meldet sich in dem Fenster an, das sich öffnet, wie im Browser. Danach holt
+sich die App selbst einen eigenen Zugang für dieses Gerät; man sieht ihn nie
+und muss nichts abschreiben.
+
+- Der Zugang liegt verschlüsselt im Schlüsselbund des Betriebssystems
+  (Datei `verbindung\web-instanz.bin` im Datenordner). Steht kein Schlüsselbund
+  zur Verfügung (manche Linux-Systeme), verbindet die App nicht und sagt warum.
+- Die Libraries der Web-Instanz erscheinen auf derselben Seite unter
+  „Libraries der Web-Instanz“, getrennt von denen auf diesem Gerät. Öffnen
+  lassen sie sich noch nicht (kommt mit Welle H2).
+- **Trennen** löscht den Zugang auf dem Gerät und meldet ihn an der
+  Web-Instanz ab. Ist die Web-Instanz gerade nicht erreichbar, sagt die App
+  das; dann unter **Mein Konto → Verbundene Geräte** in der Web-Instanz
+  trennen. Dort lässt sich auch ein verlorenes Gerät abmelden.
+- Kein Neustart, kein Moduswechsel: die eigenen Libraries bleiben, wie sie
+  sind.
+
 ## Was es auf dem Desktop nicht gibt
 
 Mitglieder und Einladungen, Mails, öffentliches Publizieren und Website,
@@ -94,9 +115,11 @@ dass Workflow und `electron-builder.yml` keine `.env` hineinreichen.
   nur mit `NEXT_PUBLIC_*`-Zeilen (die Datei ist in `.gitignore`).
 - Paketierte App mit eigenem Datenordner starten, ohne eine echte Installation zu
   berühren: `"Knowledge Scout.exe" --user-data-dir=C:\tmp\ks-test`.
-- Die Verbindung zu einer Server-Instanz kommt mit Welle O4
-  (`docs/plans/geplant/offline-desktop.plan.md`).
+- Verbinden mit einer Web-Instanz: Welle O4 (`docs/plans/geplant/offline-desktop.plan.md`).
+  Ohne Electron (`pnpm dev`) fehlt die Geräte-Brücke; die Seite sagt dann,
+  dass nur die Desktop-App den Zugang sicher ablegt.
 
 Code: `electron/start-umgebung.js` (Umgebung, Pool), `electron/datenbank-start.js`
 (Migrationen), `electron/schema-vorab.js` (Protokoll-Registrierung vor dem
-Bereitsein), `electron/desktop-config.js` (öffentliche Werte).
+Bereitsein), `electron/desktop-config.js` (öffentliche Werte),
+`electron/geraete-bruecke.js` (Ablage des Zugangs, Anmelde-Fenster).

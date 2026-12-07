@@ -22,8 +22,8 @@ todos:
     content: "O3 — Desktop startet lokal: Datenbank im Datenordner, Schema-Migration beim Start, Modus lokal, kein Einrichtungsfenster; erster Start führt zur Anlage der ersten Library (Speicher lokal); Funktionen ohne Sinn im lokalen Modus ausgeblendet; Verarbeitung meldet fehlende Verbindung laut."
     status: pending
   - id: o4-verbindung-optional
-    content: "O4 — Verbindung zu einem Server unter Einstellungen (optional): das heutige Einrichtungsfenster wird zum Dialog „Mit Server verbinden…“; Wechsel des Modus mit Neustart; Rückweg in den lokalen Modus jederzeit."
-    status: pending
+    content: "O4 — Mit einer Web-Instanz verbinden (Form des Zielbilds, Owner 07.12.2026): App bleibt lokal; Datenort je Library (H0); Geräte-Schlüssel, Fern-Route mit Rechteprüfung je Aufruf, Geräte-Seite (H1); Dialog unter Einstellungen, Anmeldung im Fenster, Schlüssel verschlüsselt auf dem Gerät; verbundene Libraries sichtbar, Öffnen erst H2. Kein Moduswechsel, kein Neustart. Gebaut 07.12.2026."
+    status: completed
   - id: p7-uebernahme
     content: "P7 — Datenübernahme des Servers, Cutover, Mongo-Skripte archivieren, Docs und Contracts umschreiben (aus der Analyse)."
     status: pending
@@ -221,7 +221,7 @@ Gebaut (Welle O3, 07.12.2026):
 - **Installer:** `drizzle/**` gepackt, `node_modules/@electric-sql/**` entpackt
   (WebAssembly und Erweiterungen), neue Electron-Dateien in `files`; das
   Einrichtungsfenster startet nicht mehr und liegt nicht mehr im Installer
-  (Dateien bleiben für O4 im Repo); Menü „Einrichtung ändern…“ entfällt,
+  (mit O4 entfernt); Menü „Einrichtung ändern…“ entfällt,
   „Account wechseln“ nur im Modus `clerk`.
 - **Erste Library:** `/` leitet ohne mehrere Nutzer auf `/library`; die
   lokale Besitzerin ist Creator; der Anlage-Assistent bietet als Quelle nur
@@ -277,12 +277,134 @@ Offen nach O3 (nicht gebaut):
 - Hinweis zur Sicherung beim ersten Start, eigene Diagnose für den Desktop,
   Einleitungstext der Einstellungen nennt noch „drei Räume".
 
-### O4 — Verbindung zu einem Server, optional
+### O4 — Mit einer Web-Instanz verbinden
 
-Das Einrichtungsfenster aus #552 wird zum Dialog „Mit Server verbinden…“ unter
-Einstellungen (Menü „Einrichtung ändern…“ gibt es schon). Der Moduswechsel
-startet die App neu, der Weg zurück in den lokalen Modus bleibt offen. Was
-„verbunden“ heißt, ist Entscheid E4.
+Zuschnitt vom 07.12.2026, nach den Entscheiden des Owners vom selben Tag
+(Zielbild [`zielbild-betriebsarten`](zielbild-betriebsarten.plan.md)
+freigegeben; E4 entschieden als dritte Form; Weg (ii) und Geräte-Schlüssel aus
+[`helfer-schnittstelle-pruefung`](../../analysis/helfer-schnittstelle-pruefung.md)
+§9). Der alte Text „Moduswechsel mit Neustart“ ist ersetzt: **Die App bleibt
+lokal. Verbinden ist ein zweiter, freiwilliger Schritt.** Danach sieht die
+Person zusätzlich die Libraries, an denen sie an der Web-Instanz mitarbeitet.
+O4 umfasst H0 und H1 der Prüfung (§6) und ein erstes sichtbares Ergebnis.
+
+**Begriffe.** *Web-Instanz*: KnowledgeScout mit Anmeldung (Clerk) und
+gemeinsamer Datenbank, z. B. der Server. *Gerät*: die Desktop-App im Modus
+`lokal`. *Geräte-Schlüssel*: Ausweis eines Geräts bei einer Web-Instanz.
+
+**Datenmodell (Web-Instanz).** Neue Domäne `geraete_schluessel`, ein Eintrag
+je Gerät, in MongoDB (Sammlung) und SQL (Tabelle, Migration `0007`) hinter
+einem Repo mit Vertragstest:
+
+| Feld | Bedeutung |
+|---|---|
+| `kennung` | öffentliche Kennung (16 Hex-Zeichen), zum Anzeigen und Widerrufen |
+| `user_email` | die Person, für die das Gerät handelt |
+| `geraet_name` | Name des Geräts (Rechnername), höchstens 60 Zeichen |
+| `schluessel_hash` | SHA-256 des Schlüssels; leer, solange das Gerät noch nicht eingelöst hat |
+| `code_hash`, `challenge`, `code_gueltig_bis` | Einmal-Code der Anmeldung (fünf Minuten), danach leer |
+| `angelegt_am`, `zuletzt_benutzt` | Zeitpunkte für die Geräte-Seite |
+
+Klartext gibt es nie in der Datenbank. Getrennt vom MCP-Kontoschlüssel:
+eigenes Format (`ksg_…`, ohne Signatur des MCP-Geheimnisses), eigene
+Sammlung, eigene Route; die Brücke kennt ihn nicht.
+
+**Datenmodell (Gerät).** Die Verbindung (Adresse, Kennung, Gerätename,
+Schlüssel) liegt als eine Datei im Datenordner der App, verschlüsselt mit
+dem Schlüsselbund des Betriebssystems (Electron `safeStorage`). Ist er nicht
+verfügbar, verbindet die App nicht und sagt warum. Keine Spalte in der
+lokalen Datenbank.
+
+**Datenort je Library (H0).** `src/lib/db/datenort.ts`: Eine Library liegt
+in der **eigenen Datenbank** dieser Instanz oder bei einer **Web-Instanz**
+(Adresse). Alles, was die eigene Datenbank hält, liegt dort; was die
+Verbindung liefert, trägt die Adresse; eine Kennung, die an beiden Orten
+vorkommt, ist ein Fehler (`doppelt`), kein Vorrang. Ein gespeicherter oder
+übertragener Datenort ohne bekannten Wert ist ein Fehler. Die Wahlstelle
+`waehleUmsetzung` nimmt optional die Library mit und kennt eine dritte,
+benannte Umsetzung `webInstanz`; eine Domäne ohne sie wirft für verbundene
+Libraries („kommt mit H2“). Außerhalb von `src/lib/db/` verzweigt niemand nach
+dem Datenort. Fähigkeiten je Library: lokal ohne mehrere Nutzer, verbunden
+mit (`faehigkeitenDerLibrary`).
+
+**Routen der Web-Instanz** (alle im Modus `lokal` gesperrt):
+
+| Route | Zugang | Zweck |
+|---|---|---|
+| `GET /api/geraete/info` | offen | Kennzeichen „hier antwortet eine Web-Instanz, die Geräte verbindet“ |
+| `POST /api/geraete/anfrage` | Anmeldung (Clerk) | Einmal-Code für ein Gerät ausstellen, gebunden an eine Prüfsumme der App (PKCE, S256) |
+| `POST /api/geraete/einloesen` | Einmal-Code + Prüfwort | Schlüssel ausstellen; Code ist danach verbraucht |
+| `GET /api/geraete`, `DELETE /api/geraete/[kennung]` | Anmeldung | Geräte-Seite: Liste, Widerruf |
+| `POST /api/geraete/fern` | Geräte-Schlüssel | **Fern-Route**: `{ aufruf, argumente }`; je Aufruf Schlüssel prüfen, dann die Rechte der Person über die bestehende Prüfung (eigene Libraries, Mitgliedschaften, Leserechte). O4 kennt zwei Aufrufe: `libraries.meine`, `geraet.trennen`. H2–H4 tragen hier ihre Aufrufe ein. |
+
+Seiten der Web-Instanz: `/geraet-verbinden` (Bestätigen nach der
+Anmeldung), `/geraet-verbinden/fertig`, Einstellungen → Mein Konto →
+„Verbundene Geräte“.
+
+**Ablauf des Verbindens.**
+
+1. Einstellungen → „Web-Instanz“ (nur sichtbar mit der Fähigkeit
+   `webInstanzVerbinden`, also im Modus `lokal`) → Adresse eingeben.
+2. Die App prüft die Adresse (`/api/geraete/info`; nur `https`, `http` nur
+   für `localhost`). Antwortet dort keine Web-Instanz, bricht sie mit Klartext
+   ab.
+3. Die App erzeugt ein Prüfwort und öffnet ein eigenes Fenster (eigene,
+   flüchtige Sitzung) auf `/geraet-verbinden`. Die Person meldet sich dort
+   normal an und bestätigt „Dieses Gerät verbinden“. Die Web-Instanz stellt
+   einen Einmal-Code aus und leitet auf `/geraet-verbinden/fertig` weiter.
+4. Die App fängt diese Adresse ab, schließt das Fenster und löst den Code mit
+   dem Prüfwort ein. Den Schlüssel bekommt nur der Prozess der App; er wird
+   verschlüsselt abgelegt. Die Person sieht ihn nie.
+5. Die App zeigt zusätzlich die Libraries der Person an der Web-Instanz,
+   gekennzeichnet „verbunden“ und getrennt von den lokalen. Öffnen ist
+   gesperrt („kommt mit H2“).
+6. **Trennen** widerruft den Schlüssel an der Web-Instanz (`geraet.trennen`)
+   und löscht ihn auf dem Gerät. Ist die Web-Instanz nicht erreichbar, löscht
+   die App ihn trotzdem und sagt, dass das Gerät an der Web-Instanz noch
+   unter „Verbundene Geräte“ steht.
+7. Widerruft die Person das Gerät an der Web-Instanz, lehnt die Fern-Route den
+   nächsten Aufruf ab; die App zeigt „Dieses Gerät ist an der Web-Instanz
+   nicht mehr zugelassen“ und keine verbundenen Libraries mehr.
+
+**Electron.** `electron/geraete-bruecke.js` stellt dem eingebetteten
+Next-Server zwei Dienste bereit: verschlüsselte Ablage und das
+Anmelde-Fenster. Die Oberfläche fragt nie nach Electron, sondern nach der
+Fähigkeit; ohne Brücke (Development ohne Electron) meldet das Verbinden laut,
+dass dieses Gerät den Schlüssel nicht sicher ablegen kann. Das alte
+Einrichtungsfenster (`electron/setup-*`, `desktop-startup.js`) fragte nach
+Clerk- und Datenbank-Zugangsdaten, also Form (a) aus E4, und entfällt.
+
+**Was O4 liefert:** H0 (Gerüst), H1 (Schlüssel, Fern-Route, Geräte-Seite,
+Verbinden, Trennen), die Liste verbundener Libraries.
+
+**Was bleibt (H2–H5):** H2 lesende Domänen über die Fern-Route (Index,
+Twin-Index, Vorlagen, Modelle, Chats, Sterne) und das Öffnen einer
+verbundenen Library; Datenort beim Neustart ohne Abruf merken. H3 schreibende
+Domänen, Speichertyp „Dateien bei den Helfern“, Pfad je Rechner. H4
+Aufträge über die Web-Instanz, Pool je Rechner, Secretary. H5 Messung.
+Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
+
+**Gebaut (07.12.2026):**
+
+- Web-Seite: Tabelle `geraete_schluessel` (Migration 0007, beide Treiber
+  hinter `src/lib/repositories/geraete-schluessel-repo.ts`, Vertragstest);
+  `src/lib/geraete/**` (Format, Dienst, Fern-Route, Libraries der Person);
+  Routen unter `src/app/api/geraete/**`; Seiten `/geraet-verbinden` und
+  `/settings/account/geraete`; Middleware lässt nur Info, Einlösen und
+  Fern-Route ohne Sitzung zu (`src/lib/geraete/routen-ohne-sitzung.ts`).
+- App-Seite: `src/lib/verbindung/**` (Adresse, Ablage, Fern-Client,
+  Verbinden/Trennen, verbundene Libraries), Routen `src/app/api/verbindung/**`,
+  Seite `/settings/verbindung` (Raum „Verbindung“, nur mit der Fähigkeit
+  `webInstanzVerbinden`), `electron/geraete-bruecke.js`.
+- Datenort: `src/lib/db/datenort.ts`, Wahl je Library in
+  `waehleUmsetzung(…, { libraryId })`, `faehigkeitenDerLibrary`.
+- Entfernt: `electron/setup-window.html`, `setup-window.js`,
+  `setup-window-main.js`, `setup-preload.js`, `setup-logic.js`,
+  `desktop-startup.js` samt Test; `electron/desktop-config.js` hält nur noch
+  die öffentlichen Build-Werte.
+- Bewusst offen: Der Datenort verbundener Libraries lebt nur im Arbeitsspeicher
+  und entsteht beim Abruf der Liste (Neustart ohne Abruf: H2). Die Liste steht
+  unter Einstellungen → Verbindung, nicht in der Library-Auswahl.
 
 ## 7. Reihenfolge und Umfang
 
@@ -293,7 +415,7 @@ startet die App neu, der Weg zurück in den lokalen Modus bleibt offen. Was
 | O2 Medienablage | — | mittel | Sonnet |
 | P0–P6 | O0 (Treiberwahl) | 6–10 Wellen laut Analyse | je Welle |
 | O3 Desktop lokal | P6, O1, O2 | 1–2 Wellen | Opus |
-| O4 Verbindung optional | O3 | 1 Welle | Sonnet |
+| O4 Mit einer Web-Instanz verbinden | O3 | 1 Welle (gebaut 07.12.2026) | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
 O0, O1 und O2 können parallel laufen. Insgesamt rund 11 bis 16 Wellen. Ohne
@@ -307,7 +429,7 @@ doppelte Pflege.
 | E1 | Weg A (Server zieht mit um) oder B (nur Desktop auf PostgreSQL)? | **entschieden: A** (Owner 04.12.2026, ADR 0013); **erweitert 05.12.2026**: Server bleibt auf MongoDB, Datenbank je Instanz aus dem Ordner abgeleitet (ADR 0015, akzeptiert 05.12.2026) |
 | E2 | Reicht Verarbeitung über den Secretary mit Netz, oder sollen Sprachmodelle lokal laufen (z. B. Ollama, eigenes Vorhaben)? | Netz reicht zunächst; lokale Modelle später |
 | E3 | Lokaler Besitzer fest (`lokal@knowledgescout.invalid`) oder Name/E-Mail beim ersten Start? | fest, änderbar unter Einstellungen |
-| E4 | „Verbunden“ heißt: (a) wie heute direkt Clerk und Datenbank des Servers, mit Zugangsdaten auf dem Gerät, oder (b) das Fenster zeigt die Server-Instanz, die Anmeldung läuft normal über Clerk? | (b) als Standard; (a) nur für den Owner |
+| E4 | „Verbunden“ heißt: (a) wie heute direkt Clerk und Datenbank des Servers, mit Zugangsdaten auf dem Gerät, oder (b) das Fenster zeigt die Server-Instanz, die Anmeldung läuft normal über Clerk? | **entschieden 07.12.2026: (c)** — die App bleibt lokal und verbindet sich als Helfer: einmal im Fenster der Web-Instanz anmelden, danach ein eigener Geräte-Schlüssel; nur Datenbank-Aufrufe gehen an die Web-Instanz (Weg ii, Zielbild `zielbild-betriebsarten` §3). (a) und (b) entfallen. |
 | E5 | Abgleich lokaler Daten mit einem Server? | nicht jetzt; Vorrat |
 | E6 | Embedding-Dimension (Entscheid 1 der Analyse) | 1024 für neue Libraries; entlastet den Desktop |
 | E7 | Bis O3: Soll die App schon jetzt ohne Einrichtungsfenster starten und die Server-Instanz zeigen, mit der lokalen Instanz nur nach Einrichtung unter Einstellungen? | ja, als kleiner Zwischenschritt |

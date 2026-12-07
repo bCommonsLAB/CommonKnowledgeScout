@@ -19,18 +19,8 @@ interface EnvFileModule {
 }
 
 interface DesktopConfigModule {
-  REQUIRED_KEYS: string[];
   readPublicEnv: (filePath: string) => Record<string, string>;
-  readUserConfig: (filePath: string) => Record<string, string>;
   applyEnv: (env: EnvRecord, values: Record<string, string>) => string[];
-  findMissingKeys: (env: Record<string, string | undefined>) => string[];
-  validateValues: (values: Record<string, string>) => Record<string, string>;
-  saveUserConfig: (filePath: string, updates: Record<string, string>) => Record<string, string>;
-  loadDesktopConfig: (opts: { appDir: string; userDataDir: string; env: EnvRecord }) => {
-    configPath: string;
-    missingKeys: string[];
-    externalKeys: string[];
-  };
 }
 
 const envFile = require('../../../electron/env-file.js') as EnvFileModule;
@@ -39,13 +29,6 @@ const cfg = require('../../../electron/desktop-config.js') as DesktopConfigModul
 /** Zusammengesetzt, damit keine echten Schlüssel-Muster im Quelltext stehen. */
 const FAKE_CLERK_SECRET = ['sk', 'test', 'A1b2C3d4E5f6G7h8I9j0K1l2'].join('_');
 const FAKE_MONGO_URI = 'mongodb+srv://' + 'nutzer' + ':' + 'p#ss=w?rd' + '@cluster.example.invalid/?retryWrites=true&w=majority';
-
-const VALID_VALUES: Record<string, string> = {
-  CLERK_SECRET_KEY: FAKE_CLERK_SECRET,
-  MONGODB_URI: FAKE_MONGO_URI,
-  MONGODB_DATABASE_NAME: 'testdb',
-  MONGODB_COLLECTION_NAME: 'libraries',
-};
 
 let tmp: string;
 
@@ -106,64 +89,10 @@ describe('desktop-config: öffentliche Build-Werte', () => {
   });
 });
 
-describe('desktop-config: Laden beim Start', () => {
-  function writePublicEnv(): void {
-    fs.writeFileSync(path.join(tmp, 'public.env'), 'NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in\n');
-  }
-
-  it('meldet alle Pflichtwerte als fehlend, wenn es noch keine Nutzer-Konfiguration gibt', () => {
-    writePublicEnv();
-    const env: EnvRecord = {};
-    const result = cfg.loadDesktopConfig({ appDir: tmp, userDataDir: path.join(tmp, 'user'), env });
-    expect(result.missingKeys).toEqual(cfg.REQUIRED_KEYS);
-    expect(result.configPath).toBe(path.join(tmp, 'user', '.env'));
-    expect(env.NEXT_PUBLIC_CLERK_SIGN_IN_URL).toBe('/sign-in');
-  });
-
-  it('übernimmt die gespeicherte Konfiguration', () => {
-    writePublicEnv();
-    const userDir = path.join(tmp, 'user');
-    cfg.saveUserConfig(path.join(userDir, '.env'), VALID_VALUES);
-    const env: EnvRecord = {};
-    const result = cfg.loadDesktopConfig({ appDir: tmp, userDataDir: userDir, env });
-    expect(result.missingKeys).toEqual([]);
-    expect(env.MONGODB_URI).toBe(FAKE_MONGO_URI);
-  });
-
-  it('lässt Werte aus der Systemumgebung gewinnen und meldet sie als extern', () => {
-    writePublicEnv();
-    const userDir = path.join(tmp, 'user');
-    cfg.saveUserConfig(path.join(userDir, '.env'), { MONGODB_DATABASE_NAME: 'aus-datei' });
-    const env: EnvRecord = { MONGODB_DATABASE_NAME: 'aus-system' };
-    const result = cfg.loadDesktopConfig({ appDir: tmp, userDataDir: userDir, env });
-    expect(env.MONGODB_DATABASE_NAME).toBe('aus-system');
-    expect(result.externalKeys).toEqual(['MONGODB_DATABASE_NAME']);
-    expect(result.missingKeys).toEqual(['CLERK_SECRET_KEY', 'MONGODB_URI', 'MONGODB_COLLECTION_NAME']);
-  });
-
-  it('wertet leere Einträge als fehlend', () => {
-    expect(cfg.findMissingKeys({ ...VALID_VALUES, MONGODB_URI: '   ' })).toEqual(['MONGODB_URI']);
-  });
-});
-
-describe('desktop-config: Prüfen und Speichern', () => {
-  it('erkennt Tippfehler an der Form', () => {
-    const errors = cfg.validateValues({
-      CLERK_SECRET_KEY: 'pk_test_abc',
-      MONGODB_URI: 'https://example.invalid',
-      MONGODB_DATABASE_NAME: 'mit leerzeichen',
-    });
-    expect(Object.keys(errors).sort()).toEqual(['CLERK_SECRET_KEY', 'MONGODB_DATABASE_NAME', 'MONGODB_URI']);
-    expect(cfg.validateValues(VALID_VALUES)).toEqual({});
-  });
-
-  it('behält beim Speichern andere Schlüssel der Datei', () => {
-    const file = path.join(tmp, 'user', '.env');
-    cfg.saveUserConfig(file, { SECRETARY_SERVICE_URL: 'http://127.0.0.1:5001/api' });
-    cfg.saveUserConfig(file, VALID_VALUES);
-    expect(cfg.readUserConfig(file)).toEqual({
-      SECRETARY_SERVICE_URL: 'http://127.0.0.1:5001/api',
-      ...VALID_VALUES,
-    });
+describe('desktop-config: Werte übernehmen', () => {
+  it('lässt Werte aus der Systemumgebung gewinnen', () => {
+    const env: EnvRecord = { NEXT_PUBLIC_A: 'aus-system' };
+    expect(cfg.applyEnv(env, { NEXT_PUBLIC_A: 'aus-datei', NEXT_PUBLIC_B: 'neu' })).toEqual(['NEXT_PUBLIC_B']);
+    expect(env).toEqual({ NEXT_PUBLIC_A: 'aus-system', NEXT_PUBLIC_B: 'neu' });
   });
 });

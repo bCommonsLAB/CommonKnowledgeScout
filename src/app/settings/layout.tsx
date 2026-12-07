@@ -19,8 +19,8 @@ export default function Layout({ children }: LayoutProps) {
   const libraries = useLibraries()
   const pathname = usePathname()
   const istAdmin = useKsAdmin()
-  const { multipleUsers } = useAuthCapabilities()
-  const gruppen = useMemo(() => gruppenFuer(istAdmin, multipleUsers), [istAdmin, multipleUsers])
+  const faehigkeiten = useAuthCapabilities()
+  const gruppen = useMemo(() => gruppenFuer(istAdmin, faehigkeiten), [istAdmin, faehigkeiten])
 
   const activeLibrary = libraries.find(lib => lib.id === activeLibraryId)
   const isCoCreator = activeLibrary?.accessRole === 'co-creator'

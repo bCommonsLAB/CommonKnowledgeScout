@@ -228,3 +228,32 @@ ausserhalb des Browsers kann es ohnehin jeder; die Freigabe aendert nur, dass
 auch der Browser auf einer fremden Seite es darf. Nachtrag (a) oben gilt
 weiter: keine Anmeldung, nichts Geschuetztes; Loeschen und Umbenennen bleiben
 der eigenstaendigen Anwendung.
+
+## Nachtrag 2026-12-07 (Owner-Entscheidung, bindend): Geräte-Schlüssel der Desktop-App
+
+Die Desktop-App verbindet sich mit einer Web-Instanz über einen **eigenen
+Geräte-Schlüssel**, nicht über den MCP-Konto-Schlüssel (Welle O4, Plan
+`offline-desktop` §6). Gründe: Ein Gerät soll sich einzeln abmelden lassen,
+ohne die Brücke oder andere Geräte zu treffen; und die offene Kante des
+MCP-Schlüssels (oben: volle Rechte, schreibende Werkzeuge erreichbar) soll
+nicht auf jedes verbundene Gerät übergehen.
+
+- **Form:** `ksg_<64 hex>`, zufällig, ohne Signatur. Auf dem Server liegt nur
+  der Prüfwert (SHA-256), dazu Gerätename, angelegt, zuletzt benutzt
+  (Tabelle `geraete_schluessel`). Höchstens zehn Geräte je Person.
+- **Ausgabe:** nur nach normaler Anmeldung im Fenster der Web-Instanz; die App
+  löst einen Einmal-Code (fünf Minuten, einmal) mit einem Prüfwort ein, das
+  nur sie kennt (PKCE). Die Person sieht den Schlüssel nie; er liegt auf dem
+  Gerät verschlüsselt im Schlüsselbund des Betriebssystems.
+- **Reichweite:** genau eine Route, `POST /api/geraete/fern`. Sie prüft bei
+  **jedem** Aufruf den Schlüssel und danach die Rechte der Person über die
+  bestehende Prüfung (eigene Libraries, Mitgliedschaften). Der Schlüssel kann
+  nie mehr als die Person. Die MCP-Brücke und alle anderen Routen nehmen ihn
+  nicht an (Test `tests/unit/geraete/fern-route.test.ts`).
+- **Widerruf:** unter „Mein Konto → Verbundene Geräte“ oder beim Trennen in
+  der App; wirkt beim nächsten Aufruf.
+
+**Offene Kante:** Der Geräte-Schlüssel gilt für alle Libraries der Person.
+Die Beschränkung auf einzelne Libraries kommt später (Frage 4 in
+`analysis/helfer-schnittstelle-pruefung.md`). Die offene Kante des
+MCP-Schlüssels bleibt unverändert und wird nicht vererbt.

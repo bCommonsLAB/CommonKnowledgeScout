@@ -27,6 +27,9 @@ const API_MUSTER: readonly RegExp[] = [
   /^\/api\/account\/(mcp-key|mcp-extension|storage-connections|video-login)(\/|$)/,
   // Wartekorb: Einreichungen anderer zur Freigabe (ADR 0004)
   /^\/api\/submissions(\/|$)/,
+  // Geraete verbinden (Welle O4): Die Desktop-App ist Geraet, nicht Web-Instanz.
+  // Ihre eigene Verbindung laeuft ueber /api/verbindung.
+  /^\/api\/geraete(\/|$)/,
 ]
 
 /** Seiten, die mehrere Nutzer oder den Server-Betrieb voraussetzen */
@@ -35,6 +38,7 @@ const SEITEN_MUSTER: readonly RegExp[] = [
   /^\/settings\/account(\/|$)/,
   /^\/(invite|sign-in|sign-up)(\/|$)/,
   /^\/library\/inbox(\/|$)/,
+  /^\/geraet-verbinden(\/|$)/,
 ]
 
 /** Ob ein Pfad nur mit mehreren Nutzern Sinn hat. */

@@ -1,11 +1,12 @@
 ---
 name: zielbild-betriebsarten
 overview: "Zielbild über alle Räume: Eine Library läuft in einer von fünf Betriebsarten (Privacy Mode, Me in der Cloud, We ohne festes Netz, Büro-Mode, Us). Jede ist eine Kombination aus vier Achsen: Dateien, Datenbank, Sprachmodelle, Anmeldung. Die Desktop-App startet lokal ohne Anmeldung; verbunden mit einer Web-Instanz wird sie zum Helfer, der Dateien und Rechenleistung beisteuert. Führt Stufenplan (ADR 0015), Privacy Mode und Büro-Fall zusammen."
-status: entwurf
+status: freigegeben
+freigegeben: 2026-12-07
 todos:
   - id: z0-zielbild-freigeben
-    content: "Z0 — Owner gibt das Zielbild frei oder korrigiert es; danach Nachträge zu ADR 0015, E2, E4, E12 und O4 (Abschnitt 8)."
-    status: pending
+    content: "Z0 — Owner gibt das Zielbild frei oder korrigiert es; danach Nachträge zu ADR 0015, E2, E4, E12 und O4 (Abschnitt 8). Freigegeben 07.12.2026; E4 und O4 nachgetragen, Rest offen."
+    status: completed
   - id: z1-helfer-schnittstelle
     content: "Z1 — Prüfen: Verbindet sich die lokale App nur mit der Web-Instanz (keine Schlüssel beim Anwender)? Umfang der Schnittstelle zwischen Helfer und Web-Instanz."
     status: pending
@@ -22,8 +23,10 @@ todos:
 
 # Zielbild: Betriebsarten einer Library
 
-Stand 06.12.2026. **Entwurf, ändert noch keinen Entscheid.** Grundlage sind
-die Owner-Vorgaben vom 06.12.2026. Das Papier führt drei Stränge zusammen,
+Stand 06.12.2026, **vom Owner freigegeben am 07.12.2026 (Z0).** Grundlage
+sind die Owner-Vorgaben vom 06.12.2026. Entschieden sind seither E4 (dritte
+Form, unten Abschnitt 8) und der Schnitt von O4; die übrigen Nachträge aus
+Abschnitt 8 folgen mit den Wellen, die sie betreffen. Das Papier führt drei Stränge zusammen,
 die bisher getrennt liefen:
 
 - den Stufenplan [`library-lebenszyklus`](library-lebenszyklus.plan.md) mit
@@ -168,16 +171,16 @@ Das ändert E12 von „nach Stufe 3 entscheiden“ zu einem Ziel mit zwei
 Schritten. Der Büro-Mode hängt nicht daran: Er läuft auf der heutigen
 MongoDB der Web-Instanz.
 
-## 8. Was sich an bestehenden Entscheiden ändern würde
+## 8. Was sich an bestehenden Entscheiden ändert
 
 | Entscheid | Heute | Mit diesem Zielbild |
 |---|---|---|
 | ADR 0015, Raum We | „by design keine gemeinsame Datenbank“ | zwei Varianten: ohne festes Netz (je Person lokal) und Büro-Mode (gemeinsam, über die Web-Instanz) |
-| Lebenszyklus §7 | „kein Datenort je Library“ | eine Library gehört entweder zur lokalen Datenbank oder zu einer verbundenen Web-Instanz |
+| Lebenszyklus §7 | „kein Datenort je Library“ | eine Library gehört entweder zur lokalen Datenbank oder zu einer verbundenen Web-Instanz — **Gerüst gebaut mit O4** (`src/lib/db/datenort.ts`) |
 | E2 | lokale Modelle später, Sache des Secretary | Baustein der App, Regel je Library |
-| E4 | (a) Zugangsdaten auf dem Gerät oder (b) Fenster auf den Server | (c) App als Helfer, verbunden über die eigene Anmeldung |
+| E4 | (a) Zugangsdaten auf dem Gerät oder (b) Fenster auf den Server | **entschieden 07.12.2026:** (c) App als Helfer, verbunden über die eigene Anmeldung; Weg (ii): die App rechnet alles selbst, nur Datenbank-Aufrufe gehen an die Web-Instanz |
 | E12 | Server auf PostgreSQL: nach Stufe 3 entscheiden | beide Treiber für alles, in zwei Schritten |
-| O4 | Moduswechsel mit Neustart | lokale und verbundene Libraries nebeneinander (zu prüfen) |
+| O4 | Moduswechsel mit Neustart | **gebaut 07.12.2026:** „Mit einer Web-Instanz verbinden“, ohne Neustart; lokale und verbundene Libraries nebeneinander, Öffnen ab H2 |
 
 ## 9. Bausteine und wer sie braucht
 
@@ -186,7 +189,7 @@ MongoDB der Web-Instanz.
 | Ergebnisse als Dateien im Ordner, Aufbau ohne Modell | ✓ | ✓ | ✓ | gebaut (Stufe 1, 2) |
 | Lokale Datenbank mit Vektorsuche (Schritt 1, O3) | ✓ | ✓ | | in Arbeit |
 | **Lokale Modelle in der App** | ✓ | ✓ | ✓ | Messungen laufen, kein Produktcode |
-| Mit Web-Instanz verbinden, Helfer-Schnittstelle | | | ✓ | offen (Z1) |
+| Mit Web-Instanz verbinden, Helfer-Schnittstelle | | | ✓ | Verbinden gebaut (O4 = H0+H1), Lesen ab H2 |
 | Auftragsliste nach Fähigkeit des Rechners | | | ✓ | offen |
 | Stabile Datei-Kennungen auf dem Speicher im Haus | | | ✓ | ungeprüft (Z2) |
 | Urheberschaft, Dateien je Person, Konflikte (Stufe 5) | | ✓ | | geplant |
@@ -197,10 +200,10 @@ von keiner Datenbank-Welle ab. Er kann neben P1–P6 laufen.
 
 ## 10. Offene Punkte
 
-- **Z1 Helfer-Schnittstelle:** Reicht die Verbindung nur über die
-  Web-Instanz für alles, was die Oberfläche braucht? Der Owner prüft das;
-  die Alternative (Zugangsdaten zur Datenbank auf dem Gerät) ist nicht
-  gewollt.
+- **Z1 Helfer-Schnittstelle:** geprüft in
+  [`helfer-schnittstelle-pruefung`](../../analysis/helfer-schnittstelle-pruefung.md);
+  Q1, Q4, Q5 entschieden am 07.12.2026, Q2 und Q3 offen. Zugangsdaten zur
+  Datenbank auf dem Gerät bleiben ausgeschlossen.
 - **Z2 Datei-Kennungen:** Der Filesystem-Provider bildet die Kennung aus
   Name, Größe, Zeiten und Inode. Ob das auf einem NAS je Rechner gleich und
   beim Verschieben stabil ist, ist nicht gemessen. Bei viel Bewegung im
