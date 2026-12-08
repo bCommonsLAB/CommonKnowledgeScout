@@ -188,6 +188,21 @@ describe('DocumentCard (Switch)', () => {
     expect(screen.getByText('ThinkPad T480')).toBeTruthy()
   })
 
+  // Befund 09.12.2026: Der Stern lag absolut oben links UEBER dem Titel und
+  // verdeckte seinen Anfang („…sprächsrunde"). Jetzt steht er mit dem Jahr in
+  // einer eigenen Zeile VOR dem Titel, ohne absolut gesetzten Vorfahren.
+  it.each([
+    ['session', { shortTitle: 'Gesprächsrunde zur Generalprobe' }, 'Gesprächsrunde zur Generalprobe'],
+    ['refurbedDevice', { modell: 'ThinkPad T480' }, 'ThinkPad T480'],
+  ] as const)('%s: Stern und Jahr stehen in einer Zeile vor dem Titel, nicht darueber', (typ, felder, titel) => {
+    render(<DocumentCard doc={makeDoc({ ...felder, year: 2026 })} libraryId="lib-1" libraryDetailViewType={typ} />)
+    const stern = screen.getByTestId('source-stars-badge-mock')
+    const ueberschrift = screen.getByText(titel)
+    expect(stern.closest('.absolute')).toBeNull()
+    expect(stern.compareDocumentPosition(ueberschrift) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(stern.parentElement?.textContent).toContain('2026')
+  })
+
   it('bevorzugt doc.detailViewType ueber libraryDetailViewType', () => {
     render(
       <DocumentCard

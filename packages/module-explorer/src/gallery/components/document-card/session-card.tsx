@@ -76,16 +76,43 @@ export function SessionCard({ doc, onClick, libraryId, onToggleFavorite }: Sessi
 
       {/* Content Container */}
       <div className='relative col-start-1 row-start-1 flex flex-col justify-between gap-3 p-4'>
-        {/* OBEN: Titel + Sprecher-Namen */}
-        <div className='pr-8'>
-          <h3 className='text-lg font-semibold leading-tight text-white drop-shadow-lg line-clamp-2'>
-            {doc.shortTitle || doc.title || doc.fileName || 'Session'}
-          </h3>
-          {speakerNames && (
-            <p className='text-sm text-white/90 mt-1 drop-shadow-lg line-clamp-1'>
-              {speakerNames}
-            </p>
-          )}
+        {/* OBEN: Sterne/Kommentare + Jahr in einer eigenen Zeile, darunter Titel +
+            Sprecher-Namen. Frueher lagen die Sterne absolut ueber dem Titel und
+            verdeckten seinen Anfang (Befund 09.12.2026); die Zeile verschwindet,
+            wenn nichts darin steht. */}
+        <div className='flex flex-col gap-2'>
+          <div className='flex items-center gap-1.5 empty:hidden'>
+            <SourceStarsBadge
+              libraryId={libraryId}
+              fileId={doc.fileId}
+              isFavorite={doc.isFavorite === true}
+              favoriteCount={doc.favoriteCount}
+              favoriteVoters={doc.favoriteVoters}
+              onToggleFavorite={onToggleFavorite}
+              variant='light'
+            />
+            <SourceCommentsBadge
+              libraryId={libraryId}
+              fileId={doc.fileId}
+              commentCount={doc.commentCount}
+              variant='light'
+            />
+            {doc.year ? (
+              <div className='ml-auto rounded-full px-2 py-0.5 text-xs font-semibold backdrop-blur-sm bg-black/30 text-white'>
+                {String(doc.year)}
+              </div>
+            ) : null}
+          </div>
+          <div>
+            <h3 className='text-lg font-semibold leading-tight text-white drop-shadow-lg line-clamp-2'>
+              {doc.shortTitle || doc.title || doc.fileName || 'Session'}
+            </h3>
+            {speakerNames && (
+              <p className='text-sm text-white/90 mt-1 drop-shadow-lg line-clamp-1'>
+                {speakerNames}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* UNTEN: Speaker-Icons + Datum/Track */}
@@ -107,31 +134,6 @@ export function SessionCard({ doc, onClick, libraryId, onToggleFavorite }: Sessi
             )}
           </div>
         </div>
-      </div>
-
-      {/* Jahr-Badge oben rechts */}
-      {doc.year && (
-        <div className='absolute top-3 right-3 rounded-full px-2 py-0.5 text-xs font-semibold backdrop-blur-sm bg-black/30 text-white'>
-          {String(doc.year)}
-        </div>
-      )}
-
-      <div className='absolute top-3 left-3 z-10 flex items-center gap-1.5'>
-        <SourceStarsBadge
-          libraryId={libraryId}
-          fileId={doc.fileId}
-          isFavorite={doc.isFavorite === true}
-          favoriteCount={doc.favoriteCount}
-          favoriteVoters={doc.favoriteVoters}
-          onToggleFavorite={onToggleFavorite}
-          variant='light'
-        />
-        <SourceCommentsBadge
-          libraryId={libraryId}
-          fileId={doc.fileId}
-          commentCount={doc.commentCount}
-          variant='light'
-        />
       </div>
 
       {/* Hover-Linie unten */}

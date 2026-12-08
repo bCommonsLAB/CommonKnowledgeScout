@@ -1456,14 +1456,14 @@ async function findDocsGroupedMongo(
         ? { $ifNull: ['$docMetaJson.category', '$docMetaJson.handlungsfeld'] }
         : { $ifNull: [`$${groupBy}`, `$docMetaJson.${groupBy}`] }
 
-  // Normierung: leere/null Werte als "Ohne Zuordnung" / "Ohne Jahrgang"
+  // Normierung: fehlende, null und leere Werte als "Ohne Zuordnung" / "Ohne Jahrgang".
+  // Das aeussere $ifNull macht aus einem FEHLENDEN Feld '' — `$eq: [fehlend, null]`
+  // ist in MongoDB false. Ohne das entstand eine eigene Gruppe `null` („Jahr null"),
+  // sobald ein Dokument weder `year` noch `docMetaJson.year` hatte (Befund 09.12.2026).
   const noGroupLabel = isYear ? NO_GROUP_YEAR : NO_GROUP_OTHER
+  const keyOrEmpty: Document = { $ifNull: [groupKeyExpr, ''] }
   const normalizedGroupKey: Document = {
-    $cond: {
-      if: { $or: [{ $eq: [groupKeyExpr, null] }, { $eq: [groupKeyExpr, ''] }] },
-      then: noGroupLabel,
-      else: groupKeyExpr,
-    },
+    $cond: { if: { $eq: [keyOrEmpty, ''] }, then: noGroupLabel, else: keyOrEmpty },
   }
 
   // Aggregation: distinct group keys, sortiert, dann skip/limit für "Seite"
@@ -1515,39 +1515,11 @@ async function findDocsGroupedMongo(
   const groups: Array<{ key: string | number; items: DocCardMeta[] }> = []
 
   for (const key of keys) {
-    let groupFilter: Record<string, unknown>
-    if (key === noGroupLabel) {
-      if (isYear) {
-        groupFilter = {
-          $and: [
-            { $or: [{ year: null }, { year: { $exists: false } }, { year: '' }] },
-            { $or: [{ 'docMetaJson.year': null }, { 'docMetaJson.year': { $exists: false } }, { 'docMetaJson.year': '' }] },
-          ],
-        }
-      } else if (groupBy === 'category') {
-        groupFilter = {
-          $and: [
-            { $or: [{ 'docMetaJson.category': null }, { 'docMetaJson.category': { $exists: false } }, { 'docMetaJson.category': '' }] },
-            { $or: [{ 'docMetaJson.handlungsfeld': null }, { 'docMetaJson.handlungsfeld': { $exists: false } }, { 'docMetaJson.handlungsfeld': '' }] },
-          ],
-        }
-      } else {
-        groupFilter = {
-          $and: [
-            { $or: [{ [groupBy]: null }, { [groupBy]: { $exists: false } }, { [groupBy]: '' }] },
-            { $or: [{ [`docMetaJson.${groupBy}`]: null }, { [`docMetaJson.${groupBy}`]: { $exists: false } }, { [`docMetaJson.${groupBy}`]: '' }] },
-          ],
-        }
-      }
-    } else {
-      if (isYear) {
-        groupFilter = { $or: [{ year: key }, { 'docMetaJson.year': key }] }
-      } else if (groupBy === 'category') {
-        groupFilter = { $or: [{ 'docMetaJson.category': key }, { 'docMetaJson.handlungsfeld': key }] }
-      } else {
-        groupFilter = { $or: [{ [groupBy]: key }, { [`docMetaJson.${groupBy}`]: key }] }
-      }
-    }
+    // Mitglieder einer Gruppe ueber DENSELBEN Ausdruck wie der Schluessel: Jedes
+    // Dokument liegt in genau einer Gruppe. Vorher beschrieb ein eigener Filter
+    // die Mitglieder, und der wich vom Schluessel ab — `{ year: null }` traf auch
+    // Dokumente der Gruppe „Ohne Jahrgang", die dadurch doppelt erschienen.
+    const groupFilter = { $expr: { $eq: [normalizedGroupKey, key] } }
 
     // Aggregation pro Gruppe: $match -> [$lookup falls fuer Sort noetig]
     // -> $sort -> $lookup -> $project. Dadurch erhaelt jede Karte
