@@ -48,8 +48,8 @@ describe('freigabeFuerBrueckenquelle', () => {
     expect(await freigabeFuerBrueckenquelle(library, 'q1', undefined)).toBe('intern')
   })
 
-  it('Wunsch „intern“ fuer eine neue Datei: bis F3 abgewiesen', async () => {
-    await expect(freigabeFuerBrueckenquelle(library, 'q1', 'intern')).rejects.toThrow(FreigabeFehler)
+  it('Wunsch „intern“ fuer eine neue Datei: angenommen (seit F3)', async () => {
+    expect(await freigabeFuerBrueckenquelle(library, 'q1', 'intern')).toBe('intern')
   })
 
   it('Wunsch weicht vom bestehenden Twin ab: abgewiesen (Wechsel ist F4)', async () => {

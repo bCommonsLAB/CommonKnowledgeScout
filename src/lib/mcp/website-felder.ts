@@ -27,6 +27,9 @@ export const GESPERRTE_FELDER: ReadonlySet<string> = new Set([
   'publication',
   'translations',
   'translationStatus',
+  // E16: Die Freigabe der Datei wechselt nur ueber einen eigenen Weg (Welle F4),
+  // der die Medienablage aufraeumt — nie als Feld-Patch.
+  'freigabe',
 ])
 
 export interface FeldAenderungen {
