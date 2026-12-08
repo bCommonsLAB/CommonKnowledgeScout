@@ -4,6 +4,9 @@
  * Umsetzungen: `worker-herzschlag-mongo.ts` (Server) und `worker-herzschlag-sql.ts`
  * (PostgreSQL/PGlite); Fassade `worker-herzschlag-repo.ts`. Nur einfache Daten.
  */
+
+import 'server-only'
+
 /** Nach so vielen Sekunden ohne Herzschlag verschwindet der Eintrag (MongoDB: TTL-Index, SQL: beim Schreiben). */
 export const HERZSCHLAG_TTL_SEKUNDEN = 7 * 24 * 3600
 

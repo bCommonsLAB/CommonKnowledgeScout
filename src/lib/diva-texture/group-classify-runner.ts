@@ -30,12 +30,14 @@ import {
   type Pass1Classification,
 } from './group-classify'
 import { FileLogger } from '@/lib/debug/logger'
+import type { IndexOrt } from '@/lib/repositories/index-ort'
+import { f } from '@/lib/repositories/index-filter'
 
 /** Eingaben fuer den Propagations-Lauf. */
 export interface GroupClassifyRunArgs {
   library: Library
-  /** Mongo-Collection-Key der Library. */
-  libraryKey: string
+  /** Wo der Index der Library liegt (Welle P6). */
+  ort: IndexOrt
   libraryId: string
   userEmail: string
   groupName: string
@@ -146,7 +148,7 @@ export async function runGroupClassification(
 ): Promise<GroupClassifyRunResult> {
   const {
     library,
-    libraryKey,
+    ort,
     libraryId,
     userEmail,
     groupName,
@@ -155,8 +157,8 @@ export async function runGroupClassification(
   } = args
 
   // 1. Mitglieder + ihre Snapshots laden
-  const groupQuery = { 'docMetaJson.group_name': groupName }
-  const { items: docs } = await findDocs(libraryKey, libraryId, groupQuery, {
+  const groupQuery = [f.gleich('docMetaJson.group_name', groupName)]
+  const { items: docs } = await findDocs(ort, groupQuery, {
     userEmail,
     limit: 500,
   })
@@ -271,7 +273,7 @@ export async function runGroupClassification(
       artifactKey,
       markdown: patchedMarkdown,
     })
-    await setDocPass1Classification(libraryKey, member.fileId, {
+    await setDocPass1Classification(ort, member.fileId, {
       material_class: classification.material_class,
       material_type: classification.material_type,
       confidence_class: classification.confidence_class,

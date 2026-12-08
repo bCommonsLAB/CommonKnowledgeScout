@@ -15,6 +15,7 @@
  * @module media
  */
 
+import 'server-only'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { inboxUsernameFromEmail } from '@/lib/storage/inbox/inbox-provider-entry'

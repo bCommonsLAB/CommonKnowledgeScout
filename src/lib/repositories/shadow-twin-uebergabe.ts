@@ -18,6 +18,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Quellkennung } from '@/lib/shadow-twin/quellkennung'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { ensureShadowTwinIndexes, getShadowTwinCollection, type ShadowTwinDocument } from './shadow-twin-repo'

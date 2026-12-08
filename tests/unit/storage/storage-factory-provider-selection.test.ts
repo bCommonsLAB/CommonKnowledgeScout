@@ -18,6 +18,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { StorageFactory } from '@/lib/storage/storage-factory'
+import { serverStorageDrivers } from '@/lib/storage/storage-factory-server'
 import type { ClientLibrary, StorageProviderType } from '@/types/library'
 
 function makeLibrary(id: string, type: StorageProviderType, overrides: Partial<ClientLibrary> = {}): ClientLibrary {
@@ -35,7 +36,7 @@ function makeLibrary(id: string, type: StorageProviderType, overrides: Partial<C
 interface FactoryInternals {
   providers: Map<string, unknown>
   libraries: ClientLibrary[]
-  serverContext: boolean
+  serverDrivers: unknown
   userEmail: string | null
   apiBaseUrl: string | null
 }
@@ -44,7 +45,7 @@ function resetSingleton(): void {
   const factory = StorageFactory.getInstance() as unknown as FactoryInternals
   factory.providers.clear()
   factory.libraries = []
-  factory.serverContext = false
+  factory.serverDrivers = null
   factory.userEmail = null
   factory.apiBaseUrl = null
 }
@@ -86,7 +87,7 @@ describe('StorageFactory.getProvider — Provider-Auswahl je library.type', () =
 
   it('liefert InboxBlobProvider fuer library.type="inbox" im Server-Kontext', async () => {
     const factory = StorageFactory.getInstance()
-    factory.setServerContext(true)
+    factory.setServerDrivers(serverStorageDrivers)
     factory.setLibraries([makeLibrary('lib-inbox', 'inbox')])
 
     const provider = await factory.getProvider('lib-inbox')

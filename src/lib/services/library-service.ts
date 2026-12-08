@@ -23,6 +23,7 @@
  * - @/types/library: Library type definitions
  */
 
+import 'server-only'
 import { Library, ClientLibrary, FavoriteEntry } from '@/types/library';
 import { shouldShowOnHomepage } from '@/lib/public-publishing';
 import { normalizeEmail } from '@/lib/auth/user-email';
@@ -44,6 +45,7 @@ import {
   isPublicSlugTaken,
 } from '@/lib/repositories/libraries-suche-repo';
 import { geteilterZugang } from '@/lib/repositories/library-geteilter-zugang';
+import { WebInstanzFehler } from '@/lib/verbindung/fern-lesen';
 
 export type { UserLibraries } from '@/lib/repositories/libraries-repo';
 
@@ -226,7 +228,7 @@ export class LibraryService {
    * um zirkuläre Abhängigkeiten zu vermeiden (beide importieren LibraryService).
    */
   private async hasSharedAccess(libraryId: string, normalizedEmail: string): Promise<boolean> {
-    const zugang = await geteilterZugang();
+    const zugang = await geteilterZugang(libraryId);
     if (!zugang.moeglich(libraryId)) return false;
     return zugang.hatZugang(libraryId, normalizedEmail);
   }
@@ -461,6 +463,9 @@ export class LibraryService {
         transcriptionLanguages: Array.isArray(lib.config?.transcriptionLanguages) ? lib.config.transcriptionLanguages : [],
         // P6: Voreinstellung des Ingest-Anhangs; fehlt = AN (dokumentierter Standard), kein Secret.
         ingestSourceAppendix: lib.config?.ingestSourceAppendix !== false,
+        // E16/F1: Mindest-Freigabe der Dateien; fehlt = Vorgabe (Regel in src/lib/freigabe/freigabe.ts), kein Secret.
+        // Durchgereicht wie gespeichert: Ein unbekannter Wert bleibt sichtbar und faellt beim Lesen auf.
+        mindestFreigabe: lib.config?.mindestFreigabe,
         // Agentensicht-Konventionen (Welle 1/3): reine Scan-/Anzeige-Regeln, kein Secret.
         agentView: lib.config?.agentView,
         // Plan 2 · W-C: Kuratierung der „Inhalte erfassen"-Wizards (kein Secret).
@@ -651,6 +656,9 @@ export class LibraryService {
     try {
       return await findLibraryById(libraryId);
     } catch (error) {
+      // Verbundene Library (Welle H2): „nicht erreichbar“, „widerrufen“, „kein
+      // Zugriff“ sind Antworten fuer die Person, kein „nicht gefunden“.
+      if (error instanceof WebInstanzFehler) throw error;
       console.error('[LibraryService] Fehler beim Abrufen der Bibliothek nach ID:', error);
       return null;
     }

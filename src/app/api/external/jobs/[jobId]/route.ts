@@ -30,6 +30,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuth } from '@/lib/auth/server';
 import { currentUser } from '@/lib/auth/server';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
+import { auftraegeDerLibrary } from '@/lib/repositories/auftraege-der-library';
 // import { FileSystemProvider } from '@/lib/storage/filesystem-provider';
 // import { ImageExtractionService } from '@/lib/transform/image-extraction-service';
 // import { TransformService } from '@/lib/transform/transform-service';
@@ -93,8 +94,12 @@ export async function GET(
       if (!userEmail) return NextResponse.json({ error: 'Benutzer-E-Mail nicht verfügbar' }, { status: 403 });
     }
 
-    const repo = new ExternalJobsRepository();
-    const job = await repo.get(jobId);
+    // Welle H4: Mit `?libraryId=` gilt die Library — bei einer verbundenen Library
+    // liegt der Auftrag an der Web-Instanz und kommt ueber `auftraegeDerLibrary`.
+    const libraryIdParam = new URL(_request.url).searchParams.get('libraryId')?.trim() || '';
+    const job = libraryIdParam
+      ? await (await auftraegeDerLibrary(libraryIdParam)).holen(userEmail, jobId)
+      : await new ExternalJobsRepository().get(jobId);
     if (!job) return NextResponse.json({ error: 'Job nicht gefunden' }, { status: 404 });
 
     if (job.userEmail !== userEmail) {

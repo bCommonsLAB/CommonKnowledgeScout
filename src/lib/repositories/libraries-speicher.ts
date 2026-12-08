@@ -15,6 +15,8 @@
  * derselben Library), nimmt MongoDB die natuerliche Reihenfolge, SQL die nach
  * Besitzer und Stelle. Bei eindeutigen Daten ist das Ergebnis gleich.
  */
+
+import 'server-only'
 import type { FavoriteEntry, Library } from '@/types/library'
 
 /** Ein Konto mit seinen Libraries (in MongoDB ein Dokument der Sammlung). */

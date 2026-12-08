@@ -32,6 +32,7 @@ import { getBaseBudget, canAccumulate, getTokenBudget, estimateTokensFromText, c
 import { extractFacetMetadata } from './metadata-extractor'
 import { TOC_QUESTION } from '@/lib/chat/constants'
 import { getRetrieverContext } from '@/lib/chat/retriever-context'
+import { inMongoFilter } from '@/lib/repositories/index-filter-mongo'
 
 const env = {
   maxDocs: Number(process.env.SUMMARY_MAX_DOCS ?? 150),
@@ -121,7 +122,7 @@ export const summariesMongoRetriever: ChatRetriever = {
 
     // Retriever-Context laden (enthält alle benötigten Konfigurationswerte)
     const retrieverCtx = await getRetrieverContext(input.userEmail || '', input.libraryId)
-    const { ctx, libraryKey, facetDefs } = retrieverCtx
+    const { ctx, facetDefs } = retrieverCtx
     const isEventMode = ctx.chat.gallery.detailViewType === 'session'
     
     // HINWEIS: Wir nutzen hier vector-repo für MongoDB Vector Search.
@@ -135,7 +136,7 @@ export const summariesMongoRetriever: ChatRetriever = {
     
     // Im Event-Modus keine Chapters laden (Performance-Optimierung)
     // Dokumente werden nach upsertedAt abwärts sortiert (neueste zuerst)
-    const items = await findDocSummaries(libraryKey, input.libraryId, input.filters, { 
+    const items = await findDocSummaries(retrieverCtx.ort, input.filters, { 
       limit: env.maxDocs, 
       sort: { upsertedAt: -1 } 
     }, isEventMode)
@@ -311,7 +312,8 @@ export const summariesMongoRetriever: ChatRetriever = {
       usedInPrompt: sources.length,
       decision: mode,
       filtersEffective: {
-        normalized: input.filters || {},
+        // Protokoll: Filter in der Mongo-Form wie vor P6
+        normalized: inMongoFilter(input.filters || []),
       },
     })
 

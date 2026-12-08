@@ -17,13 +17,13 @@
  * @usedIn src/lib/external-jobs/phase-doc-teppich.ts
  */
 
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { findLibraryMetaDocs } from '@/lib/repositories/index-meta-lesen'
 import { updateMetaFieldsBulk, type MetaFeldUpdate } from '@/lib/repositories/index-meta-schreiben'
 import type { Library } from '@/types/library'
 import { berechneTeppichLagen, type TeppichEingabe } from './teppich-lage'
 import { TEPPICH_PROJEKTION, istTeppichInhalt, leseTeppichEingabe, leseWolkeVorher, type TeppichMetaZeile } from './teppich-felder'
 import { berechneWolke, type WolkenEingabe } from './teppich-wolke'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const SCHREIB_BATCH = 500
 
@@ -48,8 +48,8 @@ export async function computeAndStoreTeppich(
   libraryId: string,
   onProgress?: (done: number, total: number) => Promise<void> | void,
 ): Promise<TeppichPersistResult> {
-  const libraryKey = getCollectionNameForLibrary(library)
-  const zeilen = await findLibraryMetaDocs(libraryKey, libraryId, TEPPICH_PROJEKTION) as unknown as TeppichMetaZeile[]
+  const ort = indexOrtFuer(library)
+  const zeilen = await findLibraryMetaDocs(ort, TEPPICH_PROJEKTION) as unknown as TeppichMetaZeile[]
 
   let ausgelassenWebsite = 0
   let ohneKennung = 0
@@ -100,7 +100,7 @@ export async function computeAndStoreTeppich(
         ...(l.gewicht === null ? { unset: ['docMetaJson.teppich_gewicht'] } : {}),
       }
     })
-    const res = await updateMetaFieldsBulk(libraryKey, ops)
+    const res = await updateMetaFieldsBulk(ort, ops)
     geschrieben += res.matchedCount
     if (onProgress) await onProgress(Math.min(start + SCHREIB_BATCH, ergebnis.lagen.length), ergebnis.lagen.length)
   }

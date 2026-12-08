@@ -30,23 +30,31 @@
  * - crypto: UUID generation
  */
 
+import 'server-only'
 import crypto from 'crypto'
 import type { QueryLog, QueryRetrievalStep } from '@/types/query-log'
 import { createCacheHash } from '@/lib/chat/utils/cache-key-utils'
 import { buildCacheHashParams } from '@/lib/chat/utils/cache-hash-builder'
 import type { Library } from '@/types/library'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { countMetaDocs, countMetaDocsByFilter } from '@/lib/repositories/index-meta-lesen'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { logFuerLeser } from './query-log-zugriff'
-import { waehleUmsetzung } from './umsetzung'
+import { waehleUmsetzung, type UmsetzungFuer } from './umsetzung'
 import { mongoFragen } from '@/lib/repositories/queries-mongo'
 import { sqlFragen } from '@/lib/repositories/queries-sql'
+import { webFragen } from '@/lib/repositories/queries-web'
 import type { FragenBesitz, FragenSpeicher } from '@/lib/repositories/queries-speicher'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import type { IndexFilter } from '@/lib/repositories/index-filter'
 
-/** Umsetzung nach `KS_DB_MODE` (auch fuer `queries-popular`, `-verbrauch`, `-verwaltung`). */
-export async function fragenSpeicher(): Promise<FragenSpeicher> {
-  return waehleUmsetzung<FragenSpeicher>({ mongodb: mongoFragen, postgres: sqlFragen })
+/**
+ * Umsetzung nach `KS_DB_MODE` (auch fuer `queries-popular`, `-verbrauch`,
+ * `-verwaltung`); mit Library auch ueber ihre Web-Instanz (Welle H2).
+ * Aufrufe nur mit `queryId` (Schritt anhaengen, Teil aendern) gehoeren zum
+ * Fragen-Stellen, das fuer eine verbundene Library schon beim Anlegen scheitert.
+ */
+export async function fragenSpeicher(fuer?: UmsetzungFuer): Promise<FragenSpeicher> {
+  return waehleUmsetzung<FragenSpeicher>({ mongodb: mongoFragen, postgres: sqlFragen, webInstanz: webFragen }, fuer)
 }
 
 function besitz(userEmail: string | undefined, sessionId: string | undefined): FragenBesitz | null {
@@ -80,9 +88,9 @@ interface InsertQueryLogInput
  */
 export async function getDocumentCount(library: Library): Promise<number> {
   try {
-    const libraryKey = getCollectionNameForLibrary(library)
+    const ort = indexOrtFuer(library)
     // Zähle nur Meta-Dokumente (kind: 'meta') in der Collection
-    return await countMetaDocs(libraryKey)
+    return await countMetaDocs(ort)
   } catch (error) {
     // Bei Fehler: Logge und verwende 0 (Cache wird dann nicht invalidiert)
     console.error('[queries-repo] Fehler beim Ermitteln der Dokumentenanzahl:', error)
@@ -98,25 +106,17 @@ export async function getDocumentCount(library: Library): Promise<number> {
  * wenn neue Dokumente hinzugefügt werden, die zu den Filtern passen.
  * 
  * @param library - Die Library (mit Config)
- * @param filter - MongoDB-Filter für Dokumente (z.B. { track: { $in: ['Community track'] } })
+ * @param filter - Filter-Beschreibung (z.B. track einer der Werte ['Community track'])
  * @returns Anzahl der gefilterten Dokumente
  */
 export async function getFilteredDocumentCount(
-  libraryOrId: Library | string,
-  filter: Record<string, unknown>
+  library: Library,
+  filter: IndexFilter
 ): Promise<number> {
   try {
-    let libraryKey: string;
-    if (typeof libraryOrId === 'string') {
-      // Wenn libraryId übergeben wurde, verwende sie direkt als Collection-Name
-      // (getCollectionNameForLibrary verwendet nur library.id und library.config?.chat?.vectorStore?.collectionName)
-      libraryKey = libraryOrId;
-    } else {
-      libraryKey = getCollectionNameForLibrary(libraryOrId);
-    }
     // Zähle gefilterte Meta-Dokumente (kind: 'meta')
     // Wenn kein Filter vorhanden ist, zähle alle Meta-Dokumente
-    return await countMetaDocsByFilter(libraryKey, filter)
+    return await countMetaDocsByFilter(indexOrtFuer(library), filter)
   } catch (error) {
     // Bei Fehler: Logge und verwende 0 (Cache wird dann nicht invalidiert)
     console.error('[queries-repo] Fehler beim Ermitteln der gefilterten Dokumentenanzahl:', error)
@@ -224,7 +224,7 @@ export async function insertQueryLog(doc: InsertQueryLogInput): Promise<string> 
     cacheHash, // SHA-256 Hash für schnelle Cache-Lookups
     cacheParams, // Cache-Parameter zusammengefasst (für einfaches Debugging)
   }
-  await (await fragenSpeicher()).anlegen(payload)
+  await (await fragenSpeicher({ libraryId: payload.libraryId })).anlegen(payload)
   return queryId
 }
 
@@ -249,7 +249,7 @@ export async function getQueryLogById(args: { libraryId: string; queryId: string
   if (!args.userEmail && !args.sessionId) {
     throw new Error('Entweder userEmail oder sessionId muss angegeben werden')
   }
-  const log = await (await fragenSpeicher()).lesen(args.libraryId, args.queryId)
+  const log = await (await fragenSpeicher({ libraryId: args.libraryId })).lesen(args.libraryId, args.queryId)
   if (!log) return null
   return logFuerLeser(log, { userEmail: args.userEmail, sessionId: args.sessionId })
 }
@@ -263,7 +263,7 @@ export async function listRecentQueries(args: { libraryId: string; userEmail?: s
   }
   // Wenn chatId angegeben, filtere danach; sonst filtere nach libraryId
   const ort = args.chatId ? { chatId: args.chatId } : { libraryId: args.libraryId }
-  const rows = await (await fragenSpeicher()).juengste(wer, ort, lim)
+  const rows = await (await fragenSpeicher({ libraryId: args.libraryId })).juengste(wer, ort, lim)
   // Erzwinge den erwarteten Teiltyp per Mapping, um Driver-Document zu eliminieren
   // Extrahiere Felder aus cacheParams, falls vorhanden (für neue Einträge)
   return rows.map(r => ({
@@ -308,7 +308,7 @@ export async function listRecentQueries(args: { libraryId: string; userEmail?: s
  */
 export async function deleteQueryLog(queryId: string, userEmail?: string, sessionId?: string, libraryId?: string): Promise<boolean> {
   // Wenn libraryId gesetzt ist (für Owner-Berechtigung), prüfe nur libraryId
-  if (libraryId) return (await fragenSpeicher()).loeschen(queryId, { libraryId })
+  if (libraryId) return (await fragenSpeicher({ libraryId })).loeschen(queryId, { libraryId })
   // Normale Löschung: Prüfe userEmail oder sessionId
   const wer = besitz(userEmail, sessionId)
   if (!wer) {
@@ -355,7 +355,7 @@ export async function findQueryByQuestionAndContext(args: {
 }): Promise<QueryLog | null> {
   if (args.cacheHash !== undefined) {
     if (args.cacheHash === '') throw new Error('[findQueryByQuestionAndContext] Leerer cacheHash übergeben')
-    return (await fragenSpeicher()).cacheTreffer(args.cacheHash, args.libraryId)
+    return (await fragenSpeicher({ libraryId: args.libraryId })).cacheTreffer(args.cacheHash, args.libraryId)
   }
   
   // NOTE: userEmail und sessionId werden nicht mehr für Cache-Suche verwendet
@@ -398,5 +398,5 @@ export async function findQueryByQuestionAndContext(args: {
   // userEmail und sessionId werden nicht mehr für Cache-Suche verwendet
   // WICHTIG: Suche nur nach Einträgen mit answer oder storyTopicsData (unabhängig vom Status)
   // Suche nach der neuesten passenden Query (sortiert nach createdAt)
-  return (await fragenSpeicher()).cacheTreffer(cacheHash, args.libraryId)
+  return (await fragenSpeicher({ libraryId: args.libraryId })).cacheTreffer(cacheHash, args.libraryId)
 }

@@ -15,41 +15,42 @@
  * nicht fuer Galerie oder Dokument-Abruf.
  */
 
+import { f, type IndexBedingung, type IndexFilter } from '@/lib/repositories/index-filter'
+import type { IndexOrt } from '@/lib/repositories/index-ort'
 import { findWebsiteFileIds } from '@/lib/repositories/website-file-ids'
 
-function istObjekt(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function nurTexte(werte: unknown, woher: string): string[] {
-  if (!Array.isArray(werte) || !werte.every((w): w is string => typeof w === 'string')) {
+function nurTexte(werte: unknown[], woher: string): string[] {
+  if (!werte.every((w): w is string => typeof w === 'string')) {
     throw new Error(`Webseiten-Ausschluss: fileId.${woher} ist keine Liste von Texten`)
   }
   return werte
 }
 
 /**
- * Nimmt die Webseiten aus einem `fileId`-Filter (rein, ohne Datenbank).
- * Ein vorhandener Einschluss (`$in`, einzelner Wert) wird um die Webseiten
- * gekuerzt, ein vorhandener Ausschluss (`$nin`) erweitert. Jede andere Form
- * wirft — kein stilles Ueberschreiben (no-silent-fallbacks).
+ * Nimmt die Webseiten aus der `fileId`-Bedingung eines Filters (rein, ohne
+ * Datenbank). Ein vorhandener Einschluss („einer", „gleich") wird um die
+ * Webseiten gekuerzt, ein vorhandener Ausschluss („keiner") erweitert, ohne
+ * Bedingung kommt ein Ausschluss dazu. Jede andere Form wirft — kein stilles
+ * Ueberschreiben (no-silent-fallbacks). Liefert einen neuen Filter.
  */
-export function fileIdFilterOhneWebseiten(vorhanden: unknown, webseiten: string[]): unknown {
-  if (webseiten.length === 0) return vorhanden
+export function filterOhneWebseiten(filter: IndexFilter, webseiten: string[]): IndexFilter {
+  if (webseiten.length === 0) return filter
   const raus = new Set(webseiten)
-  if (vorhanden === undefined || vorhanden === null) return { $nin: webseiten }
-  if (typeof vorhanden === 'string') return raus.has(vorhanden) ? { $in: [] } : vorhanden
-  if (Array.isArray(vorhanden)) return { $in: nurTexte(vorhanden, 'Liste').filter((id) => !raus.has(id)) }
-  if (istObjekt(vorhanden)) {
-    const keys = Object.keys(vorhanden)
-    if (keys.length === 1 && keys[0] === '$in') {
-      return { $in: nurTexte(vorhanden.$in, '$in').filter((id) => !raus.has(id)) }
-    }
-    if (keys.length === 1 && keys[0] === '$nin') {
-      return { $nin: [...new Set([...nurTexte(vorhanden.$nin, '$nin'), ...webseiten])] }
-    }
+  const stellen = filter.flatMap((b, i) => ('feld' in b && b.feld === 'fileId' ? [i] : []))
+  if (stellen.length === 0) return [...filter, f.keiner('fileId', webseiten)]
+  if (stellen.length > 1) throw new Error('Webseiten-Ausschluss: mehrere fileId-Bedingungen')
+  const alt = filter[stellen[0]]
+  let neu: IndexBedingung
+  if (alt.art === 'gleich' && typeof alt.wert === 'string') {
+    neu = raus.has(alt.wert) ? f.einer('fileId', []) : alt
+  } else if (alt.art === 'einer') {
+    neu = f.einer('fileId', nurTexte(alt.werte, '$in').filter((id) => !raus.has(id)))
+  } else if (alt.art === 'keiner') {
+    neu = f.keiner('fileId', [...new Set([...nurTexte(alt.werte, '$nin'), ...webseiten])])
+  } else {
+    throw new Error(`Webseiten-Ausschluss: unbekannte Form des fileId-Filters (${JSON.stringify(alt)})`)
   }
-  throw new Error(`Webseiten-Ausschluss: unbekannte Form des fileId-Filters (${JSON.stringify(vorhanden)})`)
+  return filter.map((b, i) => (i === stellen[0] ? neu : b))
 }
 
 /**
@@ -57,13 +58,10 @@ export function fileIdFilterOhneWebseiten(vorhanden: unknown, webseiten: string[
  * aus. Der Filter wird IN-PLACE veraendert und zurueckgegeben (wie
  * `applyDraftExclusionToChunkFilter`).
  */
-export async function applyWebsiteExclusionToChunkFilter(
-  filter: Record<string, unknown>,
-  libraryKey: string,
-  libraryId: string,
-): Promise<Record<string, unknown>> {
-  const webseiten = await findWebsiteFileIds(libraryKey, libraryId)
+export async function applyWebsiteExclusionToChunkFilter(filter: IndexFilter, ort: IndexOrt): Promise<IndexFilter> {
+  const webseiten = await findWebsiteFileIds(ort)
   if (webseiten.length === 0) return filter
-  filter.fileId = fileIdFilterOhneWebseiten(filter.fileId, webseiten)
+  const neu = filterOhneWebseiten(filter, webseiten)
+  filter.splice(0, filter.length, ...neu)
   return filter
 }

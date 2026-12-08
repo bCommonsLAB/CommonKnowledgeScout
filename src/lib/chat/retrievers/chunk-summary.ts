@@ -28,6 +28,7 @@ import { markStepStart, markStepEnd, appendRetrievalStep as logAppend } from '@/
 import { extractFacetMetadata } from './metadata-extractor'
 import { findDocs } from '@/lib/repositories/vector-repo'
 import { findChunksOfFiles } from '@/lib/repositories/index-abschnitte-repo'
+import { inMongoFilter } from '@/lib/repositories/index-filter-mongo'
 import { getRetrieverContext } from '@/lib/chat/retriever-context'
 
 const env = {
@@ -41,6 +42,8 @@ export const chunkSummaryRetriever: ChatRetriever = {
     // Retriever-Context laden (enthält alle benötigten Konfigurationswerte)
     const retrieverCtx = await getRetrieverContext(input.userEmail || '', input.libraryId)
     const { libraryKey, facetDefs } = retrieverCtx
+    // Protokoll: Filter in der Mongo-Form wie vor P6 (gespeicherte Frage-Logs bleiben gleich)
+    const protokollFilter = inMongoFilter(input.filters || [])
 
     const budget = getBaseBudget(input.answerLength)
 
@@ -48,7 +51,7 @@ export const chunkSummaryRetriever: ChatRetriever = {
     
     let stepList = markStepStart({ indexName: libraryKey, namespace: '', stage: 'list', level: 'chunkSummary' })
     
-    const docs = await findDocs(libraryKey, input.libraryId, input.filters || {}, {
+    const docs = await findDocs(retrieverCtx.ort, input.filters || [], {
       limit: env.maxDocs,
       sort: { upsertedAt: -1 },
     })
@@ -68,7 +71,7 @@ export const chunkSummaryRetriever: ChatRetriever = {
         candidatesCount: 0,
         usedInPrompt: 0,
         filtersEffective: {
-          normalized: input.filters || {},
+          normalized: protokollFilter,
         },
       })
       return { sources: [], timing: { retrievalMs: Date.now() - t0 }, stats: { candidatesCount: 0, usedInPrompt: 0 } }
@@ -86,7 +89,7 @@ export const chunkSummaryRetriever: ChatRetriever = {
       candidatesCount: fileIds.length,
       usedInPrompt: fileIds.length,
       filtersEffective: {
-        normalized: input.filters || {},
+        normalized: protokollFilter,
       },
     })
 
@@ -96,14 +99,14 @@ export const chunkSummaryRetriever: ChatRetriever = {
       namespace: '', 
       stage: 'query',
       level: 'chunkSummary',
-      filtersEffective: { normalized: input.filters || {} },
+      filtersEffective: { normalized: protokollFilter },
       queryVectorInfo: { source: 'question' }, // Keine Embedding-Suche (verwendet 'question' als Fallback)
     })
     
     // Direkte MongoDB-Abfrage ohne Vector Search
     const chunks = await findChunksOfFiles(
-      libraryKey,
-      { libraryId: input.libraryId, user: input.userEmail || '', fileIds },
+      retrieverCtx.ort,
+      { user: input.userEmail || '', fileIds },
       {
           _id: 1,
           fileId: 1,
@@ -177,7 +180,7 @@ export const chunkSummaryRetriever: ChatRetriever = {
       level: 'chunkSummary',
       topKRequested: allChunks.length,
       topKReturned: allChunks.length,
-      filtersEffective: { normalized: input.filters || {} },
+      filtersEffective: { normalized: protokollFilter },
       timingMs: stepQuery.timingMs,
       startedAt: stepQuery.startedAt,
       endedAt: stepQuery.endedAt,

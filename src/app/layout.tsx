@@ -27,7 +27,12 @@
 import "@/styles/globals.css"
 import { GeistSans } from 'geist/font/sans';
 import { ThemeProvider, QueryProvider } from "@ks/shell/providers"
-import { TooltipProvider, Toaster as HookToaster } from '@ks/ui'
+// Bewusst die Unterpfade, nicht die Sammel-Einstiege: Das Layout ist eine
+// Server-Komponente. Holt sie einen Baustein ueber einen Sammel-Einstieg, nimmt
+// der Build ALLE Client-Bausteine dahinter in den ersten Code jeder Seite
+// (Analyse docs/analysis/ladezeiten-und-nachladen.md, Welle L1).
+import { TooltipProvider } from '@ks/ui/tooltip'
+import { Toaster as HookToaster } from '@ks/ui/toaster'
 import { Toaster } from "sonner"
 // Die App hat ZWEI Meldungssysteme: `sonner` und den shadcn-Hook
 // `useToast`. Letzterer wird in 41 Dateien benutzt, seine Anzeige war
@@ -46,7 +51,7 @@ import { AutoAcceptInvites } from "@/components/auth/auto-accept-invites"
 import { ViewerLoggerBridge } from "@/components/providers/viewer-logger-bridge"
 import { LibraryChangeBridge } from "@/components/providers/library-change-bridge"
 import { ClerkGalleryViewerBridge } from "@/components/providers/clerk-gallery-viewer-bridge"
-import { GalleryViewerProvider, ANONYMOUS_VIEWER } from "@ks/module-explorer/react"
+import { GalleryViewerProvider, ANONYMOUS_VIEWER } from "@ks/module-explorer/viewer"
 import { headers, cookies } from 'next/headers'
 import { getLocale, type Locale } from '@ks/i18n'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'

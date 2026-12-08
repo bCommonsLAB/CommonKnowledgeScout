@@ -11,8 +11,11 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
-import { getCollectionOnly } from './vector-repo'
+import { f, type IndexFilter } from './index-filter'
+import { inMongoFilter } from './index-filter-mongo'
+import { waehleIndex, type IndexOrt } from './index-ort'
 
 export interface MetaFeldZeile {
   fileId: string
@@ -56,27 +59,36 @@ function zeile(roh: Document): MetaFeldZeile {
 
 /**
  * Eine Seite Meta-Dokumente als Feldzeilen plus Gesamtzahl. `filter` ist der
- * fertige Mongo-Filter der Galerie (Facetten, Typ, Suche).
+ * Filter der Galerie (Facetten, Typ, Suche) als Beschreibung.
  */
 export async function findeMetaFelder(
-  libraryKey: string,
-  libraryId: string,
-  filter: Record<string, unknown>,
+  ort: IndexOrt,
+  filter: IndexFilter,
   options: { skip: number; limit: number; sort: Record<string, 1 | -1> },
 ): Promise<{ zeilen: MetaFeldZeile[]; total: number }> {
   if (options.limit < 1 || options.limit > META_LISTE_MAX) {
     throw new Error(`limit muss zwischen 1 und ${META_LISTE_MAX} liegen (war ${options.limit})`)
   }
-  const col = await getCollectionOnly(libraryKey)
-  const query = { kind: 'meta', libraryId, ...filter }
   const projektion = {
     _id: 0, fileId: 1, fileName: 1, title: 1, shortTitle: 1, detailViewType: 1,
     upsertedAt: 1, publication: 1, docMetaJson: 1,
   }
-  const [rows, total] = await Promise.all([
-    col.find(query).project(projektion).sort(options.sort).skip(options.skip).limit(options.limit).toArray(),
-    col.countDocuments(query),
-  ])
+  const [rows, total] = await waehleIndex<[Document[], number]>(ort, {
+    mongodb: (col) => {
+      const query = { kind: 'meta', libraryId: ort.libraryId, ...inMongoFilter(filter) }
+      return Promise.all([
+        col.find(query).project(projektion).sort(options.sort).skip(options.skip).limit(options.limit).toArray(),
+        col.countDocuments(query),
+      ])
+    },
+    postgres: (ix) => {
+      const query: IndexFilter = [f.gleich('kind', 'meta'), ...filter]
+      return Promise.all([
+        ix.finde(query, { projektion, sortierung: options.sort, ueberspringen: options.skip, anzahl: options.limit }),
+        ix.zaehle(query),
+      ])
+    },
+  })
   return { zeilen: rows.map(zeile), total }
 }
 
@@ -86,16 +98,15 @@ export async function findeMetaFelder(
  * eine Teilpruefung als vollstaendig auszugeben.
  */
 export async function alleMetaFelder(
-  libraryKey: string,
-  libraryId: string,
-  filter: Record<string, unknown>,
+  ort: IndexOrt,
+  filter: IndexFilter,
   maxDokumente: number,
 ): Promise<{ zeilen: MetaFeldZeile[]; total: number; abgeschnitten: boolean }> {
   const zeilen: MetaFeldZeile[] = []
   let total = 0
   for (let skip = 0; skip < maxDokumente; skip += META_LISTE_MAX) {
     const limit = Math.min(META_LISTE_MAX, maxDokumente - skip)
-    const seite = await findeMetaFelder(libraryKey, libraryId, filter, { skip, limit, sort: { upsertedAt: -1 } })
+    const seite = await findeMetaFelder(ort, filter, { skip, limit, sort: { upsertedAt: -1 } })
     total = seite.total
     zeilen.push(...seite.zeilen)
     if (seite.zeilen.length < limit || zeilen.length >= total) break

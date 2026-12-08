@@ -11,14 +11,17 @@
  * @module repositories
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { TemplateDocument, TemplateDocKind } from '@/lib/templates/template-types'
 import { mongoTemplates } from './template-mongo'
 import { sqlTemplates } from './template-sql'
 import type { TemplateSpeicher } from './template-speicher'
+import { webTemplates } from './template-web'
 
-function speicher(): Promise<TemplateSpeicher> {
-  return waehleUmsetzung({ mongodb: mongoTemplates, postgres: sqlTemplates })
+/** Umsetzung fuer die Library: eigene Datenbank oder ihre Web-Instanz (Welle H2). */
+export function templateSpeicher(libraryId: string): Promise<TemplateSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoTemplates, postgres: sqlTemplates, webInstanz: webTemplates }, { libraryId })
 }
 
 /** Kennung aus Library und Name; diese Kombination ist je Library eindeutig. */
@@ -48,7 +51,7 @@ const debug = (...args: unknown[]) => {
 export class TemplateRepository {
   /** Alle Vorlagen einer Library (Admin: alle), neueste Aenderung zuerst. */
   static async findByLibraryId(libraryId: string, userEmail: string, isAdmin?: boolean): Promise<TemplateDocument[]> {
-    return (await speicher()).liste({ libraryId: await grenze(libraryId, userEmail, isAdmin) })
+    return (await templateSpeicher(libraryId)).liste({ libraryId: await grenze(libraryId, userEmail, isAdmin) })
   }
 
   /**
@@ -56,7 +59,7 @@ export class TemplateRepository {
    * `schema` (siehe `resolveTemplateDocKind`).
    */
   static async findByLibraryIdAndKind(libraryId: string, kind: TemplateDocKind): Promise<TemplateDocument[]> {
-    return (await speicher()).liste({ libraryId, kind })
+    return (await templateSpeicher(libraryId)).liste({ libraryId, kind })
   }
 
   /**
@@ -64,7 +67,7 @@ export class TemplateRepository {
    * auch Altbestand, dessen Kennung nur der Name ist (vor der libraryId-Migration).
    */
   static async findById(templateId: string, libraryId: string, userEmail: string, isAdmin?: boolean): Promise<TemplateDocument | null> {
-    const s = await speicher()
+    const s = await templateSpeicher(libraryId)
     const g = await grenze(libraryId, userEmail, isAdmin)
     const actualId = templateId.includes(':') ? templateId : generateTemplateId(libraryId, templateId)
     let result = await s.finde(actualId, g)
@@ -91,7 +94,7 @@ export class TemplateRepository {
       updatedAt: now,
       version: 1,
     }
-    await (await speicher()).legeAn(document)
+    await (await templateSpeicher(template.libraryId)).legeAn(document)
     return document
   }
 
@@ -106,7 +109,7 @@ export class TemplateRepository {
     const g = await grenze(libraryId, userEmail, isAdmin)
     const existing = await this.findById(templateId, libraryId, userEmail, g === undefined)
     if (!existing) return null
-    return (await speicher()).aendere(existing._id, g, { ...updates, updatedAt: new Date() })
+    return (await templateSpeicher(libraryId)).aendere(existing._id, g, { ...updates, updatedAt: new Date() })
   }
 
   /** Loescht eine Vorlage; false, wenn sie fehlt oder ausserhalb der Library liegt. */
@@ -114,11 +117,11 @@ export class TemplateRepository {
     const g = await grenze(libraryId, userEmail, isAdmin)
     const existing = await this.findById(templateId, libraryId, userEmail, g === undefined)
     if (!existing) return false
-    return (await speicher()).loesche(existing._id, g)
+    return (await templateSpeicher(libraryId)).loesche(existing._id, g)
   }
 
   /** Gibt es in der Library eine Vorlage mit diesem Namen (Kennung `<libraryId>:<name>`)? */
   static async exists(name: string, libraryId: string): Promise<boolean> {
-    return (await (await speicher()).finde(generateTemplateId(libraryId, name), undefined)) !== null
+    return (await (await templateSpeicher(libraryId)).finde(generateTemplateId(libraryId, name), undefined)) !== null
   }
 }

@@ -21,9 +21,9 @@
 
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { LibraryService } from '@/lib/services/library-service'
-import { getCollectionNameForLibrary, findDocs, findDocSummaries } from '@/lib/repositories/vector-repo'
+import { findDocs, findDocSummaries } from '@/lib/repositories/vector-repo'
 import { callLlmJson } from '@/lib/chat/common/llm'
-import { facetsSelectedToMongoFilter } from '@/lib/chat/common/filters'
+import { facetsSelectedToIndexFilter } from '@/lib/chat/common/filters'
 import { MAX_LIBRARY_FOCUS } from '@/lib/documents/relations-limits'
 import { computeCatalogHash } from '@/lib/documents/relations-staleness'
 import {
@@ -42,6 +42,7 @@ import {
 import type { ExternalJob } from '@/types/external-job'
 import { jobKorrelation } from '@/lib/external-jobs/job-korrelation'
 import { mitVerbrauchsSchritt } from '@/lib/verbrauch/erschliessung-erfassen'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const DEFAULT_RELATION_TYPE = 'unterstuetzt'
 const DEFAULT_MODEL = 'gpt-4.1-mini'
@@ -100,7 +101,7 @@ export async function runDocRelationsPhase(job: ExternalJob): Promise<DocRelatio
   // ── 1) Library + Config + Katalog laden ───────────────────────────────────
   const library = await LibraryService.getInstance().getLibraryById(job.libraryId)
   if (!library) throw new Error('phase-doc-relations: Library nicht gefunden')
-  const libraryKey = getCollectionNameForLibrary(library)
+  const ort = indexOrtFuer(library)
 
   // Config ist Quelle der Wahrheit (Job-Optionen übersteuern nur explizit).
   const graphConfig = library.config?.chat?.gallery?.graph
@@ -115,13 +116,13 @@ export async function runDocRelationsPhase(job: ExternalJob): Promise<DocRelatio
   // Aktive Galerie-Filter (falls gesetzt) grenzen den Katalog ein: so kann der
   // Nutzer „in Gruppen" analysieren und bleibt unter MAX_LIBRARY_FOCUS. Ohne
   // Filter = ganzer Katalog (bis CATALOG_LIMIT).
-  const docFilter = facetsSelectedToMongoFilter(opts.filters)
-  const hasFilter = Object.keys(docFilter).length > 0
+  const docFilter = facetsSelectedToIndexFilter(opts.filters)
+  const hasFilter = docFilter.length > 0
 
-  const { items } = await findDocs(libraryKey, job.libraryId, docFilter, { limit: CATALOG_LIMIT })
+  const { items } = await findDocs(ort, docFilter, { limit: CATALOG_LIMIT })
 
   // Summaries separat laden (nicht Teil von DocCardMeta) und per fileId mergen.
-  const summaryRows = await findDocSummaries(libraryKey, job.libraryId, docFilter, { limit: CATALOG_LIMIT }, true)
+  const summaryRows = await findDocSummaries(ort, docFilter, { limit: CATALOG_LIMIT }, true)
   const summaryByFileId = new Map<string, string>()
   for (const r of summaryRows) {
     const s = r.summary || r.teaser || r.docSummary

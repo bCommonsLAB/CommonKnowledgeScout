@@ -14,6 +14,7 @@
  * @module chat
  */
 
+import 'server-only'
 import type { ModellProbe, SprachmodellAenderung } from '@/types/sprachmodell'
 import { llmModelleSpeicher, type LlmModel } from './llm-models-repo'
 

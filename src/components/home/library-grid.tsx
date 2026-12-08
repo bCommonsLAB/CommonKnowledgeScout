@@ -15,7 +15,7 @@ import {
 import { ArrowRight, BookOpen, Presentation, AlertCircle, RefreshCw, Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
-import * as LucideIcons from "lucide-react"
+import { IconByName, type IconComponent } from "@/components/shared/icon-by-name"
 import { useTranslation } from "@ks/i18n/react"
 import type { LibraryProfile } from '@ks/contracts'
 
@@ -82,16 +82,9 @@ export function LibraryGrid() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Icon-Komponente basierend auf Library-Typ oder explizitem Icon
-  function getIconComponent(library: LibraryProfile) {
-    // Wenn ein explizites Icon gesetzt ist, hat dies Priorität
-    if (library.icon) {
-      const IconComponent = (LucideIcons as Record<string, unknown>)[library.icon] as React.ComponentType<{ className?: string }> | undefined
-      if (IconComponent && typeof IconComponent === 'function') {
-        return IconComponent
-      }
-    }
-    
+  // Ersatz-Symbol nach Library-Typ. Ein explizit gesetztes Icon hat Vorrang —
+  // das loest `IconByName` auf, ohne den ganzen Symbolsatz zu laden.
+  function getFallbackIcon(library: LibraryProfile): IconComponent {
     // Basierend auf detailViewType das passende Icon wählen
     // Prüfe zuerst direktes detailViewType, dann chat.gallery.detailViewType
     const viewType = library.detailViewType || library.chat?.gallery?.detailViewType
@@ -159,7 +152,7 @@ export function LibraryGrid() {
           {(!loading || libraries.length > 0) && (
             <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
               {libraries.map((library, index) => {
-                const Icon = getIconComponent(library)
+                const FallbackIcon = getFallbackIcon(library)
                 const colorConfig = ICON_COLORS[index % ICON_COLORS.length]
                 
                 return (
@@ -185,7 +178,7 @@ export function LibraryGrid() {
                             <div
                               className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${colorConfig.bgColor}`}
                             >
-                              <Icon className={`h-5 w-5 ${colorConfig.color}`} />
+                              <IconByName name={library.icon} fallback={FallbackIcon} className={`h-5 w-5 ${colorConfig.color}`} />
                             </div>
                             {library.requiresAuth && (
                               <div className={`rounded-full px-2 py-1 text-xs font-medium shrink-0 ${

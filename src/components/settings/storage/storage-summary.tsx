@@ -17,7 +17,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
   Button, Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@ks/ui'
-import { AlertTriangle, Check, Cloud, FolderOpen, Server } from "lucide-react"
+import { AlertTriangle, Check, Cloud, FolderOpen, Server, Users } from "lucide-react"
 import { TestResultTable } from "./test-result-table"
 import { STORAGE_CONNECTIONS_HREF } from "./connection-picker"
 import type { UseStorageFormResult } from "./hooks/use-storage-form"
@@ -27,6 +27,7 @@ const PROVIDER_LABELS: Record<string, { label: string; icon: typeof Cloud }> = {
   onedrive: { label: "Microsoft OneDrive", icon: Cloud },
   nextcloud: { label: "Nextcloud (WebDAV)", icon: Server },
   gdrive: { label: "Google Drive (nicht mehr unterstützt)", icon: Cloud },
+  helfer: { label: "Dateien bei den Helfern", icon: Users },
 }
 
 interface StorageSummaryProps {
@@ -51,6 +52,8 @@ export function StorageSummary({ hook, onChangeStorage }: StorageSummaryProps) {
   const type = activeLibrary.type as string
   const provider = PROVIDER_LABELS[type] ?? { label: type, icon: Server }
   const needsReauth = type === "onedrive" && !tokenStatus.loading && !tokenStatus.isAuthenticated
+  // Welle H3b: Die Web-Instanz hat fuer diesen Typ keinen Speicherzugang; es gibt nichts zu pruefen.
+  const helfer = type === "helfer"
 
   return (
     <div className="space-y-4">
@@ -79,20 +82,25 @@ export function StorageSummary({ hook, onChangeStorage }: StorageSummaryProps) {
             )}
           </div>
           <div className="divide-y">
-            {type !== "local" && (
+            {helfer && (
+              <SummaryRow label="Ordner" value="auf jedem Rechner eigener Ordner, gewählt in der Desktop-App (Einstellungen → Verbindung)" />
+            )}
+            {type !== "local" && !helfer && (
               <SummaryRow label="Speicher-Verbindung" value={activeConnection ? activeConnection.label : "nicht gefunden — bitte neu wählen"} />
             )}
             {activeConnection?.nextcloud && <SummaryRow label="Zugang" value={`${activeConnection.nextcloud.username} · ${activeConnection.nextcloud.webdavUrl}`} />}
-            <SummaryRow label="Verzeichnis" value={activeLibrary.path || "/"} />
+            {!helfer && <SummaryRow label="Verzeichnis" value={activeLibrary.path || "/"} />}
           </div>
         </CardContent>
       </Card>
 
       <div className="flex items-center gap-2 overflow-x-auto">
-        <Button variant="outline" className="whitespace-nowrap shrink-0" onClick={() => void handleTest()} disabled={isTesting}>
-          {isTesting ? "Teste…" : "Verbindung prüfen"}
-        </Button>
-        {type !== "local" && (
+        {!helfer && (
+          <Button variant="outline" className="whitespace-nowrap shrink-0" onClick={() => void handleTest()} disabled={isTesting}>
+            {isTesting ? "Teste…" : "Verbindung prüfen"}
+          </Button>
+        )}
+        {type !== "local" && !helfer && (
           <Button variant="outline" asChild className="whitespace-nowrap shrink-0">
             <Link href={STORAGE_CONNECTIONS_HREF}>Verbindungen verwalten</Link>
           </Button>

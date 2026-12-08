@@ -35,7 +35,7 @@ const AUSNAHMEN: Record<string, string> = {
   'src/lib/event-job-repository.ts': `${REPO_AUSSERHALB}; Event-Domaene, kein Desktop`,
   'src/lib/session-repository.ts': `${REPO_AUSSERHALB}; Event-Domaene, kein Desktop`,
   // Server-Werkzeuge ohne Desktop-Bedarf
-  'src/app/api/chat/[libraryId]/index-status-extended/route.ts': 'Atlas-Search-Diagnose; der Desktop braucht eine eigene (P6)',
+  'src/app/api/chat/[libraryId]/index-status-extended/route.ts': 'Atlas-Search-Diagnose; unter postgres klarer Fehler 501 (P6, §11.10)',
   'src/app/api/db-test/route.ts': WARTUNG,
   'src/app/api/debug-libraries/route.ts': WARTUNG,
   'src/lib/admin/alle-libraries.ts': 'Verwaltung aller Libraries, nur Server-Admin',

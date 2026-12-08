@@ -13,6 +13,7 @@
  * ist. Alles andere bleibt an die Person gebunden.
  */
 
+import 'server-only'
 import type { QueryLog } from '@/types/query-log'
 
 export interface QueryLogLeser {

@@ -10,6 +10,7 @@
  * @module media
  */
 
+import 'server-only'
 import { BlobServiceClient, ContainerClient } from '@azure/storage-blob'
 import * as fs from 'fs'
 import type { MediaEntry, MediaListing, MediaStore, MediaUploadOptions } from './media-store'

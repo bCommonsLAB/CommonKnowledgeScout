@@ -1,6 +1,7 @@
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { NextResponse } from 'next/server'
+import { appVerzeichnis } from '@/lib/app-verzeichnis'
 
 /**
  * Route Handler für /docs
@@ -8,7 +9,7 @@ import { NextResponse } from 'next/server'
  */
 export async function GET() {
   try {
-    const filePath = join(process.cwd(), 'public', 'docs', 'index.html')
+    const filePath = join(appVerzeichnis(), 'public', 'docs', 'index.html')
     const content = await readFile(filePath, 'utf-8')
     
     // Passe relative Pfade an

@@ -233,7 +233,7 @@ async function migrateItem(
     
     // Speichere aktualisiertes Meta-Dokument
     await upsertVectorMeta(
-      `vectors__${options.libraryId}`,
+      { libraryId: options.libraryId, sammlung: `vectors__${options.libraryId}` },
       updatedMetaDoc as Omit<import('@/lib/repositories/vector-repo').VectorDocument, '_id' | 'kind'> & { fileId: string },
       dimension,
       library

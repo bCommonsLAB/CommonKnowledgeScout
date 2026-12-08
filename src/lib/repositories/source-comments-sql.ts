@@ -7,6 +7,8 @@
  * beide Formen gleich behandeln. Revisionen liegen als JSON (Zeit als ISO-Text)
  * und kommen mit `Date` zurueck.
  */
+
+import 'server-only'
 import { randomBytes } from 'node:crypto'
 import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'

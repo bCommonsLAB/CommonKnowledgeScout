@@ -24,9 +24,11 @@
  */
 
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { f, type IndexFilter } from '@/lib/repositories/index-filter'
 
 /**
- * Liefert das MongoDB-Filter-Fragment, das Drafts ausschliesst.
+ * Liefert das Filter-Fragment, das Drafts ausschliesst (Filter-Beschreibung,
+ * Welle P6; MongoDB bekommt daraus unveraendert das Objekt unten).
  *
  * Mongo-Semantik: `{ $ne: 'draft' }` matcht sowohl Werte ungleich 'draft'
  * als auch Dokumente, in denen das Feld gar nicht existiert. Damit bleiben
@@ -34,14 +36,14 @@ import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
  *
  * Beispiel-Resultat:
  * ```ts
- * { 'docMetaJson.publication.status': { $ne: 'draft' } }
+ * [f.ungleich('docMetaJson.publication.status', 'draft')]
+ * // MongoDB: { 'docMetaJson.publication.status': { $ne: 'draft' } }
  * ```
  *
- * Der Caller muss den Filter via `Object.assign` / `$and` mit seinem eigenen
- * Filter zusammenfuehren – wir liefern hier bewusst ein flaches Fragment.
+ * Der Caller haengt die Bedingungen an seinen Filter an (`filter.push(...)`).
  */
-export function publicationVisibilityFilter(): Record<string, unknown> {
-  return { 'docMetaJson.publication.status': { $ne: 'draft' } }
+export function publicationVisibilityFilter(): IndexFilter {
+  return [f.ungleich('docMetaJson.publication.status', 'draft')]
 }
 
 /**
@@ -71,13 +73,13 @@ export async function canSeeDrafts(
  * Empfohlene Verwendung in Lese-Routen:
  * ```ts
  * const pubFilter = await maybePublicationFilter(libraryId, userEmail)
- * if (pubFilter) Object.assign(filter, pubFilter)
+ * if (pubFilter) filter.push(...pubFilter)
  * ```
  */
 export async function maybePublicationFilter(
   libraryId: string,
   userEmail: string | undefined | null,
-): Promise<Record<string, unknown> | null> {
+): Promise<IndexFilter | null> {
   const allowed = await canSeeDrafts(libraryId, userEmail)
   return allowed ? null : publicationVisibilityFilter()
 }
@@ -95,8 +97,8 @@ export async function maybePublicationFilter(
  * Meta-Dokument: `$ne: 'draft'` laesst Chunks ohne Feld durch.
  * `publicationStatus` steht als Token im Suchindex (vector-search-index.ts).
  */
-export function chunkPublicationVisibilityFilter(): Record<string, unknown> {
-  return { publicationStatus: { $ne: 'draft' } }
+export function chunkPublicationVisibilityFilter(): IndexFilter {
+  return [f.ungleich('publicationStatus', 'draft')]
 }
 
 /**
@@ -108,20 +110,18 @@ export function chunkPublicationVisibilityFilter(): Record<string, unknown> {
  *   wirft — kein stilles Ueberschreiben (no-silent-fallbacks).
  *
  * Der Filter wird IN-PLACE veraendert und auch zurueckgegeben (fluent style).
- * `libraryKey` bleibt in der Signatur fuer die Aufrufer; gelesen wird nichts mehr.
  */
 export async function applyDraftExclusionToChunkFilter(
-  filter: Record<string, unknown>,
-  libraryKey: string,
+  filter: IndexFilter,
   libraryId: string,
   userEmail: string | undefined | null,
-): Promise<Record<string, unknown>> {
-  void libraryKey
+): Promise<IndexFilter> {
   const allowed = await canSeeDrafts(libraryId, userEmail)
   if (allowed) return filter
-  if (filter.publicationStatus !== undefined) {
-    throw new Error(`applyDraftExclusionToChunkFilter: Filter traegt schon publicationStatus (${JSON.stringify(filter.publicationStatus)})`)
+  const vorhanden = filter.find((b) => 'feld' in b && b.feld === 'publicationStatus')
+  if (vorhanden) {
+    throw new Error(`applyDraftExclusionToChunkFilter: Filter traegt schon publicationStatus (${JSON.stringify(vorhanden)})`)
   }
-  Object.assign(filter, chunkPublicationVisibilityFilter())
+  filter.push(...chunkPublicationVisibilityFilter())
   return filter
 }

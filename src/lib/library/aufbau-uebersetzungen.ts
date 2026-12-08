@@ -12,6 +12,7 @@
  */
 
 import { patchDocMetaJson } from '@/lib/repositories/doc-translation-overrides-repo'
+import type { IndexOrt } from '@/lib/repositories/index-ort'
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import {
   UEBERSETZUNGEN_DATEI_NAME, UebersetzungenDateiFehler, docMetaPatchAusSprachen, leseUebersetzungenDatei,
@@ -71,9 +72,9 @@ export function uebersetzungenZeile(imOrdner: UebersetzungenImOrdner, geschriebe
  * entfernt, was der Eintrag fuehrte (die Datei ist die Wahrheit); bei
  * `anderer-twin` und `unlesbar` bleibt der Eintrag, wie der Ingest ihn liess.
  */
-export async function setzeUebersetzungen(libraryKey: string, fileId: string, imOrdner: UebersetzungenImOrdner): Promise<AufbauUebersetzungenZeile> {
+export async function setzeUebersetzungen(ort: IndexOrt, fileId: string, imOrdner: UebersetzungenImOrdner): Promise<AufbauUebersetzungenZeile> {
   if (imOrdner.stand === 'anderer-twin' || imOrdner.stand === 'unlesbar') return uebersetzungenZeile(imOrdner, false)
   const patch = docMetaPatchAusSprachen(imOrdner.stand === 'vorhanden' ? imOrdner.sprachen : {})
-  if (!(await patchDocMetaJson(libraryKey, fileId, patch))) throw new Error('Meta-Dokument fuer die Uebersetzungen nicht gefunden')
+  if (!(await patchDocMetaJson(ort, fileId, patch))) throw new Error('Meta-Dokument fuer die Uebersetzungen nicht gefunden')
   return uebersetzungenZeile(imOrdner, true)
 }

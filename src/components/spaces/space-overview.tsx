@@ -11,9 +11,11 @@
 
 import Link from "next/link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Button } from '@ks/ui'
-import { BookOpen, Users, Globe, ChevronRight, KeyRound, Plus } from "lucide-react"
+import { BookOpen, Users, Globe, ChevronRight, KeyRound, Plug, Plus } from "lucide-react"
 import { LibrarySetupStatus } from "@/components/settings/library/library-setup-status"
 import { useKsAdmin } from "@/hooks/use-ks-admin"
+import { useAuthCapabilities } from "@/lib/auth/client"
+import { raumSichtbar } from "@/components/settings/settings-nav-gruppen"
 
 const spaceCards = [
   {
@@ -70,7 +72,19 @@ const spaceCards = [
     links: [
       { title: "Mein Zugang", href: "/settings/account" },
       { title: "Speicher-Verbindungen", href: "/settings/account/storage-connections" },
+      { title: "Verbundene Geräte", href: "/settings/account/geraete" },
     ],
+  },
+  {
+    // Welle O4: nur in der Desktop-App (Faehigkeit webInstanzVerbinden)
+    id: "verbindung",
+    icon: Plug,
+    space: "Verbindung",
+    title: "Web-Instanz",
+    description:
+      "Diese App zusätzlich mit einer Web-Instanz verbinden, an der Sie " +
+      "mitarbeiten. Die Bibliotheken auf diesem Gerät bleiben, wie sie sind.",
+    links: [{ title: "Web-Instanz", href: "/settings/verbindung" }],
   },
 ]
 
@@ -84,11 +98,13 @@ const sprachmodelleLink = { title: "Sprachmodelle", href: "/settings/account/spr
 
 export function SpaceOverview({ onCreateNew }: SpaceOverviewProps) {
   const istAdmin = useKsAdmin()
+  const faehigkeiten = useAuthCapabilities()
+  const karten = spaceCards.filter((card) => raumSichtbar(card.id, faehigkeiten))
   return (
     <div className="space-y-6">
       <LibrarySetupStatus />
       <div className="grid gap-4 md:grid-cols-3">
-        {spaceCards.map((card) => (
+        {karten.map((card) => (
           <Card key={card.id} className="flex flex-col">
             <CardHeader>
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

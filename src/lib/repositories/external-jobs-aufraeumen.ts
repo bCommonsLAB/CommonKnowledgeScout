@@ -7,6 +7,8 @@
  * stirbt mit dem Prozess; das hier ist die Notbremse ueber die Datenhaltung.
  * Inhalt unveraendert aus `src/lib/external-jobs-repository.ts` vor der Welle.
  */
+
+import 'server-only'
 import { ereignisSchreiben, jobSpanSchliessen } from './external-jobs-ablaeufe'
 import type { ExternalJobsSpeicher, StillstandKandidat } from './external-jobs-speicher'
 

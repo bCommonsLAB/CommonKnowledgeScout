@@ -5,6 +5,8 @@
  * Abweichung von MongoDB, gewollt: `setzeReihenfolge` schreibt in einer
  * Transaktion — fehlt ein Eintrag, bleibt die alte Reihenfolge ganz stehen.
  */
+
+import 'server-only'
 import { asc, eq, and } from 'drizzle-orm'
 import type { TargetLanguage } from '@/lib/chat/constants'
 import type { Datenbank } from '@/lib/db/postgres'

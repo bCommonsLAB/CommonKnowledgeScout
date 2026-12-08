@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   getLibraryById: vi.fn(),
-  setServerContext: vi.fn(),
+  getServerStorageFactory: vi.fn(),
   setUserEmail: vi.fn(),
   setLibraries: vi.fn(),
   clearProvider: vi.fn(),
@@ -18,15 +18,16 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: { getInstance: () => ({ getLibraryById: h.getLibraryById }) },
 }));
-vi.mock('@/lib/storage/storage-factory', () => ({
-  StorageFactory: {
-    getInstance: () => ({
-      setServerContext: h.setServerContext,
+// Server-Teil der Fabrik (Welle L6): liefert die Fabrik mit den Server-Treibern.
+vi.mock('@/lib/storage/storage-factory-server', () => ({
+  getServerStorageFactory: () => {
+    h.getServerStorageFactory();
+    return {
       setUserEmail: h.setUserEmail,
       setLibraries: h.setLibraries,
       clearProvider: h.clearProvider,
       getProvider: h.getProvider,
-    }),
+    };
   },
 }));
 
@@ -65,7 +66,7 @@ describe('getInboxProvider', () => {
   it('registriert den Provider als Typ "inbox" im Server-Kontext', async () => {
     const result = await getInboxProvider('u@example.com', 'lib-1');
     expect(result).toBe(provider);
-    expect(h.setServerContext).toHaveBeenCalledWith(true);
+    expect(h.getServerStorageFactory).toHaveBeenCalledTimes(1);
     expect(h.clearProvider).toHaveBeenCalledWith('lib-1');
     const registered = h.setLibraries.mock.calls[0][0];
     expect(registered[0]).toMatchObject({ id: 'lib-1', type: 'inbox', config: { x: 1 } });

@@ -14,6 +14,8 @@
  * - PGlite: eine Verbindung, jede Abfrage laeuft allein; der Ausdruck ist
  *   damit ohnehin atomar.
  */
+
+import 'server-only'
 import { and, asc, count, eq, lt, sql } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { externalJobs as j } from '@/lib/db/schema'

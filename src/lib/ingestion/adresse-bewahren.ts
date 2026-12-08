@@ -17,6 +17,7 @@
  */
 
 import { getMetaByFileId } from '@/lib/repositories/vector-repo'
+import type { IndexOrt } from '@/lib/repositories/index-ort'
 
 export interface SlugEntscheidung {
   /** Die Adresse, die gilt; leer, wenn es weder eine bestehende noch eine neue gibt. */
@@ -48,6 +49,6 @@ export function entscheideSlug(neu: unknown, bestehend: string | null): SlugEnts
 }
 
 /** Adresse des Dokuments im Index; null, wenn es noch nicht ingestiert wurde oder keine traegt. */
-export async function ladeBestehendenSlug(libraryKey: string, fileId: string): Promise<string | null> {
-  return slugAusMetaDokument(await getMetaByFileId(libraryKey, fileId))
+export async function ladeBestehendenSlug(ort: IndexOrt, fileId: string): Promise<string | null> {
+  return slugAusMetaDokument(await getMetaByFileId(ort, fileId))
 }

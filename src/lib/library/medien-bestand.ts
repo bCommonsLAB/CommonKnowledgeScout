@@ -17,7 +17,7 @@
 
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
 import { listeIndexDokumente } from '@/lib/repositories/index-dokumente-repo'
-import { getVectorCollectionName } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { twinBestandExportOffen } from '@/lib/shadow-twin/shadow-twin-config'
 import type { Library } from '@/types/library'
 import { waehleIndexTwin } from './index-twin'
@@ -128,7 +128,7 @@ export async function gleicheMedienAb(auftrag: MedienAuftrag): Promise<MedienLau
     await fahre({ fileId: null, fileName: '.knowledgescout/library.json' }, () => zeichenketten(library.config ?? {}))
   }
   const seite = await listeIndexDokumente({
-    libraryKey: getVectorCollectionName(library), libraryId: library.id, fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl,
+    ort: indexOrtFuer(library), fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl,
   })
   const twins = await getShadowTwinsBySourceIds({ libraryId: library.id, sourceIds: seite.dokumente.map((d) => d.fileId) })
   for (const dok of seite.dokumente) {

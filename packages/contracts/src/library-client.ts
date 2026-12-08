@@ -18,6 +18,7 @@ import type { StorageProviderType, TranslationsConfig, CaptureWizardsConfig } fr
 import type { LibraryChatConfig } from './library-chat'
 import type { SiteTheme } from './site-theme'
 import type { LocalizedField, LocalizedTexts } from './localized-texts'
+import type { LibraryFaehigkeiten } from './library-faehigkeiten'
 
 /**
  * Client-side library representation.
@@ -98,6 +99,8 @@ export interface ClientLibrary {
     transcriptionLanguages?: string[];
     /** P6: Voreinstellung „Anhaenge als Text in die Suche" (kein Secret). */
     ingestSourceAppendix?: boolean;
+    /** E16/F1: Mindest-Freigabe der Dateien (`oeffentlich` Vorgabe, `intern`); je Datei nur strenger (kein Secret). */
+    mindestFreigabe?: 'oeffentlich' | 'intern';
     /** Agentensicht-Konventionen (Welle 1/3) — kein Secret, siehe StorageConfig.agentView. */
     agentView?: {
       enabled?: boolean;
@@ -257,4 +260,10 @@ export interface ClientLibrary {
    * - 'reader': Nur Lese-Zugriff (ueber Einladung/Access Request)
    */
   accessRole?: 'owner' | 'co-creator' | 'contributor' | 'moderator' | 'reader';
+
+  /**
+   * Was mit dieser Library hier geht (Welle H2). Gesetzt fuer Libraries an
+   * einer verbundenen Web-Instanz; fehlt es, gilt alles.
+   */
+  faehigkeiten?: LibraryFaehigkeiten;
 }

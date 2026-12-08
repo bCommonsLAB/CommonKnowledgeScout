@@ -27,6 +27,7 @@ import { getInitialGenderInclusive } from '@/components/library/chat/utils/chat-
 import { resolveSiteTheme } from '@ks/module-website'
 import { AppLogo } from '@/components/shared/app-logo'
 import { StoryAntwortFuss, StoryUebersichtFuss } from './story-fuss'
+import { useFragenGesperrt } from '@/components/library/verbunden/use-fragen-gesperrt'
 
 export function StoryRootMount({ libraryId, filterAnzeige }: { libraryId: string; filterAnzeige?: ReactNode }) {
   const { isSignedIn } = useUser()
@@ -55,6 +56,9 @@ export function StoryRootMount({ libraryId, filterAnzeige }: { libraryId: string
 
   // Konfig (publicPublishing.story): Texte ueber den Karten; Titel und Zweizeiler
   // der Library stehen seit D10 im Kopf der Seite (StoryModeHeader).
+  // Welle H3: Bei einer verbundenen Library ohne „Fragen stellen“ bleibt die Eingabe sichtbar, aber gesperrt.
+  const fragenGesperrt = useFragenGesperrt(libraryId)
+
   const kopf = useMemo(() => {
     const library = libraries.find((lib) => lib.id === libraryId)
     // ADR 0014: Fassung der Oberflaechensprache
@@ -102,7 +106,10 @@ export function StoryRootMount({ libraryId, filterAnzeige }: { libraryId: string
         dokumente={galerie.loading ? null : galerie.totalCount || 0}
         filter={filter}
         filterAnzeige={filterAnzeige}
-        eingabe={{ placeholder: cfg.config.placeholder, maxZeichen: cfg.config.maxChars, maxZeichenHinweis: cfg.config.maxCharsWarningMessage }}
+        eingabe={{
+          placeholder: cfg.config.placeholder, maxZeichen: cfg.config.maxChars, maxZeichenHinweis: cfg.config.maxCharsWarningMessage,
+          gesperrt: fragenGesperrt,
+        }}
         onBelege={onBelege}
         antwortFuss={antwortFuss}
         uebersichtFuss={uebersichtFuss}

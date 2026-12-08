@@ -11,11 +11,13 @@
  * - packages/module-story (PerspektiveDialog) ueber @ks/api-client
  */
 
+import 'server-only'
 import type { TargetLanguage } from '@/lib/chat/constants'
 import { mongoLlmModelle } from '@/lib/repositories/llm-models-mongo'
 import { sqlLlmModelle } from '@/lib/repositories/llm-models-sql'
 import type { LlmModelleSpeicher } from '@/lib/repositories/llm-models-speicher'
-import { waehleUmsetzung } from './umsetzung'
+import { waehleUmsetzung, type UmsetzungFuer } from './umsetzung'
+import { webLlmModelle } from '@/lib/repositories/llm-models-web'
 
 export { LLM_MODELS_COLLECTION } from '@/lib/repositories/llm-models-mongo'
 
@@ -36,15 +38,18 @@ export interface LlmModel {
   updatedAt: string
 }
 
-/** Umsetzung nach `KS_DB_MODE` (MongoDB oder SQL). */
-export function llmModelleSpeicher(): Promise<LlmModelleSpeicher> {
-  return waehleUmsetzung({ mongodb: mongoLlmModelle, postgres: sqlLlmModelle })
+/**
+ * Umsetzung nach `KS_DB_MODE` (MongoDB oder SQL). Mit Library gelten fuer eine
+ * verbundene Library die Modelle ihrer Web-Instanz (Welle H2).
+ */
+export function llmModelleSpeicher(fuer?: UmsetzungFuer): Promise<LlmModelleSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoLlmModelle, postgres: sqlLlmModelle, webInstanz: webLlmModelle }, fuer)
 }
 
-/** Alle aktiven Modelle, sortiert nach `order` (aufsteigend), dann `modelId`. */
-export async function getAllLlmModels(): Promise<LlmModel[]> {
+/** Alle aktiven Modelle, sortiert nach `order` (aufsteigend), dann `modelId`; mit Library die fuer sie geltenden. */
+export async function getAllLlmModels(fuer?: UmsetzungFuer): Promise<LlmModel[]> {
   try {
-    return await (await llmModelleSpeicher()).listeAktive()
+    return await (await llmModelleSpeicher(fuer)).listeAktive()
   } catch (error) {
     console.error('[llm-models-repo] Fehler beim Laden der Modelle:', error)
     throw new Error(`Fehler beim Laden der LLM-Modelle: ${error instanceof Error ? error.message : 'Unbekannter Fehler'}`)
@@ -52,9 +57,9 @@ export async function getAllLlmModels(): Promise<LlmModel[]> {
 }
 
 /** Aktives Modell nach ID (z.B. 'google/gemini-2.5-flash'), sonst null. */
-export async function getLlmModelById(id: string): Promise<LlmModel | null> {
+export async function getLlmModelById(id: string, fuer?: UmsetzungFuer): Promise<LlmModel | null> {
   try {
-    return await (await llmModelleSpeicher()).findeAktiv(id)
+    return await (await llmModelleSpeicher(fuer)).findeAktiv(id)
   } catch (error) {
     console.error(`[llm-models-repo] Fehler beim Laden des Modells ${id}:`, error)
     throw new Error(`Fehler beim Laden des LLM-Modells: ${error instanceof Error ? error.message : 'Unbekannter Fehler'}`)

@@ -24,6 +24,7 @@ export { LibraryForm } from "./library-form";
 export { CaptureWizardsForm } from "./capture-wizards-form";
 export { StorageTwinsForm } from "./advanced/storage-twins-form";
 export { ExtractionForm } from "./advanced/extraction-form";
+export { FreigabeForm } from "./advanced/freigabe-form";
 export { DivaForm } from "./advanced/diva-form";
 export { AgentViewForm } from "./advanced/agent-view-form";
 export { MaintenanceTools } from "./advanced/maintenance-tools";

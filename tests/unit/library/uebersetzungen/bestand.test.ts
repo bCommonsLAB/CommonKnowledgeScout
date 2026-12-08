@@ -11,7 +11,7 @@ vi.mock('@/lib/repositories/index-dokumente-repo', () => ({
   listeIndexDokumente: repo.listeIndexDokumente, ladeIndexUebersetzungen: repo.ladeIndexUebersetzungen,
 }))
 vi.mock('@/lib/repositories/shadow-twin-repo', () => ({ getShadowTwinsBySourceIds: repo.getShadowTwinsBySourceIds }))
-vi.mock('@/lib/repositories/vector-repo', () => ({ getVectorCollectionName: () => 'vektoren' }))
+vi.mock('@/lib/repositories/index-ort', () => ({ indexOrtFuer: (lib: { id: string }) => ({ libraryId: lib.id, sammlung: 'vektoren' }) }))
 vi.mock('@/lib/repositories/doc-translation-overrides-repo', () => ({ patchDocMetaJson: repo.patchDocMetaJson }))
 vi.mock('@/lib/storage/shadow-twin', () => ({ findShadowTwinFolder: vi.fn(async () => null) }))
 
@@ -21,6 +21,8 @@ import { UEBERSETZUNGEN_DATEI_NAME, leseUebersetzungenDatei } from '@/lib/librar
 import type { ShadowTwinDocument } from '@/lib/repositories/shadow-twin-repo'
 import type { Library } from '@/types/library'
 import { speicherDouble, type SpeicherDouble } from '../speicher-double'
+
+const ORT = { libraryId: 'lib-1', sammlung: 'vektoren' }
 
 const library = { id: 'lib-1', config: {} } as unknown as Library
 const UEBERSETZT = { translations: { gallery: { en: { title: 'Talk' } } }, translationStatus: { en: 'done' } }
@@ -103,14 +105,14 @@ describe('Aufbau: uebersetzungenImOrdner und setzeUebersetzungen', () => {
     await lauf(true)
     const imOrdner = await uebersetzungenImOrdner({ inhalt: await inhalt(), provider: speicher, twin })
     expect(imOrdner.stand).toBe('vorhanden')
-    expect(await setzeUebersetzungen('vektoren', 'q1', imOrdner)).toEqual({ stand: 'uebernommen', sprachen: ['en'] })
+    expect(await setzeUebersetzungen(ORT, 'q1', imOrdner)).toEqual({ stand: 'uebernommen', sprachen: ['en'] })
     const patch = repo.patchDocMetaJson.mock.calls[0][2]
     expect(patch.set).toEqual({ translations: UEBERSETZT.translations, translationStatus: UEBERSETZT.translationStatus })
   })
 
   it('keine Datei: entfernt, was der Eintrag fuehrte', async () => {
     const imOrdner = await uebersetzungenImOrdner({ inhalt: await inhalt(), provider: speicher, twin })
-    expect(await setzeUebersetzungen('vektoren', 'q1', imOrdner)).toEqual({ stand: 'keine-datei' })
+    expect(await setzeUebersetzungen(ORT, 'q1', imOrdner)).toEqual({ stand: 'keine-datei' })
     expect(repo.patchDocMetaJson.mock.calls[0][2].unset).toContain('translations')
   })
 
@@ -118,7 +120,7 @@ describe('Aufbau: uebersetzungenImOrdner und setzeUebersetzungen', () => {
     repo.ladeIndexUebersetzungen.mockResolvedValue(UEBERSETZT)
     await lauf(true)
     const imOrdner = await uebersetzungenImOrdner({ inhalt: await inhalt(), provider: speicher, twin: { vorlage: 'artikel-de', sprache: 'de' } })
-    const zeile = await setzeUebersetzungen('vektoren', 'q1', imOrdner)
+    const zeile = await setzeUebersetzungen(ORT, 'q1', imOrdner)
     expect(zeile.stand).toBe('anderer-twin')
     expect(repo.patchDocMetaJson).not.toHaveBeenCalled()
   })

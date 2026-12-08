@@ -8,6 +8,8 @@
  * fehlende Namen zuerst) — wie MongoDB. Die Familien-Seite blaettert mit
  * `source_id > ab` in derselben Reihenfolge.
  */
+
+import 'server-only'
 import { and, asc, eq, gt, inArray, or, sql, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { shadowTwins as t } from '@/lib/db/schema'

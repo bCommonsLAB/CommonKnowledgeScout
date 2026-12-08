@@ -6,7 +6,6 @@ import { startQueryLog, failQueryLog, setQuestionAnalysis } from '@/lib/logging/
 import { runChatOrchestrated } from '@/lib/chat/orchestrator'
 import { buildFilters } from '@/lib/chat/common/filters'
 import { applyWebsiteExclusionToChunkFilter } from '@/lib/chat/website-ausschluss'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { analyzeQuestionForRetriever } from '@/lib/chat/common/question-analyzer'
 import { createChat, touchChat, getChatById } from '@/lib/db/chats-repo'
 import { getLocale } from '@ks/i18n'
@@ -23,6 +22,7 @@ import {
 import type { NeedsClarificationResponse } from '@/types/chat-response'
 import { explorerGate } from '@ks/module-explorer'
 import { waehleChatModell } from '@/lib/llm-models/chat-ausweich'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const chatRequestSchema = z.object({
   message: z.string().min(1).max(4000),
@@ -160,7 +160,7 @@ export async function POST(
         activeChatId = await createChat(libraryId, userEmail || '', chatTitle)
       } else {
         // Prüfe, ob Chat existiert und Benutzer Zugriff hat
-        const existingChat = await getChatById(chatId, userEmailOrSessionId)
+        const existingChat = await getChatById(libraryId, chatId, userEmailOrSessionId)
         if (!existingChat) {
           console.warn('[api/chat] Chat nicht gefunden - erstelle neuen Chat:', {
             chatId,
@@ -176,7 +176,7 @@ export async function POST(
           // Chat gefunden, verwende ihn
           activeChatId = chatId
           // Aktualisiere updatedAt
-          await touchChat(chatId)
+          await touchChat(libraryId, chatId)
         }
       }
     }
@@ -219,7 +219,7 @@ export async function POST(
     if (effectiveRetriever === 'summary') {
       const built = buildFilters(parsedUrl, ctx.library, userEmail || '', libraryId, 'summary')
       // Erzeugte Webseiten sind keine Quelle (website-ausschluss.ts).
-      await applyWebsiteExclusionToChunkFilter(built.mongo as Record<string, unknown>, getCollectionNameForLibrary(ctx.library), libraryId)
+      await applyWebsiteExclusionToChunkFilter(built.index, indexOrtFuer(ctx.library))
       const modeNow = 'summaries' as const
       const queryId = await startQueryLog({
         libraryId,
@@ -286,7 +286,7 @@ export async function POST(
         userEmail: userEmail || '',
         question: message,
         answerLength,
-        filters: built.mongo,
+        filters: built.index,
         queryId,
         context: {},
         chatConfig: effectiveChatConfig,
@@ -313,7 +313,7 @@ export async function POST(
     const mode: 'summaries' | 'chunks' = 'chunks'
     const built = buildFilters(parsedUrl, ctx.library, userEmail || '', libraryId, 'chunk')
     // Erzeugte Webseiten sind keine Quelle (website-ausschluss.ts).
-    await applyWebsiteExclusionToChunkFilter(built.mongo as Record<string, unknown>, getCollectionNameForLibrary(ctx.library), libraryId)
+    await applyWebsiteExclusionToChunkFilter(built.index, indexOrtFuer(ctx.library))
     const queryId = await startQueryLog({
       libraryId,
       chatId: activeChatId,
@@ -381,7 +381,7 @@ export async function POST(
       context: {},
       question: message,
       answerLength,
-      filters: built.mongo,
+      filters: built.index,
       queryId,
       chatConfig: effectiveChatConfig,
       uiLocale: uiLocale, // UI-Locale für 'global' targetLanguage

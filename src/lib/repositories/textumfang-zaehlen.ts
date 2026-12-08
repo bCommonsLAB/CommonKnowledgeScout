@@ -21,12 +21,14 @@
  * und darf dort nichts anlegen.
  */
 
+import 'server-only'
 import type { Document } from 'mongodb'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection } from './shadow-twin-repo'
 import type { ShadowTwinAbfragen } from './shadow-twin-speicher'
 import { sqlShadowTwinZaehlungen } from './shadow-twin-sql-abfragen'
-import { getCollectionOnly } from './vector-repo'
+import { waehleIndex, type IndexOrt } from './index-ort'
+import { indexUmfangSql } from './index-sql-umfang'
 
 /** Obergrenze fuer die Zaehlung der Chunks einer Library; danach gilt der Umfang als nicht bekannt. */
 export const INDEX_UMFANG_MAX_MS = 60_000
@@ -134,13 +136,17 @@ export function indexUmfangPipeline(libraryId: string, fileIds: ReadonlyArray<st
  * Eine leere Liste fragt nicht an. Wirft `UmfangZeitlimitError`, wenn die
  * Zaehlung laenger als `INDEX_UMFANG_MAX_MS` braucht.
  */
-export async function zaehleIndexUmfang(libraryKey: string, libraryId: string, fileIds: ReadonlyArray<string> | null): Promise<Map<string, number>> {
+export async function zaehleIndexUmfang(ort: IndexOrt, fileIds: ReadonlyArray<string> | null): Promise<Map<string, number>> {
   if (fileIds !== null && fileIds.length === 0) return new Map()
-  const col = await getCollectionOnly(libraryKey)
+  const libraryId = ort.libraryId
   let roh: Document[]
   try {
-    // Die Zaehlung liest jeden Chunk der Library; ein vorhandener Index auf { kind, libraryId, fileId } wird vom Planer benutzt, angelegt wird keiner.
-    roh = await col.aggregate<Document>(indexUmfangPipeline(libraryId, fileIds), { maxTimeMS: INDEX_UMFANG_MAX_MS }).toArray()
+    roh = await waehleIndex<Document[]>(ort, {
+      // Die Zaehlung liest jeden Chunk der Library; ein vorhandener Index auf { kind, libraryId, fileId } wird vom Planer benutzt, angelegt wird keiner.
+      mongodb: (col) => col.aggregate<Document>(indexUmfangPipeline(libraryId, fileIds), { maxTimeMS: INDEX_UMFANG_MAX_MS }).toArray(),
+      // SQL (Welle P6): dieselbe Summe; ohne Zeitlimit (PGlite kennt kein statement_timeout je Abfrage), §11.10.
+      postgres: (ix) => indexUmfangSql(ix, fileIds),
+    })
   } catch (error) {
     if (istZeitlimit(error)) throw new UmfangZeitlimitError(libraryId)
     throw error

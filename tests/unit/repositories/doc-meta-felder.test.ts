@@ -11,6 +11,8 @@ vi.mock('@/lib/repositories/vector-repo', () => ({
 
 import { patchChunkFelder, patchMetaDokumentFelder } from '@/lib/repositories/doc-meta-felder'
 
+const ORT = { libraryId: 'lib', sammlung: 'lib_key' }
+
 beforeEach(() => {
   h.updateOne.mockReset().mockResolvedValue({ matchedCount: 1 })
   h.updateMany.mockReset().mockResolvedValue({ modifiedCount: 7 })
@@ -18,7 +20,7 @@ beforeEach(() => {
 
 describe('patchMetaDokumentFelder', () => {
   it('schreibt docMetaJson und den Top-Level-Spiegel fuer Spiegel-Felder', async () => {
-    await patchMetaDokumentFelder('lib_key', 'f1', { tags: ['fokus'], lv_bewertung: 'beschlossen' })
+    await patchMetaDokumentFelder(ORT, 'f1', { tags: ['fokus'], lv_bewertung: 'beschlossen' })
     const [filter, update] = h.updateOne.mock.calls[0]
     expect(filter).toEqual({ _id: 'f1-meta', kind: 'meta' })
     expect(update.$set).toMatchObject({ 'docMetaJson.tags': ['fokus'], tags: ['fokus'], 'docMetaJson.lv_bewertung': 'beschlossen' })
@@ -28,7 +30,7 @@ describe('patchMetaDokumentFelder', () => {
 
 describe('patchChunkFelder', () => {
   it('setzt die Felder an allen Chunks der Quelle und liefert die Anzahl', async () => {
-    expect(await patchChunkFelder('lib_key', 'f1', { lv_bewertung: 'beschlossen' })).toBe(7)
+    expect(await patchChunkFelder(ORT, 'f1', { lv_bewertung: 'beschlossen' })).toBe(7)
     const [filter, update] = h.updateMany.mock.calls[0]
     expect(filter).toEqual({ kind: 'chunk', fileId: 'f1' })
     expect(update.$set).toMatchObject({ lv_bewertung: 'beschlossen' })
@@ -36,7 +38,7 @@ describe('patchChunkFelder', () => {
   })
 
   it('schreibt bei leerem Patch nichts', async () => {
-    expect(await patchChunkFelder('lib_key', 'f1', {})).toBe(0)
+    expect(await patchChunkFelder(ORT, 'f1', {})).toBe(0)
     expect(h.updateMany).not.toHaveBeenCalled()
   })
 })

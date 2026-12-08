@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { baueSuchFilter } from '@/lib/chat/docs-suchfilter'
+import { inMongoFilter } from '@/lib/repositories/index-filter-mongo'
 
 describe('baueSuchFilter', () => {
   it('sucht in Titel, String-Facetten (beide Ablagen) und Zahl-Facetten als Text', () => {
@@ -12,8 +13,24 @@ describe('baueSuchFilter', () => {
       '38',
     )
     expect(zweige).toHaveLength(7)
-    expect(zweige[4]).toEqual({ category: { $regex: '38', $options: 'i' } })
-    expect(zweige[5]).toEqual({ 'docMetaJson.category': { $regex: '38', $options: 'i' } })
-    expect(JSON.stringify(zweige[6])).toContain('$docMetaJson.massnahme_nr')
+    // Welle P6: Filter-Beschreibung; MongoDB bekommt dieselben $or-Zweige wie vorher.
+    const r = { $regex: '38', $options: 'i' }
+    expect(zweige.map(inMongoFilter)).toEqual([
+      { title: r },
+      { shortTitle: r },
+      { 'docMetaJson.title': r },
+      { 'docMetaJson.shortTitle': r },
+      { category: r },
+      { 'docMetaJson.category': r },
+      {
+        $expr: {
+          $regexMatch: {
+            input: { $toString: { $ifNull: ['$docMetaJson.massnahme_nr', ''] } },
+            regex: '38',
+            options: 'i',
+          },
+        },
+      },
+    ])
   })
 })

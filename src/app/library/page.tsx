@@ -3,7 +3,8 @@
 import React, { Suspense } from "react";
 import { Library } from "@/components/library/library";
 import { useAuth } from "@/lib/auth/client";
-import { useLibraries, useSetActiveLibraryId } from '@ks/shell/react'
+import { useActiveLibrary, useLibraries, useSetActiveLibraryId } from '@ks/shell/react'
+import { ArchivGesperrt } from '@/components/library/verbunden/verbundene-library-hinweis'
 import { useSearchParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import {
@@ -64,6 +65,7 @@ export default function LibraryPage() {
   const { isLoaded: isAuthLoaded, isSignedIn } = useAuth();
   const { isLoading, error } = useStorage();
   const libraries = useLibraries();
+  const activeLibrary = useActiveLibrary();
   const router = useRouter();
 
   // Logging für Debugging: Auth-Status und Loading-State
@@ -77,6 +79,12 @@ export default function LibraryPage() {
       timestamp: new Date().toISOString()
     });
   }, [isAuthLoaded, isSignedIn, isLoading, error, libraries.length]);
+
+  // Welle H2: Ohne Dateizugriff (verbundene Library) sichtbar gesperrt,
+  // statt auf einen Speicherzugang zu warten, den es hier nicht gibt.
+  if (isAuthLoaded && activeLibrary?.faehigkeiten?.dateien === false) {
+    return <ArchivGesperrt />;
+  }
 
   // Nutze den StorageContext statt eigenes Loading
   if (!isAuthLoaded || isLoading) {

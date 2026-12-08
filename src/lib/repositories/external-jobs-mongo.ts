@@ -7,6 +7,8 @@
  * Lesen, Worker und Trace liegen in `external-jobs-mongo-lesen.ts`,
  * `-worker.ts` und `-trace.ts`; `mongoExternalJobs()` setzt sie zusammen.
  */
+
+import 'server-only'
 import type { Filter } from 'mongodb'
 import { unberuehrtFilter } from '@/lib/external-jobs/job-unberuehrt-filter'
 import type { ExternalJob } from '@/types/external-job'

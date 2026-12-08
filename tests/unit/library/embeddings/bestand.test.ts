@@ -11,7 +11,7 @@ vi.mock('@/lib/repositories/index-dokumente-repo', () => ({
   listeIndexDokumente: repo.listeIndexDokumente, ladeIndexVektoren: repo.ladeIndexVektoren, ladeIndexMarkdown: repo.ladeIndexMarkdown,
 }))
 vi.mock('@/lib/repositories/shadow-twin-repo', () => ({ getShadowTwinsBySourceIds: repo.getShadowTwinsBySourceIds }))
-vi.mock('@/lib/repositories/vector-repo', () => ({ getVectorCollectionName: () => 'vektoren' }))
+vi.mock('@/lib/repositories/index-ort', () => ({ indexOrtFuer: (lib: { id: string }) => ({ libraryId: lib.id, sammlung: 'vektoren' }) }))
 vi.mock('@/lib/storage/shadow-twin', () => ({ findShadowTwinFolder: vi.fn(async () => null) }))
 
 import { embeddingModellDerLibrary, gleicheEmbeddingsAb, type EmbeddingProvider } from '@/lib/library/embedding-bestand'

@@ -449,6 +449,17 @@ hier übernommen; der Branch kann weg.
 
 Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg liegt.
 
+- **Ladezeiten und Nachladen** (Analyse
+  [`ladezeiten-und-nachladen`](analysis/ladezeiten-und-nachladen.md), 07.12.):
+  Gebaut L1 (Grundstock jeder Seite 3,1 → 1,2 MB: Markdown und
+  Code-Hervorhebung erst bei Bedarf, Symbole einzeln, nur die aktive Sprache,
+  Anlage-Assistent nachgeladen) und L3 (Punktwolke ruht, achtet „weniger
+  Bewegung"). Geplant: L0 Messung auf einem schwachen Rechner (Owner), L2
+  Bilder nie größer ausliefern als gezeigt, L4 Seite kommt fertig vom Server,
+  L5 schlanke Schale für öffentliche Seiten. L6 (gebaut 07.12.) und L7
+  gehören zur Stufe 3
+  (Plan [`offline-desktop`](plans/geplant/offline-desktop.plan.md),
+  „Leicht bleiben")
 - **Reste aus Vorhaben 1 AECED**: Live-Nachweis des
   Story-Modus in App und fremder App (`view="story"`, D6b/D6c); D6d toten
   App-Chat (`ChatPanel` ohne Montagepunkt) entfernen; D0 Abnahme des
@@ -762,10 +773,77 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Sammel-PR: Sterne, Kommentare, Chats, Fragen-Log, Story-Perspektiven
   und Erfassungs-Assistent (§11.7), Aufträge und Worker-Herzschlag mit
   Holen ohne Doppelvergabe (§11.8), Twin-Index und Transkript-Abschnitte
-  (§11.9); Migrationen 0003–0005.
-  Geplant: P6 (Index, Vektorsuche, Galerie-Abfrage mit Sternen,
-  Retriever-Filter ohne MongoDB-Form), dann O3 (App startet lokal,
-  spielt die Migrationen ein)
+  (§11.9); Migrationen 0003–0005. Welle P6 (07.12., PR offen): Index je
+  Library in SQL (Meta, Abschnitte, Kapitel, Facetten, Galerie mit Sternen
+  und Kommentaren, exakte Vektorsuche mit pgvector), Index-Ort statt
+  Sammlungsname und Filterbeschreibung statt MongoDB-Filter an der
+  Repo-Grenze (§11.10); Migration 0006. Welle O3 (07.12., PR offen):
+  Desktop startet lokal ohne Anmeldung, eigene Datenbank im Datenordner,
+  Migrationen vor dem ersten Fenster, kein Einrichtungsfenster, erste Library
+  mit Speicher `local`, Funktionen mehrerer Nutzer ausgeblendet und gesperrt,
+  Pool je Installation, fehlende Secretary-Verbindung meldet der Auftrag
+  (Plan `offline-desktop` §6 O3, „Gebaut“). Zielbild Betriebsarten
+  freigegeben (Z0, 07.12.), E4 als dritte Form entschieden. Welle O4
+  (07.12., PR offen): „Mit einer Web-Instanz verbinden“ ohne Neustart —
+  Datenort je Library als Gerüst (`src/lib/db/datenort.ts`), Geräte-Schlüssel
+  je Gerät (nur Prüfwert auf dem Server, einzeln widerrufbar, getrennt vom
+  MCP-Schlüssel), Fern-Route mit Rechteprüfung je Aufruf, Einstellungen →
+  Verbindung in der App, Libraries der Web-Instanz als „verbunden“ gelistet;
+  Öffnen sagt, dass es mit H2 kommt (= H0+H1 aus
+  `analysis/helfer-schnittstelle-pruefung.md`). Welle L6 (07.12., PR
+  offen): Server-Code aus dem Browser-Bündel — Speicher-Fabrik in Browser-
+  und Server-Teil, `server-only` an Treibern, Repositories, Datenbank und
+  Verbindung, Treiber-Ausnahmen in `next.config.js` gestrichen, Gewichts-Test
+  des Grundstocks (höchstens 1.060 KB, keine Treiber im Browser; Analyse
+  `ladezeiten-und-nachladen` §13 „Nach L6“). Welle H2 (07.12., Zweig
+  offen): Verbundene Library lesen und öffnen — lesende Fern-Aufrufe mit
+  Rechteprüfung je Aufruf, dritte Umsetzung „über die Web-Instanz“ für
+  Index, Twin-Index, Vorlagen, Modelle, Chats und Sterne; Öffnen in der App,
+  sichtbar „nur lesen“; Datenort über Neustarts in der verschlüsselten
+  Verbindungsdatei (Plan `offline-desktop` §6, „Gebaut (H2)“). Welle H3
+  (07.12., Zweig offen): Verbundene Library schreiben — schreibende
+  Fern-Aufrufe für Sterne, Chats, Fragen, Twin-Index, Index mit Vektoren und
+  Verbrauch, Rechte je Aufruf (Eigenes für Lesende, Mitgestalten für
+  Besitzerin und Co-Creators), Index-Filter nur als geprüfte Beschreibung;
+  Sterne in der App frei, Fragen stellen sichtbar gesperrt (hängt an Q2);
+  Befund `isCoCreatorOrOwner` als Entscheid E14 (Plan §6 „Gebaut (H3)“, §8).
+  E14 geschlossen (07.12., gemergt): Mitgestalten heißt Besitz oder
+  aktive Co-Creator-Rolle, Leserinnen bekommen bei Sternen, Kommentar-
+  Moderation, Einreichungen, Inbox-Medien und Neuberechnungen 403; Lesen
+  bleibt. Gleicher Fehler in `isModeratorOrOwner` als E15 beim Owner.
+  Welle H4 (08.12., gemergt): Aufträge einer verbundenen Library über
+  die Web-Instanz — eigene Aufträge ansehen (Lesen), abbrechen und neu
+  einreihen (Mitgestalten); ausgeführt vom Worker der Web-Instanz mit deren
+  Secretary; Auftrags-Panel mit Klartext; neue Aufträge bleiben laut gesperrt
+  (H3b, E10).
+  Entscheide 08.12.: E10 — der Secretary bekommt Dateien vom Gerät mit einem
+  Ticket der Web-Instanz, kein Secretary-Zugang auf Geräten (PR #598 mit
+  Zugang aufs Gerät wird nicht gemergt); E16 — Freigabe je Datei „intern“
+  oder „öffentlich“, der Kreis kommt von der Library (Plan §6 „T1–T2“,
+  „F1–F4“).
+  Welle T2 (08.12., Zweig offen): Web-Instanz stellt Secretary-Tickets aus
+  (Fern-Aufruf `secretary.ticket`, Mitgestalten), das Gerät ruft den
+  Secretary damit und holt mit dem Abholschlüssel ab; eigener Secretary von
+  Hand und Wiederaufnahme aus PR #598 übernommen; nicht live geprüft, weil
+  der Secretary mit T1 noch nirgends läuft (Plan §6 „Gebaut (T2)“).
+  Welle F1 (08.12., Zweig offen): Freigabe je Datei — Feld `freigabe` im
+  Frontmatter von Transkript und Transformation (fehlt = öffentlich),
+  Schalter im Dialog „Aufbereiten & Publizieren“, Mindest-Freigabe der
+  Library in Einstellungen und `library.json`, Prüfung auf dem Server;
+  „intern“ bleibt bis F2 gesperrt (Plan §6 „Gebaut (F1)“).
+  Welle H3b (08.12., Zweig offen): Dateien bei den Helfern — Speichertyp
+  `helfer` (Web-Instanz ohne Speicherzugang), Ordner je Rechner in der
+  verschlüsselten Verbindungsdatei, Kennungsprüfung per Stichprobe bei
+  jedem Öffnen (abweichend = gesperrt mit Klartext, ohne Schreiben), danach
+  Archiv, Library-Datei und Vorlagen schreiben; E12 „bauen mit Prüfung,
+  Messung am Ende“; nicht live geprüft (Plan §6 „H3b“).
+  Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
+  Löschen nach Abholen; PR offen, nicht live), F2–F4 (Freigabe je Datei),
+  H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5, Messung Z2
+  auf dem NAS (E12, Owner am Ende im Büro);
+  Reste aus der Probe O3 im Plan
+  (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
+  angenäherter Vektorindex)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):
   [`plans/geplant/zusammenarbeit-in-stufen.plan.md`](plans/geplant/zusammenarbeit-in-stufen.plan.md),
   Wellen Z1–Z4; nimmt A4 des Speicher-Zwischenschnitts auf und löst ADR 0005

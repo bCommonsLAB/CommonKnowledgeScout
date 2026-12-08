@@ -29,3 +29,7 @@ export { userStoryPerspektiven, wizardSessions } from './schema/perspektiven-ass
 export { externalJobs, workerHeartbeats } from './schema/external-jobs'
 // Welle P5: Twin-Index und Transkript-Abschnitte (Plan library-lebenszyklus §11.9).
 export { shadowTwins, transcriptSegments } from './schema/shadow-twins'
+// Welle P6: Index je Library (Plan library-lebenszyklus §11.10).
+export { indexDokumente } from './schema/index-dokumente'
+// Welle O4: Geraete-Schluessel der Web-Instanz (Plan offline-desktop, O4).
+export { geraeteSchluessel } from './schema/geraete-schluessel'

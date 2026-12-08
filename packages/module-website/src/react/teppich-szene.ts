@@ -10,16 +10,16 @@
  */
 
 import {
-  FLUG_MS, STORYLINE_MS, driftVersatz, flugVerlauf, punktSaat, schwarmKreise, schwarmSchritt, schwarmStart, storylineLage,
+  FLUG_MS, driftVersatz, flugVerlauf, punktSaat, schwarmKreise, schwarmSchritt, schwarmStart,
   type TeppichPhase, type TeppichSchwarm,
 } from '..'
 import type { TeppichSzenenStand } from './teppich-zeichnen'
 import { zeichneTeppich } from './teppich-bild'
 import { TeppichWolkenBuehne } from './teppich-wolken-buehne'
 import { TeppichUmbau } from './teppich-umbau'
+import { verdichteBelege, type TeppichVerdichtung } from './teppich-verdichtung'
 
 interface Flug { start: number; vonX: Float32Array; vonY: Float32Array }
-interface Verdichtung extends Flug { listeSeit: number | null; gemeldet: boolean }
 
 export class TeppichSzene {
   hinten: HTMLCanvasElement | null = null
@@ -27,12 +27,14 @@ export class TeppichSzene {
   zeiger: { x: number; y: number } | null = null
   /** Graph-Ansicht: Vergroesserung und Ausschnitt (`useTeppichSicht`); sonst die Einheit. */
   sicht: { z: number; x: number; y: number } = { z: 1, x: 0, y: 0 }
+  /** Zaehlt mit jedem neuen Stand vom Baustein hoch: dann ist ein Bild faellig (`teppich-ruhe-takt.ts`). */
+  stempel = 0
   private x = new Float32Array(0); private y = new Float32Array(0)
 
   /** Aktuelle Lage der Punkte (Pixel), etwa fuer Treffer beim Ueberfahren. */
   get lage(): { x: Float32Array; y: Float32Array } { return { x: this.x, y: this.y } }
   private schwarm: TeppichSchwarm | null = null
-  private rueckflug: Flug | null = null; private verdichtung: Verdichtung | null = null
+  private rueckflug: Flug | null = null; private verdichtung: TeppichVerdichtung | null = null
   /** Anteil 0..1, wie weit die Titel der Storyline eingeblendet sind. */
   private titel = 0
   private phase: TeppichPhase = 'ruhe'; private mitte = { x: 0, y: 0 }
@@ -71,6 +73,7 @@ export class TeppichSzene {
       this.kreis = schwarmKreise(s.punkte.length, this.kandidaten, new Set(this.belegIndex))
     }
     this.stand = s
+    this.stempel += 1
   }
 
   /** Ein Bild: bewegen, dann zeichnen. `zeit` in ms (requestAnimationFrame), `dt` in s. */
@@ -166,35 +169,23 @@ export class TeppichSzene {
     if (f && fertig) this.rueckflug = null
   }
 
-  /** Verdichtung: Belege erst in den engen Kreis der Mitte, dann in die Storyline; danach steht sie. */
+  /** Verdichtung der Belege zur Storyline (`teppich-verdichtung.ts`). */
   private verdichte(s: TeppichSzenenStand, zeit: number): void {
     const v = this.verdichtung
     if (s.phase !== 'landet' || !v) return
-    const n = this.belegIndex.length
-    const { x: lx, ys } = storylineLage(n, s.breite, s.hoehe, s.frei)
-    const rr = 0.1 * Math.min(s.breite, s.hoehe)
-    let fertig = true
-    this.belegIndex.forEach((i, k) => {
-      const p = s.bewegung ? (zeit - v.start - k * 90) / (FLUG_MS * 2) : 1
-      if (p < 1) fertig = false
-      const w = (k / Math.max(1, n)) * 6.2832
-      const mx = this.mitte.x + Math.cos(w) * rr
-      const my = this.mitte.y + Math.sin(w) * rr
-      if (p < 0.5) {
-        const e = flugVerlauf(p * 2)
-        this.x[i] = v.vonX[i] + (mx - v.vonX[i]) * e
-        this.y[i] = v.vonY[i] + (my - v.vonY[i]) * e
-      } else {
-        const e = flugVerlauf((p - 0.5) * 2)
-        this.x[i] = mx + (lx - mx) * e
-        this.y[i] = my + (ys[k] - my) * e
-      }
-    })
-    if (fertig && v.listeSeit === null) v.listeSeit = zeit
-    this.titel = v.listeSeit === null ? 0 : Math.min(1, (zeit - v.listeSeit) / 400)
-    if (v.listeSeit !== null && !v.gemeldet && zeit - v.listeSeit >= STORYLINE_MS) {
-      v.gemeldet = true
-      s.onGelandet()
-    }
+    this.titel = verdichteBelege(v, s, zeit, this.belegIndex, this.mitte, this.x, this.y)
+  }
+
+  /**
+   * Laeuft mehr als das Schweben der Ruhe? Dann zeichnet die Schleife jedes Bild
+   * (`teppich-ruhe-takt.ts`). Die Storyline zaehlt auch ohne Bewegung: sie meldet nach ihrer Zeit.
+   */
+  lebhaft(zeit: number): boolean {
+    const s = this.stand
+    if (!s) return false
+    if (s.phase === 'landet' || s.phase !== this.phase) return true
+    if (!s.bewegung) return false
+    if (s.phase === 'sucht' || this.schwarm !== null || this.rueckflug !== null || this.umbau.fliegt) return true
+    return s.animation === 'wolke' && s.ansicht !== 'zeit' && !this.wolke.ruht(zeit)
   }
 }

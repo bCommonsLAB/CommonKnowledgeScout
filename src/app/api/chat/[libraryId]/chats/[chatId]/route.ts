@@ -17,7 +17,7 @@ export async function GET(
   if (gated) return gated
 
   try {
-    const { chatId } = await params
+    const { libraryId, chatId } = await params
     const { userId } = await auth()
     const user = await currentUser()
     const userEmail = user?.emailAddresses?.[0]?.emailAddress
@@ -43,7 +43,7 @@ export async function GET(
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
     
-    const chat = await getChatById(chatId, userEmailOrSessionId)
+    const chat = await getChatById(libraryId, chatId, userEmailOrSessionId)
     if (!chat) {
       console.warn('[api/chat/chats] Chat nicht gefunden - erstelle neuen Chat:', {
         chatId,
@@ -53,9 +53,9 @@ export async function GET(
         isEmail: userEmailOrSessionId.includes('@'),
       })
       // Erstelle neuen Chat statt Fehler
-      const { libraryId } = await params
+
       const newChatId = await createChat(libraryId, userEmailOrSessionId, 'Neuer Chat')
-      const newChat = await getChatById(newChatId, userEmailOrSessionId)
+      const newChat = await getChatById(libraryId, newChatId, userEmailOrSessionId)
       return NextResponse.json(newChat)
     }
     
@@ -88,7 +88,7 @@ export async function PATCH(
   if (gated) return gated
 
   try {
-    const { chatId } = await params
+    const { libraryId, chatId } = await params
     const { userId } = await auth()
     const user = await currentUser()
     const userEmail = user?.emailAddresses?.[0]?.emailAddress
@@ -118,7 +118,7 @@ export async function PATCH(
     
     // Prüfe, ob Chat existiert und Benutzer Zugriff hat
     let activeChatId = chatId
-    const chat = await getChatById(chatId, userEmailOrSessionId)
+    const chat = await getChatById(libraryId, chatId, userEmailOrSessionId)
     if (!chat) {
       console.warn('[api/chat/chats] PATCH: Chat nicht gefunden - erstelle neuen Chat:', {
         chatId,
@@ -128,7 +128,7 @@ export async function PATCH(
         isEmail: userEmailOrSessionId.includes('@'),
       })
       // Erstelle neuen Chat statt Fehler
-      const { libraryId } = await params
+
       const title = typeof body.title === 'string' && body.title.trim().length > 0
         ? body.title.trim()
         : 'Neuer Chat'
@@ -136,12 +136,12 @@ export async function PATCH(
     } else {
       // Aktualisiere Titel, falls vorhanden
       if (typeof body.title === 'string' && body.title.trim().length > 0) {
-        await updateChatTitle(chatId, body.title.trim())
+        await updateChatTitle(libraryId, chatId, body.title.trim())
       }
     }
     
     // Lade aktualisierten Chat
-    const updatedChat = await getChatById(activeChatId, userEmailOrSessionId)
+    const updatedChat = await getChatById(libraryId, activeChatId, userEmailOrSessionId)
     return NextResponse.json(updatedChat)
   } catch (error) {
     // eslint-disable-next-line no-console
@@ -171,7 +171,7 @@ export async function DELETE(
   if (gated) return gated
 
   try {
-    const { chatId } = await params
+    const { libraryId, chatId } = await params
     const { userId } = await auth()
     const user = await currentUser()
     const userEmail = user?.emailAddresses?.[0]?.emailAddress
@@ -197,7 +197,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
     
-    const deleted = await deleteChat(chatId, userEmailOrSessionId)
+    const deleted = await deleteChat(libraryId, chatId, userEmailOrSessionId)
     if (!deleted) {
       // Chat nicht gefunden - das ist OK bei DELETE (idempotent)
       console.warn('[api/chat/chats] DELETE: Chat nicht gefunden (idempotent):', {

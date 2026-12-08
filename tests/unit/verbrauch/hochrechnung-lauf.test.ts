@@ -10,6 +10,7 @@ vi.mock('@/lib/repositories/bestand-zaehlen', async (original) => ({ ...(await o
 
 import { twinBestandPipeline } from '@/lib/repositories/bestand-zaehlen'
 import { rechneAltbestandHoch } from '@/lib/verbrauch/hochrechnung-lauf'
+import type { IndexOrt } from '@/lib/repositories/index-ort'
 
 const ocr = (seiten: number) => ({ prozessId: `p${seiten}`, zeit: '2026-11-30T09:00:00.000Z', angabe: true, kostenStatus: 'bekannt', kostenUsd: seiten / 1000, tokens: 0, ausSpeicher: false, zeilen: [{ zweck: 'mistral_ocr', modell: 'ocr', einheit: 'seiten', menge: seiten, promptTokens: null, completionTokens: null, kostenUsd: seiten / 1000, gescheitert: false }] })
 const AUFTRAG = { libraryId: 'lib-1', libraryKey: 'doc_meta__lib-1', lauf: 'lauf-1', jetzt: '2026-11-30T12:00:00.000Z', stichprobeLibraries: ['lib-1', 'lib-2'], indexSammlungen: { 'lib-2': 'doc_meta__lib-2' }, ohneQuelleAbziehen: false }
@@ -121,7 +122,7 @@ describe('rechneAltbestandHoch: Textumfang, Modell und Abzug (2.102.0)', () => {
         sourceId: id, sourceName: `${id}.pdf`, transkriptAlterAufbau: false, sammeldatei: false, transkriptZeichen: transkripte[id] ?? null, modelle: id === 's1' ? ['modell-a'] : [],
       }]),
     ))
-    h.indexUmfang.mockImplementation(async (_key: string, _lib: string, ids: string[] | null) => new Map(ids === null ? [['s1', 90_000]] : [['m1', 10_000]]))
+    h.indexUmfang.mockImplementation(async (_ort: IndexOrt, ids: string[] | null) => new Map(ids === null ? [['s1', 90_000]] : [['m1', 10_000]]))
     h.twins.mockResolvedValue([
       { sourceId: 's1', sourceName: 'a.pdf', hatTranskript: false, transformationen: 2, seiten: null, seitenAus: null, sekunden: null },
       { sourceId: 's2', sourceName: 'b.pdf', hatTranskript: false, transformationen: 1, seiten: null, seitenAus: null, sekunden: null },
@@ -134,7 +135,7 @@ describe('rechneAltbestandHoch: Textumfang, Modell und Abzug (2.102.0)', () => {
     const e = await rechneAltbestandHoch({ ...AUFTRAG, vorschau: true })
     // Fremde Library: nur die Kennungen der gemessenen Quellen gehen in die Zaehlung, mit ihrer eigenen Index-Sammlung.
     expect(h.twinUmfang).toHaveBeenCalledWith('lib-2', ['f1', 'f2'])
-    expect(h.indexUmfang).toHaveBeenCalledWith('doc_meta__lib-1', 'lib-1', ['m1'])
+    expect(h.indexUmfang).toHaveBeenCalledWith({ libraryId: 'lib-1', sammlung: 'doc_meta__lib-1' }, ['m1'])
     // Drei Jobs mit Umfang: m1 (0,002 / 20.000), f1 (0,003 / 30.000) — und m2, f2 ohne Transkript nicht.
     const jeZeichen = e.preiseNichtBenutzt.find((p) => p.schritt === 'transformation' && p.einheit === 'zeichen' && p.modell === null)
     expect(jeZeichen).toMatchObject({ preisJeEinheitUsd: 0.0000001, stichprobe: { jobs: 2, menge: 50_000, libraries: 2 } })
@@ -191,7 +192,7 @@ describe('rechneAltbestandHoch: Textumfang, Modell und Abzug (2.102.0)', () => {
 
   it('zaehlt die Einbettung einer Library ohne Index-Sammlung als „Umfang nicht zaehlbar"', async () => {
     const e = await rechneAltbestandHoch({ ...AUFTRAG, vorschau: true, indexSammlungen: { 'lib-2': null } })
-    expect(h.indexUmfang).not.toHaveBeenCalledWith(null, expect.anything(), expect.anything())
+    expect(h.indexUmfang).not.toHaveBeenCalledWith(expect.objectContaining({ libraryId: 'lib-2' }), expect.anything())
     expect(e.umfang.librariesNichtGezaehlt).toBe(0)
   })
 
@@ -226,7 +227,7 @@ describe('rechneAltbestandHoch: Textumfang, Modell und Abzug (2.102.0)', () => {
   it('faellt beim Zeitlimit der Chunk-Zaehlung der eigenen Library auf den Preis je Dokument zurueck, statt abzubrechen', async () => {
     const { UmfangZeitlimitError } = await import('@/lib/repositories/textumfang-zaehlen')
     // Wie die echte Zaehlung: Ohne angefragte Dokumente (lib-2 hat keine gemessene Einbettung) gibt es keine Abfrage, also kein Zeitlimit.
-    h.indexUmfang.mockImplementation(async (_key: string, lib: string, ids: string[] | null) => { if (ids !== null && ids.length === 0) return new Map(); throw new UmfangZeitlimitError(lib) })
+    h.indexUmfang.mockImplementation(async (ort: IndexOrt, ids: string[] | null) => { if (ids !== null && ids.length === 0) return new Map(); throw new UmfangZeitlimitError(ort.libraryId) })
     const e = await rechneAltbestandHoch({ ...AUFTRAG, vorschau: true })
     expect(e.umfang.indexZeitlimit).toEqual({ eigene: true, fremde: 0 })
     expect(e.posten.filter((p) => p.schritt === 'einbettung').map((p) => [p.einheit, p.dokumente, p.rueckfall])).toEqual([['dokumente', 2, 'umfang_zeitlimit']])
@@ -242,10 +243,10 @@ describe('rechneAltbestandHoch: Textumfang, Modell und Abzug (2.102.0)', () => {
       const g = await basisGemessen(libraryId)
       return libraryId === 'lib-2' ? { ...g, eintraege: [...g.eintraege, { jobId: 'j9', schritt: 'einbettung', sourceItemId: 'f1', aufrufe: [emb('p9', 0.001)] }] } : g
     })
-    const basisIndex = h.indexUmfang.getMockImplementation() as (key: string, lib: string, ids: string[] | null) => Promise<unknown>
-    h.indexUmfang.mockImplementation(async (key: string, lib: string, ids: string[] | null) => {
-      if (lib === 'lib-2') throw new UmfangZeitlimitError(lib)
-      return basisIndex(key, lib, ids)
+    const basisIndex = h.indexUmfang.getMockImplementation() as (ort: IndexOrt, ids: string[] | null) => Promise<unknown>
+    h.indexUmfang.mockImplementation(async (ort: IndexOrt, ids: string[] | null) => {
+      if (ort.libraryId === 'lib-2') throw new UmfangZeitlimitError(ort.libraryId)
+      return basisIndex(ort, ids)
     })
     const e = await rechneAltbestandHoch({ ...AUFTRAG, vorschau: true })
     expect(e.umfang).toMatchObject({ indexZeitlimit: { eigene: false, fremde: 1 }, librariesNichtGezaehlt: 0, ohneUmfang: { transformation: 2, einbettung: 1 } })

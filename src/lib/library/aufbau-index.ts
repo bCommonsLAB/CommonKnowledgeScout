@@ -19,7 +19,8 @@ import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppic
 import { INGEST_META_SOURCE_FILE_NAME_KEY } from '@/lib/ingestion/ingest-meta-keys'
 import { ladeIndexStaende, vermerkeAufbau } from '@/lib/repositories/index-aufbau-vermerk'
 import { listeTwinFamilien } from '@/lib/repositories/twin-familien-seite'
-import { deleteVectorsByFileId, getVectorCollectionName } from '@/lib/repositories/vector-repo'
+import { deleteVectorsByFileId } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer, type IndexOrt } from '@/lib/repositories/index-ort'
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { befundeDokument, type AufbauBefund, type AufbauStand } from './aufbau-dokument'
@@ -71,9 +72,9 @@ export interface AufbauIndexAuftrag {
   anzahl: number
 }
 
-async function schreibe(auftrag: AufbauIndexAuftrag, libraryKey: string, umschreiber: MedienUmschreiber, zeile: AufbauZeile, befund: AufbauBefund, doc: { sourceId: string; sourceName: string; parentId: string }): Promise<void> {
+async function schreibe(auftrag: AufbauIndexAuftrag, ort: IndexOrt, umschreiber: MedienUmschreiber, zeile: AufbauZeile, befund: AufbauBefund, doc: { sourceId: string; sourceName: string; parentId: string }): Promise<void> {
   if (befund.stand === 'herauszunehmen') {
-    await deleteVectorsByFileId(libraryKey, doc.sourceId)
+    await deleteVectorsByFileId(ort, doc.sourceId)
     zeile.aktion = 'herausgenommen'
     return
   }
@@ -96,10 +97,10 @@ async function schreibe(auftrag: AufbauIndexAuftrag, libraryKey: string, umschre
     undefined, auftrag.provider, plan.twinOrdnerId, doc.parentId, undefined, plan.einbettung,
   )
   // Uebersetzungen aus der Datei — vor dem Vermerk, sonst gaelte ein halber Aufbau als aktuell.
-  zeile.uebersetzungen = await setzeUebersetzungen(libraryKey, doc.sourceId, plan.uebersetzungen)
+  zeile.uebersetzungen = await setzeUebersetzungen(ort, doc.sourceId, plan.uebersetzungen)
   // Adressen auf Medien einer anderen Library (Kopie im Ordner, Schritt medien) auf die eigene Ablage.
-  zeile.medien = await setzeMedienAdressen(libraryKey, doc.sourceId, umschreiber)
-  await vermerkeAufbau(libraryKey, doc.sourceId, { verzeichnisAufbau: plan.dateiStand, upsertedAt: plan.indexedAt })
+  zeile.medien = await setzeMedienAdressen(ort, doc.sourceId, umschreiber)
+  await vermerkeAufbau(ort, doc.sourceId, { verzeichnisAufbau: plan.dateiStand, upsertedAt: plan.indexedAt })
   zeile.aktion = 'aufgebaut'
   zeile.chunks = ergebnis.chunksUpserted
 }
@@ -108,9 +109,9 @@ async function schreibe(auftrag: AufbauIndexAuftrag, libraryKey: string, umschre
 export async function baueIndexAusVerzeichnis(auftrag: AufbauIndexAuftrag): Promise<AufbauIndexLauf> {
   const { library } = auftrag
   const modell = embeddingModellDerLibrary(library)
-  const libraryKey = getVectorCollectionName(library)
+  const ort = indexOrtFuer(library)
   const seite = await listeTwinFamilien({ libraryId: library.id, sourceIds: auftrag.sourceIds, ab: auftrag.ab, anzahl: auftrag.anzahl })
-  const staende = await ladeIndexStaende(libraryKey, seite.familien.map((f) => f.sourceId))
+  const staende = await ladeIndexStaende(ort, seite.familien.map((f) => f.sourceId))
   const elternCache = new Map<string, StorageItem[]>()
   const umschreiber = auftrag.schreiben ? erstelleUmschreiber(library, await listeMedienImOrdner(auftrag.provider)) : null
   const zaehler = Object.fromEntries(
@@ -130,7 +131,7 @@ export async function baueIndexAusVerzeichnis(auftrag: AufbauIndexAuftrag): Prom
       const befund = await befundeDokument({ doc, eltern, provider: auftrag.provider, modell, indexStand: staende.get(doc.sourceId) })
       Object.assign(zeile, { stand: befund.stand }, befund.grund ? { grund: befund.grund } : {},
         befund.plan ? { vorlage: befund.plan.vorlage, sprache: befund.plan.sprache, uebersetzungen: uebersetzungenZeile(befund.plan.uebersetzungen, false) } : {})
-      if (umschreiber) await schreibe(auftrag, libraryKey, umschreiber, zeile, befund, doc)
+      if (umschreiber) await schreibe(auftrag, ort, umschreiber, zeile, befund, doc)
     } catch (error) {
       // Ein Dokument darf den Lauf nicht abbrechen; der Grund steht in der Zeile.
       zeile.fehler = error instanceof Error ? error.message : String(error)

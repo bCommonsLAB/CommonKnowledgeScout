@@ -5,6 +5,7 @@
   "description": "KnowledgeScout — typisierter Fetch-Client + TanStack-Query-Hooks fuer die Core-API (libraries, user, llm-models)",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "sideEffects": false,
   "dependencies": {
     "@ks/contracts": "workspace:*"
   },

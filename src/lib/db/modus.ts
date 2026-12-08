@@ -15,6 +15,8 @@
  * beiden Modi auf MongoDB, bis ihre Welle (P2–P6) sie umstellt.
  */
 
+import 'server-only'
+
 /** Name der Umgebungsvariable, die die Datenhaltung festlegt */
 export const DB_MODE_ENV = 'KS_DB_MODE'
 

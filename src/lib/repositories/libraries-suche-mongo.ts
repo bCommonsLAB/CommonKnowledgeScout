@@ -6,6 +6,8 @@
  * unveraendert aus `LibraryService` (Naht, Stufe 3). Schnittstelle in
  * `libraries-speicher.ts`.
  */
+
+import 'server-only'
 import type { Library } from '@/types/library'
 import { getLibrariesCollection } from './libraries-mongo'
 import type { LibrarySuche, LibrarySucheSpeicher } from './libraries-speicher'

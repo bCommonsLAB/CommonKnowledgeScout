@@ -13,6 +13,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { ProfilPerspektiveDto } from '@ks/contracts'
 import { normalizeEmail } from '@/lib/auth/user-email'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'

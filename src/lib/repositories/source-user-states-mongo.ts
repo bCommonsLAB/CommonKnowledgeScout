@@ -10,6 +10,7 @@
  * bzw. einem Join auf die Tabelle `source_user_states`.
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service';
 import type { Collection, Document } from 'mongodb';
 import type { SourceUserState } from '@/types/source-user-state';

@@ -1,11 +1,12 @@
 ---
 name: zielbild-betriebsarten
 overview: "Zielbild über alle Räume: Eine Library läuft in einer von fünf Betriebsarten (Privacy Mode, Me in der Cloud, We ohne festes Netz, Büro-Mode, Us). Jede ist eine Kombination aus vier Achsen: Dateien, Datenbank, Sprachmodelle, Anmeldung. Die Desktop-App startet lokal ohne Anmeldung; verbunden mit einer Web-Instanz wird sie zum Helfer, der Dateien und Rechenleistung beisteuert. Führt Stufenplan (ADR 0015), Privacy Mode und Büro-Fall zusammen."
-status: entwurf
+status: freigegeben
+freigegeben: 2026-12-07
 todos:
   - id: z0-zielbild-freigeben
-    content: "Z0 — Owner gibt das Zielbild frei oder korrigiert es; danach Nachträge zu ADR 0015, E2, E4, E12 und O4 (Abschnitt 8)."
-    status: pending
+    content: "Z0 — Owner gibt das Zielbild frei oder korrigiert es; danach Nachträge zu ADR 0015, E2, E4, E12 und O4 (Abschnitt 8). Freigegeben 07.12.2026; E4 und O4 nachgetragen, Rest offen."
+    status: completed
   - id: z1-helfer-schnittstelle
     content: "Z1 — Prüfen: Verbindet sich die lokale App nur mit der Web-Instanz (keine Schlüssel beim Anwender)? Umfang der Schnittstelle zwischen Helfer und Web-Instanz."
     status: pending
@@ -15,12 +16,17 @@ todos:
   - id: z3-lokale-modelle
     content: "Z3 — Baustein „lokale Modelle in der App“ (Ollama: Transformation, Embeddings, Chat; später Whisper) nach Abschluss der Messungen planen."
     status: pending
+  - id: z4-richtwerte-messen
+    content: "Z4 — Richtwerte für die Systemvoraussetzungen messen (Abschnitt 12): Speicher im Haus, gemeinsame Datenbank je Bestandsgröße, Web-Instanz mit Worker, Webdienst im Eigenbetrieb; Geräteklassen für lokale Modelle aus den Messungen im Archiv ableiten."
+    status: pending
 ---
 
 # Zielbild: Betriebsarten einer Library
 
-Stand 06.12.2026. **Entwurf, ändert noch keinen Entscheid.** Grundlage sind
-die Owner-Vorgaben vom 06.12.2026. Das Papier führt drei Stränge zusammen,
+Stand 06.12.2026, **vom Owner freigegeben am 07.12.2026 (Z0).** Grundlage
+sind die Owner-Vorgaben vom 06.12.2026. Entschieden sind seither E4 (dritte
+Form, unten Abschnitt 8) und der Schnitt von O4; die übrigen Nachträge aus
+Abschnitt 8 folgen mit den Wellen, die sie betreffen. Das Papier führt drei Stränge zusammen,
 die bisher getrennt liefen:
 
 - den Stufenplan [`library-lebenszyklus`](library-lebenszyklus.plan.md) mit
@@ -58,6 +64,9 @@ Büro-Mode ist **kein** Privacy Mode: Die Datenbank darf in der Cloud liegen,
 und externe Modelle sind erlaubt, wenn der Auftraggeber zustimmt. Die Dateien
 bleiben im Haus, weil sie dort schnell erreichbar sind, nicht weil sie
 geheim wären.
+
+Welche Rechner eine Betriebsart braucht und wer darin die Last trägt, steht
+in [Abschnitt 12](#12-systemvoraussetzungen-je-betriebsart).
 
 ## 3. Start und Verbinden
 
@@ -162,16 +171,16 @@ Das ändert E12 von „nach Stufe 3 entscheiden“ zu einem Ziel mit zwei
 Schritten. Der Büro-Mode hängt nicht daran: Er läuft auf der heutigen
 MongoDB der Web-Instanz.
 
-## 8. Was sich an bestehenden Entscheiden ändern würde
+## 8. Was sich an bestehenden Entscheiden ändert
 
 | Entscheid | Heute | Mit diesem Zielbild |
 |---|---|---|
 | ADR 0015, Raum We | „by design keine gemeinsame Datenbank“ | zwei Varianten: ohne festes Netz (je Person lokal) und Büro-Mode (gemeinsam, über die Web-Instanz) |
-| Lebenszyklus §7 | „kein Datenort je Library“ | eine Library gehört entweder zur lokalen Datenbank oder zu einer verbundenen Web-Instanz |
+| Lebenszyklus §7 | „kein Datenort je Library“ | eine Library gehört entweder zur lokalen Datenbank oder zu einer verbundenen Web-Instanz — **Gerüst gebaut mit O4** (`src/lib/db/datenort.ts`) |
 | E2 | lokale Modelle später, Sache des Secretary | Baustein der App, Regel je Library |
-| E4 | (a) Zugangsdaten auf dem Gerät oder (b) Fenster auf den Server | (c) App als Helfer, verbunden über die eigene Anmeldung |
+| E4 | (a) Zugangsdaten auf dem Gerät oder (b) Fenster auf den Server | **entschieden 07.12.2026:** (c) App als Helfer, verbunden über die eigene Anmeldung; Weg (ii): die App rechnet alles selbst, nur Datenbank-Aufrufe gehen an die Web-Instanz |
 | E12 | Server auf PostgreSQL: nach Stufe 3 entscheiden | beide Treiber für alles, in zwei Schritten |
-| O4 | Moduswechsel mit Neustart | lokale und verbundene Libraries nebeneinander (zu prüfen) |
+| O4 | Moduswechsel mit Neustart | **gebaut 07.12.2026:** „Mit einer Web-Instanz verbinden“, ohne Neustart; lokale und verbundene Libraries nebeneinander, Öffnen ab H2 |
 
 ## 9. Bausteine und wer sie braucht
 
@@ -180,7 +189,7 @@ MongoDB der Web-Instanz.
 | Ergebnisse als Dateien im Ordner, Aufbau ohne Modell | ✓ | ✓ | ✓ | gebaut (Stufe 1, 2) |
 | Lokale Datenbank mit Vektorsuche (Schritt 1, O3) | ✓ | ✓ | | in Arbeit |
 | **Lokale Modelle in der App** | ✓ | ✓ | ✓ | Messungen laufen, kein Produktcode |
-| Mit Web-Instanz verbinden, Helfer-Schnittstelle | | | ✓ | offen (Z1) |
+| Mit Web-Instanz verbinden, Helfer-Schnittstelle | | | ✓ | Verbinden gebaut (O4 = H0+H1), Lesen ab H2 |
 | Auftragsliste nach Fähigkeit des Rechners | | | ✓ | offen |
 | Stabile Datei-Kennungen auf dem Speicher im Haus | | | ✓ | ungeprüft (Z2) |
 | Urheberschaft, Dateien je Person, Konflikte (Stufe 5) | | ✓ | | geplant |
@@ -191,10 +200,10 @@ von keiner Datenbank-Welle ab. Er kann neben P1–P6 laufen.
 
 ## 10. Offene Punkte
 
-- **Z1 Helfer-Schnittstelle:** Reicht die Verbindung nur über die
-  Web-Instanz für alles, was die Oberfläche braucht? Der Owner prüft das;
-  die Alternative (Zugangsdaten zur Datenbank auf dem Gerät) ist nicht
-  gewollt.
+- **Z1 Helfer-Schnittstelle:** geprüft in
+  [`helfer-schnittstelle-pruefung`](../../analysis/helfer-schnittstelle-pruefung.md);
+  Q1, Q4, Q5 entschieden am 07.12.2026, Q2 und Q3 offen. Zugangsdaten zur
+  Datenbank auf dem Gerät bleiben ausgeschlossen.
 - **Z2 Datei-Kennungen:** Der Filesystem-Provider bildet die Kennung aus
   Name, Größe, Zeiten und Inode. Ob das auf einem NAS je Rechner gleich und
   beim Verschieben stabil ist, ist nicht gemessen. Bei viel Bewegung im
@@ -248,3 +257,41 @@ Was **nicht** vor der Freigabe (Z0) gebaut werden soll: O4 in der Form
 nach P6. O3 (App startet lokal, zeigt die Libraries der lokalen Datenbank)
 passt; das Ausblenden von Mitgliedern und Einladungen gilt dort für lokale
 Libraries, nicht für die App als Ganzes.
+
+## 12. Systemvoraussetzungen je Betriebsart
+
+Ergänzt am 07.12.2026 (Owner). Jede Betriebsart ist ein verteiltes System
+aus bis zu drei Stellen: dem **Gerät der Person**, dem **Speicher** und dem
+**Server, den wir selbst betreiben** (Web-Instanz, gemeinsame Datenbank,
+Webdienst für Modelle). Der Bedarf hängt weniger an der Betriebsart als
+daran, welche Stelle welche Aufgabe übernimmt. Deshalb steht er hier in
+einer eigenen Übersicht und nicht als Spalte in Abschnitt 2.
+
+Speicher und Modelle bei fremden Cloud-Anbietern sind nicht Teil dieser
+Rechnung; dort trägt der Anbieter die Ressourcen. Betreiben wir Web-Instanz,
+Datenbank oder Webdienst selbst, zählen deren Ressourcen mit.
+
+### 12.1 Wer trägt in welcher Betriebsart die Last
+
+| Betriebsart | Gerät der Person | Speicher | Server, den wir selbst betreiben |
+|---|---|---|---|
+| **Privacy Mode** | trägt alles: App, eigene Datenbank, lokale Modelle; ohne passende Grafikkarte bleiben Funktionen gesperrt | Platte des Geräts | keiner |
+| **Me in der Cloud** | kaum Last, ein Browser genügt | Cloud-Anbieter | Web-Instanz, Datenbank und Webdienst tragen alles |
+| **We ohne festes Netz** | App und eigene Datenbank mit dem Index der ganzen Library, auf jedem Gerät | geteilter Ordner, Kopie auf dem Gerät | nur der Webdienst, und nur wenn Netz da ist; keine gemeinsame Datenbank |
+| **Büro-Mode** | App als Helfer; mindestens ein Rechner mit Grafikkarte für lokale Modelle; schnelles Hausnetz zum Speicher | Speicher im Haus, Terabytes | Web-Instanz und gemeinsame Datenbank; der Index über den ganzen Bestand ist der größte Posten; Webdienst, wenn die Library ihn erlaubt |
+| **Us** | Browser | Cloud-Anbieter | wie „Me in der Cloud“, dazu die Last durch öffentliche Besucher |
+
+### 12.2 Was die Größe je Stelle bestimmt
+
+| Stelle | Was den Bedarf treibt | Stand der Richtwerte |
+|---|---|---|
+| Gerät: eigene Datenbank | Zahl der Abschnitte im Index der Library | gemessen (Plan `library-lebenszyklus` §11.10): bis etwa 10.000 Abschnitte bleibt eine Frage unter 0,6 s; darüber braucht das Gerät einen Näherungs-Index |
+| Gerät: lokale Modelle | Arbeitsspeicher und Grafikkarte, je Aufgabe (Transformation, Embeddings, Chat, Transkription) | Messungen liegen im Wissensarchiv; ins Repo kommt nur die daraus abgeleitete Geräteklasse (Z3, Z4) |
+| Speicher im Haus | Datenmenge, Geschwindigkeit im Hausnetz, stabile Datei-Kennungen | offen; Messung auf dem Speicher steht aus (Z2) |
+| Server: gemeinsame Datenbank | Zahl der Abschnitte mal Vektorgröße, das liegt im Arbeitsspeicher; dazu die Zahl der Libraries mit eigenem Suchindex | offen; keine Richtwerte je Bestandsgröße (Z4) |
+| Server: Web-Instanz und Worker | gleichzeitige Nutzer, laufende Aufträge, im Büro-Mode die Zahl verbundener Helfer | offen (Z4) |
+| Server: Webdienst für Modelle | Transkription und große Modelle, falls wir ihn selbst betreiben | offen (Z4) |
+
+Feste Zahlen (Arbeitsspeicher, Kerne, Grafikkarte) kommen erst in diese
+Tabelle, wenn sie gemessen sind. Bis dahin nennt sie nur, was den Bedarf
+treibt, und wo eine Messung fehlt.

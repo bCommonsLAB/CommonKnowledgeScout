@@ -15,6 +15,7 @@
  * @module storage/inbox
  */
 
+import 'server-only'
 import {
   StorageProvider,
   StorageItem,

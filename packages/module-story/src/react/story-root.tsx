@@ -42,7 +42,8 @@ export interface StoryRootProps {
   filter?: GalleryFilters
   /** D12o: der gesetzte Filter als Chips (vom Gastgeber), neben den Kennzahlen — sonst sieht niemand, dass gefiltert ist. */
   filterAnzeige?: ReactNode
-  eingabe?: { placeholder?: string; maxZeichen?: number; maxZeichenHinweis?: string }
+  /** `gesperrt`: Klartext, warum keine Fragen gehen (H3); Eingabe ausgegraut statt still weg. */
+  eingabe?: { placeholder?: string; maxZeichen?: number; maxZeichenHinweis?: string; gesperrt?: string }
   /** Belege der gezeigten Antwort — der Gastgeber zeigt sie (Galerie rechts); leer ohne Antwort (D12e). */
   onBelege?: (belege: DocReference[], queryId: string | null) => void
   /** Unter jeder Antwort (KI-Hinweis). */
@@ -189,6 +190,7 @@ export function StoryRoot(p: StoryRootProps) {
         antwortLaenge={k.antwortLaenge}
         setAntwortLaenge={k.setAntwortLaenge}
         placeholder={p.eingabe?.placeholder}
+        gesperrt={p.eingabe?.gesperrt}
       />
     </div>
   )

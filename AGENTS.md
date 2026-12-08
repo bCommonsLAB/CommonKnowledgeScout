@@ -251,6 +251,11 @@ Detail (warum, Symptome, Ausnahmen):
   Besitzers und kennt keine Scopes; wer ihn hat, erreicht auch die
   schreibenden MCP-Werkzeuge. Bis das anders ist: Schluessel nur an Parteien,
   denen man auch Schreibzugriff anvertraut
+  **Nachtrag 2026-12-07 (bindend)**: Die Desktop-App verbindet sich mit
+  einem eigenen **Geraete-Schluessel** je Geraet (nicht dem MCP-Schluessel):
+  nur Pruefwert auf dem Server, einzeln widerrufbar, erreicht nur
+  `POST /api/geraete/fern`, Rechte der Person bei jedem Aufruf neu geprueft.
+  Offene Kante: gilt fuer alle Libraries der Person; Beschraenkung spaeter
 - Vorgeschlagen (geplant, M8): `docs/adr/0009-library-foederation.md` — mehrere Libraries
   pro Site (primary + federated); Frage- und Inhalts-Bruecken auf Basis des
   Perspektiven-Bruecken-Zielbilds; Inhalts-Bruecken vorberechnet

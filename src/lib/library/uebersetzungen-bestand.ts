@@ -15,7 +15,7 @@
 
 import { getShadowTwinsBySourceIds, type ShadowTwinDocument } from '@/lib/repositories/shadow-twin-repo'
 import { ladeIndexUebersetzungen, listeIndexDokumente, type IndexDokument } from '@/lib/repositories/index-dokumente-repo'
-import { getVectorCollectionName } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer, type IndexOrt } from '@/lib/repositories/index-ort'
 import { twinBestandExportOffen } from '@/lib/shadow-twin/shadow-twin-config'
 import { findShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import type { StorageProvider } from '@/lib/storage/types'
@@ -63,7 +63,7 @@ export interface UebersetzungenAuftrag {
 
 export const UEBERSETZUNGEN_STAENDE: readonly UebersetzungenStand[] = ['aktuell', 'fehlt', 'abweichend', 'keine', 'nur-datei', 'nicht-zuordenbar', 'fehler']
 
-async function bearbeite(auftrag: UebersetzungenAuftrag, libraryKey: string, dok: IndexDokument, twinDoc: ShadowTwinDocument | undefined): Promise<UebersetzungenZeile> {
+async function bearbeite(auftrag: UebersetzungenAuftrag, ort: IndexOrt, dok: IndexDokument, twinDoc: ShadowTwinDocument | undefined): Promise<UebersetzungenZeile> {
   const zeile = { fileId: dok.fileId, fileName: dok.fileName }
   const wahl = waehleIndexTwin(twinDoc, dok)
   if (!wahl.eindeutig) return { ...zeile, stand: 'nicht-zuordenbar', grund: wahl.grund }
@@ -72,7 +72,7 @@ async function bearbeite(auftrag: UebersetzungenAuftrag, libraryKey: string, dok
   const ordnerId = twin.ordnerId ?? (await findShadowTwinFolder(twin.parentId, twin.sourceName, provider as StorageProvider))?.id ?? null
   if (!ordnerId) return { ...zeile, stand: 'nicht-zuordenbar', grund: 'Twin-Ordner fehlt im Verzeichnis — erst twins: "exportieren"' }
 
-  const docMeta = await ladeIndexUebersetzungen(libraryKey, dok.fileId)
+  const docMeta = await ladeIndexUebersetzungen(ort, dok.fileId)
   if (!docMeta) return { ...zeile, stand: 'fehler', grund: 'Meta-Dokument nicht mehr im Index' }
   const soll: Pick<UebersetzungenDatei, 'twin' | 'sprachen'> = {
     twin: { art: 'transformation', vorlage: twin.vorlage, sprache: twin.sprache },
@@ -113,15 +113,15 @@ export async function gleicheUebersetzungenAb(auftrag: UebersetzungenAuftrag): P
   if (twinBestandExportOffen(library)) {
     throw new Error('Twins liegen noch nicht im Verzeichnis (twins.exportOffen) — erst twins: "exportieren" abschliessen')
   }
-  const libraryKey = getVectorCollectionName(library)
-  const seite = await listeIndexDokumente({ libraryKey, libraryId: library.id, fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl })
+  const ort = indexOrtFuer(library)
+  const seite = await listeIndexDokumente({ ort, fileIds: auftrag.fileIds, ab: auftrag.ab, anzahl: auftrag.anzahl })
   const twins = await getShadowTwinsBySourceIds({ libraryId: library.id, sourceIds: seite.dokumente.map((d) => d.fileId) })
   const zaehler = Object.fromEntries(UEBERSETZUNGEN_STAENDE.map((s) => [s, 0])) as Record<UebersetzungenStand, number>
   const zeilen: UebersetzungenZeile[] = []
   for (const dok of seite.dokumente) {
     let zeile: UebersetzungenZeile
     try {
-      zeile = await bearbeite(auftrag, libraryKey, dok, twins.get(dok.fileId))
+      zeile = await bearbeite(auftrag, ort, dok, twins.get(dok.fileId))
     } catch (error) {
       // Ein Dokument darf den Lauf nicht abbrechen; der Grund steht in der Zeile.
       zeile = { fileId: dok.fileId, fileName: dok.fileName, stand: 'fehler', grund: error instanceof Error ? error.message : String(error) }

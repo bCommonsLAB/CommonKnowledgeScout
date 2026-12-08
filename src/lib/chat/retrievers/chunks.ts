@@ -30,6 +30,7 @@ import { markStepStart, markStepEnd, appendRetrievalStep as logAppend } from '@/
 import { extractFacetMetadata } from './metadata-extractor'
 import { getRetrieverContext } from '@/lib/chat/retriever-context'
 import { buildVectorSearchFilter } from '@/lib/chat/common/filters'
+import { inMongoFilter } from '@/lib/repositories/index-filter-mongo'
 import { FileLogger } from '@/lib/debug/logger'
 
 // Helper: Sende Debug-Info als Processing-Step (falls onProcessingStep verfügbar)
@@ -88,15 +89,17 @@ export const chunksRetriever: ChatRetriever = {
     // Schritt 1: shortTitle-Filter zu FileIDs konvertieren (falls vorhanden)
     // Alle anderen Facetten-Filter werden direkt in Vector Search verwendet
     let fileIds: string[] | undefined = undefined
-    const filters = input.filters || {}
-    if (filters.shortTitle) {
-      const shortTitleValue = filters.shortTitle
-      const shortTitle = typeof shortTitleValue === 'string' 
-        ? shortTitleValue 
-        : Array.isArray(shortTitleValue) 
-        ? shortTitleValue.map(v => String(v))
-        : String(shortTitleValue)
-      fileIds = await convertShortTitleToFileIds(libraryKey, input.libraryId, shortTitle)
+    // Protokoll: Filter in der Mongo-Form wie vor P6 (gespeicherte Frage-Logs bleiben gleich)
+    const filters = inMongoFilter(input.filters || [])
+    const shortTitleBedingung = (input.filters || []).find((b) => 'feld' in b && b.feld === 'shortTitle')
+    const shortTitleWerte = shortTitleBedingung?.art === 'einer' ? shortTitleBedingung.werte
+      : shortTitleBedingung?.art === 'gleich' && shortTitleBedingung.wert !== null ? [shortTitleBedingung.wert] : null
+    if (shortTitleBedingung && !shortTitleWerte) {
+      throw new Error(`Chunks-Retriever: shortTitle-Filter in unbekannter Form (${JSON.stringify(shortTitleBedingung)})`)
+    }
+    if (shortTitleWerte) {
+      const shortTitle = shortTitleBedingung?.art === 'gleich' ? String(shortTitleWerte[0]) : shortTitleWerte.map(v => String(v))
+      fileIds = await convertShortTitleToFileIds(retrieverCtx.ort, shortTitle)
       
       if (fileIds.length === 0) {
         console.warn('[Chunks Retriever] Keine Dokumente gefunden mit shortTitle-Filter:', shortTitle)
@@ -134,7 +137,7 @@ export const chunksRetriever: ChatRetriever = {
       
       try {
         const res = await queryVectors(
-          libraryKey,
+          retrieverCtx.ort,
           qVec,
           baseTopK,
           baseFilter,
@@ -158,7 +161,7 @@ export const chunksRetriever: ChatRetriever = {
             libraryKey,
             libraryId: input.libraryId,
             topK: baseTopK,
-            filter: JSON.stringify(baseFilter),
+            filter: JSON.stringify(inMongoFilter(baseFilter)),
             dimension,
             queryVectorLength: qVec.length,
             // Prüfe ob Query-Vektor gültig ist
@@ -167,7 +170,7 @@ export const chunksRetriever: ChatRetriever = {
             queryVectorHasInfinity: qVec.some(v => !Number.isFinite(v)),
           }
           FileLogger.warn('chunks-retriever', 'Keine Chunks gefunden', noResultsInfo)
-          sendDebugStep(input.onProcessingStep, `⚠️ Keine Chunks gefunden! Filter: ${JSON.stringify(baseFilter)}`, noResultsInfo)
+          sendDebugStep(input.onProcessingStep, `⚠️ Keine Chunks gefunden! Filter: ${JSON.stringify(inMongoFilter(baseFilter))}`, noResultsInfo)
         }
         
         s = markStepEnd({ ...s, topKRequested: baseTopK, topKReturned: res.length })
@@ -177,7 +180,7 @@ export const chunksRetriever: ChatRetriever = {
           libraryKey,
           libraryId: input.libraryId,
           topK: baseTopK,
-          filter: JSON.stringify(baseFilter),
+          filter: JSON.stringify(inMongoFilter(baseFilter)),
           dimension,
           error: queryError instanceof Error ? queryError.message : String(queryError),
           stack: queryError instanceof Error ? queryError.stack : undefined,
@@ -188,7 +191,7 @@ export const chunksRetriever: ChatRetriever = {
 
     const summaryTask = (async () => {
       try {
-        const summaryFilter = { ...baseFilter }
+        const summaryFilter = [...baseFilter]
         let s = markStepStart({ indexName: libraryKey, namespace: '', stage: 'query', level: 'summary', filtersEffective: { normalized: filters }, queryVectorInfo: { source: 'question' } })
         
         // Reduziertes Logging (Performance-Optimierung)
@@ -198,7 +201,7 @@ export const chunksRetriever: ChatRetriever = {
         })
         
         const res = await queryVectors(
-          libraryKey,
+          retrieverCtx.ort,
           qVec,
           10,
           summaryFilter,
@@ -315,7 +318,7 @@ export const chunksRetriever: ChatRetriever = {
       // Ohne user-Filter (libraryId reicht); nur das Embedding ausgeblendet, damit
       // dynamische Facetten auch an Nachbar-Chunks hängen (Quellen-Header, Nachprüfung).
       const { findChunksByIds } = await import('@/lib/repositories/index-abschnitte-repo')
-      const neighborDocs = await findChunksByIds(libraryKey, input.libraryId, neighborIds)
+      const neighborDocs = await findChunksByIds(retrieverCtx.ort, neighborIds)
       
       neighbors = neighborDocs.map(doc => ({
         id: String(doc._id),

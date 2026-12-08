@@ -8,6 +8,7 @@
  * `library.storageConnectionId`, die Pruefung steht schon).
  */
 
+import 'server-only'
 import { v4 as uuidv4 } from 'uuid'
 import { LibraryService } from '@/lib/services/library-service'
 import type { OneDriveTokens } from '@/lib/storage/onedrive/token-store'

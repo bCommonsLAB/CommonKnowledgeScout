@@ -32,6 +32,7 @@ import { getPublicAppUrl, isElectronMode, getJobsWorkerPoolId } from '@/lib/env'
 import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { streamSecretaryJob } from '@/lib/external-jobs/secretary-sse-client'
 import { mapSyncResponseToCallbackBody, mapSSEResultToCallbackBody, postToSelfCallback } from '@/lib/external-jobs/offline-callback'
+import { auftragsnummerMerken, ergebnisAngekommen, gemerktenAuftragAbholen } from '@/lib/external-jobs/secretary-wiederaufnahme-start'
 import { getJobEventBus } from '@/lib/events/job-event-bus'
 import { startWatchdog, bumpWatchdog, clearWatchdog } from '@/lib/external-jobs-watchdog'
 import type { RequestContext } from '@/types/external-jobs'
@@ -60,6 +61,8 @@ import { readPhasesAndPolicies } from '@/lib/external-jobs/policies'
 import { generateShadowTwinFolderName, ensureShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { withRequestStorageCache } from '@/lib/storage/provider-request-cache'
+import { FREIGABE_FELD } from '@/lib/freigabe/freigabe'
+import { freigabeAusAuftrag } from '@/lib/freigabe/freigabe-auftrag'
 
 /**
  * Ableitung des Extract-Gates aus einem bereits berechneten ShadowTwinState.
@@ -1503,8 +1506,11 @@ export async function POST(
       // Secretary Image-Analyzer aufrufen
       const { getSecretaryConfig } = await import('@/lib/env')
       const secretaryConfig = getSecretaryConfig()
-      const baseUrl = libraryConfig?.apiUrl || secretaryConfig.baseUrl
-      const apiKey = libraryConfig?.apiKey || secretaryConfig.apiKey || ''
+      const { verlangeSecretaryVerbindung } = await import('@/lib/external-jobs/secretary-url')
+      const { baseUrl, apiKey } = verlangeSecretaryVerbindung(
+        libraryConfig?.apiUrl || secretaryConfig.baseUrl,
+        libraryConfig?.apiKey || secretaryConfig.apiKey,
+      )
       const targetLanguage = (job.correlation?.options?.targetLanguage as string) || 'de'
       const llmModel = job.parameters?.llmModel as string | undefined
 
@@ -1681,9 +1687,14 @@ export async function POST(
       // Nach LLM: programmatisch ins Frontmatter mergen (EXIF + Cover für Galerie/Shop-Kachel).
       // coverImageUrl = nur Dateiname der analysierten Quelle (Media-Lifecycle), keine Blob-URL.
       let finalMarkdown = responseData.text
+      // E16/F1: Bei Bildern ist die Transformation der erste Twin — die Freigabe
+      // aus dem Auftrag steht hier. Ausserhalb des try: ein unbekannter Wert ist
+      // ein Fehler, kein „nicht-kritischer" Merge-Ausfall.
+      const freigabeDesAuftrags = freigabeAusAuftrag(job.parameters)
       try {
         const { patchFrontmatter } = await import('@/lib/markdown/frontmatter-patch')
         const systemPatch: Record<string, unknown> = {}
+        if (freigabeDesAuftrags !== undefined) systemPatch[FREIGABE_FELD] = freigabeDesAuftrags
         if (imageTechnicalMeta) {
           Object.assign(systemPatch, imageTechnicalMeta as unknown as Record<string, unknown>)
         }
@@ -1995,6 +2006,35 @@ export async function POST(
         })
       }
     }
+    // Fortschritt des Secretary (Strom) an Job-Event-Bus weiterleiten
+    const onProgress = (progress: number, message: string) => {
+      try {
+        repo.updateStep(jobId, extractStepName, { details: { progress, message } }).catch(() => {})
+        getJobEventBus().emitUpdate(job.userEmail, {
+          type: 'job_update', jobId, status: 'running', progress,
+          updatedAt: new Date().toISOString(), message,
+          jobType: job.job_type, fileName: job.correlation?.source?.name,
+          sourceItemId: job.correlation?.source?.itemId, libraryId: job.libraryId,
+        })
+        bumpWatchdog(jobId, 600_000)
+      } catch {}
+    }
+    // Direkter Weg (Wiederaufnahme, aus PR #598 in Welle T2): Hat der Secretary fuer diesen Auftrag schon ein
+    // Ergebnis oder arbeitet daran, wird es abgeholt statt neu gesendet.
+    const secretaryOverride = { overrideBaseUrl: libraryConfig?.apiUrl || undefined, overrideApiKey: libraryConfig?.apiKey || undefined }
+    if (offline) {
+      try {
+        const abholung = await gemerktenAuftragAbholen({ jobId, job, repo, override: secretaryOverride, extractStepName, onProgress })
+        if (abholung.abgeholt) {
+          return NextResponse.json({ ok: true, jobId, kind: 'offline_wiederaufnahme', secretaryJobId: abholung.secretaryJobId })
+        }
+      } catch (abholFehler) {
+        const message = abholFehler instanceof Error ? abholFehler.message : String(abholFehler)
+        FileLogger.error('start-route', 'Wiederaufnahme beim Secretary gescheitert', { jobId, error: message })
+        await repo.setStatus(jobId, 'failed', { error: { code: 'offline_error', message } })
+        return NextResponse.json({ error: 'Wiederaufnahme beim Secretary fehlgeschlagen' }, { status: 500 })
+      }
+    }
     const requestConfig = prepareSecretaryRequest(job, file, callbackUrl, secret, {
       offlineMode: offline,
       overrideBaseUrl: libraryConfig?.apiUrl || undefined,
@@ -2177,29 +2217,15 @@ export async function POST(
           // Offline-Variante in MongoDB persistieren
           try { await repo.traceAddEvent(jobId, { spanId: 'preprocess', name: 'offline_processing', attributes: { variant: 'sse', httpStatus: 202, jobType: job.job_type, secretaryJobId } }) } catch {}
 
-          // Progress-Updates an Job-Event-Bus weiterleiten
-          const onProgress = (progress: number, message: string) => {
-            try {
-              repo.updateStep(jobId, extractStepName, { details: { progress, message } }).catch(() => {})
-              getJobEventBus().emitUpdate(job.userEmail, {
-                type: 'job_update', jobId, status: 'running', progress,
-                updatedAt: new Date().toISOString(), message,
-                jobType: job.job_type, fileName: job.correlation?.source?.name,
-                sourceItemId: job.correlation?.source?.itemId, libraryId: job.libraryId,
-              })
-              bumpWatchdog(jobId, 600_000)
-            } catch {}
-          }
-
-          const sseResults = await streamSecretaryJob(secretaryJobId, onProgress, {
-            overrideBaseUrl: libraryConfig?.apiUrl || undefined,
-            overrideApiKey: libraryConfig?.apiKey || undefined,
-          })
+          // Nummer merken: Reisst der Strom ab, holt der naechste Start das Ergebnis ab (Wiederaufnahme, aus PR #598 in Welle T2).
+          await auftragsnummerMerken(repo, jobId, secretaryJobId, secretaryOverride)
+          const sseResults = await streamSecretaryJob(secretaryJobId, onProgress, secretaryOverride)
           const callbackBody = mapSSEResultToCallbackBody(sseResults, job.job_type)
           const selfResult = await postToSelfCallback(jobId, callbackBody)
           if (!selfResult.ok) {
             FileLogger.error('start-route', 'Offline SSE Self-Callback fehlgeschlagen', { jobId, status: selfResult.status })
           }
+          await ergebnisAngekommen(repo, jobId, selfResult.ok)
           return NextResponse.json({ ok: true, jobId, kind: 'offline_sse', secretaryJobId })
         }
       } catch (offlineErr) {

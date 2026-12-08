@@ -5,6 +5,7 @@ import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getCollectionNameForLibrary, upsertVectors, upsertVectorMeta, deleteVectorsByFileId } from '@/lib/repositories/vector-repo'
 import { embedDocumentWithSecretary, embedQuestionWithSecretary } from '@/lib/chat/rag-embeddings'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 const bodySchema = z.object({
   fileId: z.string().min(1),
@@ -52,9 +53,10 @@ export async function POST(
     if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
 
     const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
 
     // Idempotenz: vor Upsert alle Vektoren dieses Dokuments entfernen
-    await deleteVectorsByFileId(libraryKey, fileId)
+    await deleteVectorsByFileId(ort, fileId)
 
     // Secretary Service RAG Embedding für komplettes Dokument
     const ragResult = await embedDocumentWithSecretary(content, ctx, {
@@ -92,7 +94,7 @@ export async function POST(
     
     // Upsert Chunk-Vektoren
     if (vectors.length > 0) {
-      await upsertVectors(libraryKey, vectors, dimension, ctx.library)
+      await upsertVectors(ort, vectors, dimension, ctx.library)
     }
 
     // Meta-Dokument erstellen (ohne Embedding)
@@ -121,7 +123,7 @@ export async function POST(
           }
         : {}),
     }
-    await upsertVectorMeta(libraryKey, metaDoc, dimension, ctx.library)
+    await upsertVectorMeta(ort, metaDoc, dimension, ctx.library)
 
     // Kapitel-Summaries als eigene Vektoren (Retriever-Ziel)
     const chapterVectors = []
@@ -154,7 +156,7 @@ export async function POST(
     }
     
     if (chapterVectors.length > 0) {
-      await upsertVectors(libraryKey, chapterVectors, dimension, ctx.library)
+      await upsertVectors(ort, chapterVectors, dimension, ctx.library)
     }
 
     return NextResponse.json({ status: 'ok', chunks: ragResult.chunks.length, collection: libraryKey })

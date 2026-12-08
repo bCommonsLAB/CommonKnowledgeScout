@@ -13,10 +13,12 @@
 import { antwortArtenAus } from '@ks/contracts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { findDocs, getCollectionNameForLibrary, getMetaByFileId } from '@/lib/repositories/vector-repo'
+import { findDocs, getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { baueSeitenBericht } from './website-seite'
 import type { KopfFelder } from './website-kopf-befunde'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { f, type IndexFilter } from '@/lib/repositories/index-filter'
 
 /** Website-Docs sind wenige; mehr waere ein Zeichen fuer falsche Typen. */
 const MAX_SEITEN = 50
@@ -42,17 +44,17 @@ export function registerWebsitePruefenTool(server: McpServer): void {
     async ({ libraryId, fileId }) => {
       try {
         const library = await requireLibrary(mcpUserEmail(), libraryId)
-        const libraryKey = getCollectionNameForLibrary(library)
-        const typFilter = { $or: [{ detailViewType: 'website' }, { 'docMetaJson.detailViewType': 'website' }] }
-        const filter = fileId ? { ...typFilter, fileId } : typFilter
-        const { items } = await findDocs(libraryKey, libraryId, filter, { limit: MAX_SEITEN })
+        const ort = indexOrtFuer(library)
+        const filter: IndexFilter = [f.oder([f.gleich('detailViewType', 'website')], [f.gleich('docMetaJson.detailViewType', 'website')])]
+        if (fileId) filter.push(f.gleich('fileId', fileId))
+        const { items } = await findDocs(ort, filter, { limit: MAX_SEITEN })
 
         const markdownJeFileId = new Map<string, string | undefined>()
         const bannerSortJeFileId = new Map<string, unknown>()
         const kopfJeFileId = new Map<string, KopfFelder>()
         for (const doc of items) {
           if (!doc.fileId) continue
-          const meta = await getMetaByFileId(libraryKey, doc.fileId)
+          const meta = await getMetaByFileId(ort, doc.fileId)
           const md = meta?.docMetaJson?.['markdown']
           markdownJeFileId.set(doc.fileId, typeof md === 'string' ? md : undefined)
           bannerSortJeFileId.set(doc.fileId, meta?.docMetaJson?.['banner_sort'])

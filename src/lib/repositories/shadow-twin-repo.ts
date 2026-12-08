@@ -9,6 +9,7 @@
  * `shadow-twin-speicher.ts`. Hier stehen Pruefungen und Form der Ergebnisse.
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { ArtifactKey, ArtifactKind } from '@/lib/shadow-twin/artifact-types'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
@@ -18,13 +19,14 @@ import type { Quellkennung } from '@/lib/shadow-twin/quellkennung'
 import { getShadowTwinCollectionName, mongoShadowTwins } from './shadow-twin-mongo'
 import { sqlShadowTwins } from './shadow-twin-sql'
 import { buildArtifactPath, type ShadowTwinSpeicher } from './shadow-twin-speicher'
+import { webShadowTwins } from './shadow-twin-web'
 
 export { ensureShadowTwinIndexes, getShadowTwinCollection, getShadowTwinCollectionName } from './shadow-twin-mongo'
 export { buildArtifactPath } from './shadow-twin-speicher'
 
-/** Umsetzung nach `KS_DB_MODE` (MongoDB oder SQL). */
-export function shadowTwinSpeicher(): Promise<ShadowTwinSpeicher> {
-  return waehleUmsetzung({ mongodb: mongoShadowTwins, postgres: sqlShadowTwins })
+/** Umsetzung fuer die Library: eigene Datenbank oder ihre Web-Instanz (Welle H2). */
+export function shadowTwinSpeicher(libraryId: string): Promise<ShadowTwinSpeicher> {
+  return waehleUmsetzung({ mongodb: mongoShadowTwins, postgres: sqlShadowTwins, webInstanz: webShadowTwins }, { libraryId })
 }
 
 /**
@@ -135,7 +137,7 @@ export async function setzeQuellkennung(args: {
   quellkennung: Quellkennung
 }): Promise<{ gesetzt: boolean }> {
   const { libraryId, sourceId, quellkennung } = args
-  const gesetzt = await (await shadowTwinSpeicher()).setzeQuellkennung(libraryId, sourceId, quellkennung, new Date().toISOString())
+  const gesetzt = await (await shadowTwinSpeicher(libraryId)).setzeQuellkennung(libraryId, sourceId, quellkennung, new Date().toISOString())
   return { gesetzt }
 }
 
@@ -211,7 +213,7 @@ export async function upsertShadowTwinArtifact(args: {
     createdAt: now,
     updatedAt: now,
   }
-  await (await shadowTwinSpeicher()).schreibeArtefakt({
+  await (await shadowTwinSpeicher(libraryId)).schreibeArtefakt({
     libraryId, sourceId, kopf: { userEmail, sourceName, parentId }, key: artifactKey, record, binaryFragments, jetzt: now,
   })
 }
@@ -223,7 +225,7 @@ export async function getShadowTwinsBySourceIds(args: {
   const { libraryId, sourceIds } = args
   if (!sourceIds.length) return new Map()
 
-  const docs = await (await shadowTwinSpeicher()).liesViele(libraryId, sourceIds)
+  const docs = await (await shadowTwinSpeicher(libraryId)).liesViele(libraryId, sourceIds)
   return new Map(docs.map((doc) => [doc.sourceId, doc]))
 }
 
@@ -260,7 +262,7 @@ export interface KorrekturRohZeile {
  * Legacy-Form beim Schreiben durch den Einzel-Record (Forward-Migration on Write).
  */
 export async function findKorrekturKandidaten(libraryId: string): Promise<KorrekturRohZeile[]> {
-  return (await shadowTwinSpeicher()).korrekturKandidaten(libraryId)
+  return (await shadowTwinSpeicher(libraryId)).korrekturKandidaten(libraryId)
 }
 
 /**
@@ -268,7 +270,7 @@ export async function findKorrekturKandidaten(libraryId: string): Promise<Korrek
  * Achtung: kann gross sein — nur fuer explizite Wartungs-Operationen nutzen.
  */
 export async function getAllShadowTwins(libraryId: string): Promise<ShadowTwinDocument[]> {
-  return (await shadowTwinSpeicher()).liesAlle(libraryId)
+  return (await shadowTwinSpeicher(libraryId)).liesAlle(libraryId)
 }
 
 export async function getShadowTwinArtifact(args: {
@@ -277,7 +279,7 @@ export async function getShadowTwinArtifact(args: {
   artifactKey: ArtifactKey
 }): Promise<ShadowTwinArtifactRecord | null> {
   const { libraryId, sourceId, artifactKey } = args
-  const doc = await (await shadowTwinSpeicher()).lies(libraryId, sourceId)
+  const doc = await (await shadowTwinSpeicher(libraryId)).lies(libraryId, sourceId)
 
   if (!doc) {
     FileLogger.warn('shadow-twin-repo', 'Dokument nicht gefunden', {
@@ -337,7 +339,7 @@ export async function getShadowTwinBinaryFragments(
   libraryId: string,
   sourceId: string
 ): Promise<MongoBinaryFragment[] | null> {
-  const doc = await (await shadowTwinSpeicher()).lies(libraryId, sourceId)
+  const doc = await (await shadowTwinSpeicher(libraryId)).lies(libraryId, sourceId)
   if (!doc || !doc.binaryFragments) return null
   
   // Konvertiere binaryFragments zu typisiertem Array
@@ -382,7 +384,7 @@ export async function findBinaryFragmentInLibraryByLookupName(
   const hashMatch = lower.match(/^([a-f0-9]{12,64})\.(jpe?g|png|gif|webp)$/i)
   const hashOnly = hashMatch?.[1]
 
-  const fragment = await (await shadowTwinSpeicher()).findeFragment(libraryId, { name: trimmed, hash: hashOnly })
+  const fragment = await (await shadowTwinSpeicher(libraryId)).findeFragment(libraryId, { name: trimmed, hash: hashOnly })
   if (!fragment) return null
   const f = fragment
   return {
@@ -415,7 +417,7 @@ export async function upsertShadowTwinBinaryFragment(
   sourceId: string,
   fragment: MongoBinaryFragment
 ): Promise<void> {
-  await (await shadowTwinSpeicher()).ersetzeFragment(libraryId, sourceId, fragment, new Date().toISOString())
+  await (await shadowTwinSpeicher(libraryId)).ersetzeFragment(libraryId, sourceId, fragment, new Date().toISOString())
 }
 
 export function toArtifactKey(args: {
@@ -446,7 +448,7 @@ export async function updateShadowTwinArtifactMarkdown(args: {
       `ShadowTwinRepo: Leeres Markdown darf nicht gespeichert werden (kind=${artifactKey.kind}, lang=${artifactKey.targetLanguage}${template})`
     )
   }
-  const speicher = await shadowTwinSpeicher()
+  const speicher = await shadowTwinSpeicher(libraryId)
   // Pilot-Befund B4: Identischer Inhalt bumpt updatedAt NICHT — sonst altern
   // Import-/Spiegel-Laeufe ohne Inhaltsaenderung den BERICHT (bericht_veraltet
   // feuerte direkt nach jedem frisch geschriebenen Bericht).
@@ -483,7 +485,7 @@ export async function getAllArtifacts(args: {
   sourceId: string
 }): Promise<FlatArtifactEntry[]> {
   const { libraryId, sourceId } = args
-  const doc = await (await shadowTwinSpeicher()).lies(libraryId, sourceId)
+  const doc = await (await shadowTwinSpeicher(libraryId)).lies(libraryId, sourceId)
   if (!doc?.artifacts) return []
 
   const entries: FlatArtifactEntry[] = []
@@ -545,7 +547,7 @@ export async function deleteArtifactsByLanguage(args: {
   dryRun: boolean
 }): Promise<LanguageDeleteResult> {
   const { libraryId, targetLanguage, dryRun } = args
-  const speicher = await shadowTwinSpeicher()
+  const speicher = await shadowTwinSpeicher(libraryId)
   const lang = targetLanguage.toLowerCase()
 
   // Alle Dokumente durchsuchen, die Transformationen haben.
@@ -595,7 +597,7 @@ export async function deleteArtifactsByLanguage(args: {
 }
 
 export async function deleteShadowTwinBySourceId(libraryId: string, sourceId: string): Promise<void> {
-  await (await shadowTwinSpeicher()).loesche(libraryId, sourceId)
+  await (await shadowTwinSpeicher(libraryId)).loesche(libraryId, sourceId)
 }
 
 /**
@@ -614,7 +616,7 @@ export async function deleteShadowTwinArtifact(args: {
   // updatedAt mitziehen (wie deleteArtifactsByLanguage): das Fingerabdruck-Tor
   // des check-Modus erkennt Aenderungen am Twin nur an diesem Feld. Die
   // Rueckgabe sagt ehrlich, ob das Artefakt da war.
-  return (await shadowTwinSpeicher()).entferneArtefakt(libraryId, sourceId, artifactKey, new Date().toISOString())
+  return (await shadowTwinSpeicher(libraryId)).entferneArtefakt(libraryId, sourceId, artifactKey, new Date().toISOString())
 }
 
 export function logShadowTwinRepoError(scope: string, error: unknown): void {

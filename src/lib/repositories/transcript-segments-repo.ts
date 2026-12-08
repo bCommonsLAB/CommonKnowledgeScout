@@ -20,6 +20,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { TranscriptSegment, TranslatedChunk } from '@/lib/transkript-verlaesslichkeit/segmente'
 import { mongoTranscriptSegments } from './transcript-segments-mongo'

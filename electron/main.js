@@ -11,7 +11,7 @@
  * @see https://github.com/kirill-konshin/next-electron-rsc
  */
 
-const { app, BrowserWindow, protocol, dialog, Menu, ipcMain, clipboard } = require('electron');
+const { app, BrowserWindow, protocol, dialog, Menu, ipcMain, clipboard, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execSync } = require('child_process');
@@ -31,10 +31,13 @@ const dev = !app.isPackaged;
 
 // File-Logging: In Production werden alle console-Ausgaben in eine Log-Datei
 // geschrieben, da die GUI-App auf Windows kein Terminal-Output hat.
+/** Log-Datei der paketierten App (fuer Fehlerdialoge) */
+let prodLogPath = '';
 if (!dev) {
   const logDir = path.join(app.getPath('userData'), 'logs');
   if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
   const logPath = path.join(logDir, 'main.log');
+  prodLogPath = logPath;
   // Log-Datei rotieren (max 2 MB)
   try {
     const stats = fs.statSync(logPath);
@@ -71,87 +74,64 @@ if (!dev) {
 const appPath = app.getAppPath();
 const PROD_PORT = 3000;
 
-// In Production: Konfiguration laden. Der Installer enthaelt KEINE Zugangsdaten
-// (Repo und Releases sind oeffentlich), nur electron/public.env mit NEXT_PUBLIC_*.
-// Clerk-Secret und MongoDB stehen in <userData>/.env; fehlen sie, oeffnet die App
-// beim Start das Einrichtungsfenster statt des Hauptfensters (electron/desktop-startup.js).
-// In Development liest Next.js wie gewohnt die .env im Projektordner.
-const { initDesktopStartup } = require('./desktop-startup');
-const { registerSetupIpc } = require('./setup-window-main');
-const startup = initDesktopStartup({ app, dev, env: process.env });
+// Start der App (Welle O3), an EINER Stelle: electron/start-umgebung.js.
+// Paketiert: lokaler Modus ohne Anmeldung, Datenbank (PGlite) und Medien im
+// Datenordner der App, kein Einrichtungsfenster, keine Server-Zugangsdaten.
+// Der Installer bringt nur electron/public.env (NEXT_PUBLIC_*) mit.
+// Development: Werte aus der .env im Projektordner (wie Next.js).
+const { readPublicEnv, publicEnvPath, applyEnv } = require('./desktop-config');
+const startUmgebung = require('./start-umgebung');
+const datenbankStart = require('./datenbank-start');
+const { registriereSchemaVorab } = require('./schema-vorab');
+const { registriereGeraeteBruecke } = require('./geraete-bruecke');
 
-// Anmelde-Modus (Welle O1, ADR 0013): Die Desktop-App meldet sich bis Welle O3
-// ueber Clerk an. Ohne KS_AUTH_MODE startet die Anmelde-Schicht nicht. Die
-// paketierte App setzt den Modus darum ausdruecklich, wenn weder Systemumgebung
-// noch <userData>/.env ihn nennen. In Development kommt er aus der .env im
-// Projektordner (fehlt er dort, scheitert die App laut).
-if (!dev && !process.env.KS_AUTH_MODE) {
-  process.env.KS_AUTH_MODE = 'clerk';
-  console.log('[Config] KS_AUTH_MODE=clerk gesetzt (Desktop-App bis Welle O3)');
-}
-
-// Medienablage (Welle O2): bis Welle O3 Azure Blob wie der Server. Ohne
-// KS_MEDIA_MODE scheitert jeder Medienzugriff laut; die paketierte App setzt
-// ihn deshalb wie den Anmelde-Modus, wenn ihn weder Systemumgebung noch
-// <userData>/.env nennen. Der Modus `lokal` (mit KS_MEDIA_DIR im Datenordner)
-// kommt mit Welle O3.
-if (!dev && !process.env.KS_MEDIA_MODE) {
-  process.env.KS_MEDIA_MODE = 'azure';
-  console.log('[Config] KS_MEDIA_MODE=azure gesetzt (Desktop-App bis Welle O3)');
-}
-
-// Datenhaltung (Welle P1): bis Welle O3 MongoDB wie der Server. Ohne KS_DB_MODE
-// scheitern Vorlagen, Sprachmodelle und Verbrauch laut; die paketierte App setzt
-// ihn deshalb wie die beiden Modi oben. `postgres` (mit DATABASE_URL=pglite:<ordner>
-// im Datenordner) kommt mit Welle O3.
-if (!dev && !process.env.KS_DB_MODE) {
-  process.env.KS_DB_MODE = 'mongodb';
-  console.log('[Config] KS_DB_MODE=mongodb gesetzt (Desktop-App bis Welle O3)');
-}
-
-// INTERNAL_TEST_TOKEN wird für Self-Callbacks im Offline-Modus benötigt
-// (SSE completed → postToSelfCallback → /api/external/jobs/{jobId}).
-// Falls nicht in .env vorhanden, generieren wir ein zufälliges Token.
-if (!process.env.INTERNAL_TEST_TOKEN) {
-  process.env.INTERNAL_TEST_TOKEN = require('crypto').randomUUID();
-  console.log('[Config] INTERNAL_TEST_TOKEN auto-generiert für Offline-Modus');
-}
-
-/**
- * External-Jobs-Worker-Pool: Wenn JOBS_WORKER_POOL_ID weder in .env noch in der OS-Umgebung
- * gesetzt ist, eine stabile ID vergeben und unter userData persistieren (pro Installation).
- * So claimen mehrere Desktop-Instanzen mit gemeinsamer MongoDB nicht gegenseitig Jobs —
- * ohne manuelle .env, solange jede App ein eigenes userData-Verzeichnis hat (andere appId/name).
- * Explizite JOBS_WORKER_POOL_ID in .env hat immer Vorrang.
- */
-function ensureJobsWorkerPoolId() {
-  const existing = (process.env.JOBS_WORKER_POOL_ID || '').trim();
-  if (existing) return;
-  const crypto = require('crypto');
-  const fileName = 'jobs-worker-pool-id.txt';
-  try {
-    const userData = app.getPath('userData');
-    if (!fs.existsSync(userData)) fs.mkdirSync(userData, { recursive: true });
-    const idPath = path.join(userData, fileName);
-    if (fs.existsSync(idPath)) {
-      const fromDisk = fs.readFileSync(idPath, 'utf8').trim();
-      if (fromDisk) {
-        process.env.JOBS_WORKER_POOL_ID = fromDisk;
-        console.log('[Config] JOBS_WORKER_POOL_ID aus userData (bestehend)');
-        return;
-      }
-    }
-    const fresh = `electron-${crypto.randomUUID()}`;
-    fs.writeFileSync(idPath, fresh, 'utf8');
-    process.env.JOBS_WORKER_POOL_ID = fresh;
-    console.log('[Config] JOBS_WORKER_POOL_ID neu angelegt:', idPath);
-  } catch (err) {
-    process.env.JOBS_WORKER_POOL_ID = `electron-${crypto.randomUUID()}`;
-    console.warn('[Config] JOBS_WORKER_POOL_ID nur für diese Sitzung (Persistenz fehlgeschlagen):', err?.message || err);
+/** @type {Error | null} Fehler der Umgebung; die App meldet ihn nach app.ready */
+let umgebungsFehler = null;
+try {
+  if (dev) {
+    const r = startUmgebung.setzeEntwicklungsUmgebung({
+      env: process.env, projectDir: process.cwd(), userDataDir: app.getPath('userData'),
+    });
+    console.log('[Config] Development, Werte aus', r.envDatei || '(keiner .env)', '— Worker-Pool:', r.pool);
+  } else {
+    applyEnv(process.env, readPublicEnv(publicEnvPath(__dirname)));
+    const r = startUmgebung.setzeLokaleUmgebung({ env: process.env, userDataDir: app.getPath('userData') });
+    // App-Ordner fuer Dateien aus public/ (Docs, Footer-Texte, PDF-Worker): der
+    // Arbeitsordner ist hier der Installationsordner (src/lib/app-verzeichnis.ts)
+    process.env.KS_APP_DIR = appPath;
+    console.log('[Config] Lokaler Modus, Datenordner:', r.ordner.daten, '— Worker-Pool:', r.pool);
   }
+} catch (err) {
+  umgebungsFehler = err instanceof Error ? err : new Error(String(err));
+  console.error('[Config]', umgebungsFehler.message);
 }
-ensureJobsWorkerPoolId();
 
+// Migrationen VOR dem Next.js-Server: prepare() startet den Jobs-Worker, der
+// sofort Tabellen liest. Ein Fehler beendet die App mit Dialog (app.ready).
+const vorbereitung = (async () => {
+  if (umgebungsFehler) throw umgebungsFehler;
+  if (!startUmgebung.brauchtMigrationen(process.env)) return;
+  try {
+    await datenbankStart.spieleMigrationenEin({
+      databaseUrl: process.env.DATABASE_URL,
+      migrationsOrdner: path.join(dev ? process.cwd() : appPath, 'drizzle'),
+      log: (msg) => console.log(msg),
+    });
+  } catch (err) {
+    console.error('[Datenbank] Vorbereitung gescheitert:', err instanceof Error ? err.stack : err);
+    throw new Error(datenbankStart.fehlerText(err, logHinweis()));
+  }
+})();
+// Abgefangen wird der Fehler in app.on('ready'); hier nur kein unbehandeltes Reject.
+vorbereitung.catch(() => {});
+
+/** Wo die Einzelheiten stehen, fuer Fehlerdialoge */
+function logHinweis() {
+  return dev ? 'Einzelheiten stehen in der Konsole.' : `Einzelheiten stehen in ${prodLogPath}.`;
+}
+
+/** Erst nach erfolgreicher Vorbereitung darf ein Hauptfenster entstehen */
+let startBereit = false;
 let mainWindow = null;
 /** Eigenes Fenster: Umgebungsvariablen (maskiert / optional einblendbar) */
 let envConfigWindow = null;
@@ -320,12 +300,24 @@ if (!dev) {
   console.log('[FetchBridge] localhost-Requests werden über Electron net.fetch geleitet');
 }
 
-// createHandler wird VOR app.ready initialisiert (wegen registerSchemesAsPrivileged).
-// Da next-electron-rsc ein ESM-Modul ist, muss es dynamisch importiert werden.
-// Ohne vollstaendige Konfiguration wird Next.js gar nicht erst vorbereitet: prepare()
-// startet ueber instrumentation.ts den Jobs-Worker, der ohne MONGODB_URI nur Fehler
-// produzieren wuerde. Es erscheint dann nur das Einrichtungsfenster.
-const handlerPromise = !startup.canStartServer() ? null : import('next-electron-rsc').then(({ createHandler }) => {
+// createHandler bereitet Next.js vor (prepare() startet den Jobs-Worker) und darf
+// darum erst nach den Migrationen laufen, also womoeglich nach app.ready. Die
+// Schema-Rechte, die createHandler vor app.ready setzen muss, registriert
+// schema-vorab.js deshalb jetzt schon (nur paketiert; Development nutzt einen
+// echten Port). Ist die Vorbereitung gescheitert, wird Next.js nie vorbereitet.
+if (!dev) registriereSchemaVorab(protocol);
+
+// Welle O4: verschluesselte Ablage und Anmelde-Fenster fuer „Mit einer
+// Web-Instanz verbinden“. Der Next-Server laeuft in diesem Prozess und findet
+// die Bruecke unter globalThis (src/lib/verbindung/geraete-bruecke.ts).
+registriereGeraeteBruecke({
+  safeStorage,
+  BrowserWindow,
+  dialog,
+  userDataDir: app.getPath('userData'),
+  elternFenster: () => mainWindow,
+});
+const handlerPromise = vorbereitung.then(() => import('next-electron-rsc')).then(({ createHandler }) => {
   return createHandler({
     dev,
     dir: appPath,
@@ -337,9 +329,6 @@ const handlerPromise = !startup.canStartServer() ? null : import('next-electron-
 
 async function createWindow() {
   console.log('[Window] createWindow() gestartet');
-  if (!handlerPromise) {
-    throw new Error('createWindow ohne Next.js-Handler aufgerufen (Konfiguration unvollständig)');
-  }
   const { createInterceptor, localhostUrl } = await handlerPromise;
   appLocalhostUrl = localhostUrl;
   console.log('[Window] Handler bereit, localhostUrl:', localhostUrl);
@@ -421,7 +410,8 @@ async function createWindow() {
     {
       label: 'Datei',
       submenu: [
-        {
+        // Nur mit Anmeldung (Clerk, Development gegen einen Server); lokal gibt es kein Konto.
+        ...(process.env.KS_AUTH_MODE === 'clerk' ? [{
           label: 'Account wechseln',
           click: async () => {
             await clearAuthCookies(mainWindow.webContents.session);
@@ -434,8 +424,7 @@ async function createWindow() {
             });
             mainWindow.loadURL(appLocalhostUrl + '/');
           },
-        },
-        { type: 'separator' },
+        }, { type: 'separator' }] : []),
         { role: 'quit', label: 'Beenden' },
       ],
     },
@@ -504,13 +493,6 @@ async function createWindow() {
             openEnvConfigWindow(mainWindow);
           },
         },
-        // Nur paketiert: in Development kommt die Konfiguration aus der Projekt-.env
-        ...(startup.canEdit ? [{
-          label: 'Einrichtung ändern…',
-          click: () => {
-            startup.showSetupWindow('edit', mainWindow);
-          },
-        }] : []),
         { type: 'separator' },
         {
           label: 'Nach Updates suchen...',
@@ -679,7 +661,7 @@ app.on('ready', async () => {
         dev,
         electronVersion: process.versions.electron,
         nodeVersion: process.versions.node,
-        configPath: startup.configPath,
+        configPath: dev ? path.join(process.cwd(), '.env') : startUmgebung.datenOrdnerFuer(app.getPath('userData')).daten,
       },
       rows,
     };
@@ -775,23 +757,15 @@ app.on('ready', async () => {
     }
   });
 
-  if (startup.error) {
-    dialog.showErrorBox(
-      'Knowledge Scout kann nicht starten',
-      `${startup.error.message}\n\nDas Installationspaket ist unvollständig. Bitte die App neu installieren.`
-    );
+  // Umgebung oder Datenbank nicht bereit: Dialog mit Klartext, kein Hauptfenster.
+  try {
+    await vorbereitung;
+  } catch (err) {
+    dialog.showErrorBox('Knowledge Scout kann nicht starten', err instanceof Error ? err.message : String(err));
     app.quit();
     return;
   }
-
-  registerSetupIpc();
-
-  // Zugangsdaten fehlen: nur das Einrichtungsfenster, kein Hauptfenster.
-  // Schliessen beendet die App (window-all-closed); Speichern startet sie neu.
-  if (startup.needsSetup()) {
-    startup.showSetupWindow('missing', null);
-    return;
-  }
+  startBereit = true;
 
   await createWindow();
   initAutoUpdater();
@@ -803,7 +777,7 @@ app.on('window-all-closed', () => {
 
 // macOS: Fenster neu erstellen wenn Dock-Icon geklickt wird
 app.on('activate', () => {
-  if (!startup.canStartServer()) return;
+  if (!startBereit) return;
   if (BrowserWindow.getAllWindows().length === 0 && !mainWindow) {
     createWindow();
   }

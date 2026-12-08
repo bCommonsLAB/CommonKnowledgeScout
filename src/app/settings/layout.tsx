@@ -8,6 +8,7 @@ import { useMemo } from "react"
 import { usePathname } from "next/navigation"
 import { Info } from "lucide-react"
 import { useKsAdmin } from "@/hooks/use-ks-admin"
+import { useAuthCapabilities } from "@/lib/auth/client"
 
 interface LayoutProps {
   children: React.ReactNode
@@ -18,7 +19,8 @@ export default function Layout({ children }: LayoutProps) {
   const libraries = useLibraries()
   const pathname = usePathname()
   const istAdmin = useKsAdmin()
-  const gruppen = useMemo(() => gruppenFuer(istAdmin), [istAdmin])
+  const faehigkeiten = useAuthCapabilities()
+  const gruppen = useMemo(() => gruppenFuer(istAdmin, faehigkeiten), [istAdmin, faehigkeiten])
 
   const activeLibrary = libraries.find(lib => lib.id === activeLibraryId)
   const isCoCreator = activeLibrary?.accessRole === 'co-creator'

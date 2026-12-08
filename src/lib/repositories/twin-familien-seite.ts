@@ -9,6 +9,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Filter } from 'mongodb'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getShadowTwinCollection, type ShadowTwinDocument } from './shadow-twin-repo'

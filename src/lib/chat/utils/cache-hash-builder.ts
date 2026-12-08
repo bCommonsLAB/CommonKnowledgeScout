@@ -9,7 +9,7 @@
  */
 
 import { createCacheHash, type CacheHashParams } from './cache-key-utils'
-import { facetsSelectedToMongoFilter } from '../common/filters'
+import { facetsSelectedToIndexFilter } from '../common/filters'
 import { getFilteredDocumentCount } from '@/lib/db/queries-repo'
 import type { Library } from '@/types/library'
 import { TARGET_LANGUAGE_DEFAULT, resolveTargetLanguage, type TargetLanguage } from '../constants'
@@ -73,8 +73,7 @@ export async function calculateDocumentCountForCache(
   library: Library,
   facetsSelected?: Record<string, unknown>
 ): Promise<number> {
-  const mongoFilter = facetsSelectedToMongoFilter(facetsSelected)
-  return await getFilteredDocumentCount(library, mongoFilter)
+  return await getFilteredDocumentCount(library, facetsSelectedToIndexFilter(facetsSelected))
 }
 
 /**

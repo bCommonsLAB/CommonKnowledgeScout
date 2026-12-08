@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { countIndexBreakdown, findMetaLibraryIds } from '@/lib/repositories/index-abschnitte-repo'
 import { parseFacetDefs, buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
 import { explorerGate } from '@ks/module-explorer'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { f, type IndexFilter } from '@/lib/repositories/index-filter'
 
 export async function GET(
   _request: NextRequest,
@@ -33,7 +34,7 @@ export async function GET(
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
 
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
 
     // Scope bestimmen: library (Default), user, all
     const urlObj = new URL(_request.url)
@@ -43,27 +44,24 @@ export async function GET(
     const wantDebug = debugParam === '1' || debugParam === 'true'
 
     // Basis-Filter für Scope
-    const baseFilter: Record<string, unknown> = {}
+    const baseFilter: IndexFilter = []
     if (scope === 'user') {
-      baseFilter.libraryId = libraryId
-      baseFilter.user = userEmail
+      baseFilter.push(f.gleich('libraryId', libraryId), f.gleich('user', userEmail))
     } else if (scope === 'library') {
-      baseFilter.libraryId = libraryId
+      baseFilter.push(f.gleich('libraryId', libraryId))
     }
 
     // Dynamisch Facetten-Filter aus Query-Parametern extrahieren
     const defs = parseFacetDefs(ctx.library)
     const builtin = buildFilterFromQuery(urlObj, defs)
-    // buildFilterFromQuery liefert bereits MongoDB-Format ({ $in: [...] })
-    // Füge alle Facetten-Filter dynamisch hinzu
+    // Je Facette „einer der Werte" (MongoDB: `{ $in: [...] }` wie bisher)
     for (const def of defs) {
-      if (builtin[def.metaKey]) {
-        baseFilter[def.metaKey] = builtin[def.metaKey]
-      }
+      const werte = builtin[def.metaKey]
+      if (werte) baseFilter.push(f.einer(def.metaKey, werte))
     }
 
     // Zähle Meta-Dokumente, Kapitel, Abschnitte und eindeutige Dokumente
-    const zaehlung = await countIndexBreakdown(libraryKey, baseFilter)
+    const zaehlung = await countIndexBreakdown(ort, baseFilter)
 
     const breakdown = {
       doc: zaehlung.meta,
@@ -75,7 +73,7 @@ export async function GET(
     let diag: Record<string, unknown> | undefined
     if (wantDebug) {
       // Debug-Info: Prüfe libraryId-Konsistenz
-      const metaDocs = await findMetaLibraryIds(libraryKey, baseFilter, 100)
+      const metaDocs = await findMetaLibraryIds(ort, baseFilter, 100)
       let match = 0, missing = 0, other = 0
       for (const doc of metaDocs) {
         const lid = doc.libraryId
@@ -90,7 +88,7 @@ export async function GET(
     return NextResponse.json({
       ok: true,
       indexExists: true,
-      info: { collectionName: libraryKey, scope },
+      info: { collectionName: ort.sammlung, scope },
       totals: { docs: breakdown.uniqueDocs, chunks: breakdown.chunk },
       breakdown,
       ...(diag ? { diag } : {}),

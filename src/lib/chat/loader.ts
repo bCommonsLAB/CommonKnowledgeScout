@@ -30,7 +30,7 @@ import { findOwnerEmailByLibraryId } from '@/lib/repositories/libraries-repo'
 import { normalizeChatConfig } from '@/lib/chat/config'
 import { computeDocMetaCollectionName } from '@/lib/repositories/doc-meta-repo'
 import { hasUserAccess } from '@/lib/repositories/library-access-repo'
-import { isModeratorOrOwner, isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
+import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 export interface LibraryChatContext {
@@ -281,15 +281,16 @@ export async function loadLibraryChatContext(
   const library = libraries.find(l => l.id === libraryId)
   
   if (!library) {
-    // Fallback: Co-Creator-Zugriff pruefen (Library des Owners laden)
-    const sharedLib = await libService.getLibraryById(libraryId)
+    // Fallback: geteilter Zugang zur Library eines anderen Kontos. Der Kontext
+    // dient dem LESEN (Galerie, Chat): dieselbe Pruefung wie jede Leseroute —
+    // Mitglied jeder Rolle oder freigegebene Zugriffsanfrage. Bewusst nicht
+    // `isCoCreatorOrOwner` (Mitgestalten): Bis E14 (07.12.2026) stand die hier,
+    // und Lesende kamen nur durch einen Fehler in ihr durch.
+    const sharedLib = await libService.getLibrary(userEmail, libraryId)
     if (sharedLib) {
-      const hasCoCreatorAccess = await isCoCreatorOrOwner(libraryId, userEmail)
-      if (hasCoCreatorAccess) {
-        const context = await createLibraryChatContext(sharedLib, userEmail)
-        setCachedContext(userEmail, libraryId, context)
-        return context
-      }
+      const context = await createLibraryChatContext(sharedLib, userEmail)
+      setCachedContext(userEmail, libraryId, context)
+      return context
     }
     
     // Fallback: Oeffentliche Library laden (zuerst ueber ID, dann ueber Slug)

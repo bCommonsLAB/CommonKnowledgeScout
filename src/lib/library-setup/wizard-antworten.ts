@@ -50,6 +50,14 @@ export const LEERE_ANTWORTEN: WizardAntworten = {
   graph: null, antwortsprache: '', antwortregeln: '',
 }
 
+/**
+ * Startwerte des Assistenten. Ohne Zugaenge am Konto (Desktop, Welle O3)
+ * steht die Quelle auf dem lokalen Ordner, der dort die einzige Wahl ist.
+ */
+export function leereAntworten(kontoVerbindungen: boolean): WizardAntworten {
+  return kontoVerbindungen ? LEERE_ANTWORTEN : { ...LEERE_ANTWORTEN, speicherTyp: 'local' }
+}
+
 /** Nur was die Vorlage-Wahl braucht: Id, Inhaltstyp, Config. */
 export interface VorhandeneLibrary {
   id: string

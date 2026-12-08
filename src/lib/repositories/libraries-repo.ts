@@ -11,6 +11,7 @@
  * `libraries-suche-repo.ts`.
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { FavoriteEntry, Library } from '@/types/library'
 import { mongoLibraryKonten } from './libraries-mongo'

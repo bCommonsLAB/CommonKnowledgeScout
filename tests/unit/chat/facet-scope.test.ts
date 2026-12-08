@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { inMongoFilter } from '@/lib/repositories/index-filter-mongo'
 import type { Library } from '@/types/library'
 import {
   commonFacetDefs,
@@ -101,11 +102,11 @@ describe('facetDefsForType', () => {
 
 describe('viewTypeMatchFilter', () => {
   it('Nicht-Default: exakter Typ-Match', () => {
-    expect(viewTypeMatchFilter('session', 'book')).toEqual({ [DETAIL_VIEW_TYPE_PATH]: 'session' })
+    expect(inMongoFilter(viewTypeMatchFilter('session', 'book'))).toEqual({ [DETAIL_VIEW_TYPE_PATH]: 'session' })
   })
 
   it('Default-Typ: bezieht Dokumente ohne detailViewType mit ein', () => {
-    const f = viewTypeMatchFilter('book', 'book') as { $or: unknown[] }
+    const f = inMongoFilter(viewTypeMatchFilter('book', 'book')) as { $or: unknown[] }
     expect(Array.isArray(f.$or)).toBe(true)
     expect(f.$or).toEqual(
       expect.arrayContaining([
@@ -140,7 +141,7 @@ describe('resolveFacetScope', () => {
       libraryDefaultType: 'book',
     })
     expect(scope.selectedType).toBe('session')
-    expect(scope.typeFilter).toEqual({ [DETAIL_VIEW_TYPE_PATH]: 'session' })
+    expect(inMongoFilter(scope.typeFilter ?? [])).toEqual({ [DETAIL_VIEW_TYPE_PATH]: 'session' })
     expect(keys(scope.defs)).toContain('track')
   })
 

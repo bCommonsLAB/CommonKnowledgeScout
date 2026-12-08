@@ -27,9 +27,11 @@
  * - mongodb: MongoDB driver types
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service';
 import { verlangeMongoDb } from '@/lib/db/umsetzung';
 import { LibraryService } from '@/lib/services/library-service';
+import { geteilterZugang } from '@/lib/repositories/library-geteilter-zugang';
 import type { Collection } from 'mongodb';
 import type { LibraryMember, LibraryRole } from '@/types/library-members';
 import { buildCaseInsensitiveEmailRegex, normalizeEmail } from '@/lib/auth/user-email';
@@ -461,75 +463,46 @@ export async function listMembershipsByEmail(
 }
 
 /**
- * Prueft ob Benutzer Co-Creator oder Owner einer Library ist.
- * Nur aktive Mitgliedschaften (status: 'active') zaehlen.
- * Co-Creators haben vollen Arbeitszugriff (Archiv, Explore, Story, Templates),
- * aber keinen Zugang zu den Einstellungen.
- * 
- * @param libraryId Library-ID
- * @param userEmail Benutzer-E-Mail
- * @returns true wenn Benutzer Owner oder aktiver Co-Creator ist
- */
-/**
- * Prueft, ob der Nutzer OWNER der Library ist (nicht Co-Creator). Owner-Scoping
- * laeuft ueber `getLibrary(userEmail, libraryId)`, das die Library nur fuer den
- * Eigentuemer zurueckgibt. Fuer Aktionen, die bewusst nur dem Owner offenstehen
- * sollen (z. B. der teure Beziehungs-Recompute).
+ * Prueft, ob der Nutzer OWNER der Library ist: Die Library steht im eigenen
+ * Nutzer-Dokument (`LibraryService.isOwner`, wie `requireOwner`).
+ *
+ * Lesezugriff zaehlt NICHT (E14, 07.12.2026): `getLibrary` gibt die Library
+ * auch Mitgliedern jeder Rolle und Leserinnen mit freigegebener
+ * Zugriffsanfrage heraus und taugt darum nicht als Owner-Pruefung.
  */
 export async function isLibraryOwner(
   libraryId: string,
   userEmail: string
 ): Promise<boolean> {
-  const normalizedUserEmail = normalizeEmail(userEmail);
-  const libraryService = LibraryService.getInstance();
-  try {
-    const library = await libraryService.getLibrary(normalizedUserEmail, libraryId);
-    return Boolean(library);
-  } catch {
-    return false;
-  }
+  return LibraryService.getInstance().isOwner(normalizeEmail(userEmail), libraryId);
 }
 
+/**
+ * Darf der Nutzer in der Library MITGESTALTEN (ADR 0011)? Ja fuer den Owner
+ * und fuer aktive Mitglieder mit Rolle `co-creator`; nein fuer Leserinnen,
+ * Mitglieder anderer Rollen, noch nicht angenommene Einladungen und fremde
+ * Personen, auch bei oeffentlicher Library (E14, 07.12.2026).
+ *
+ * Ohne geteilten Zugang (SQL-Datenhaltung) gibt es keine Mitglieder: dann
+ * ausdruecklich nur der Owner. Fuer eine verbundene Library prueft die
+ * Web-Instanz bei jedem schreibenden Fern-Aufruf (`library-mitgestalten`).
+ *
+ * Wer nur LESEN darf, prueft `LibraryService.getLibrary`, nicht diese Funktion.
+ */
 export async function isCoCreatorOrOwner(
   libraryId: string,
   userEmail: string
 ): Promise<boolean> {
-  const normalizedUserEmail = normalizeEmail(userEmail);
-
-  // Owner-Check ueber Library-Struktur
-  const libraryService = LibraryService.getInstance();
-  try {
-    const library = await libraryService.getLibrary(normalizedUserEmail, libraryId);
-    if (library) return true;
-  } catch {
-    // Nicht Owner
-  }
-  
-  // Co-Creator-Check ueber library_members (nur aktive).
-  // Alte Eintraege ohne status-Feld gelten als active (Abwaertskompatibilitaet).
-  const col = await getMembersCollection();
-  const activeStatusFilter = { $or: [{ status: 'active' as const }, { status: { $exists: false } }] };
-  const member =
-    (await col.findOne({
-      libraryId,
-      userEmail: normalizedUserEmail,
-      role: 'co-creator',
-      ...activeStatusFilter,
-    })) ||
-    (await col.findOne({
-      libraryId,
-      userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizedUserEmail) },
-      role: 'co-creator',
-      ...activeStatusFilter,
-    }));
-
-  return member !== null;
+  if (await isLibraryOwner(libraryId, userEmail)) return true;
+  const zugang = await geteilterZugang(libraryId);
+  if (!zugang.moeglich(libraryId)) return false;
+  return zugang.istCoCreator(libraryId, normalizeEmail(userEmail));
 }
 
 /**
  * Liefert die Rolle eines AKTIVEN Mitglieds (oder null, wenn kein aktives
  * Mitglied). Owner sind keine Member-Eintraege - sie werden separat ueber den
- * Library-Besitz (`getLibrary`) erkannt. Wird fuer die feingranulare
+ * Library-Besitz (`isLibraryOwner`) erkannt. Wird fuer die feingranulare
  * Erfasser-Rollen-Ableitung gebraucht (z.B. `contributor` vs. `co-creator`),
  * die `isCoCreatorOrOwner` (nur Co-Creator/Owner) bewusst NICHT abdeckt.
  */

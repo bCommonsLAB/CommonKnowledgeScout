@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getCollectionNameForLibrary, getVectorSearchIndexDefinition, VECTOR_SEARCH_INDEX_NAME } from '@/lib/repositories/vector-repo'
-import { ensureVectorIndex } from '@/lib/repositories/vector-index-verwaltung'
+import { ensureVectorIndex, HINWEIS_EXAKTE_SUCHE, vektorSuchArt } from '@/lib/repositories/vector-index-verwaltung'
 import { countVectorAndMetaDocs, hasIndexDocs } from '@/lib/repositories/index-abschnitte-repo'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
 /**
  * GET /api/chat/[libraryId]/index-status
@@ -47,6 +48,7 @@ export async function GET(
     }
 
     const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     const dimension = getEmbeddingDimensionForModel(ctx.library.config?.chat)
     const expectedIndexName = libraryKey
 
@@ -56,6 +58,20 @@ export async function GET(
       collectionName: libraryKey,
       dimension
     })
+
+    // Unter postgres (P6): exakte Suche ohne Suchindex — melden statt Atlas zu fragen.
+    if ((await vektorSuchArt()) === 'exakt') {
+      const { vectorCount, metaCount } = await countVectorAndMetaDocs(ort)
+      return NextResponse.json({
+        exists: true,
+        exakteSuche: true,
+        expectedIndexName,
+        vectorCount,
+        metaCount,
+        dimension,
+        message: HINWEIS_EXAKTE_SUCHE,
+      })
+    }
 
     // Prüfe, ob Vector Search Index existiert
     try {
@@ -67,7 +83,7 @@ export async function GET(
       
       if (indexDefinition) {
         // Index existiert - hole Stats
-        const { vectorCount, metaCount } = await countVectorAndMetaDocs(libraryKey)
+        const { vectorCount, metaCount } = await countVectorAndMetaDocs(ort)
         
         // Analysiere Index-Definition für Filter-Felder
         let filterFieldsInfo: { dynamic?: boolean; explicitFields?: string[]; hasKind?: boolean; hasLibraryId?: boolean; hasUser?: boolean } | undefined
@@ -103,7 +119,7 @@ export async function GET(
         console.log('[index-status] Vector Search Index nicht gefunden')
         
         // Prüfe ob Collection existiert
-        const collectionExists = await hasIndexDocs(libraryKey).catch(() => false)
+        const collectionExists = await hasIndexDocs(ort).catch(() => false)
         
         return NextResponse.json({
           exists: false,

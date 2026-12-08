@@ -10,13 +10,18 @@
  *   oeffnet, ist ihr Besitzer. Die oeffentlichen Ausnahmen im Handler
  *   (`isChatApiPath` usw.) bleiben unveraendert.
  *
+ * Ohne die Faehigkeit `multipleUsers` weist die Middleware Pfade ab, die
+ * mehrere Nutzer voraussetzen (`./mehrere-nutzer-pfade`, Welle O3).
+ *
  * Der Modus wird je Anfrage gelesen; fehlt `KS_AUTH_MODE`, scheitert jede
  * Anfrage laut (siehe `./mode`). Laeuft in der Edge-Laufzeit.
  */
 
 import { clerkMiddleware as clerkNextMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import type { ClerkMiddlewareAuth } from '@clerk/nextjs/server'
-import type { NextFetchEvent, NextMiddleware, NextRequest } from 'next/server'
+import { NextResponse, type NextFetchEvent, type NextMiddleware, type NextRequest } from 'next/server'
+import { authCapabilities } from './capabilities'
+import { brauchtMehrereNutzer, NUR_MIT_MEHREREN_NUTZERN } from './mehrere-nutzer-pfade'
 import { getAuthMode } from './mode'
 import { LOCAL_OWNER_AUTH } from './local-owner'
 import type { AuthState } from './types'
@@ -46,6 +51,11 @@ export function clerkMiddleware(handler: MiddlewareHandler): NextMiddleware {
 
   return (request, event) => {
     const mode = getAuthMode()
+    // Welle O3: Ohne mehrere Nutzer sind Mitglieder, Einladungen, Mails,
+    // oeffentlicher Auftritt und MCP-Schluessel auch ueber alte Links nicht erreichbar.
+    if (!authCapabilities(mode).multipleUsers && brauchtMehrereNutzer(request.nextUrl.pathname)) {
+      return nichtVerfuegbar(request)
+    }
     switch (mode) {
       case 'clerk': {
         if (clerkHandler === null) {
@@ -59,4 +69,15 @@ export function clerkMiddleware(handler: MiddlewareHandler): NextMiddleware {
         return handler(localMiddlewareAuth, request, event)
     }
   }
+}
+
+/** 404 mit Klartext: API als JSON, Seiten als Text. */
+function nichtVerfuegbar(request: NextRequest): NextResponse {
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: NUR_MIT_MEHREREN_NUTZERN }, { status: 404 })
+  }
+  return new NextResponse(NUR_MIT_MEHREREN_NUTZERN, {
+    status: 404,
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
+  })
 }

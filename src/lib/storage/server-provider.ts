@@ -32,11 +32,12 @@
  * - @/lib/env: Environment helpers for base URL
  */
 
-import { StorageFactory } from '@/lib/storage/storage-factory';
+import 'server-only'
+import { getServerStorageFactory } from '@/lib/storage/storage-factory-server';
 import type { StorageProvider } from '@/lib/storage/types';
 import { LibraryService } from '@/lib/services/library-service';
 import { getSelfBaseUrl } from '../env'
-import { isCoCreatorOrOwner, getMember } from '@/lib/repositories/library-members-repo';
+import { getMember } from '@/lib/repositories/library-members-repo';
 import { describeValidationFailure } from '@/lib/storage/library-identity';
 import { ensureOwnerFolderIdentity, validateFolderIdentity } from '@/lib/storage/folder-identity';
 import { toFactoryLibrary } from '@/lib/storage-connections/library-storage';
@@ -67,15 +68,20 @@ export async function getServerProvider(userEmail: string, libraryId: string): P
     isOwner = true;
   }
 
-  // 2) Fallback: Library owner-unabhaengig laden + Co-Creator-Berechtigung pruefen
+  // 2) Fallback: Library owner-unabhaengig laden + geteilten Zugang pruefen.
+  // Der Provider dient Lese- UND Schreibrouten; geprueft wird hier nur, ob die
+  // Person die Library LESEN darf (`getLibrary`: Mitglied jeder Rolle oder
+  // freigegebene Zugriffsanfrage) — so wie bis E14 (07.12.2026), damals
+  // versteckt in `isCoCreatorOrOwner`. Schreibrechte je Handlung pruefen die
+  // Routen bzw. die Pruefstelle aus ADR 0011 (offen, an den Owner gemeldet).
   if (!lib) {
-    lib = await libraryService.getLibraryById(libraryId);
-    if (!lib) {
+    const vorhanden = await libraryService.getLibraryById(libraryId);
+    if (!vorhanden) {
       throw new Error('Library nicht gefunden');
     }
 
-    const hasAccess = await isCoCreatorOrOwner(libraryId, userEmail);
-    if (!hasAccess) {
+    lib = await libraryService.getLibrary(userEmail, libraryId);
+    if (!lib) {
       throw new Error('Keine Berechtigung fuer diese Library');
     }
   }
@@ -83,16 +89,19 @@ export async function getServerProvider(userEmail: string, libraryId: string): P
   // 3) Effektiven Pfad bestimmen + Identitaets-Marker handhaben.
   // Nur fuer lokale Libraries relevant; remote Backends (OneDrive, Nextcloud, GDrive)
   // sind user-unabhaengig erreichbar und brauchen weder Override noch Marker.
+  // Welle H3b: Bei „Dateien bei den Helfern“ gilt der Ordner dieses Rechners
+  // (nach Kennungspruefung); an der Web-Instanz wirft die Aufloesung laut.
   const effectivePath = lib.type === 'local'
     ? await resolveLocalPathAndEnsureMarker({ lib, userEmail, isOwner })
-    : lib.path;
+    : lib.type === 'helfer'
+      ? await (await import('@/lib/verbindung/helfer-ordner')).helferOrdnerFuerZugriff(lib.id)
+      : lib.path;
 
-  const factory = StorageFactory.getInstance();
+  // Server-Kontext: Erstellt direkte Provider (z.B. WebDAV)
+  // statt HTTP-Proxies, die eine Clerk-Session benoetigen wuerden.
+  const factory = getServerStorageFactory();
   factory.setApiBaseUrl(baseUrl);
   factory.setUserEmail(userEmail);
-  // Server-Kontext aktivieren: Erstellt direkte Provider (z.B. WebDAV)
-  // statt HTTP-Proxies, die eine Clerk-Session benoetigen wuerden.
-  factory.setServerContext(true);
   // nextcloud/onedrive: Zugangsdaten kommen aus der Speicher-Verbindung des
   // Besitzers (Teil A); fehlt die Bindung, wirft toFactoryLibrary mit Verweis
   // auf das Migrationsskript — kein Rueckfall auf Altfelder.

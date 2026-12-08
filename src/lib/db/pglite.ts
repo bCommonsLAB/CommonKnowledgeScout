@@ -9,12 +9,20 @@
  * „PGlite failed to initialize properly“ (Probe, Abschnitt 7). Darum liest
  * diese Datei vorher `PG_VERSION` und meldet einen Wechsel ausdruecklich.
  */
+
+import 'server-only'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { PGlite } from '@electric-sql/pglite'
 
 /** Hauptversion, die zu den gepinnten Paketen gehoert (E9). */
 export const PGLITE_HAUPTVERSION = '18'
+
+/**
+ * Namen der Erweiterungen. Die Desktop-App spielt die Migrationen vor dem Start
+ * mit derselben Liste ein (`electron/datenbank-start.js`, Test vergleicht).
+ */
+export const PGLITE_ERWEITERUNGEN = ['vector', 'pg_trgm', 'unaccent', 'citext', 'btree_gin'] as const
 
 /** Ordnerangabe fuer eine fluechtige Datenbank im Arbeitsspeicher. */
 export const PGLITE_IM_SPEICHER = 'memory://'
@@ -55,8 +63,9 @@ export async function oeffnePglite(ordner: string): Promise<PGlite> {
     import('@electric-sql/pglite/contrib/citext'),
     import('@electric-sql/pglite/contrib/btree_gin'),
   ])
-  return PGlite.create({
-    dataDir: ordner,
-    extensions: { vector, pg_trgm, unaccent, citext, btree_gin },
-  })
+  const extensions = { vector, pg_trgm, unaccent, citext, btree_gin } satisfies Record<
+    (typeof PGLITE_ERWEITERUNGEN)[number],
+    unknown
+  >
+  return PGlite.create({ dataDir: ordner, extensions })
 }

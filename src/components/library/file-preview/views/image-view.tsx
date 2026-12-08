@@ -273,6 +273,7 @@ export function ImageView(props: PreviewViewProps) {
         onOpenChange={setIsPipelineOpen}
         libraryId={activeLibraryId}
         sourceFileName={item.metadata.name}
+        sourceId={item.id}
         kind="image"
         targetLanguage={effectiveTargetLanguage}
         onTargetLanguageChange={setTargetLanguage}

@@ -67,6 +67,13 @@ und weitere. Die Schlüssel sind dort beschrieben. Für Leser gilt:
   steigt nur, wenn sich die Bedeutung eines Feldes aus §2 ändert, ein
   Pflichtfeld dazukommt oder ein Feld entfällt.
 
+Schlüssel mit festen Werten, die beim Lesen geprüft werden (ein unbekannter
+Wert ist ein `LibraryDateiFehler`, kein Ersatz):
+
+| Schlüssel | Werte | Fehlt | Bedeutung |
+|---|---|---|---|
+| `mindestFreigabe` (seit 08.12.2026, Welle F1) | `oeffentlich` \| `intern` | `oeffentlich` | Mindest-Freigabe der Dateien (E16): je Datei nur strenger. Regeln im Twin-Datei-Contract §3.2c. |
+
 ## §4 Was nicht in der Datei steht
 
 - **Geheimnisse.** Kein API-Schlüssel, kein Connection-String, kein Token,

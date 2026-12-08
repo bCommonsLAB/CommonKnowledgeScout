@@ -264,3 +264,21 @@ von Wellen, alle **nach P6**:
 5. **Reihenfolge:** H0–H5 erst nach P6, oder H0 (Datenort je Library) schon
    in O3/O4 mitnehmen, damit O4 nicht als „Moduswechsel mit Neustart“ gebaut
    wird?
+
+### Antworten (Owner, 07.12.2026)
+
+- **Zu 1: Weg (ii).** Die App führt alle Routen selbst aus und schickt nur
+  die Datenbank-Aufrufe an die Web-Instanz. E4 ist damit in der dritten Form
+  (c) entschieden.
+- **Zu 4: eigener Geräte-Schlüssel je Gerät,** einzeln widerrufbar, getrennt
+  vom MCP-Konto-Schlüssel (kein neuer Umfang an `key-umfang.ts`, sondern
+  ein eigener Mechanismus). Er darf, was die Person darf, nicht mehr; die
+  Web-Instanz prüft die Rechte bei jedem Aufruf neu. Die Beschränkung auf
+  einzelne Libraries kommt später. Gebaut in O4: `src/lib/geraete/**`,
+  Tabelle `geraete_schluessel`, Fern-Route `POST /api/geraete/fern`; die
+  MCP-Werkzeuge nehmen den Geräte-Schlüssel nicht an.
+- **Zu 5: H0 und H1 in O4.** O4 heißt „Mit einer Web-Instanz verbinden“,
+  ohne Neustart und ohne Moduswechsel; gebaut am 07.12.2026 (Datenort je
+  Library als Gerüst, Geräte-Schlüssel, Verbinden, Liste der Libraries der
+  Web-Instanz). Lesen über die Web-Instanz folgt mit H2.
+- **Zu 2 und 3:** offen.

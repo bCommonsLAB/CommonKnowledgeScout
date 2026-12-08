@@ -9,6 +9,7 @@
 
 import { TARGET_LANGUAGE_VALUES, TARGET_LANGUAGE_LABELS, type TargetLanguage } from '@/lib/chat/constants'
 import { type PipelinePolicies as PipelinePoliciesType } from '@/lib/pipeline/pipeline-config'
+import type { Freigabe } from '@/lib/freigabe/freigabe'
 
 // Re-Export fuer Rueckwaertskompatibilitaet (Konsumenten importieren
 // PipelinePolicies weiter aus pipeline-sheet).
@@ -45,6 +46,8 @@ export interface PipelineStartArgs {
   audioPrompt?: string
   audioKeywords?: string[]
   audioLanguages?: string[]
+  /** E16/F1: Freigabe der Datei, nur bei einer Datei ohne Twin (sonst bleibt der Wert des Twins) */
+  freigabe?: Freigabe
 }
 
 export interface ExistingArtifacts {

@@ -12,11 +12,17 @@ export default defineConfig({
       // Nur fuer Tests: Zugriff auf Galerie-Interna im Paket. App-Code darf
       // diesen Pfad nicht nutzen (galerie-schnitt.test.ts prueft das).
       '@ks/module-explorer/gallery': fileURLToPath(new URL('./packages/module-explorer/src/gallery', import.meta.url)),
+      // `server-only` (Welle O4): Next loest es beim Bauen selbst auf; im Test
+      // gilt dieselbe leere Server-Fassung wie im Server-Buendel von Next.
+      'server-only': fileURLToPath(new URL('./node_modules/next/dist/compiled/server-only/empty.js', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
   test: {
     environment: 'node',
+    // Alle Woerterbuecher sofort, wie auf dem Server: im Browser laedt die
+    // Anwendung nur die aktive Sprache nach (Welle L1, `packages/i18n/src/woerterbuch.ts`).
+    setupFiles: ['./tests/setup/woerterbuecher.ts'],
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx'],
     // Vitest-Default ist 5000ms. Heavy-Import-Char-Tests (z.B.
     // chat-panel-facade, story-topics-contract) laden grosse

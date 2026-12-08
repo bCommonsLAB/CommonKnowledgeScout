@@ -1,11 +1,13 @@
 import type { AnswerLength } from '@/lib/chat/constants'
+import type { IndexFilter } from '@/lib/repositories/index-filter'
 
 export interface RetrieverInput {
   libraryId: string
   userEmail: string
   question: string
   answerLength: AnswerLength
-  filters: Record<string, unknown>
+  /** Facetten-, Veroeffentlichungs- und Webseiten-Filter (Filter-Beschreibung, Welle P6). */
+  filters: IndexFilter
   queryId: string
   /** Sitzung der Frage, falls vorhanden — nur als Korrelations-Kennung an den Secretary. */
   chatId?: string | null

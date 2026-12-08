@@ -23,6 +23,7 @@
  * - crypto: Hash generation for file IDs
  */
 
+import 'server-only'
 import { StorageProvider, StorageItem, StorageValidationResult, StorageError } from './types';
 import type { StorageUpdateOptions, StorageUpdateResult, StorageVersioning } from './types';
 import type { StorageCapabilities, StorageCapabilityInfo } from './types';

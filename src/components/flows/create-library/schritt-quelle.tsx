@@ -16,8 +16,12 @@ import type { SchrittProps } from "./schritt-props"
 
 const TYP_LABEL: Record<SpeicherTyp, string> = { nextcloud: "Nextcloud", onedrive: "OneDrive", local: "Lokales Verzeichnis (Server)" }
 
+/** Ohne Zugaenge am Konto (Desktop, Welle O3) gibt es nur den Ordner auf diesem Geraet. */
+const NUR_LOKAL: readonly SpeicherTyp[] = ["local"]
+
 export function SchrittQuelle({ antworten, setze }: SchrittProps) {
-  const { connections, connectionsError, reloadConnections } = useAccountConnections()
+  const { connections, connectionsError, reloadConnections, kontoVerbindungen } = useAccountConnections()
+  const typen = kontoVerbindungen ? SPEICHER_TYPEN : NUR_LOKAL
   const [testet, setTestet] = useState(false)
   const passende = (connections ?? []).filter((c) => c.type === antworten.speicherTyp)
   const gewaehlt = passende.find((c) => c.id === antworten.verbindungId)
@@ -44,9 +48,9 @@ export function SchrittQuelle({ antworten, setze }: SchrittProps) {
       <div className="grid gap-2">
         <Label>Wo liegen die Dateien? *</Label>
         <div className="flex gap-2">
-          {SPEICHER_TYPEN.map((typ) => (
+          {typen.map((typ) => (
             <Button key={typ} type="button" size="sm" variant={antworten.speicherTyp === typ ? "default" : "outline"} onClick={() => setze({ speicherTyp: typ, verbindungId: "" })}>
-              {TYP_LABEL[typ]}
+              {kontoVerbindungen ? TYP_LABEL[typ] : "Ordner auf diesem Gerät"}
             </Button>
           ))}
         </div>
@@ -86,10 +90,12 @@ export function SchrittQuelle({ antworten, setze }: SchrittProps) {
       )}
 
       <div className="grid gap-2">
-        <Label htmlFor="wizard-verzeichnis">{antworten.speicherTyp === "local" ? "Absoluter Pfad auf dem Server *" : "Verzeichnis auf der Verbindung"}</Label>
+        <Label htmlFor="wizard-verzeichnis">
+          {antworten.speicherTyp !== "local" ? "Verzeichnis auf der Verbindung" : kontoVerbindungen ? "Absoluter Pfad auf dem Server *" : "Absoluter Pfad des Ordners *"}
+        </Label>
         <Input
           id="wizard-verzeichnis"
-          placeholder={antworten.speicherTyp === "local" ? "/data/archiv" : "/Archiv"}
+          placeholder={antworten.speicherTyp !== "local" ? "/Archiv" : kontoVerbindungen ? "/data/archiv" : "z. B. C:/Dokumente/Archiv"}
           value={antworten.verzeichnis}
           onChange={(e) => setze({ verzeichnis: e.target.value })}
         />

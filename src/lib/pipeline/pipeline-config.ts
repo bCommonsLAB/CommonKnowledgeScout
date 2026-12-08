@@ -11,6 +11,7 @@
  */
 
 import type { MediaKind, JobType } from "@/lib/media-types"
+import type { Freigabe } from '@/lib/freigabe/freigabe'
 
 // =============================================================================
 // POLICIES
@@ -104,6 +105,14 @@ export interface PipelineConfig {
    * die Library-Voreinstellung (`transcriptionLanguages`).
    */
   audioLanguages?: string[]
+
+  // --- Freigabe der Datei (E16, Welle F1) ---
+  /**
+   * Gewaehlt im Dialog, der den ersten Twin erzeugt. Fehlt sie, entscheidet der
+   * Server nach dokumentierter Regel (`freigabeFuerAuftrag`): Wert des
+   * bestehenden Twins, sonst die Mindest-Freigabe der Library.
+   */
+  freigabe?: Freigabe
 }
 
 // =============================================================================

@@ -28,6 +28,8 @@ import type { PipelineRequest, PipelineResponse, PipelineItem } from '@/lib/pipe
 import type { ExternalJob } from '@/types/external-job'
 import { FileLogger } from '@/lib/debug/logger'
 import { readAudioContextOptions } from '@/lib/external-jobs/audio-context'
+import { FreigabeFehler, type Freigabe } from '@/lib/freigabe/freigabe'
+import { freigabenFuerStart } from '@/lib/freigabe/freigabe-start'
 
 // =============================================================================
 // HILFSFUNKTIONEN
@@ -65,8 +67,10 @@ async function createJobForItem(args: {
   batchId?: string
   /** P3a: typgepruefte Audio-Kontext-Optionen (nur fuer Audio-Quellen am Job abgelegt). */
   audioContextOptions: Record<string, unknown>
+  /** E16/F1: vom Server entschiedene Freigabe der Datei (`freigabenFuerStart`). */
+  freigabe: Freigabe
 }): Promise<{ jobId: string; mediaKind: MediaKind; jobType: JobType } | { error: string }> {
-  const { item, libraryId, userEmail, request, repo, batchId, audioContextOptions } = args
+  const { item, libraryId, userEmail, request, repo, batchId, audioContextOptions, freigabe } = args
   const { config } = request
   
   // Medientyp erkennen
@@ -152,6 +156,8 @@ async function createJobForItem(args: {
           ingest: config.phases.ingest,
         },
         policies: finalPolicies,
+        // E16/F1: Freigabe der Datei; der Schreibstempel traegt sie ins Frontmatter der Twins.
+        freigabe,
         generateCoverImage: config.generateCoverImage,
         coverImagePrompt: config.coverImagePrompt,
         // Korrekturhinweis: auch leeren String übernehmen (explizites Löschen durch User)
@@ -291,6 +297,21 @@ export async function POST(request: NextRequest) {
     
     // Batch-ID generieren wenn Batch-Modus
     const batchId = itemsToProcess.length > 1 ? crypto.randomUUID() : undefined
+
+    // E16/F1: Freigabe je Datei auf dem Server pruefen (Mindest-Freigabe,
+    // bestehender Twin, „intern" erst ab F2) — nicht nur in der Oberflaeche.
+    let freigaben: Awaited<ReturnType<typeof freigabenFuerStart>>
+    try {
+      freigaben = await freigabenFuerStart({
+        libraryId,
+        libraryConfig: lib.config,
+        angefragt: config.freigabe,
+        sourceIds: itemsToProcess.map((i) => i.fileId),
+      })
+    } catch (err) {
+      if (err instanceof FreigabeFehler) return NextResponse.json({ error: err.message }, { status: 400 })
+      throw err
+    }
     
     // Jobs erstellen
     const response: PipelineResponse = {
@@ -302,6 +323,16 @@ export async function POST(request: NextRequest) {
     }
     
     for (const pipelineItem of itemsToProcess) {
+      const freigabeEntscheid = freigaben.get(pipelineItem.fileId)
+      if (!freigabeEntscheid || !freigabeEntscheid.ok) {
+        response.failures.push({
+          fileId: pipelineItem.fileId,
+          fileName: pipelineItem.name,
+          error: freigabeEntscheid ? freigabeEntscheid.fehler : 'Freigabe nicht entschieden',
+        })
+        response.failureCount++
+        continue
+      }
       const result = await createJobForItem({
         item: pipelineItem,
         libraryId,
@@ -310,6 +341,7 @@ export async function POST(request: NextRequest) {
         repo,
         batchId,
         audioContextOptions: audioContextResult.options,
+        freigabe: freigabeEntscheid.freigabe,
       })
       
       if ('error' in result) {

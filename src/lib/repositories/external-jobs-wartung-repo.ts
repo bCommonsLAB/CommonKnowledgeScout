@@ -7,6 +7,8 @@
  * `external-jobs-speicher.ts`. Die Entscheidung, WAS mit einem verwaisten Job
  * geschieht, bleibt in `external-jobs/verwaiste-jobs.ts`.
  */
+
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getJobsWorkerPoolId } from '@/lib/env'
 import type { JobWartungSpeicher, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'

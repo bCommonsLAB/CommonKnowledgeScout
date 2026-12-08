@@ -28,7 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@ks/ui'
-import { SignInButton, UserButton, SignedIn, SignedOut } from "@/lib/auth/client"
+import { SignInButton, UserButton, SignedIn, SignedOut, useAuthCapabilities } from "@/lib/auth/client"
 import { LibrarySwitcher } from "@/components/library/library-switcher"
 import { useActiveLibrary, useLibraries } from "@ks/shell/react"
 import { jobMonitorPanelOpenAtom } from "@/atoms/job-monitor-panel-open-atom"
@@ -40,7 +40,7 @@ import { useUserRole } from "@/hooks/use-user-role"
 import { useSiteMenuItems } from "@/hooks/use-site-menu-items"
 import { buildTopNavConfig } from "@ks/shell"
 import { SiteLogo } from "@/components/site-logo"
-import { CreateLibraryWizard } from "@/components/flows/create-library-wizard"
+import { CreateLibraryWizardLazy } from "@/components/flows/create-library-wizard-lazy"
 
 interface TopNavProps {
   /**
@@ -58,6 +58,7 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
   const { theme, setTheme } = useTheme()
   const { t, locale } = useTranslation()
   const { isCreator } = useUserRole()
+  const { multipleUsers } = useAuthCapabilities()
   
   // Statt Events verwenden wir Jotai
   const libraries = useLibraries()
@@ -183,6 +184,8 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
     agentViewEnabled: activeLibrary?.config?.agentView?.enabled === true,
     webViewEnabled,
     webViewTestHref,
+    // Welle O3: ohne mehrere Nutzer (Desktop) kein Wartekorb.
+    wartekorbEnabled: multipleUsers,
     exploreContext: exploreContext ? { ...exploreContext, sitePages } : null,
     t,
   })
@@ -454,7 +457,7 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
       </div>
 
       {/* Anlage-Wizard (Petra-Flow): vom "Neue Bibliothek"-Button geöffnet */}
-      <CreateLibraryWizard open={wizardOpen} onOpenChange={setWizardOpen} />
+      <CreateLibraryWizardLazy open={wizardOpen} onOpenChange={setWizardOpen} />
     </>
   )
 }

@@ -2,8 +2,8 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { parseFacetDefs, buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
-import { facetsSelectedToMongoFilter } from '@/lib/chat/common/filters'
-import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { auswahlAlsFilter, f } from '@/lib/repositories/index-filter'
 import { findIndexDocsByFilter } from '@/lib/repositories/index-meta-lesen'
 import { maybePublicationFilter } from '@/lib/chat/publication-filter'
 import { explorerGate } from '@ks/module-explorer'
@@ -62,52 +62,34 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
 
     const url = new URL(req.url)
     const defs = parseFacetDefs(ctx.library)
-    const libraryKey = getCollectionNameForLibrary(ctx.library)
+    const ort = indexOrtFuer(ctx.library)
     
+    // Facetten-Auswahl je Feld „einer der Werte" (shortTitle → docMetaJson.shortTitle)
     const builtin = buildFilterFromQuery(url, defs)
-    const filter = facetsSelectedToMongoFilter(builtin)
-    
-    // Unterstütze auch dynamische Facettenfelder
-    for (const def of defs) {
-      if (builtin[def.metaKey] && !filter[def.metaKey]) {
-        const value = builtin[def.metaKey]
-        if (Array.isArray(value)) {
-          filter[def.metaKey] = { $in: value }
-        } else {
-          filter[def.metaKey] = value
-        }
-      }
-    }
+    const filter = auswahlAlsFilter(builtin)
 
     // Search param - Dynamisch in allen String/String[] Facetten suchen
     const search = url.searchParams.get('search')
     if (search) {
-      const searchRegex = { $regex: search, $options: 'i' }
-      const searchFields: Array<Record<string, unknown>> = [
-        { title: searchRegex },
-        { shortTitle: searchRegex },
-        { 'docMetaJson.title': searchRegex },
-        { 'docMetaJson.shortTitle': searchRegex }
-      ]
+      const suchFelder = ['title', 'shortTitle', 'docMetaJson.title', 'docMetaJson.shortTitle']
       
       // Füge alle String/String[] Facetten dynamisch zur Suche hinzu
       for (const def of defs) {
         if (def.type === 'string' || def.type === 'string[]') {
-          searchFields.push({ [def.metaKey]: searchRegex })
-          searchFields.push({ [`docMetaJson.${def.metaKey}`]: searchRegex })
+          suchFelder.push(def.metaKey, `docMetaJson.${def.metaKey}`)
         }
       }
       
-      filter.$or = searchFields
+      filter.push(f.oder(...suchFelder.map((feld) => [f.muster(feld, search, true)])))
     }
 
     // WICHTIG: Filter nur nach kind: 'meta' Dokumenten
-    filter.kind = 'meta'
+    filter.push(f.gleich('kind', 'meta'))
 
     // Doc-Publication: Drafts werden bei nicht-Owner-Sichten ausgeblendet,
     // damit z.B. „Alle anzeigen“-Listen anonyme keine Draft-IDs ausliefern.
     const pubFilter = await maybePublicationFilter(libraryId, userEmail || null)
-    if (pubFilter) Object.assign(filter, pubFilter)
+    if (pubFilter) filter.push(...pubFilter)
 
     // ADR 0012: `starred=<k>` wie in der Docs-Route — Bulk-Aktionen auf
     // „Im Fokus" treffen dieselbe Menge wie die Liste.
@@ -120,7 +102,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     sternFilterAnhaengen(filter, sternFilter.fileIds)
 
     // Hole alle Meta-Dokumente (ohne Pagination)
-    const metaDocs = await findIndexDocsByFilter(libraryKey, filter)
+    const metaDocs = await findIndexDocsByFilter(ort, filter)
 
     // Extrahiere eindeutige fileIds
     const fileIds = Array.from(new Set(

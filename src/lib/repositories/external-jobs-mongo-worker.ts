@@ -6,6 +6,8 @@
  * `external-jobs/fair-share.ts`), dann bewachtes Update auf `status: 'queued'`.
  * Hat ein paralleler Zugriff den Auftrag schon, bleibt es bei null.
  */
+
+import 'server-only'
 import { workerPoolMongoMatch } from '@/lib/env'
 import { pickNextLibrary } from '@/lib/external-jobs/fair-share'
 import type { ExternalJob } from '@/types/external-job'

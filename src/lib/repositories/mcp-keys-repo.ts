@@ -20,6 +20,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { McpKeyUmfang } from '@/lib/mcp/key-umfang'

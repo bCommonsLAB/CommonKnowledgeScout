@@ -6,6 +6,7 @@ import { GalleryRoot, type GalleryRootProps } from '@ks/module-explorer/react'
 import { GalleryAppProviders } from '@/components/providers/gallery-app-providers'
 import { CaptureContentButton } from '@/components/submissions/capture-content-button'
 import { BeitragenEinladung } from '@/components/submissions/beitragen-einladung'
+import { ErfassenOderGesperrt } from '@/components/library/verbunden/erfassen-gesperrt'
 import { DETAIL_RENDERERS } from '@/components/library/gallery-detail-renderers'
 import { WebsiteLandingLive } from '@/components/library/website/website-landing-live'
 import { StoryModeHeader } from '@/components/library/story/story-mode-header'
@@ -61,10 +62,13 @@ export default function GalleryClient(props: GalleryClientProps = {}) {
     <GalleryAppProviders>
       <GalleryRoot
         {...props}
-        kopfAktionen={(libraryId, ctx) =>
-          ctx?.profil === 'gefuehrt'
-            ? <BeitragenEinladung libraryId={libraryId} />
-            : <CaptureContentButton libraryId={libraryId} />}
+        kopfAktionen={(libraryId, ctx) => (
+          <ErfassenOderGesperrt libraryId={libraryId}>
+            {ctx?.profil === 'gefuehrt'
+              ? <BeitragenEinladung libraryId={libraryId} />
+              : <CaptureContentButton libraryId={libraryId} />}
+          </ErfassenOderGesperrt>
+        )}
         storyPanel={(libraryId, ctx) => (
           <>
             <StoryAuswahlUrl libraryId={libraryId} />

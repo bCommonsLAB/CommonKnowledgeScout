@@ -14,6 +14,7 @@
  * Collection: `library_verifications`
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type {

@@ -17,6 +17,8 @@ vi.mock('@/lib/debug/logger', () => ({ FileLogger: { info: vi.fn(), warn: vi.fn(
 
 import { rekeyVectorsFileId } from '@/lib/repositories/vector-rekey'
 
+const ORT = { libraryId: 'lib', sammlung: 'lib_key' }
+
 beforeEach(() => {
   vi.clearAllMocks()
   col.docs = [
@@ -29,7 +31,7 @@ beforeEach(() => {
 
 describe('rekeyVectorsFileId', () => {
   it('kopiert Meta + Chunks unter neuer _id/fileId und loescht die alten; Fremde bleiben', async () => {
-    const r = await rekeyVectorsFileId('vectors__x', 'ALT', 'NEU')
+    const r = await rekeyVectorsFileId(ORT, 'ALT', 'NEU')
     expect(r.umgeschrieben).toBe(3)
     const ids = col.docs.map((d) => d._id).sort()
     expect(ids).toEqual(['NEU-0', 'NEU-meta', 'X-meta', 'fremd-0'])
@@ -38,18 +40,18 @@ describe('rekeyVectorsFileId', () => {
   })
 
   it('ohne alten Eintrag: nichts zu tun, 0', async () => {
-    expect(await rekeyVectorsFileId('vectors__x', 'GIBTSNICHT', 'NEU')).toEqual({ umgeschrieben: 0 })
+    expect(await rekeyVectorsFileId(ORT, 'GIBTSNICHT', 'NEU')).toEqual({ umgeschrieben: 0 })
     expect(col.insertMany).not.toHaveBeenCalled()
   })
 
   it('neue fileId schon belegt: Fehler, nichts gemischt', async () => {
-    await expect(rekeyVectorsFileId('vectors__x', 'ALT', 'X')).rejects.toThrow(/schon ein Eintrag/)
+    await expect(rekeyVectorsFileId(ORT, 'ALT', 'X')).rejects.toThrow(/schon ein Eintrag/)
     expect(col.insertMany).not.toHaveBeenCalled()
     expect(col.deleteMany).not.toHaveBeenCalled()
   })
 
   it('gleiche Id: kein Zugriff', async () => {
-    expect(await rekeyVectorsFileId('vectors__x', 'ALT', 'ALT')).toEqual({ umgeschrieben: 0 })
+    expect(await rekeyVectorsFileId(ORT, 'ALT', 'ALT')).toEqual({ umgeschrieben: 0 })
     expect(col.find).not.toHaveBeenCalled()
   })
 })

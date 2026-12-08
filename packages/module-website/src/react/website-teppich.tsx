@@ -7,7 +7,8 @@
  * Platz in der Wolke (`packeWolke`, T5b), Groesse nach Gewicht. Die Wolke liegt in einem Kasten so
  * breit wie die Antwort, hinter der Zone der Antwort, und scrollt mit der Seite (`useTeppichHalt`).
  * Die Leinwand ist so breit wie die Sektion, der Schwarm darf ueber den Kasten hinaus fliegen. Mit
- * der Antwort fliegen alle Punkte zurueck (`TeppichSzene`). Die Schleife laeuft nur bei Sicht.
+ * der Antwort fliegen alle Punkte zurueck (`TeppichSzene`). Die Schleife laeuft nur bei Sicht
+ * und ruht, wenn nichts fliegt (`use-teppich-schleife.ts`).
  *
  * In Ruhe und bei stehender Antwort: Ueberfahren zeigt Titel und Jahr, Klick auf einen Punkt
  * meldet ihn (`onPunkt`), Klick auf eine freie Stelle `onFreieStelle`. Waehrend der Suche und
@@ -31,6 +32,7 @@ import { useZurFrageScrollen } from './use-zur-frage-scrollen'
 import { botschaftFlaeche, teppichFarben, useBewegungErlaubt, useGraphHoehe } from './use-teppich-masse'
 import { useTeppichPlaetze } from './use-teppich-plaetze'
 import { useTeppichSicht } from './use-teppich-sicht'
+import { useTeppichSchleife } from './use-teppich-schleife'
 import { TeppichGraphKarte, TeppichGraphKopf, useGraphAnsicht } from './website-teppich-graph'
 import { TeppichBotschaftBlatt } from './website-teppich-botschaft'
 
@@ -99,19 +101,8 @@ export function WebsiteTeppich(p: WebsiteTeppichProps): React.ReactElement {
     })
   })
 
-  React.useEffect(() => {
-    if (!sichtbar) return
-    let bild = 0
-    let vorher = 0
-    const schritt = (zeit: number) => {
-      const dt = vorher ? Math.min(0.05, (zeit - vorher) / 1000) : 0
-      vorher = zeit
-      if (document.visibilityState === 'visible') szene.bild(zeit, dt)
-      bild = requestAnimationFrame(schritt)
-    }
-    bild = requestAnimationFrame(schritt)
-    return () => cancelAnimationFrame(bild)
-  }, [szene, sichtbar])
+  // In Ruhe zeichnet die Schleife nur wenige Male je Sekunde, ohne erlaubte Bewegung gar nicht (L3).
+  useTeppichSchleife(szene, sichtbar, bewegung)
 
   // Ohne Bilder kein Flug: Liegt die Flaeche ausser Sicht oder der Reiter im Hintergrund,
   // landen die Belege sofort — sonst bliebe die Antwort unsichtbar, bis man wieder hinsieht.

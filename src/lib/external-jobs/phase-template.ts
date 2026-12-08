@@ -55,6 +55,7 @@ import { getMediaKind } from '@/lib/media-types'
 import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { erfasseVerbrauchAusAntwort } from '@/lib/verbrauch/erschliessung-erfassen'
 import { applySlidesOption } from '@/lib/external-jobs/template-slides-option'
+import { indexOrtFuer } from '@/lib/repositories/index-ort'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
 export interface TemplatePhaseArgs {
@@ -1494,8 +1495,9 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
   if (library && coverLookupId && !mergedMetaHadCover) {
     try {
       const libraryKey = getCollectionNameForLibrary(library)
+      const ort = indexOrtFuer(library)
       coverDiag.libraryKey = libraryKey
-      const existingMetaDoc = await getMetaByFileId(libraryKey, coverLookupId)
+      const existingMetaDoc = await getMetaByFileId(ort, coverLookupId)
       coverDiag.existingDocFound = !!existingMetaDoc
       const existingDocMeta = (existingMetaDoc as { docMetaJson?: Record<string, unknown> } | null)?.docMetaJson
       const prevCover = existingDocMeta?.coverImageUrl
@@ -1534,7 +1536,7 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
   // Massgeblich ist die Adresse im Index (darauf zeigen die Links), sonst die der bisherigen
   // Transformation; ein neuer Vorschlag des Modells wird verworfen und im Trace genannt.
   try {
-    const imIndex = library && coverLookupId ? await ladeBestehendenSlug(getCollectionNameForLibrary(library), coverLookupId) : null
+    const imIndex = library && coverLookupId ? await ladeBestehendenSlug(indexOrtFuer(library), coverLookupId) : null
     const adresse = entscheideSlug(mergedMeta.slug, imIndex ?? (typeof existingMeta?.slug === 'string' ? existingMeta.slug : null))
     if (adresse.herkunft === 'bestehend') {
       mergedMeta.slug = adresse.slug

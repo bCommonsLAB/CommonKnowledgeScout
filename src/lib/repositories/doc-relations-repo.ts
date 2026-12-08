@@ -16,6 +16,7 @@
  *  - ganze Library → `replaceAllEdgesForLibrary`
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 

@@ -13,6 +13,7 @@
  * weil beide `LibraryService` importieren (zirkulaere Abhaengigkeit).
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service'
 import { buildCaseInsensitiveEmailRegex } from '@/lib/auth/user-email'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
@@ -20,43 +21,68 @@ import { waehleUmsetzung } from '@/lib/db/umsetzung'
 export interface GeteilterZugang {
   /** Kann es zu dieser Library geteilten Zugang (Mitglieder, Zugriffsanfragen) geben? */
   moeglich(libraryId: string): boolean
-  /** Aktive Co-Creator-Mitgliedschaft oder genehmigte Anfrage? Wirft, wenn `moeglich` nein sagt. */
+  /** Aktive Mitgliedschaft (jede Rolle) oder genehmigte Anfrage = darf LESEN. Wirft, wenn `moeglich` nein sagt. */
   hatZugang(libraryId: string, normalizedEmail: string): Promise<boolean>
+  /**
+   * Aktive Mitgliedschaft mit Rolle `co-creator` = darf MITGESTALTEN (ADR 0011).
+   * Leserinnen und Mitglieder anderer Rollen: nein (E14). Wirft, wenn `moeglich` nein sagt.
+   */
+  istCoCreator(libraryId: string, normalizedEmail: string): Promise<boolean>
+}
+
+/** Alte Eintraege ohne status-Feld gelten als aktiv (Abwaertskompatibilitaet). */
+const AKTIV = { $or: [{ status: 'active' }, { status: { $exists: false } }] }
+
+/** Aktives Mitglied, erst exakt, dann fuer alte Datensaetze ohne Beachtung der Gross-/Kleinschreibung. */
+async function aktivesMitglied(libraryId: string, normalizedEmail: string, rolle?: 'co-creator'): Promise<boolean> {
+  const membersCol = await getCollection('library_members')
+  const filter = { libraryId, ...AKTIV, ...(rolle ? { role: rolle } : {}) }
+  const member =
+    (await membersCol.findOne({ ...filter, userEmail: normalizedEmail })) ??
+    (await membersCol.findOne({ ...filter, userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizedEmail) } }))
+  return member !== null
 }
 
 const mongoGeteilterZugang = (): GeteilterZugang => ({
   moeglich: () => true,
   async hatZugang(libraryId, normalizedEmail) {
-    const membersCol = await getCollection('library_members')
-    const activeFilter = { $or: [{ status: 'active' }, { status: { $exists: false } }] }
-
-    const member =
-      (await membersCol.findOne({ libraryId, userEmail: normalizedEmail, ...activeFilter })) ??
-      (await membersCol.findOne({
-        libraryId,
-        userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizedEmail) },
-        ...activeFilter,
-      }))
-    if (member) return true
-
+    if (await aktivesMitglied(libraryId, normalizedEmail)) return true
     const accessCol = await getCollection('library_access_requests')
     const accessRequest = await accessCol.findOne({ libraryId, userEmail: normalizedEmail, status: 'approved' })
     return !!accessRequest
   },
+  istCoCreator: (libraryId, normalizedEmail) => aktivesMitglied(libraryId, normalizedEmail, 'co-creator'),
 })
 
 /** SQL kennt keine Mitglieder und Zugriffsanfragen (§11.2): kein geteilter Zugang. */
-const ohneGeteiltenZugang = (): GeteilterZugang => ({
-  moeglich: () => false,
-  async hatZugang(libraryId) {
+const ohneGeteiltenZugang = (): GeteilterZugang => {
+  const nichtMoeglich = async (libraryId: string): Promise<boolean> => {
     throw new Error(
       `Geteilter Zugang zu Library ${libraryId} ist in dieser Datenhaltung nicht moeglich: ` +
         'library_members und library_access_requests haben keine SQL-Umsetzung (Plan library-lebenszyklus §11.2).',
     )
-  },
+  }
+  return { moeglich: () => false, hatZugang: nichtMoeglich, istCoCreator: nichtMoeglich }
+}
+
+/**
+ * Verbundene Library (Welle H2): Ob die Person sie lesen darf, entscheidet die
+ * Web-Instanz bei JEDEM Aufruf (Fern-Route, Recht `library-lesen`); der
+ * Steckbrief kam schon nur mit diesem Recht. Auf dem Geraet gibt es keine
+ * zweite, eigene Pruefung, die davon abweichen koennte. Dasselbe gilt fuer
+ * Mitgestalten: Jeder schreibende Fern-Aufruf traegt das Recht
+ * `library-mitgestalten` und wird an der Web-Instanz geprueft (Welle H3).
+ */
+const zugangUeberWebInstanz = (): GeteilterZugang => ({
+  moeglich: () => true,
+  hatZugang: async () => true,
+  istCoCreator: async () => true,
 })
 
-/** Umsetzung nach `KS_DB_MODE`. */
-export function geteilterZugang(): Promise<GeteilterZugang> {
-  return waehleUmsetzung({ mongodb: mongoGeteilterZugang, postgres: ohneGeteiltenZugang })
+/** Umsetzung nach `KS_DB_MODE`; fuer eine verbundene Library die Pruefung der Web-Instanz. */
+export function geteilterZugang(libraryId?: string): Promise<GeteilterZugang> {
+  return waehleUmsetzung(
+    { mongodb: mongoGeteilterZugang, postgres: ohneGeteiltenZugang, webInstanz: zugangUeberWebInstanz },
+    libraryId === undefined ? undefined : { libraryId },
+  )
 }

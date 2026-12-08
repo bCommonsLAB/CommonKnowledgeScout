@@ -14,6 +14,7 @@
  * @module repositories
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { CoverageReport } from '@/lib/agent-view/types'

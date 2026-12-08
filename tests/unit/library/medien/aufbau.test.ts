@@ -20,6 +20,8 @@ import { listeMedienImOrdner } from '@/lib/library/medien/ordner'
 import type { Library } from '@/types/library'
 import { speicherDouble, type SpeicherDouble } from '../speicher-double'
 
+const ORT = { libraryId: 'lib-1', sammlung: 'vektoren' }
+
 const AZ = 'https://konto.blob.core.windows.net/c'
 const library = { id: 'neu', config: { publicPublishing: { logoUrl: `${AZ}/alt/website/images/logo.png`, hintergrund: `${AZ}/alt/website/images/fehlt.png` } } } as unknown as Library
 
@@ -71,16 +73,16 @@ describe('setzeMedienAdressen', () => {
       docMetaJson: { markdown: `![l](${AZ}/alt/website/images/logo.png) ![x](${AZ}/alt/books/andere/h.png)` },
     })
     const umschreiber = erstelleUmschreiber({ id: 'neu', config: {} }, await listeMedienImOrdner(speicher))
-    const ergebnis = await setzeMedienAdressen('vektoren', 'q1', umschreiber)
+    const ergebnis = await setzeMedienAdressen(ORT, 'q1', umschreiber)
     expect(ergebnis).toEqual({ umgeschrieben: 1, ohneKopie: [`${AZ}/alt/books/andere/h.png`], nichtHochgeladen: ['books/buch/h1.png'] })
-    expect(stub.setzeMetaFelder).toHaveBeenCalledWith('vektoren', 'q1', {
+    expect(stub.setzeMetaFelder).toHaveBeenCalledWith(ORT, 'q1', {
       docMetaJson: { markdown: `![l](https://web/neu/website/images/logo.png) ![x](${AZ}/alt/books/andere/h.png)` },
     })
   })
 
   it('setzt nichts, wenn nichts umzuschreiben ist', async () => {
     stub.getMetaByFileId.mockResolvedValue({ _id: 'q1-meta', kind: 'meta', fileId: 'q1', title: 'T' })
-    expect(await setzeMedienAdressen('vektoren', 'q1', erstelleUmschreiber({ id: 'neu', config: {} }, new Map()))).toEqual({ umgeschrieben: 0 })
+    expect(await setzeMedienAdressen(ORT, 'q1', erstelleUmschreiber({ id: 'neu', config: {} }, new Map()))).toEqual({ umgeschrieben: 0 })
     expect(stub.setzeMetaFelder).not.toHaveBeenCalled()
   })
 })

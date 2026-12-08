@@ -41,6 +41,12 @@ vi.mock('@/lib/debug/logger', () => ({
   FileLogger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }))
 
+// E16/F1: Die Freigabe-Pruefung liest Twins aus der Datenbank; hier nicht Thema.
+vi.mock('@/lib/freigabe/freigabe-start', () => ({
+  freigabenFuerStart: async (args: { sourceIds: string[] }) =>
+    new Map(args.sourceIds.map((id) => [id, { ok: true, freigabe: 'oeffentlich' }])),
+}))
+
 // Worker-Trigger laeuft im Prozess (tickNow), nicht mehr per HTTP-Self-POST.
 const tickNow = vi.fn(async () => undefined)
 vi.mock('@/lib/external-jobs-worker', () => ({

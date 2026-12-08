@@ -13,10 +13,10 @@ function makeLibrary(id: string, type: StorageProviderType, overrides: Partial<C
 }
 
 function resetSingleton(): void {
-  const factory = StorageFactory.getInstance() as unknown as { providers: Map<string, unknown>; libraries: ClientLibrary[]; serverContext: boolean }
+  const factory = StorageFactory.getInstance() as unknown as { providers: Map<string, unknown>; libraries: ClientLibrary[]; serverDrivers: unknown }
   factory.providers.clear()
   factory.libraries = []
-  factory.serverContext = false
+  factory.serverDrivers = null
 }
 
 beforeEach(resetSingleton)

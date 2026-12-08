@@ -6,6 +6,8 @@
  * Abweichung von MongoDB, gewollt: `ersetzeHochrechnung` laeuft in einer
  * Transaktion; scheitert ein Schritt, bleibt der alte Lauf ganz stehen.
  */
+
+import 'server-only'
 import { and, desc, eq, gte, inArray, lt, sql, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { erschliessungVerbrauch as t } from '@/lib/db/schema'

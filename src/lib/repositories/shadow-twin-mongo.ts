@@ -5,6 +5,8 @@
  * Die Abfragen sind unveraendert aus `shadow-twin-repo.ts` hierher gezogen;
  * die Fassade prueft Eingaben und bildet Ergebnisse, hier wird nur gespeichert.
  */
+
+import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { KorrekturRohZeile, ShadowTwinDocument } from './shadow-twin-repo'

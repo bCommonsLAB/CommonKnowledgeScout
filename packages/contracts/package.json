@@ -5,6 +5,7 @@
   "description": "KnowledgeScout — geteilte Types/DTOs (Storage-Provider, Core-API-Contracts)",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "sideEffects": false,
   "dependencies": {
     "@ks/i18n": "workspace:*"
   }

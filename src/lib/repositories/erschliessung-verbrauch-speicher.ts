@@ -7,6 +7,8 @@
  * (Messung, Lesen) und `erschliessung-hochrechnung-repo.ts` (Nachtrag K5);
  * sie pruefen die Eingaben, die Umsetzungen speichern nur.
  */
+
+import 'server-only'
 import type { VerbrauchAufruf } from '@/lib/verbrauch/erschliessung-typen'
 import type {
   ErschliessungVerbrauchDocument, VerbrauchLesenFilter, VerbrauchSchluessel,

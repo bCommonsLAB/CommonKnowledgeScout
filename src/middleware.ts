@@ -26,6 +26,7 @@
 import { verifyMcpAccountKey } from '@/lib/mcp/account-key';
 import { embedCorsHeaders } from '@/lib/embed/embed-cors';
 import { isAnonymousExternalJobsRoute } from '@/lib/external-jobs/anonymous-routes';
+import { isGeraeteRouteOhneSitzung } from '@/lib/geraete/routen-ohne-sitzung';
 // Anmelde-Schicht (Welle O1): im Modus clerk Clerks Middleware, im Modus lokal ohne Clerk.
 import { clerkMiddleware, createRouteMatcher } from '@/lib/auth/middleware';
 import { NextResponse } from 'next/server';
@@ -237,6 +238,13 @@ export default clerkMiddleware(async (auth, req) => {
     // Refresh-Route verlangen seit Teil A (Speicher-Verbindungen) immer eine
     // Clerk-Session — keine X-Internal-Request-Umgehung mehr.
     if (path === '/api/storage/filesystem') {
+      isPublic = true;
+    }
+
+    // Welle O4: Geraete verbinden. Diese drei Routen pruefen selbst — `info` ist
+    // ein offenes Kennzeichen, `einloesen` verlangt Einmal-Code und Pruefwort,
+    // `fern` verlangt bei jedem Aufruf einen Geraete-Schluessel (keine Clerk-Sitzung).
+    if (isGeraeteRouteOhneSitzung(req.method, path)) {
       isPublic = true;
     }
 

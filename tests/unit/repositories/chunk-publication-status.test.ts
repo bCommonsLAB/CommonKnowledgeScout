@@ -11,6 +11,8 @@ vi.mock('@/lib/repositories/vector-repo', () => ({ getCollectionOnly: async () =
 
 import { CHUNK_KINDS, chunkPublicationUpdate, publicationStatusAus, setChunkPublicationStatus } from '@/lib/repositories/chunk-publication-status'
 
+const ORT = { libraryId: 'lib', sammlung: 'lib_key' }
+
 beforeEach(() => vi.clearAllMocks())
 
 describe('publicationStatusAus', () => {
@@ -35,7 +37,7 @@ describe('chunkPublicationUpdate', () => {
 
 describe('setChunkPublicationStatus', () => {
   it('schreibt per updateMany und liefert die Zahl der getroffenen Dokumente', async () => {
-    const n = await setChunkPublicationStatus('vectors__x', 'F1', 'published')
+    const n = await setChunkPublicationStatus(ORT, 'F1', 'published')
     expect(n).toBe(3)
     expect(col.updateMany).toHaveBeenCalledWith(
       { fileId: 'F1', kind: { $in: ['chunk', 'chapterSummary'] } },

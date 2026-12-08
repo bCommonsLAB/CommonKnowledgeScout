@@ -73,7 +73,7 @@ async function zaehleUmfang(libraryId: string, indexSammlung: string | null, ein
   let zeitlimit = false
   if (indexSammlung !== null) {
     try {
-      index = await zaehleIndexUmfang(indexSammlung, libraryId, [...new Set(mitQuelle('einbettung'))])
+      index = await zaehleIndexUmfang({ libraryId, sammlung: indexSammlung }, [...new Set(mitQuelle('einbettung'))])
     } catch (error) {
       // Nur das Zeitlimit ist ein benannter Zustand; die Transformations-Eintraege der Library bleiben nutzbar.
       if (!(error instanceof UmfangZeitlimitError)) throw error

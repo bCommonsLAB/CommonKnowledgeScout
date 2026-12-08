@@ -43,7 +43,7 @@ describe('ergaenzeFacettenAusMeta', () => {
       quelle('alt-1', 'alt', undefined),
       quelle('neu-0', 'neu', { lv_bewertung: 'in_umsetzung', tags: ['b'] }),
     ]
-    const e = await ergaenzeFacettenAusMeta(sources, DEFS, 'col', 'lib')
+    const e = await ergaenzeFacettenAusMeta(sources, DEFS, { libraryId: 'lib', sammlung: 'col' })
     expect(h.find).toHaveBeenCalledTimes(1)
     const [filter, options] = h.find.mock.calls[0]
     expect(filter).toEqual({ kind: 'meta', libraryId: 'lib', fileId: { $in: ['alt'] } })
@@ -59,18 +59,18 @@ describe('ergaenzeFacettenAusMeta', () => {
       toArray: async () => [{ fileId: 'a', lv_bewertung: 'nicht_umsetzbar', docMetaJson: { lv_bewertung: 'Nicht umsetzbar' } }],
     })
     const sources = [quelle('a-0', 'a', { tags: [] })]
-    await ergaenzeFacettenAusMeta(sources, DEFS, 'col', 'lib')
+    await ergaenzeFacettenAusMeta(sources, DEFS, { libraryId: 'lib', sammlung: 'col' })
     expect(sources[0].metadata?.lv_bewertung).toBe('nicht_umsetzbar')
   })
 
   it('ohne Lücke keine Abfrage; ohne Meta-Dokument bleibt die Lücke sichtbar in den Zahlen', async () => {
     const voll = [quelle('a-0', 'a', { lv_bewertung: 'unklar', tags: [] })]
-    expect(await ergaenzeFacettenAusMeta(voll, DEFS, 'col', 'lib')).toEqual({ dokumenteMitLuecke: 0, metaGefunden: 0, ergaenzt: 0 })
+    expect(await ergaenzeFacettenAusMeta(voll, DEFS, { libraryId: 'lib', sammlung: 'col' })).toEqual({ dokumenteMitLuecke: 0, metaGefunden: 0, ergaenzt: 0 })
     expect(h.find).not.toHaveBeenCalled()
 
     h.find.mockReturnValue({ toArray: async () => [] })
     const luecke = [quelle('b-0', 'b', undefined)]
-    expect(await ergaenzeFacettenAusMeta(luecke, DEFS, 'col', 'lib')).toEqual({ dokumenteMitLuecke: 1, metaGefunden: 0, ergaenzt: 0 })
+    expect(await ergaenzeFacettenAusMeta(luecke, DEFS, { libraryId: 'lib', sammlung: 'col' })).toEqual({ dokumenteMitLuecke: 1, metaGefunden: 0, ergaenzt: 0 })
     expect(luecke[0].metadata).toBeUndefined()
   })
 })

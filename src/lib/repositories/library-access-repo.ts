@@ -23,6 +23,7 @@
  * - crypto: UUID generation
  */
 
+import 'server-only'
 import { getCollection } from '@/lib/mongodb-service';
 import { verlangeMongoDb } from '@/lib/db/umsetzung';
 import crypto from 'crypto';

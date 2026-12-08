@@ -16,11 +16,13 @@
  * traegt eine neue Kennung und zaehlt — er hat auch gekostet.
  */
 
+import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import type { VerbrauchAufruf, VerbrauchHerkunft, VerbrauchSchritt } from '@/lib/verbrauch/erschliessung-typen'
 import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'
 import { mongoErschliessungVerbrauch } from './erschliessung-verbrauch-mongo'
 import { sqlErschliessungVerbrauch } from './erschliessung-verbrauch-sql'
+import { webErschliessungVerbrauch } from './erschliessung-verbrauch-web'
 import type { ErschliessungVerbrauchSpeicher, VerbrauchAuswertungsEintrag } from './erschliessung-verbrauch-speicher'
 
 export { getErschliessungVerbrauchCollectionName } from './erschliessung-verbrauch-mongo'
@@ -51,9 +53,16 @@ export interface VerbrauchSchluessel {
   sourceItemId: string | null
 }
 
-/** Umsetzung nach `KS_DB_MODE` (MongoDB oder SQL). */
-export function erschliessungVerbrauchSpeicher(): Promise<ErschliessungVerbrauchSpeicher> {
-  return waehleUmsetzung({ mongodb: mongoErschliessungVerbrauch, postgres: sqlErschliessungVerbrauch })
+/**
+ * Umsetzung fuer die Library: nach `KS_DB_MODE` (MongoDB oder SQL), fuer eine
+ * verbundene Library ueber ihre Web-Instanz (Welle H3: nur Anhaengen; die
+ * Auswertung bleibt dort).
+ */
+export function erschliessungVerbrauchSpeicher(libraryId: string): Promise<ErschliessungVerbrauchSpeicher> {
+  return waehleUmsetzung(
+    { mongodb: mongoErschliessungVerbrauch, postgres: sqlErschliessungVerbrauch, webInstanz: webErschliessungVerbrauch },
+    { libraryId },
+  )
 }
 
 /**
@@ -68,7 +77,7 @@ export async function speichereVerbrauchAufruf(
 ): Promise<'gespeichert' | 'schon_vorhanden'> {
   if (!schluessel.libraryId || !schluessel.jobId) throw new Error('Verbrauch speichern: libraryId und jobId sind Pflicht')
   if (!aufruf.prozessId) throw new Error('Verbrauch speichern: prozessId fehlt')
-  return (await erschliessungVerbrauchSpeicher()).haengeAufrufAn(schluessel, aufruf, new Date().toISOString())
+  return (await erschliessungVerbrauchSpeicher(schluessel.libraryId)).haengeAufrufAn(schluessel, aufruf, new Date().toISOString())
 }
 
 export interface VerbrauchLesenFilter {
@@ -85,7 +94,7 @@ export async function leseErschliessungVerbrauch(
   filter: VerbrauchLesenFilter = {},
   limit = 500,
 ): Promise<ErschliessungVerbrauchDocument[]> {
-  return (await erschliessungVerbrauchSpeicher()).lese(libraryId, filter, limit)
+  return (await erschliessungVerbrauchSpeicher(libraryId)).lese(libraryId, filter, limit)
 }
 
 /** Obergrenze fuer die Auswertung einer ganzen Library; wird sie erreicht, sagt das Ergebnis es. */
@@ -99,6 +108,6 @@ export const VERBRAUCH_AUSWERTUNG_MAX = 20000
 export async function leseErschliessungVerbrauchFuerAuswertung(
   libraryId: string,
 ): Promise<{ eintraege: VerbrauchAuswertungsEintrag[]; abgeschnitten: boolean }> {
-  const eintraege = await (await erschliessungVerbrauchSpeicher()).leseFuerAuswertung(libraryId, VERBRAUCH_AUSWERTUNG_MAX + 1)
+  const eintraege = await (await erschliessungVerbrauchSpeicher(libraryId)).leseFuerAuswertung(libraryId, VERBRAUCH_AUSWERTUNG_MAX + 1)
   return { eintraege: eintraege.slice(0, VERBRAUCH_AUSWERTUNG_MAX), abgeschnitten: eintraege.length > VERBRAUCH_AUSWERTUNG_MAX }
 }

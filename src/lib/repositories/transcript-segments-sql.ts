@@ -4,6 +4,8 @@
  * `src/lib/db/schema/shadow-twins.ts` (eine fuer alle Libraries, Schluessel
  * `library_id` + `source_id` wie der eindeutige Index in MongoDB).
  */
+
+import 'server-only'
 import { and, eq } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { transcriptSegments as t } from '@/lib/db/schema'

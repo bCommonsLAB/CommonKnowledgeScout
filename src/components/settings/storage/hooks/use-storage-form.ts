@@ -25,11 +25,11 @@ import { useStorageTest, type TestLogEntry } from "./use-storage-test"
 export type { TestLogEntry }
 
 /** Im Settings-Formular waehlbare Storage-Typen ('inbox' ist intern, ADR-0004 II). */
-const STORAGE_FORM_STORAGE_TYPES = ["local", "onedrive", "gdrive", "nextcloud"] as const
+const STORAGE_FORM_STORAGE_TYPES = ["local", "onedrive", "gdrive", "nextcloud", "helfer"] as const
 
 /** Mappt StorageProviderType auf den Form-Enum; 'inbox' ist kein User-Typ. */
 function toStorageFormStorageType(type: StorageProviderType): (typeof STORAGE_FORM_STORAGE_TYPES)[number] {
-  if (type !== "local" && type !== "onedrive" && type !== "gdrive" && type !== "nextcloud") {
+  if (type !== "local" && type !== "onedrive" && type !== "gdrive" && type !== "nextcloud" && type !== "helfer") {
     throw new Error(`Ungueltiger Bibliothekstyp fuer Storage-Settings: "${type}"`)
   }
   return type
@@ -119,7 +119,8 @@ export function useStorageForm(): UseStorageFormResult {
       const response = await fetch(`/api/libraries/${activeLibrary.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: data.type, path: data.path, storageConnectionId: braucht ? connectionId : null, config: {} }),
+        // „Dateien bei den Helfern“ (H3b): kein Pfad an der Web-Instanz, jeder Rechner waehlt seinen Ordner.
+        body: JSON.stringify({ type: data.type, path: data.type === 'helfer' ? '' : data.path, storageConnectionId: braucht ? connectionId : null, config: {} }),
       })
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null

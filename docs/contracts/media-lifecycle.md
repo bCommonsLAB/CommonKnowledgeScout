@@ -10,7 +10,36 @@ Frontmatter-Felder für Medien (Bilder, Anhänge) enthalten **ausschließlich Da
 die sich auf Dateien im selben Verzeichnis oder in `binaryFragments` des Shadow-Twins beziehen.
 
 **NIEMALS** Azure-Blob-URLs oder andere externe URLs in Frontmatter-Medienfeldern speichern.
-Blob-URLs entstehen erst bei Ingestion & Publishing (Phase 3).
+In der **Lesersicht** (`docMetaJson`) entstehen Blob-URLs erst bei Ingestion & Publishing (Phase 3).
+
+## Frühes Hochladen in Phase 1 (Ist-Stand) und Freigabe je Datei
+
+Berichtigt am 08.12.2026: Die Medienablage bekommt Bilder schon in Phase 1. Die Extraktion legt
+Bilder und Seitenbilder in den Twin-Ordner, lädt sie danach hoch
+(`ImageProcessor.processMarkdownImages`, `registrierePageImagesAusTwinOrdner`) und registriert sie
+dabei als `binaryFragments` mit Adresse; im Text des Transkripts stehen diese Adressen. Das ist
+gewollt, weil Titelbild-Wahl, Medien-Reiter und Vorschau darauf aufbauen. Phase 3 lädt zusätzlich
+das Original (PDF) und Anhänge hoch.
+
+Entscheid E16 (Plan `offline-desktop` Abschnitt 6, Wellen F1–F4): Eine Freigabe je Datei
+`freigabe: intern | oeffentlich` im Frontmatter des Shadow Twins. „Öffentlich“ (Vorgabe, auch wenn
+das Feld fehlt) ist das Verhalten oben. „Intern“ heißt: nichts in die Medienablage außer einzeln
+freigegebenen Bildern (`freigegebene_bilder`), Fragmente nur mit Datei-Kennung, kein Original in
+Phase 3. Bis F2 gebaut ist, gibt es „intern“ noch nicht; neuer Code darf es nicht still annehmen.
+
+**Seit Welle F1 (08.12.2026)** gibt es Feld, Schalter und Mindest-Freigabe, aber noch kein anderes
+Verhalten der Medienablage:
+
+- Das Feld steht im Frontmatter des Transkripts und, wenn es eine gibt, der Transformation
+  (Twin-Datei-Contract §3.2c). Gesetzt wird es mit dem ersten Twin aus dem Dialog
+  „Aufbereiten & Publizieren“; der Server entscheidet den Wert beim Start
+  (`freigabeFuerAuftrag` in `src/lib/freigabe/freigabe-auftrag.ts`).
+- **Fehlt das Feld, gilt „öffentlich“** (`freigabeDerDatei`, Bestandsregel). Ein unbekannter
+  Wert ist ein Fehler.
+- **„Intern“ ist bis F2 gesperrt** (`INTERN_GEBAUT = false`): Dialog und Einstellungen zeigen den
+  Wert mit Grund, der Server weist ihn ab. So entsteht keine Datei mit `freigabe: intern`, deren
+  Bilder trotzdem in der Medienablage liegen. F2 schaltet den Wert frei, sobald die Extraktion ihn
+  einhält.
 
 ## Betroffene Felder
 

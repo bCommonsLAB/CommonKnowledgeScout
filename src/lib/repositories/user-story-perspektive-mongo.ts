@@ -5,6 +5,7 @@
  * Abfragen unveraendert aus dem frueheren Repo.
  */
 
+import 'server-only'
 import type { Collection } from 'mongodb'
 import type { ProfilPerspektiveDto } from '@ks/contracts'
 import { getCollection } from '@/lib/mongodb-service'

@@ -4,6 +4,7 @@
  * `src/app/settings/layout.tsx` herausgezogen (Welle K6), damit das Layout klein bleibt.
  */
 
+import type { AuthCapabilities } from "@/lib/auth/capabilities"
 import type { SidebarNavGroup, SidebarNavItem } from "./sidebar-nav"
 
 // Übersichts-Link oberhalb der Raum-Gruppe
@@ -52,7 +53,15 @@ const sidebarGroups: SidebarNavGroup[] = [
     items: [
       { title: "Mein Zugang", href: "/settings/account" },
       { title: "Speicher-Verbindungen", href: "/settings/account/storage-connections" },
+      { title: "Verbundene Geräte", href: "/settings/account/geraete" },
     ],
+  },
+  {
+    // Welle O4: nur in einer Instanz, die sich verbinden kann (Desktop-App).
+    id: "verbindung",
+    title: "Verbindung",
+    description: "Diese App zusätzlich mit einer Web-Instanz verbinden, an der du mitarbeitest.",
+    items: [{ title: "Web-Instanz", href: "/settings/verbindung" }],
   },
   {
     id: "usspace",
@@ -72,10 +81,32 @@ const adminItems: SidebarNavItem[] = [
   { title: "Belege", href: "/settings/account/kosten/belege" },
 ]
 
-/** Haengt die Admin-Eintraege an „Mein Konto", wenn die Person Admin ist. */
-export function gruppenFuer(istAdmin: boolean): SidebarNavGroup[] {
-  if (!istAdmin) return sidebarGroups
-  return sidebarGroups.map(g => (g.id === "account" ? { ...g, items: [...g.items, ...adminItems] } : g))
+/**
+ * Raeume, die mehrere Nutzer voraussetzen (Welle O3): Personen teilen,
+ * Veroeffentlichen, das eigene Konto (MCP-Schluessel, Zugaenge, Video-Anmeldung).
+ * Ohne die Faehigkeit `multipleUsers` (Desktop) blenden Seitenleiste und
+ * Uebersicht sie aus; die Middleware weist ihre Pfade ab.
+ */
+export const RAEUME_MIT_MEHREREN_NUTZERN: ReadonlySet<string> = new Set(["wespace", "usspace", "account"])
+
+/** Raeume, die nur eine Instanz zeigt, die sich mit einer Web-Instanz verbinden kann (Welle O4). */
+export const RAEUME_NUR_ZUM_VERBINDEN: ReadonlySet<string> = new Set(["verbindung"])
+
+/** Ob ein Raum (Seitenleiste oder Karte der Uebersicht) zu den Faehigkeiten passt. */
+export function raumSichtbar(id: string, faehigkeiten: Readonly<AuthCapabilities>): boolean {
+  if (RAEUME_MIT_MEHREREN_NUTZERN.has(id)) return faehigkeiten.multipleUsers
+  if (RAEUME_NUR_ZUM_VERBINDEN.has(id)) return faehigkeiten.webInstanzVerbinden
+  return true
+}
+
+/**
+ * Haengt die Admin-Eintraege an „Mein Konto", wenn die Person Admin ist;
+ * ohne mehrere Nutzer bleibt der eigene Raum, mit Verbinden die Verbindung.
+ */
+export function gruppenFuer(istAdmin: boolean, faehigkeiten: Readonly<AuthCapabilities>): SidebarNavGroup[] {
+  const sichtbar = sidebarGroups.filter(g => raumSichtbar(g.id, faehigkeiten))
+  if (!istAdmin) return sichtbar
+  return sichtbar.map(g => (g.id === "account" ? { ...g, items: [...g.items, ...adminItems] } : g))
 }
 
 // E7 (Welle 3-IV-UX-4): Moderatoren einer fremden Bibliothek sehen statt

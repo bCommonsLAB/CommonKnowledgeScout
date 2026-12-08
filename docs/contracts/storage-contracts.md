@@ -20,7 +20,9 @@ auf Funktions- und Fehler-Ebene.
 - Factory: `src/lib/storage/storage-factory.ts` (`StorageFactory`,
   Singleton, Provider-Auswahl, Server-Kontext)
 - Server-Provider: `src/lib/storage/server-provider.ts`
-  (`getServerProvider`, `setServerContext(true)`)
+  (`getServerProvider`); Server-Teil der Factory mit den Treibern:
+  `src/lib/storage/storage-factory-server.ts` (`getServerStorageFactory`,
+  `server-only`, Welle L6)
 - Provider-Implementierungen: `filesystem-provider.ts`, `nextcloud-provider.ts`,
   `onedrive-provider.ts` (Server-direkt) und die Client-Proxies in
   `storage-factory.ts` (`LocalStorageProvider`, `NextcloudClientProvider`)
@@ -104,10 +106,12 @@ auf Funktions- und Fehler-Ebene.
   **dokumentiert** in `storage-factory.ts:644-664` und absichtlich (sonst
   haetten leere Initial-Renderings existierende Provider invalidiert).
   Neue Sonderfaelle bitte mit Begruendung im Code-Kommentar versehen.
-- `serverContext` ist per Default `false` (Client-Kontext mit
-  HTTP-Proxy-Providern). Server-seitige Aufrufer **muessen** explizit
-  `setServerContext(true)` setzen, sonst landen Calls im falschen
-  HTTP-Pfad. `getServerProvider` macht das automatisch.
+- Ohne Server-Treiber arbeitet die Factory im Client-Kontext (mit
+  HTTP-Proxy-Providern). Server-seitige Aufrufer **muessen** sie ueber
+  `getServerStorageFactory()` holen, sonst landen Calls im falschen
+  HTTP-Pfad. `getServerProvider` macht das automatisch. Die Factory
+  selbst importiert keinen Treiber, auch nicht per `import()`: Sie liegt
+  im Browser-Code (Welle L6).
 - Mongo-Shadow-Twin-IDs sind virtuelle IDs (siehe
   `shadow-twin-architecture.mdc`). Storage-Provider, die diese IDs sehen,
   werfen statt sie zu interpretieren. Aufloesung passiert ausschliesslich
@@ -225,3 +229,29 @@ Aufrufer aus wie ein erfolgter).
 9. `getServerProvider` / `server-provider.ts` prüfen
 10. Filesystem-API-Route aktualisieren (Typ-Weiche)
 11. `library-service.ts` → `toClientLibraries` für neue Config-Felder erweitern
+
+## §10 Speichertyp `helfer` — „Dateien bei den Helfern“ (Welle H3b)
+
+Eine Library an der Web-Instanz ohne eigenen Speicherzugang; jede
+Desktop-App liest die Dateien in einem eigenen Ordner (z. B. dasselbe NAS,
+je Rechner anders eingebunden).
+
+- **Kein eigener Provider:** Server `FileSystemProvider` auf dem Ordner
+  dieses Rechners (Treiber `helfer` in `storage-factory-server.ts`),
+  Browser `LocalStorageProvider` auf `/api/storage/filesystem`, die den
+  Ordner ebenso aufloest. `library.path` der Web-Instanz bleibt leer und
+  gilt auf dem Geraet nicht.
+- **Pfad je Rechner** nur in der verschluesselten Verbindungsdatei
+  (`verbindung-ablage.ts`, Feld `dateien`), nie an der Web-Instanz.
+- **Kennungspruefung** (`kennungs-stichprobe.ts`) bei jedem Oeffnen: eine
+  Stichprobe aus dem Index der Web-Instanz gegen die Pfad-Kennung, die
+  dieser Rechner bildet (`pfad-kennung.ts`, dieselbe Funktion wie die
+  Datei-Route). Nur `gleich` und `leer` fuer genau diesen Ordner geben die
+  Dateien frei; sonst wirft jeder Zugriff mit Klartext, es wird nichts
+  geschrieben.
+- **Laut statt still:** An der Web-Instanz (ohne Geraete-Bruecke), ohne
+  gewaehlten Ordner oder nach nicht bestandener Pruefung wirft der Treiber;
+  die Datei-Route antwortet 423 (`HELFER_ORDNER_GESPERRT`). Einstellungen
+  bieten den Typ nur mit der Faehigkeit `multipleUsers`; `PATCH
+  /api/libraries/[id]` lehnt unbekannte Typen, `inbox` und `helfer` ohne
+  mehrere Nutzer ab (`grundGegenSpeichertyp`).

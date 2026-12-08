@@ -15,19 +15,19 @@
 
 import { describe, expect, test } from 'vitest'
 import { publicationVisibilityFilter } from '@/lib/chat/publication-filter'
+import { inMongoFilter } from '@/lib/repositories/index-filter-mongo'
+
+// Seit Welle P6 liefert der Helfer eine Filter-Beschreibung; geprueft wird
+// das MongoDB-Objekt, das daraus entsteht (unveraendert gegenueber vorher).
+const alsMongo = () => inMongoFilter(publicationVisibilityFilter()) as Record<string, { $ne?: unknown }>
 
 describe('publicationVisibilityFilter', () => {
   test('liefert ein Filter-Fragment auf docMetaJson.publication.status', () => {
-    const f = publicationVisibilityFilter()
-    expect(f).toHaveProperty('docMetaJson.publication.status')
+    expect(alsMongo()).toEqual({ 'docMetaJson.publication.status': { $ne: 'draft' } })
   })
 
   test('verwendet $ne: "draft" – damit fehlende Felder NICHT gefiltert werden', () => {
-    const f = publicationVisibilityFilter() as Record<
-      string,
-      { $ne?: unknown }
-    >
-    const condition = f['docMetaJson.publication.status']
+    const condition = alsMongo()['docMetaJson.publication.status']
     expect(condition).toBeDefined()
     expect(condition.$ne).toBe('draft')
     // Negative-Assertion: keine Whitelist via $eq oder $in, sonst kippt die
