@@ -388,8 +388,8 @@ Twin-Index, Vorlagen, Modelle, Chats, Sterne) und das Öffnen einer
 verbundenen Library; Datenort beim Neustart ohne Abruf merken (gebaut
 07.12.2026, Abschnitt „Gebaut (H2)“ unten). H3 schreibende
 Domänen (gebaut 07.12.2026, Abschnitt „Gebaut (H3)“ unten). H3b Speichertyp
-„Dateien bei den Helfern“, Pfad je Rechner, Vorlagen schreiben (geplant,
-hängt an Z2). H4
+„Dateien bei den Helfern“, Pfad je Rechner, Vorlagen schreiben (gebaut
+08.12.2026 mit Kennungsprüfung, Messung Z2 am Ende). H4
 Aufträge über die Web-Instanz (gebaut 08.12.2026, Abschnitt „Gebaut (H4)“
 unten); Pool je Rechner und Secretary vom Gerät: E10 entschieden (Tickets,
 T1–T2), dazu die Freigabe je Datei (E16, F1–F4). H5 Messung.
@@ -525,35 +525,66 @@ die Web-Instanz.
 - **Bewusst offen:** Dateien und Archiv, Vorlagen schreiben, Aufträge;
   offene Owner-Entscheide E10–E14 unten.
 
-**H3b (geplant): Dateien bei den Helfern, Pfad je Rechner.** Nicht gebaut,
-weil die Dateikennungen zwischen Rechnern nicht gemessen sind (Z2 im
-Zielbild): Der Filesystem-Provider bildet die Kennung aus Name, Größe,
-Zeiten, Inode und dem Anfang der Datei; lokal gemessen ändert sie sich beim
-Umbenennen, Verschieben und Bearbeiten. Ob zwei Rechner für dieselbe Datei
-auf einem NAS dieselbe Kennung sehen, ist offen. Sehen sie verschiedene,
-fände ein Rechner die Twins des anderen nicht. Eine stille Annahme wäre ein
-Fehler, der erst bei der zweiten Person auffällt. Bausteine, wenn Z2
-gemessen ist:
+**H3b: Dateien bei den Helfern, Pfad je Rechner (gebaut 08.12.2026, nicht
+live geprüft).** Owner-Entscheid 08.12.2026 zu Z2/E12: bauen mit der heutigen
+Kennung, die Messung auf dem NAS folgt am Ende im Büro; die Kennungsprüfung
+(Baustein 3) ist Pflicht und hält die Annahme sichtbar.
 
-1. **Speichertyp „Dateien bei den Helfern“:** Die Library an der
-   Web-Instanz hat keinen Speicherzugang; jeder Helfer liest die Dateien
-   lokal. Neuer Typ im Speicher-Vertrag mit Prüfung in Fabrik und
-   Einstellungen; die Web-Instanz meldet für diesen Typ laut, dass sie die
-   Dateien nicht selbst liest.
-2. **Pfad je Rechner:** in der verschlüsselten Verbindungsdatei beim
-   Library-Eintrag (`verbindung-ablage.ts`), gewählt über den
-   Ordner-Dialog der Brücke; nie an der Web-Instanz.
-3. **Kennungsprüfung beim Öffnen:** eine Stichprobe von Dokumenten aus dem
-   Index der Web-Instanz (Kennung und Pfad) gegen die Kennung, die der
-   Rechner für denselben Pfad bildet. Weicht eine ab, bleibt die Library
-   gesperrt mit Klartext („Dieser Rechner sieht die Dateien anders als die
-   Web-Instanz“), ohne Schreiben.
-4. **Dateizugriff einer verbundenen Library über den lokalen Speicher**,
-   dann Archiv, Library-Datei nachziehen und Vorlagen schreiben.
-
-Je nach Ergebnis von Z2 braucht 3 eine andere Kennung (etwa aus dem Pfad
-relativ zum Library-Ordner); das ist ein Entscheid zum Speicher-Vertrag und
-gehört vor den Bau.
+- **Befund zur Kennung (beim Bau):** Es gibt heute zwei Kennungen im lokalen
+  Speicher. Die Datei-Route `/api/storage/filesystem`, über die das Archiv
+  arbeitet, bildet sie als Base64 des Pfads relativ zum Library-Ordner; diese
+  Kennung tragen Twins und Index, wenn eine Datei im Archiv gewählt wurde.
+  Der `FileSystemProvider` nimmt sie an, bildet beim Auflisten (Server,
+  Aufträge) aber eine eigene aus Name, Größe, Zeiten, Inode und Dateianfang.
+  Die Pfad-Kennung ist zwischen Rechnern gleich, solange beide die Namen
+  gleich sehen (Unicode-Normalform, Groß-/Kleinschreibung über SMB);
+  die Hash-Kennung hängt an Inode und Zeiten und ist zwischen Rechnern
+  fraglich. Geprüft wird darum die Pfad-Kennung; die Bildung steht jetzt an
+  einer Stelle (`src/lib/storage/pfad-kennung.ts`, auch von der Route benutzt).
+- **1. Speichertyp `helfer`** im Vertrag (`StorageProviderType`,
+  `SUPPORTED_LIBRARY_TYPES`), Fabrik (Browser: HTTP-Proxy wie `local`;
+  Server: Treiber `helfer` → `FileSystemProvider` auf dem Ordner dieses
+  Rechners), `getServerProvider`, Datei-Route (423 `HELFER_ORDNER_GESPERRT`),
+  Speicher-Kontext. Einstellungen: Karte „Dateien bei den Helfern“ nur mit
+  `multipleUsers` (Web-Instanz), ohne Verbindung, Pfad und Test;
+  `PATCH /api/libraries/[id]` prüft den Typ (`grundGegenSpeichertyp`:
+  unbekannt, `inbox`, `helfer` ohne mehrere Nutzer = 400). An der
+  Web-Instanz wirft jeder Dateizugriff laut („liest sie nicht selbst“);
+  „Library-Datei nachziehen“ meldet dort `nicht-geschrieben` mit diesem Grund.
+- **2. Pfad je Rechner:** `GemerkteLibrary.dateien` (Pfad, Zeitpunkt,
+  Prüfung) in der verschlüsselten Verbindungsdatei; bleibt beim Neuladen der
+  Liste, geht mit Trennen. Ordner-Dialog der Brücke (`ordnerWaehlen`,
+  `electron/geraete-bruecke.js`), Route
+  `POST /api/verbindung/libraries/[id]/ordner`, Anzeige in Einstellungen →
+  Verbindung (`helfer-ordner-stand.tsx`; die Oberfläche fragt keinen Typ,
+  der Stand kommt mit der Antwort des Öffnens).
+- **3. Kennungsprüfung bei jedem Öffnen** (`kennungs-stichprobe.ts`): bis zu
+  20 Dokumente, gleichmäßig aus den ersten 200 Meta-Dokumenten des Index der
+  Web-Instanz (`index.listMetaDocsForSlugScan`). Je Kennung: Pfad lesen und
+  Name für Name im Ordner suchen. Ergebnis `gleich` (frei), `leer` (Index
+  leer, frei, nächstes Öffnen prüft wieder), `abweichend` (ein Name nur nach
+  Normalform oder Schreibweise gleich), `nicht-gefunden` (falscher Ordner?),
+  `nicht-pruefbar` (nur Kennungen ohne Pfad). Alles außer `gleich`/`leer`
+  sperrt mit Klartext; die Prüfung liest nur. Ein neuer Ordner ist
+  ungeprüft und damit gesperrt.
+- **4. Dateizugriff:** Fähigkeit `dateien` (und Sterne, Aufträge steuern)
+  für Besitzerin und Co-Creators, sobald die Prüfung für diesen Ordner
+  bestanden ist (`faehigkeitenAmDatenort(…, dateienHier)`); der
+  Speicher-Kontext nimmt die Library dann in die Fabrik. Archiv über die
+  Datei-Route. Library-Datei nachziehen beim Öffnen nach bestandener Prüfung
+  (`helferBeimOeffnen`). Vorlagen schreiben: Fern-Aufrufe `vorlagen.legeAn`,
+  `.aendere`, `.loesche` (Mitgestalten; Kennung, Library und Person setzt die
+  Web-Instanz; Felder aus fester Liste), dritte Umsetzung in
+  `template-web.ts`; die Datei schreibt der Schreibweg vorher in den Ordner.
+- **Nicht gebaut:** Neue Aufträge vom Gerät (H4b), Einstellungen ändern über
+  die Leitung (`aendern` bleibt aus), Prüfung der Hash-Kennung des
+  `FileSystemProvider` (bräuchte eine Suche über den ganzen Ordner).
+- **Wenn die Messung (E12) abweicht:** eigene Welle mit einer Kennung aus
+  dem Pfad relativ zum Library-Ordner, die zwischen Rechnern normalisiert
+  (Unicode-Normalform, Trenner) und auch dort gilt, wo heute die Hash-Kennung
+  des `FileSystemProvider` entsteht; dazu eine Umschreibung bestehender
+  Twins und Index-Einträge. Bis dahin hält Baustein 3 jeden Rechner gesperrt,
+  der die Dateien anders sieht.
 
 **Gebaut (H4, 08.12.2026):** Die App sieht und steuert die Aufträge einer
 verbundenen Library; ausgeführt werden sie vom Worker der Web-Instanz mit
@@ -858,7 +889,7 @@ Zwei Wellen daraus gehören hierher:
 | L6 Server-Code aus dem Browser-Bündel | — | 1 Welle, vor H2 (gebaut 07.12.2026) | Opus |
 | H2 Verbundene Library lesen und öffnen | O4, L6 | 1 Welle (gebaut 07.12.2026) | Opus |
 | H3 Verbundene Library schreiben | H2 | 1 Welle (gebaut 07.12.2026) | Opus |
-| H3b Dateien bei den Helfern, Pfad je Rechner | H3, Z2-Messung | 1 Welle | Opus |
+| H3b Dateien bei den Helfern, Pfad je Rechner | H3 (Z2-Messung am Ende, E12) | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
 | H4 Aufträge über die Web-Instanz | H3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | T1 Secretary nimmt Tickets an (Secretary-Repo) | E10 | 1 Welle | Opus |
 | T2 Tickets ausstellen, Secretary vom Gerät rufen | T1, H4 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
@@ -890,7 +921,7 @@ doppelte Pflege.
 
 | E10 | (Q2, 07.12.2026) Secretary im Büro-Modus: wer ruft ihn, mit wessen Zugang? Hängt daran: Fragen stellen in einer verbundenen Library (H3 gesperrt), Aufträge, die das Gerät selbst ausführt (H4b). Optionen siehe unter der Tabelle. | **entschieden 08.12.2026: (b)** Tickets der Web-Instanz; kein Secretary-Zugang auf Geräten. Der Secretary nimmt Tickets noch nicht an (geprüft), daher Welle T1 im Secretary-Repo, dann T2 (Abschnitt 6) |
 | E11 | (Q3, 07.12.2026) Öffentliche Galerie einer Büro-Library: zeigt die Web-Instanz sie, obwohl sie die Dateien nicht hat? Dazu (08.12.2026): Wo liegt der Text einer Büro-Library? In der gemeinsamen Datenbank an der Web-Instanz oder nur auf den Geräten? Das ist eine Frage der Betriebsart, nicht der Freigabe einer Datei (E16) | offen; Owner klärt mit dem Team |
-| E12 | (Z2, 07.12.2026) Dateikennungen zwischen Rechnern auf einem NAS messen; danach entscheiden, ob die Kennung so bleibt oder aus dem Pfad entsteht. Hängt daran: H3b. | messen, dann entscheiden |
+| E12 | (Z2, 07.12.2026) Dateikennungen zwischen Rechnern auf einem NAS messen; danach entscheiden, ob die Kennung so bleibt oder aus dem Pfad entsteht. Hängt daran: H3b. | **bauen mit Prüfung, Messung am Ende** (Owner 08.12.2026): H3b nutzt die heutige Kennung, die Kennungsprüfung beim Öffnen sperrt jeden Rechner, der abweicht; der Owner misst am Ende im Büro. Weicht die Kennung ab, folgt eine eigene Welle mit einer Kennung aus dem Pfad relativ zum Library-Ordner (§6 H3b). Befund beim Bau: Das Archiv vergibt schon heute die Pfad-Kennung (Base64 des relativen Pfads); geprüft wird sie |
 | E13 | (Z3, 07.12.2026) Wie zeigt die App, dass eine Library „nur lokal“ bei bestehender Verbindung nichts sendet? | offen |
 | E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
