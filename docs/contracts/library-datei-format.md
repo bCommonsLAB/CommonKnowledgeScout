@@ -215,6 +215,11 @@ im Ordner (Plan `library-lebenszyklus`, Entscheid C1 vom 05.12.2026).
   vor dem Schritt `twins`), lädt der Schritt nach der Bestandsregel und zählt
   diese Kopien sichtbar in `ohneBekannteFreigabe`: Jede Kopie stammt aus der
   Medienablage, und interne Dateien kommen seit F2 nicht mehr dorthin.
+  Ausnahme seit F3: einzeln freigegebene Bilder (`freigegebene_bilder`) einer
+  internen Datei gehen in die Medienablage. Ihre Kopie trägt einen
+  Hash-Namen, nicht den Bildnamen; der Schritt erkennt sie deshalb nicht als
+  freigegeben und lässt sie als `nicht-freigegeben` im Ordner. Der nächste
+  Ingest der Datei lädt das Bild aus dem Twin-Ordner neu hoch.
 - **Grenzen:** Die Twin-Dateien behalten die Adressen der Instanz, die sie
   geschrieben hat; umgeschrieben wird nur in der Datenbank. Texte der
   Abschnitte im Suchindex behalten sie ebenso. Ein Cover, das der Ingest aus

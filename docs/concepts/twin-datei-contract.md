@@ -292,7 +292,7 @@ freigabe: oeffentlich   # oeffentlich | intern
 | Wert | Bedeutung |
 |---|---|
 | `oeffentlich` | Vorgabe; das Verhalten vor E16 (Bilder schon beim Transkribieren in der Medienablage, beim Publizieren das Original). |
-| `intern` | Datei und Bilder bleiben im Kreis. Seit Welle F2 legt die Extraktion keine Bilder in die Medienablage (siehe unten). **Bis Welle F3 gesperrt**: Oberfläche und Server lassen den Wert für neue Dateien noch nicht zu, weil Transformation, Cover, Original und Ingest ihn erst mit F3 einhalten. |
+| `intern` | Datei und Bilder bleiben im Kreis. Seit Welle F2 legt die Extraktion keine Bilder in die Medienablage, seit Welle F3 erzeugt die Transformation kein Cover und der Ingest publiziert nur Text, Metadaten und Vektoren (siehe unten). **Wählbar seit Welle F3.** |
 
 Regeln:
 
@@ -329,6 +329,24 @@ Regeln:
   und keine `url`, der Text des Transkripts relative Pfade
   `_Quelle.pdf/img-0.jpeg`. Ohne Twin-Ordner (kein Speicher-Provider) werden
   die Bilder nicht abgelegt; das steht im Job-Log.
+- **Einzeln freigegebene Bilder (seit F3).** Ein Bild einer internen Datei
+  darf in die Medienablage, wenn sein Dateiname in
+  `freigegebene_bilder` steht — flach, als Liste von Dateinamen (im
+  Frontmatter als JSON-Text wie die anderen Listenfelder):
+
+  ```yaml
+  freigabe: intern
+  freigegebene_bilder: ["img-0.jpeg", "page_003.jpeg"]
+  ```
+
+  Verglichen wird über den Dateinamen ohne Ordner. Nennen mehrere Twins
+  einer Datei Bilder, gilt die Vereinigung; ein unlesbarer Wert ist ein
+  Fehler. Bei `oeffentlich` ist das Feld ohne Wirkung. Gesetzt wird es von
+  Hand oder mit `dokument_felder_setzen` (`listen`), wirksam mit dem
+  nächsten Ingest. Regel: `src/lib/freigabe/freigegebene-bilder.ts`.
+- **Freigabe nicht als Feld-Patch (seit F3).** `dokument_felder_setzen`
+  weist `freigabe` ab; der Wechsel räumt die Medienablage auf und ist
+  Welle F4.
 
 ### 3.3 Alles Weitere ist Template-Sache
 

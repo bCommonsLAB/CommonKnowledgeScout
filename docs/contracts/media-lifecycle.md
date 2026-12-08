@@ -25,8 +25,8 @@ Entscheid E16 (Plan `offline-desktop` Abschnitt 6, Wellen F1–F4): Eine Freigab
 `freigabe: intern | oeffentlich` im Frontmatter des Shadow Twins. „Öffentlich“ (Vorgabe, auch wenn
 das Feld fehlt) ist das Verhalten oben. „Intern“ heißt: nichts in die Medienablage außer einzeln
 freigegebenen Bildern (`freigegebene_bilder`), Fragmente nur mit Datei-Kennung, kein Original in
-Phase 3. Bis F3 gebaut ist, ist „intern“ für neue Dateien gesperrt; neuer Code darf es nicht still
-annehmen.
+Phase 3. Seit F3 ist „intern“ wählbar; neuer Code, der in die Medienablage schreibt, prüft die
+Freigabe (`darfInMedienablage`, `darfBildInMedienablage`) oder läuft über den Wächter.
 
 **Seit Welle F1 (08.12.2026)** gibt es Feld, Schalter und Mindest-Freigabe, aber noch kein anderes
 Verhalten der Medienablage:
@@ -57,12 +57,38 @@ Verhalten der Medienablage:
   (`media_persist_intern_ohne_ort`) und Datei-Log nennen es.
 - **Wächter für alle anderen Wege:** `ShadowTwinService.uploadBinaryFragment` wirft
   `FreigabeFehler`, wenn die Quelle intern ist (Upload-Route, Cover der Transformation, Wizard).
-  Bis F3 diese Wege umbaut, scheitern sie bei einer internen Datei mit Klartext, statt Bilder zu
-  veröffentlichen.
+  Seit F3 lässt er einzeln freigegebene Bilder durch; alles andere scheitert mit Klartext.
 - **Eine Regel:** Wer den Wert nicht vom Auftrag hat, entscheidet mit `freigabeDerQuelle`
   (`src/lib/freigabe/freigabe-start.ts`): Wert des bestehenden Twins, sonst Mindest-Freigabe.
 - **Medien-Aufbau** (`bibliothek_aus_verzeichnis`, Schritt `medien`): Kopien interner Dateien
   bleiben im Ordner (Library-Datei-Format §8).
+
+**Seit Welle F3 (08.12.2026)** halten Transformation und Phase 3 „intern“ ein, und der Wert ist
+wählbar (`INTERN_GEBAUT = true`):
+
+- **Eine Regel für Wächter und Ingest:** `medienFreigabeDerQuelle` (`freigabe-start.ts`) liefert
+  Freigabe und einzeln freigegebene Bilder (`freigegebene_bilder`, Twin-Datei-Contract §3.2c) aus
+  den Twins der Datei; der Ingest nimmt das Frontmatter des Dokuments dazu. Widersprechen sich die
+  Werte, ist das ein Fehler.
+- **Transformation:** Bei „intern“ wird kein Cover erzeugt (`external-jobs/cover-freigabe.ts`);
+  Job-Log und Trace nennen den Grund (`cover_image_freigabe_gesperrt`), die Transformation läuft
+  weiter. Ist die Freigabe unlesbar, entsteht ebenfalls kein Cover.
+- **Phase 3 (Ingest und Publizieren):** Bei „intern“ laufen Folienbilder, Cover-, Anhang-,
+  Medienfeld- und Textbild-Upload sowie das Original-PDF nicht. Stattdessen lädt
+  `publiziereInterneMedien` (`src/lib/ingestion/interne-medien.ts`) nur die einzeln freigegebenen
+  Bilder, die Lesersicht oder Text verwenden, aus dem Twin-Ordner hoch und setzt deren Adressen
+  ein. Alle anderen Medienfelder bleiben Dateinamen. Adressen eines früheren Laufs (`url`,
+  `attachments_url`, `coverThumbnailUrl`, Bildfelder, Folien) entfernt der Ingest aus der
+  Lesersicht und nennt sie im Log; die Dateien in der Medienablage löscht erst F4.
+- **Lesersicht:** `docMetaJson.freigabe` trägt die geltende Freigabe, auch wenn sie aus der
+  Bestandsregel oder der Mindest-Freigabe kommt.
+- **Wer sieht interne Dateien?** Wer Entwürfe sieht (Owner, Moderation). Für alle anderen gelten
+  interne Dateien wie Entwürfe: nicht in Galerie, Facetten, `doc-meta`, `doc-by-slug`,
+  `by-fileids` und Chat (`publicationVisibilityFilter`, Chunk-Spiegel `publicationStatus` =
+  `draft`). Ein Bild in der Galerie gibt es bei „intern“ nur über ein freigegebenes Cover.
+- **Secretary:** Aufträge einer internen Datei laufen ohne Zwischenspeicher
+  (`correlation.options.useCache = false`, Trace `freigabe_ohne_zwischenspeicher`). Das Löschen
+  nach dem Abholen ist Sache des Secretary (T1).
 
 ## Betroffene Felder
 

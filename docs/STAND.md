@@ -831,8 +831,16 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Parameter `freigabe`; Medien-Aufbau lädt Kopien interner Dateien nicht
   hoch. `INTERN_GEBAUT` bleibt aus, F3 schaltet frei (Plan §6 „Gebaut (F2)“,
   „Nicht gebaut (F2)“).
+  Welle F3 (08.12., Zweig offen, auf F1 und F2): „intern“ ist wählbar.
+  Transformation ohne Cover, Ingest und Publizieren nur mit Text,
+  Metadaten und Vektoren; einzeln freigegebene Bilder
+  (`freigegebene_bilder`) gehen als einzige in die Medienablage; Secretary
+  ohne Zwischenspeicher; interne Dateien sehen in Galerie und Chat nur
+  Owner und Moderation, kein Bild in der Galerie (E16-Punkte nach
+  Empfehlung entschieden); Brücke 2.117.0 (Plan §6 „Gebaut (F3)“,
+  „Nicht gebaut (F3)“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
-  Löschen nach Abholen; PR offen, nicht live), F3–F4 (Freigabe je Datei),
+  Löschen nach Abholen; PR offen, nicht live), F4 (Wechsel der Freigabe),
   H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
   Messung Z2), H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5;
   Reste aus der Probe O3 im Plan
