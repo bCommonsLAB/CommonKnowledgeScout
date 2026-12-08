@@ -643,6 +643,63 @@ Web-Instanz sieht die Datei nie.
   Hand eingetragener eigener Secretary; der Fern-Aufruf `secretary.zugang`
   entfällt.
 
+**Gebaut (T2, 08.12.2026).** Zweig `claude/t2-tickets-841c0a`.
+
+- **Web-Instanz, Fern-Aufruf `secretary.ticket`** (`fern-secretary-ticket.ts`,
+  `secretary-ticket-ausstellen.ts`), Recht Mitgestalten. Eingabe: Library,
+  Auftrag (`[A-Za-z0-9._:-]{1,200}`), Route, Dateigröße (1 Byte bis 2 GiB).
+  Erlaubt sind genau die Routen, die der Secretary seit T1 mit Ticket annimmt
+  (`secretary-ticket-format.ts`): mit Auftrag PDF, Mistral-OCR, Office;
+  sofort Audio, Video, Bild-OCR, Bildanalyse. Text (`/api/transformer/*`)
+  nicht, bis T1b. Falsche Angaben und eine Library ohne Secretary an der
+  Web-Instanz sind 400 mit Klartext, fehlendes Mitgestalten 403. Den
+  Schlüssel nimmt sie wie für eigene Aufträge (`resolveLibrarySecretaryConfig`,
+  sonst Umgebung). `max_bytes` = Dateigröße + 64 KiB; `kein_cache` und
+  `loeschen_nach_abholen` immer an. Zurück gehen Ticket, Adresse, Ablauf.
+  Lebensdauer `SECRETARY_TICKET_TTL_SECONDS` (Vorgabe 300, 30–900, sonst
+  Fehler). Protokoll ohne Ticket und Schlüssel.
+- **Gerät, `secretaryVomGeraet`** (`src/lib/external-jobs/secretary-vom-geraet.ts`):
+  Weg wählen (`src/lib/verbindung/secretary-weg.ts`), Ticket über die Leitung
+  holen, die Datei als ein Block mit fester `Content-Length` senden
+  (`secretary-geraet-anfrage.ts`). Routen ohne Auftrag: Ergebnis direkt.
+  Routen mit Auftrag: Nummer und Abholschlüssel an den Auftrag
+  (`beiAuftragsnummer`), Status abfragen bis zum Ende, jeden Teil aus
+  `abholung.teile` holen, `DELETE` (`secretary-auftrag-abholen.ts`). Hat der
+  Secretary nach dem Abholen schon selbst gelöscht (401), steht das im
+  Ergebnis. Ablehnungen (401, 403, 409, 411, 413) kommen als
+  `SecretaryGeraetFehler` mit Code und Klartext. `callback_url` und `wait_ms`
+  sind vor dem Senden verboten. Eine aufrufbare Funktion mit Tests, kein Worker.
+- **Aus PR #598 übernommen:**
+  - Wiederaufnahme (`secretary-wiederaufnahme.ts`, `-start.ts`, Test; die
+    Änderung an der Start-Route): Der Merker trägt bei Aufträgen mit Ticket den
+    Abholschlüssel; `geraetAuftragWiederaufnehmen` holt damit ab statt mit dem
+    Dienst-Schlüssel. Ein Merker mit Abholschlüssel passt nie zum
+    Dienst-Schlüssel und umgekehrt (`anderer-zugang`, neu senden mit Grund).
+  - Eigener Secretary von Hand (`secretary-hand.ts`, Route
+    `/api/verbindung/secretary`, `geraet-secretary.tsx` unter Einstellungen →
+    Verbindung; Ablage `secretary.hand` in der Verbindungsdatei). Er gilt für
+    alle verbundenen Libraries des Geräts statt der Tickets. Welcher Weg lief,
+    steht im Ergebnis (`weg`) und als `secretaryWegVermerk` am Auftrag; kein
+    Wechsel, wenn der gewählte scheitert.
+  - Nicht übernommen: `secretary.zugang`, `secretary-zugang*.ts`,
+    `fern-secretary.ts`, `secretary-geraet.ts`, `secretary-config-der-library.ts`,
+    die Doku aus #598.
+- **Nicht gebaut, mit Grund:** der Worker je Rechner, der Aufträge über die
+  Leitung holt und `secretaryVomGeraet` ruft (H4b; braucht F1 und H3b); die
+  Freigabe je Datei (F1–F4). Die Start-Route ruft `secretaryVomGeraet` noch
+  nicht; Rückruf-Route und Archiv-Download kennen Abholschlüssel und
+  `abholung.teile` noch nicht (H4b).
+- **Nicht live geprüft:** Der Secretary mit T1 läuft noch nirgends (PR
+  bCommonsLAB/CommonSecretaryServices#61 offen). Geprüft ist das Format gegen
+  die Beschreibung `docs/tickets-web-instanz.md` aus T1 (Felder, HMAC,
+  base64url) und der Ablauf gegen einen nachgebauten Secretary.
+- **Offen:** Der Abholschlüssel liegt im Merker des Auftrags
+  (`parameters.timings.secretary.wiederaufnahme`) in der Datenbank des Geräts;
+  er öffnet nur diesen Auftrag und verfällt mit dem Löschen. Beim eigenen
+  Secretary löscht das Gerät nichts (der Secretary nimmt `DELETE` nur für
+  Ticket-Aufträge an). Ein laufender Ticket-Auftrag, den niemand mehr abholt,
+  bleibt beim Secretary liegen, bis er endet (Grenze aus T1).
+
 ### F1–F4 — Freigabe einer Datei: intern oder öffentlich (E16, 08.12.2026)
 
 Bisher geht KnowledgeScout davon aus, dass jede Datei veröffentlicht wird:
@@ -745,7 +802,7 @@ Zwei Wellen daraus gehören hierher:
 | H3b Dateien bei den Helfern, Pfad je Rechner | H3, Z2-Messung | 1 Welle | Opus |
 | H4 Aufträge über die Web-Instanz | H3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | T1 Secretary nimmt Tickets an (Secretary-Repo) | E10 | 1 Welle | Opus |
-| T2 Tickets ausstellen, Secretary vom Gerät rufen | T1, H4 | 1 Welle | Opus |
+| T2 Tickets ausstellen, Secretary vom Gerät rufen | T1, H4 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
 | F1 Freigabe je Datei: Feld, Schalter, Mindest-Freigabe | E16 | 1 Welle | Opus |
 | F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle | Opus |
 | F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle | Opus |
