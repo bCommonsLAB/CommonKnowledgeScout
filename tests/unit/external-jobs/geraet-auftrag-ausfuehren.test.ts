@@ -3,6 +3,7 @@
  * Formular wie im direkten Weg (ohne Rueckruf, `useCache` aus dem Auftrag),
  * Secretary ueber den gewaehlten Weg, Ergebnis an die eigene Rueckruf-Route.
  * Secretary, Ticket und Rueckruf sind Attrappen (T1 laeuft noch nirgends).
+ * H4b-2: PDF mit Abholen in Teilen.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { geraetAuftragAusfuehren, type GeraetDienste } from '@/lib/external-jobs/geraet-auftrag-ausfuehren'
@@ -77,13 +78,51 @@ describe('geraetAuftragAusfuehren', () => {
     expect(koerper).toMatchObject({ phase: 'completed', data: { extracted_text: 'Hallo Welt' }, usage: { tokens: 3 } })
   })
 
-  it('PDF (Route mit Abholen in Teilen) wirft vor dem Senden laut (H4b-2)', async () => {
-    const d = dienste()
+  it('PDF (H4b-2): abgeholte Teile eingebettet an die Rueckruf-Route, keine Adressen, Merker danach vergessen', async () => {
+    const repo = repoAttrappe()
+    const zip = (n: number) => new Uint8Array([0x50, 0x4b, 3, 4, n])
+    const auftragsErgebnis: SecretaryVomGeraetErgebnis = {
+      art: 'auftrag', weg: { art: 'ticket-web-instanz', adresse: 'https://secretary.example.org' }, secretaryJobId: 'job-s1', wiederaufgenommen: false,
+      abholung: {
+        daten: { status: 'completed', results: { structured_data: { data: { extracted_text: '# Seite 1', metadata: { text_contents: [] } } } } },
+        teile: [
+          { pfad: '/api/pdf/jobs/job-s1/mistral-ocr-raw', typ: 'application/json', inhalt: new TextEncoder().encode('{"pages":[]}') },
+          { pfad: '/api/pdf/jobs/job-s1/download-pages-archive', typ: 'application/zip', inhalt: zip(1) },
+          { pfad: '/api/pdf/jobs/job-s1/mistral-ocr-images', typ: 'application/zip', inhalt: zip(2) },
+        ],
+        loeschung: { art: 'vom-secretary-geloescht' },
+      },
+    }
+    const d = dienste({ secretary: vi.fn(async () => auftragsErgebnis) })
+    const r = await geraetAuftragAusfuehren({ job: job('pdf'), file: datei('a.pdf', 'application/pdf'), ort: ORT, repo, extractStepName: 'extract_pdf', dienste: d })
+    expect(r).toEqual({ art: 'auftrag', weg: 'ticket-web-instanz' })
+    const eingabe = d.secretary.mock.calls[0][0] as { pfad: string; beiAuftragsnummer?: (p: Record<string, unknown>) => Promise<void> }
+    expect(eingabe.pfad).toBe('/api/pdf/process-mistral-ocr')
+    await eingabe.beiAuftragsnummer?.({ wiederaufnahme: { secretaryJobId: 'job-s1' } })
+    expect(repo.setSecretaryTiming).toHaveBeenCalledWith('job-1', { wiederaufnahme: { secretaryJobId: 'job-s1' } })
+    const koerper = d.rueckruf.mock.calls[0][1] as { phase: string; data: Record<string, unknown> }
+    expect(koerper.phase).toBe('completed')
+    expect(koerper.data).toMatchObject({
+      extracted_text: '# Seite 1', mistral_ocr_raw: { pages: [] },
+      pages_archive_data: Buffer.from(zip(1)).toString('base64'), pages_archive_filename: 'pages.zip',
+      images_archive_data: Buffer.from(zip(2)).toString('base64'), images_archive_filename: 'mistral_ocr_images.zip',
+    })
+    expect(Object.keys(koerper.data).filter((k) => k.endsWith('_url'))).toEqual([])
+    expect(repo.traceAddEvent).toHaveBeenCalledWith('job-1', expect.objectContaining({ name: 'geraet_secretary_teile', attributes: expect.objectContaining({ loeschung: 'vom-secretary-geloescht' }) }))
+    expect(repo.setSecretaryTiming).toHaveBeenCalledWith('job-1', { wiederaufnahme: null })
+  })
+
+  it('PDF: lehnt die Rueckruf-Route ab, bleibt der Merker stehen', async () => {
+    const repo = repoAttrappe()
+    const ergebnis = {
+      art: 'auftrag', weg: { art: 'ticket-web-instanz', adresse: 'https://s' }, secretaryJobId: 'job-s2', wiederaufgenommen: true,
+      abholung: { daten: { results: { structured_data: { data: { extracted_text: 'x' } } } }, teile: [], loeschung: { art: 'vom-geraet-geloescht' } },
+    } as SecretaryVomGeraetErgebnis
+    const d = dienste({ secretary: vi.fn(async () => ergebnis), rueckruf: vi.fn(async () => ({ ok: false, status: 500 })) })
     await expect(
-      geraetAuftragAusfuehren({ job: job('pdf'), file: datei('a.pdf', 'application/pdf'), ort: ORT, repo: repoAttrappe(), extractStepName: 'extract_pdf', dienste: d }),
-    ).rejects.toThrow(/H4b-2/)
-    expect(d.secretary).not.toHaveBeenCalled()
-    expect(d.wegFuer).not.toHaveBeenCalled()
+      geraetAuftragAusfuehren({ job: job('pdf'), file: datei('a.pdf', 'application/pdf'), ort: ORT, repo, extractStepName: 'extract_pdf', dienste: d }),
+    ).rejects.toThrow(/HTTP 500/)
+    expect(repo.setSecretaryTiming).not.toHaveBeenCalledWith('job-1', { wiederaufnahme: null })
   })
 
   it('lehnt die Rueckruf-Route ab, scheitert der Auftrag laut', async () => {

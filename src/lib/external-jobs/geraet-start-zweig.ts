@@ -25,7 +25,7 @@ export async function geraetZweig(e: Eingaben): Promise<{ status: number; antwor
   const jobId = e.job.jobId
   try {
     const ergebnis = await geraetAuftragAusfuehren(e)
-    return { status: 200, antwort: { ok: true, jobId, kind: 'geraet_sofort', weg: ergebnis.weg } }
+    return { status: 200, antwort: { ok: true, jobId, kind: ergebnis.art === 'sofort' ? 'geraet_sofort' : 'geraet_auftrag', weg: ergebnis.weg } }
   } catch (fehler) {
     const message = fehler instanceof Error ? fehler.message : String(fehler)
     FileLogger.error('start-route', 'Auftrag auf dem Gerät gescheitert', { jobId, error: message })
