@@ -53,7 +53,7 @@ export function useAuftraegeSteuerung(): AuftraegeSteuerung {
   const hinweis = hierAusfuehren
     ? null
     : darfSteuern
-      ? "Diese Aufträge liegen an der Web-Instanz und laufen dort. Du kannst sie ansehen, abbrechen und neu einreihen; neue Aufträge, Löschen, Trace und Markdown gehen nur dort im Browser."
+      ? "Diese Aufträge laufen an der Web-Instanz oder, bei Transkriptionen mit den Dateien dieses Rechners, auf diesem Gerät. Du kannst sie ansehen, abbrechen und neu einreihen; Löschen, Trace und Markdown gehen nur im Browser der Web-Instanz."
       : "Diese Aufträge liegen an der Web-Instanz und laufen dort. Du kannst sie ansehen; abbrechen und neu einreihen dürfen Besitzerin und Co-Creators."
 
   return {

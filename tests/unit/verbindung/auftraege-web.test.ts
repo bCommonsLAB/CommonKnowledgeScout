@@ -1,13 +1,18 @@
 /**
  * Geraete-Seite, Welle H4: Die Auftraege einer verbundenen Library kommen
  * ueber die dritte Umsetzung `webInstanz` von der Web-Instanz; Abbrechen und
- * Neu-Einreihen gehen dorthin; einen neuen Auftrag legt die App fuer sie
- * nicht an (laut, ohne Netz). Die Web-Instanz ist ein Fetch-Stummel; ihre
- * Rechte prueft `tests/unit/geraete/fern-auftraege.test.ts`.
+ * Neu-Einreihen gehen dorthin; einen neuen Auftrag legt die App fuer eine
+ * Library ohne Dateien bei den Helfern nicht an (laut, ohne Netz). Die
+ * Web-Instanz ist ein Fetch-Stummel; ihre Rechte prueft
+ * `tests/unit/geraete/fern-auftraege.test.ts`.
+ *
+ * Seit H4b fragt die Sicht auch die Datenbank dieses Geraets (Auftraege, die
+ * es selbst ausfuehrt); hier eine leere PGlite. Die Zusammenfuehrung pruefen
+ * `auftraege-beide.test.ts` und `geraet-auftraege-anlegen.test.ts`.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/db/postgres', () => ({ getDatenbank: async () => ({ db: 'pglite-db' }) }))
+vi.mock('@/lib/db/postgres', async (original) => (await import('../repositories/pg-zustand')).postgresMitTestDatenbank(await original()))
 
 import { LOCAL_OWNER_EMAIL } from '@/lib/auth/local-owner'
 import { fernText } from '@/lib/geraete/fern-daten'
@@ -17,7 +22,11 @@ import { datenortWieNachNeustart } from '@/lib/verbindung/datenort-merken'
 import { WebInstanzFehler } from '@/lib/verbindung/fern-lesen'
 import { BRUECKE_SCHLUESSEL, type GeraeteBruecke } from '@/lib/verbindung/geraete-bruecke'
 import { schreibeVerbindung, type GemerkteLibrary } from '@/lib/verbindung/verbindung-ablage'
-import { auftrag } from '../repositories/external-jobs-fixtures'
+import { auftrag, p4Treiber } from '../repositories/external-jobs-fixtures'
+
+const pglite = p4Treiber()[1]
+beforeAll(() => pglite.oeffnen(), 60_000)
+afterAll(() => pglite.schliessen())
 
 const WEB = 'https://web.example.org'
 const aufrufe: Array<{ aufruf: string; argumente: Record<string, unknown> }> = []
@@ -34,6 +43,7 @@ const AUFTRAG_VON_DORT = {
 }
 
 beforeEach(async () => {
+  await pglite.leeren()
   vi.stubEnv('KS_DB_MODE', 'postgres')
   aufrufe.length = 0
   antwort = () => json(200, { ok: true, ergebnis: 'erledigt', status: 'failed' })
@@ -69,10 +79,13 @@ describe('Auftraege einer verbundenen Library', () => {
   it('die Fassade liest die Liste an der Web-Instanz, ohne Adresse der Person', async () => {
     antwort = () => json(200, { items: [AUFTRAG_VON_DORT], total: 1 })
     const r = await new ExternalJobsRepository().listByUserWithFilters(LOCAL_OWNER_EMAIL, { libraryId: 'fern-ko', status: 'running', page: 2, limit: 10 })
-    expect(aufrufe).toEqual([{ aufruf: 'auftraege.liste', argumente: { libraryId: 'fern-ko', status: ['running'], skip: 10, limit: 10 } }])
+    // H4b: Bis zum Ende der Seite von beiden Orten holen, dann mischen und schneiden.
+    expect(aufrufe).toEqual([{ aufruf: 'auftraege.liste', argumente: { libraryId: 'fern-ko', status: ['running'], skip: 0, limit: 20 } }])
     expect(JSON.stringify(aufrufe)).not.toContain(LOCAL_OWNER_EMAIL)
     expect(r.total).toBe(1)
-    expect(r.items[0]).toMatchObject({ jobId: 'j1', userEmail: LOCAL_OWNER_EMAIL, jobSecretHash: '', updatedAt: new Date('2026-12-08T09:05:00Z') })
+    expect(r.items).toHaveLength(0)
+    const seite1 = await new ExternalJobsRepository().listByUserWithFilters(LOCAL_OWNER_EMAIL, { libraryId: 'fern-ko', status: 'running', page: 1, limit: 10 })
+    expect(seite1.items[0]).toMatchObject({ jobId: 'j1', userEmail: LOCAL_OWNER_EMAIL, jobSecretHash: '', updatedAt: new Date('2026-12-08T09:05:00Z') })
   })
 
   it('abbrechen und neu einreihen gehen an die Web-Instanz', async () => {
@@ -98,9 +111,9 @@ describe('Auftraege einer verbundenen Library', () => {
     await expect((await auftraegeDerLibrary('fern-ko')).liste(LOCAL_OWNER_EMAIL, {}, { skip: 0, limit: 5 })).rejects.toThrow(/kein Auftrag/)
   })
 
-  it('einen neuen Auftrag legt die App fuer eine verbundene Library nicht an', async () => {
+  it('einen neuen Auftrag legt die App fuer eine Library ohne Dateien bei den Helfern nicht an', async () => {
     const repo = new ExternalJobsRepository()
-    await expect(repo.create(auftrag('neu', { libraryId: 'fern-ko' }))).rejects.toThrow(/H3b.*E10/)
+    await expect(repo.create(auftrag('neu', { libraryId: 'fern-ko' }))).rejects.toThrow(/nicht bei den Helfern/)
     await expect(repo.findeAktive('fern-ko', 'doc-teppich')).rejects.toThrow(/Web-Instanz/)
     expect(aufrufe).toHaveLength(0)
   })

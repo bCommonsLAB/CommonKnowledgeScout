@@ -33,6 +33,8 @@ import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { streamSecretaryJob } from '@/lib/external-jobs/secretary-sse-client'
 import { mapSyncResponseToCallbackBody, mapSSEResultToCallbackBody, postToSelfCallback } from '@/lib/external-jobs/offline-callback'
 import { auftragsnummerMerken, ergebnisAngekommen, gemerktenAuftragAbholen } from '@/lib/external-jobs/secretary-wiederaufnahme-start'
+import { ausfuehrungsOrt } from '@/lib/external-jobs/ausfuehrungs-ort'
+import { geraetZweig } from '@/lib/external-jobs/geraet-start-zweig'
 import { getJobEventBus } from '@/lib/events/job-event-bus'
 import { startWatchdog, bumpWatchdog, clearWatchdog } from '@/lib/external-jobs-watchdog'
 import type { RequestContext } from '@/types/external-jobs'
@@ -2042,6 +2044,14 @@ export async function POST(
         })
         bumpWatchdog(jobId, 600_000)
       } catch {}
+    }
+    // H4b: Auftrag einer verbundenen Library, den dieses Geraet ausfuehrt — Secretary per Ticket der
+    // Web-Instanz (oder eigener Secretary), Ergebnis ueber die eigene Rueckruf-Route. Libraries der
+    // eigenen Datenbank (jede Library einer Web-Instanz) gehen am Zweig vorbei; ihr Weg bleibt unten.
+    const ausfuehrung = await ausfuehrungsOrt(job.libraryId)
+    if (ausfuehrung.art === 'geraet') {
+      const zweig = await geraetZweig({ job, file, ort: ausfuehrung.ort, repo, extractStepName, audioContext, onProgress })
+      return NextResponse.json(zweig.antwort, { status: zweig.status })
     }
     // Direkter Weg (Wiederaufnahme, aus PR #598 in Welle T2): Hat der Secretary fuer diesen Auftrag schon ein
     // Ergebnis oder arbeitet daran, wird es abgeholt statt neu gesendet.

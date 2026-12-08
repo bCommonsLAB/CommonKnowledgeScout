@@ -13,9 +13,10 @@
  *   Warteschlange. Den Auftrag holt der Worker der Web-Instanz und fuehrt
  *   ihn mit ihrem Secretary aus, wie einen Neustart im Browser.
  *
- * Einen NEUEN Auftrag legt die Fern-Route nicht an (`verlangeEigeneAuftraege`):
- * Dafuer fehlen dem Geraet die Dateien der Library (H3b), und wer im
- * Buero-Modus den Secretary ruft, ist offen (E10).
+ * Einen NEUEN Auftrag legt die Fern-Route nicht an. Seit H4b legt ihn das
+ * Geraet in seiner eigenen Datenbank an und fuehrt ihn selbst aus (Dateien
+ * im Ordner des Rechners, Secretary per Ticket `secretary.ticket`); an die
+ * Web-Instanz gehen nur die Ergebnisse (Twins, Verbrauch).
  */
 import 'server-only'
 import { auftraegeDerLibrary } from '@/lib/repositories/auftraege-der-library'
