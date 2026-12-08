@@ -14,6 +14,11 @@
  * lokale Datenbank bleibt frei von Spuren einer fremden Instanz (ADR 0015:
  * sie entsteht aus dem Ordner), und Namen und Einstellungen fremder
  * Libraries liegen verschluesselt wie der Schluessel.
+ *
+ * Seit T2 (08.12.2026) auch ein von Hand eingetragener eigener Secretary
+ * (`secretary.hand`, `secretary-hand.ts`). Den Secretary der Web-Instanz
+ * kennt das Geraet nicht: Dafuer holt es je Auftrag ein Ticket (E10).
+ * Trennen loescht den Eintrag mit der Datei.
  */
 import 'server-only'
 import { FERN_ROLLEN, type FernRolle } from '@/lib/geraete/fern-typen'
@@ -30,6 +35,17 @@ export interface GemerkteLibrary {
   steckbrief?: Record<string, unknown>
 }
 
+/** Eigener Secretary dieses Geraets, von Hand eingetragen (T2, aus PR #598). */
+export interface EingetragenerSecretary {
+  adresse: string
+  schluessel: string
+  eingetragenAm: string
+}
+
+export interface SecretaryAblage {
+  hand?: EingetragenerSecretary
+}
+
 export interface GespeicherteVerbindung {
   fassung: 1
   adresse: string
@@ -39,6 +55,8 @@ export interface GespeicherteVerbindung {
   verbundenAm: string
   /** Fehlt, solange die Liste nie abgerufen wurde (Stand O4). */
   libraries?: GemerkteLibrary[]
+  /** Fehlt, solange kein eigener Secretary eingetragen ist (Stand vor T2). */
+  secretary?: SecretaryAblage
 }
 
 function istText(wert: unknown): wert is string {
@@ -51,6 +69,15 @@ function istGemerkteLibrary(roh: unknown): roh is GemerkteLibrary {
   return istText(id) && typeof label === 'string' && FERN_ROLLEN.includes(rolle as FernRolle)
     && typeof auchAufDiesemGeraet === 'boolean'
     && (steckbrief === undefined || (steckbrief !== null && typeof steckbrief === 'object' && !Array.isArray(steckbrief)))
+}
+
+function istSecretaryAblage(roh: unknown): roh is SecretaryAblage {
+  if (roh === null || typeof roh !== 'object' || Array.isArray(roh)) return false
+  const { hand } = roh as Record<string, unknown>
+  if (hand === undefined) return true
+  if (hand === null || typeof hand !== 'object') return false
+  const h = hand as Record<string, unknown>
+  return istText(h.adresse) && istText(h.schluessel) && istText(h.eingetragenAm)
 }
 
 /** Liest die Ablage; ein unlesbarer Inhalt ist ein Fehler, kein „nicht verbunden“. */
@@ -68,6 +95,9 @@ export async function leseVerbindung(bruecke: GeraeteBruecke): Promise<Gespeiche
   }
   if (roh.libraries !== undefined && (!Array.isArray(roh.libraries) || !roh.libraries.every(istGemerkteLibrary))) {
     throw new Error('Die gemerkten Libraries der Verbindung sind beschädigt. Bitte trennen und neu verbinden.')
+  }
+  if (roh.secretary !== undefined && !istSecretaryAblage(roh.secretary)) {
+    throw new Error('Der eingetragene eigene Secretary ist beschädigt. Bitte trennen und neu verbinden.')
   }
   return roh as GespeicherteVerbindung
 }
