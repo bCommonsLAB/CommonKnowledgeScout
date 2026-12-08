@@ -4,7 +4,7 @@
  * Auswahl der Freigabe (E16, Welle F1): „Öffentlich" oder „Intern", gut
  * sichtbar mit je einem Satz, was der Wert bedeutet. Gesperrte Werte bleiben
  * sichtbar und nennen den Grund (Mindest-Freigabe der Library, „intern" erst
- * ab F2). Welche Werte waehlbar sind, entscheidet `waehlbareFreigaben`.
+ * ab F3). Welche Werte waehlbar sind, entscheidet `waehlbareFreigaben`.
  * Genutzt im Dialog „Aufbereiten & Publizieren" und in den Einstellungen.
  */
 

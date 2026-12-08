@@ -2,7 +2,7 @@
 
 /**
  * E16/F1: Abschnitt „Freigabe der Datei" im Dialog „Aufbereiten & Publizieren".
- * Ohne Twin: Auswahl, „Intern" bis F2 gesperrt mit Grund. Mit Twin: nur Anzeige
+ * Ohne Twin: Auswahl, „Intern" bis F3 gesperrt mit Grund. Mit Twin: nur Anzeige
  * mit Hinweis; fehlt das Feld, steht die Bestandsregel da.
  */
 
@@ -16,7 +16,7 @@ const nichts = () => undefined
 describe('FreigabeAbschnitt', () => {
   afterEach(() => cleanup())
 
-  it('ohne Twin: zwei Knoepfe, oeffentlich gewaehlt, intern gesperrt mit Hinweis auf F2', () => {
+  it('ohne Twin: zwei Knoepfe, oeffentlich gewaehlt, intern gesperrt mit Hinweis auf F3', () => {
     render(
       <FreigabeAbschnitt
         stand={{ art: 'neu', mindest: 'oeffentlich', wahl: waehlbareFreigaben('oeffentlich') }}
@@ -30,7 +30,7 @@ describe('FreigabeAbschnitt', () => {
     const intern = screen.getByRole('radio', { name: 'Intern' })
     expect(oeffentlich.getAttribute('aria-checked')).toBe('true')
     expect(intern.hasAttribute('disabled')).toBe(true)
-    expect(screen.getByText(/kommt mit der nächsten Welle \(F2\)/)).toBeTruthy()
+    expect(screen.getByText(/kommt mit einer späteren Welle \(F3\)/)).toBeTruthy()
   })
 
   it('mit Twin ohne Feld: Bestandsregel und Hinweis, keine Knoepfe', () => {

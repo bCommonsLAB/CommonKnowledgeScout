@@ -1,9 +1,11 @@
 /**
- * Server: Freigabe je Datei beim Start eines Auftrags entscheiden (E16, Welle F1).
+ * Server: Freigabe je Datei beim Start eines Auftrags entscheiden (E16, Wellen F1, F2).
  *
  * Die Oberflaeche bietet nur erlaubte Werte an; diese Pruefung gilt trotzdem
  * fuer jeden Aufruf der Start-Route (auch ohne Dialog, etwa im Stapel):
- * Mindest-Freigabe der Library, bestehender Twin, „intern" erst ab F2.
+ * Mindest-Freigabe der Library, bestehender Twin, „intern" erst ab F3.
+ * Seit F2 entscheiden auch Wege ohne Start-Route (Bruecke, Untertitel,
+ * Speichern eines Twins) mit derselben Regel (`freigabeDerQuelle`).
  * Die Regeln selbst stehen in `freigabe.ts` und `freigabe-twin.ts`.
  */
 
@@ -40,4 +42,23 @@ export async function freigabenFuerStart(args: {
     }
   }
   return ergebnis
+}
+
+/**
+ * Freigabe EINER Quelle nach derselben Regel wie der Start (`freigabeFuerAuftrag`):
+ * Wert des bestehenden Twins, sonst `angefragt`, sonst die Mindest-Freigabe der
+ * Library. Fuer Wege, die einen Twin schreiben, ohne ueber die Start-Route zu
+ * laufen (F2): So verliert ein neues Transkript den Wert des alten nicht, und
+ * die Medienablage weiss, ob sie schreiben darf. Wirft `FreigabeFehler`.
+ */
+export async function freigabeDerQuelle(args: {
+  libraryId: string
+  libraryConfig: { mindestFreigabe?: unknown } | undefined
+  sourceId: string
+  angefragt?: unknown
+}): Promise<Freigabe> {
+  const entscheid = (await freigabenFuerStart({ ...args, angefragt: args.angefragt, sourceIds: [args.sourceId] })).get(args.sourceId)
+  if (!entscheid) throw new FreigabeFehler(`Freigabe der Quelle ${args.sourceId} nicht entschieden.`)
+  if (!entscheid.ok) throw new FreigabeFehler(entscheid.fehler)
+  return entscheid.freigabe
 }

@@ -31,7 +31,7 @@ export function registerBibliothekAusVerzeichnisTools(server: McpServer): void {
         'vektorSammlungDerDatei (andere Sammlung in der Datei, sonst null), fremdeKennung; beim Schreiben ' +
         'uebernimmt die Library die Datei ausdruecklich: library.json traegt danach ihre Kennung, libraryDatei.fremdeUebernommen nennt die alte). ' +
         'medien = Kopien unter .knowledgescout/medien/ (Website-Bilder, Bilder mit Bereich wie aus dem Erfassungs-Wizard) in die Medienablage dieser ' +
-        'Instanz unter der eigenen Library (zeilen je pfad: vorhanden | hochzuladen | hochgeladen | fehler), danach Adressen in den Einstellungen ' +
+        'Instanz unter der eigenen Library (zeilen je pfad: vorhanden | hochzuladen | hochgeladen | nicht-freigegeben | fehler; Kopien interner Dateien bleiben im Ordner), danach Adressen in den Einstellungen ' +
         'auf die eigene Ablage umschreiben und library.json fortschreiben (einstellungen.umgeschrieben, ohneKopie = Adressen einer anderen Library ' +
         'ohne Kopie im Ordner, nichtHochgeladen). Der Schritt index schreibt danach die Adressen im Meta-Dokument jedes aufgebauten Dokuments um ' +
         '(Zeile medien); Twin-Dateien bleiben unveraendert. ' +

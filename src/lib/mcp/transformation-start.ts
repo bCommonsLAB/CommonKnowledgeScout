@@ -13,6 +13,8 @@
 
 import { enqueueTemplateOnTextJob } from '@/lib/external-jobs/enqueue-secretary-job'
 import type { TransformOptionen } from '@/lib/external-jobs/transform-optionen'
+import type { Freigabe } from '@/lib/freigabe/freigabe'
+import { freigabeFuerBrueckenquelle } from './bruecke-freigabe'
 import { getShadowTwinsBySourceIds, readTranscriptRecord, type ShadowTwinDocument } from '@/lib/repositories/shadow-twin-repo'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import type { StorageProvider } from '@/lib/storage/types'
@@ -36,8 +38,11 @@ export async function starteTransformation(args: {
   optionen?: TransformOptionen
   /** Welle I: entschieden in `ingest-entscheidung.ts`, nie still. */
   ingest: boolean
-}): Promise<{ jobId: string; erzwungen: string; hinweis?: string }> {
+  /** E16/F2: Wunsch der Bruecke; entschieden wird mit `freigabeFuerBrueckenquelle`. */
+  freigabeWunsch?: Freigabe
+}): Promise<{ jobId: string; erzwungen: string; freigabe: Freigabe; hinweis?: string }> {
   const { library, libraryId, userEmail, provider, source, template, llmModel, zielsprache, optionen, ingest } = args
+  const freigabe = await freigabeFuerBrueckenquelle(library, source.itemId, args.freigabeWunsch)
   const twins = await getShadowTwinsBySourceIds({ libraryId, sourceIds: [source.itemId] })
   const doc = twins.get(source.itemId) ?? null
   const entscheidung = entscheideTransformationErzwingen({
@@ -53,10 +58,10 @@ export async function starteTransformation(args: {
   // Markdown/Sammeldatei: die Quelle IST der Text — kein Transkript noetig.
   if (istMarkdownQuelle(source.name)) {
     const { jobId } = await starteMarkdownTransformation({
-      libraryId, userEmail, provider, source, template, llmModel, zielsprache, optionen, ingest,
+      libraryId, userEmail, provider, source, template, llmModel, zielsprache, optionen, ingest, freigabe,
       erzwingen: entscheidung.erzwingen,
     })
-    return { jobId, erzwungen: entscheidung.grund, ...(hinweis ? { hinweis } : {}) }
+    return { jobId, erzwungen: entscheidung.grund, freigabe, ...(hinweis ? { hinweis } : {}) }
   }
 
   const service = new ShadowTwinService({
@@ -67,11 +72,11 @@ export async function starteTransformation(args: {
     throw new Error(`Kein Transkript fuer "${source.name}" — zuerst quelle_erschliessen (oder Pipeline im KS-UI)`)
   }
   const { jobId } = await enqueueTemplateOnTextJob({
-    libraryId, userEmail, source, template, llmModel, targetLanguage: zielsprache, optionen, ingest,
+    libraryId, userEmail, source, template, llmModel, targetLanguage: zielsprache, optionen, ingest, freigabe,
     erzwingen: entscheidung.erzwingen,
     extractedText: transcript.markdown,
   })
-  return { jobId, erzwungen: entscheidung.grund, ...(hinweis ? { hinweis } : {}) }
+  return { jobId, erzwungen: entscheidung.grund, freigabe, ...(hinweis ? { hinweis } : {}) }
 }
 
 /**
