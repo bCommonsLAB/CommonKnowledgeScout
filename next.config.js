@@ -1,6 +1,27 @@
 /** @type {import('next').NextConfig} */
 const path = require('path'); // eslint-disable-line @typescript-eslint/no-require-imports
 
+/**
+ * Welle L7: Wird mit KS_AUTH_MODE=lokal gebaut (Desktop-Installer), kommt die
+ * Anmelde-Bibliothek nicht ins Buendel. `@clerk/nextjs` und
+ * `@clerk/nextjs/server` zeigen dann auf Ersatzmodule, die laut scheitern
+ * (src/lib/auth/ohne-clerk/). Ohne Wert oder mit `clerk` bleibt Clerk drin;
+ * so laeuft der Build in beiden Modi. Andere Werte brechen den Build ab.
+ * Zur Laufzeit verweigert getAuthMode() den Modus clerk in einem Build ohne
+ * Clerk (KS_AUTH_BUENDEL, src/lib/auth/mode.ts).
+ */
+function anmeldeBuendel(env) {
+  const modus = typeof env.KS_AUTH_MODE === 'string' ? env.KS_AUTH_MODE.trim() : '';
+  if (modus === 'lokal') return 'ohne-clerk';
+  if (modus === '' || modus === 'clerk') return 'mit-clerk';
+  throw new Error(`KS_AUTH_MODE="${modus}" ist beim Build unbekannt. Erlaubt: "clerk" oder "lokal".`);
+}
+const AUTH_BUENDEL = anmeldeBuendel(process.env);
+const OHNE_CLERK_ALIAS = {
+  '@clerk/nextjs$': path.resolve(__dirname, 'src/lib/auth/ohne-clerk/nextjs.ts'),
+  '@clerk/nextjs/server$': path.resolve(__dirname, 'src/lib/auth/ohne-clerk/server.ts'),
+};
+
 const nextConfig = {
   output: process.env.IS_PACKAGE_BUILD === 'true' && process.platform !== 'win32' ? 'standalone' : undefined,
   reactStrictMode: process.env.NODE_ENV === 'production',
@@ -9,7 +30,8 @@ const nextConfig = {
   transpilePackages: ['@ks/viewers', '@ks/contracts', '@ks/api-client', '@ks/shell', '@ks/module-explorer', '@ks/module-story', '@ks/module-website', '@ks/ui', '@ks/util', '@ks/i18n'],
   env: {
     BUILD_TARGET: process.env.BUILD_TARGET || 'web',
-    IS_PACKAGE_BUILD: process.env.IS_PACKAGE_BUILD || 'false'
+    IS_PACKAGE_BUILD: process.env.IS_PACKAGE_BUILD || 'false',
+    KS_AUTH_BUENDEL: AUTH_BUENDEL,
   },
   // Electron-Modul nicht in den Next.js Server-Bundle aufnehmen (wird zur Laufzeit bereitgestellt)
   // PGlite (ADR 0013) laedt WebAssembly- und Datendateien relativ zu seinem Paket;
@@ -46,6 +68,7 @@ const nextConfig = {
     config.resolve.alias = {
       ...config.resolve.alias,
       jotai: path.resolve(process.cwd(), 'node_modules/jotai'),
+      ...(AUTH_BUENDEL === 'ohne-clerk' ? OHNE_CLERK_ALIAS : {}),
     };
     
     // Node.js-Bordmittel im Browser-Buendel leer lassen statt Ersatz-Pakete

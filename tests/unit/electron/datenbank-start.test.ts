@@ -21,7 +21,7 @@ interface DatenbankStart {
   pruefeHauptversion: (ordner: string) => void
   leseJournal: (ordner: string) => string[]
   spieleMigrationenEin: (opts: { databaseUrl: string | undefined; migrationsOrdner: string }) => Promise<Ergebnis>
-  fehlerText: (err: unknown, logHinweis: string) => string
+  fehlerGrund: (err: unknown) => string
 }
 
 const start = require('../../../electron/datenbank-start.js') as DatenbankStart
@@ -63,11 +63,10 @@ describe('datenbank-start: Pruefungen vor dem Oeffnen', () => {
     expect(() => start.pruefeHauptversion(tmp)).toThrow(/PostgreSQL 17.*PostgreSQL 18/)
   })
 
-  it('Fehlertext nennt Grund und Protokoll', () => {
-    const text = start.fehlerText(new Error('Platte voll'), 'Protokoll: C:/log.txt')
+  it('Fehlergrund nennt die Ursache und warum die App nicht weiterlaeuft', () => {
+    const text = start.fehlerGrund(new Error('Platte voll'))
+    expect(text.startsWith('Platte voll')).toBe(true)
     expect(text).toMatch(/startet deshalb nicht/)
-    expect(text).toContain('Grund: Platte voll')
-    expect(text).toContain('Protokoll: C:/log.txt')
   })
 })
 

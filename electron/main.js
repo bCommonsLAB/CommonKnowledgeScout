@@ -5,13 +5,14 @@
  * mittels next-electron-rsc. In Development wird der Dev-Server
  * automatisch gestartet, in Production werden HTTP-Requests
  * über ein Protocol-Intercept intern an Next.js weitergeleitet.
- * WICHTIG: createHandler() muss VOR app.on('ready') aufgerufen werden,
- * da registerSchemesAsPrivileged nur vor App-Ready funktioniert.
+ * Start (Welle L7): Startfenster zuerst, danach Migrationen, Next.js-Handler
+ * und Hauptfenster (electron/start-ablauf.js). Die Schema-Rechte, die
+ * createHandler() vor app.ready braucht, setzt electron/schema-vorab.js vorab.
  *
  * @see https://github.com/kirill-konshin/next-electron-rsc
  */
 
-const { app, BrowserWindow, protocol, dialog, Menu, ipcMain, clipboard, safeStorage } = require('electron');
+const { app, BrowserWindow, protocol, dialog, Menu, ipcMain, clipboard, safeStorage, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execSync } = require('child_process');
@@ -84,6 +85,8 @@ const startUmgebung = require('./start-umgebung');
 const datenbankStart = require('./datenbank-start');
 const { registriereSchemaVorab } = require('./schema-vorab');
 const { registriereGeraeteBruecke } = require('./geraete-bruecke');
+const { zeigeStartfenster } = require('./start-fenster');
+const { fuehreStartAus } = require('./start-ablauf');
 
 /** @type {Error | null} Fehler der Umgebung; die App meldet ihn nach app.ready */
 let umgebungsFehler = null;
@@ -106,11 +109,15 @@ try {
   console.error('[Config]', umgebungsFehler.message);
 }
 
-// Migrationen VOR dem Next.js-Server: prepare() startet den Jobs-Worker, der
-// sofort Tabellen liest. Ein Fehler beendet die App mit Dialog (app.ready).
-const vorbereitung = (async () => {
-  if (umgebungsFehler) throw umgebungsFehler;
-  if (!startUmgebung.brauchtMigrationen(process.env)) return;
+// Welle L7 (Regel 6): Nichts davon laeuft beim Laden dieser Datei. Erst steht
+// das Startfenster, dann spielt der Start die Migrationen ein und legt danach
+// den Next.js-Server an (prepare() startet den Jobs-Worker, der sofort
+// Tabellen liest). Ablauf und Fehlermeldung: electron/start-ablauf.js.
+async function bereiteDatenbankVor() {
+  if (!startUmgebung.brauchtMigrationen(process.env)) {
+    console.log('[Datenbank] KS_DB_MODE ohne Migrationen auf dem Geraet');
+    return;
+  }
   try {
     await datenbankStart.spieleMigrationenEin({
       databaseUrl: process.env.DATABASE_URL,
@@ -119,18 +126,16 @@ const vorbereitung = (async () => {
     });
   } catch (err) {
     console.error('[Datenbank] Vorbereitung gescheitert:', err instanceof Error ? err.stack : err);
-    throw new Error(datenbankStart.fehlerText(err, logHinweis()));
+    throw new Error(datenbankStart.fehlerGrund(err));
   }
-})();
-// Abgefangen wird der Fehler in app.on('ready'); hier nur kein unbehandeltes Reject.
-vorbereitung.catch(() => {});
+}
 
 /** Wo die Einzelheiten stehen, fuer Fehlerdialoge */
 function logHinweis() {
   return dev ? 'Einzelheiten stehen in der Konsole.' : `Einzelheiten stehen in ${prodLogPath}.`;
 }
 
-/** Erst nach erfolgreicher Vorbereitung darf ein Hauptfenster entstehen */
+/** Erst nach erfolgreichem Start darf ein Hauptfenster (neu) entstehen */
 let startBereit = false;
 let mainWindow = null;
 /** Eigenes Fenster: Umgebungsvariablen (maskiert / optional einblendbar) */
@@ -317,19 +322,27 @@ registriereGeraeteBruecke({
   userDataDir: app.getPath('userData'),
   elternFenster: () => mainWindow,
 });
-const handlerPromise = vorbereitung.then(() => import('next-electron-rsc')).then(({ createHandler }) => {
-  return createHandler({
-    dev,
-    dir: appPath,
-    protocol,
-    port: dev ? 3000 : PROD_PORT,
-    debug: dev,
-  });
-});
+/** @type {Promise<{ createInterceptor: Function, localhostUrl: string }> | null} */
+let handlerPromise = null;
+/** Legt den Next.js-Handler einmal an, erst nach den Migrationen (Welle L7). */
+function holeHandler() {
+  if (handlerPromise === null) {
+    handlerPromise = import('next-electron-rsc').then(({ createHandler }) =>
+      createHandler({
+        dev,
+        dir: appPath,
+        protocol,
+        port: dev ? 3000 : PROD_PORT,
+        debug: dev,
+      })
+    );
+  }
+  return handlerPromise;
+}
 
 async function createWindow() {
   console.log('[Window] createWindow() gestartet');
-  const { createInterceptor, localhostUrl } = await handlerPromise;
+  const { createInterceptor, localhostUrl } = await holeHandler();
   appLocalhostUrl = localhostUrl;
   console.log('[Window] Handler bereit, localhostUrl:', localhostUrl);
 
@@ -345,10 +358,15 @@ async function createWindow() {
     },
   });
 
-  // Fenster anzeigen sobald Renderer bereit ist (verhindert weisses Flackern)
-  mainWindow.once('ready-to-show', () => {
-    console.log('[Window] ready-to-show Event empfangen');
-    mainWindow.show();
+  // Fenster anzeigen sobald Renderer bereit ist (verhindert weisses Flackern).
+  // Bis dahin steht das Startfenster (Welle L7); der Start wartet auf dieses Bild.
+  const fenster = mainWindow;
+  const gezeigt = new Promise((resolve) => {
+    fenster.once('ready-to-show', () => {
+      console.log('[Window] ready-to-show Event empfangen');
+      fenster.show();
+      resolve();
+    });
   });
 
   // Auth-Session löschen wenn Clerk-Logout erkannt wird.
@@ -366,10 +384,10 @@ async function createWindow() {
   });
 
   // Renderer-Fehler loggen (Console-Ausgaben und Crashes)
+  // Scheitert die ERSTE Seite, meldet das loadURL unten im Startfenster; spaetere
+  // Ladefehler zeigt das bereits sichtbare Fenster selbst.
   mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
     console.error('[Window] did-fail-load:', { errorCode, errorDescription, validatedURL });
-    // Fenster trotzdem anzeigen, damit der Benutzer etwas sieht
-    mainWindow.show();
   });
   mainWindow.webContents.on('render-process-gone', (event, details) => {
     console.error('[Window] render-process-gone:', details);
@@ -399,9 +417,15 @@ async function createWindow() {
     await mainWindow.loadURL(localhostUrl + '/');
     console.log('[Window] URL erfolgreich geladen');
   } catch (err) {
-    console.error('[Window] loadURL fehlgeschlagen:', err.message);
-    // Fenster trotzdem anzeigen
-    mainWindow.show();
+    // ERR_ABORTED: Eine neuere Navigation (Weiterleitung) hat die erste abgeloest
+    // und laedt weiter; das ist kein Fehler. Alles andere: kein leeres Fenster.
+    if (err && err.code === 'ERR_ABORTED') {
+      console.log('[Window] Erste Navigation abgeloest:', err.message);
+    } else {
+      console.error('[Window] loadURL fehlgeschlagen:', err && err.message);
+      fenster.destroy();
+      throw new Error(`Die erste Seite (${localhostUrl}/) liess sich nicht laden: ${err && err.message ? err.message : String(err)}`);
+    }
   }
 
   // Anwendungs-Menü mit Versionsinformation erstellen
@@ -538,6 +562,8 @@ async function createWindow() {
   if (dev) {
     mainWindow.webContents.openDevTools();
   }
+
+  await gezeigt;
 }
 
 /**
@@ -757,17 +783,52 @@ app.on('ready', async () => {
     }
   });
 
-  // Umgebung oder Datenbank nicht bereit: Dialog mit Klartext, kein Hauptfenster.
+  // Welle L7: Erst das Startfenster (erstes Bild), dann Umgebung, Datenbank,
+  // Server und Oberflaeche. Scheitert ein Schritt, bleibt das Startfenster mit
+  // Grund und Protokoll stehen; „Beenden" schliesst die App.
   try {
-    await vorbereitung;
+    const startfenster = zeigeStartfenster({
+      BrowserWindow, ipcMain, shell,
+      beenden: () => app.quit(),
+      protokollPfad: prodLogPath,
+      version: app.getVersion(),
+    });
+    const ergebnis = await fuehreStartAus({
+      startfenster,
+      hinweis: logHinweis(),
+      log: (msg) => console.log(msg),
+      schritte: [
+        {
+          meldung: 'Einstellungen werden geprüft …',
+          fehlerTitel: 'Die Einstellungen der App passen nicht zusammen',
+          ausfuehren: () => { if (umgebungsFehler) throw umgebungsFehler; },
+        },
+        {
+          meldung: 'Datenbank wird vorbereitet …',
+          fehlerTitel: 'Die Datenbank auf diesem Gerät konnte nicht vorbereitet werden',
+          ausfuehren: bereiteDatenbankVor,
+        },
+        {
+          meldung: 'Anwendung wird gestartet …',
+          fehlerTitel: 'Die Anwendung konnte nicht gestartet werden',
+          ausfuehren: async () => { await holeHandler(); },
+        },
+        {
+          meldung: 'Oberfläche wird geladen …',
+          fehlerTitel: 'Die Oberfläche konnte nicht geladen werden',
+          ausfuehren: createWindow,
+        },
+      ],
+    });
+    if (!ergebnis.ok) return;
   } catch (err) {
-    dialog.showErrorBox('Knowledge Scout kann nicht starten', err instanceof Error ? err.message : String(err));
+    // Nur wenn selbst das Startfenster nicht erscheint: letzter Ausweg Dialog.
+    console.error('[Start] Startfenster gescheitert:', err instanceof Error ? err.stack : err);
+    dialog.showErrorBox('Knowledge Scout kann nicht starten', `${err instanceof Error ? err.message : String(err)}\n\n${logHinweis()}`);
     app.quit();
     return;
   }
   startBereit = true;
-
-  await createWindow();
   initAutoUpdater();
 });
 

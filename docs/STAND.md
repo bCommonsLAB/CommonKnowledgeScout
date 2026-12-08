@@ -457,7 +457,7 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Bewegung"). Geplant: L0 Messung auf einem schwachen Rechner (Owner), L2
   Bilder nie größer ausliefern als gezeigt, L4 Seite kommt fertig vom Server,
   L5 schlanke Schale für öffentliche Seiten. L6 (gebaut 07.12.) und L7
-  gehören zur Stufe 3
+  (gebaut 08.12.) gehören zur Stufe 3
   (Plan [`offline-desktop`](plans/geplant/offline-desktop.plan.md),
   „Leicht bleiben")
 - **Reste aus Vorhaben 1 AECED**: Live-Nachweis des
@@ -853,6 +853,11 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   jedem Öffnen (abweichend = gesperrt mit Klartext, ohne Schreiben), danach
   Archiv, Library-Datei und Vorlagen schreiben; E12 „bauen mit Prüfung,
   Messung am Ende“; nicht live geprüft (Plan §6 „H3b“).
+  Welle L7 (08.12., Zweig offen): Desktop-Start ohne Warten — Startfenster
+  sofort, danach Migrationen, Server und Oberfläche mit Schritt-Anzeige;
+  scheitert ein Schritt, zeigt das Startfenster Grund und Protokoll statt
+  eines leeren Fensters; mit `KS_AUTH_MODE=lokal` gebaut (Installer) liegt
+  Clerk nicht im Bündel (Plan §6 „Leicht bleiben“, „Gebaut (L7)“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
   Löschen nach Abholen; PR offen, nicht live), F4 (Wechsel der Freigabe),
   H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5, Messung Z2

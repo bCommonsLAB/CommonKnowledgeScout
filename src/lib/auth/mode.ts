@@ -53,5 +53,31 @@ export function parseAuthMode(raw: string | undefined): AuthMode {
 export function getAuthMode(): AuthMode {
   // Bewusst als fester Ausdruck, nicht `process.env[AUTH_MODE_ENV]`:
   // In der Edge-Laufzeit der Middleware ist nur dieser Zugriff verlaesslich.
-  return parseAuthMode(process.env.KS_AUTH_MODE)
+  // KS_AUTH_BUENDEL setzt next.config.js beim Build fest ein (Welle L7).
+  return pruefeModusZumBuendel(parseAuthMode(process.env.KS_AUTH_MODE), process.env.KS_AUTH_BUENDEL)
+}
+
+/**
+ * Passt der Modus zum Buendel? (Welle L7) Ein mit `KS_AUTH_MODE=lokal`
+ * gebautes Buendel enthaelt Clerk nicht (`next.config.js`); startet es
+ * trotzdem im Modus `clerk`, scheitert jede Anfrage hier mit Klartext statt
+ * spaeter irgendwo im Ersatzmodul. Ohne Wert (Tests, Skripte, nicht von Next
+ * gebaut) ist Clerk vorhanden.
+ */
+export function pruefeModusZumBuendel(mode: AuthMode, buendel: string | undefined): AuthMode {
+  switch (buendel) {
+    case undefined:
+    case 'mit-clerk':
+      return mode
+    case 'ohne-clerk':
+      if (mode === 'clerk') {
+        throw new Error(
+          `${AUTH_MODE_ENV}="clerk", aber diese Fassung ist ohne Anmeldung gebaut (Build mit ${AUTH_MODE_ENV}=lokal). ` +
+            `Entweder ${AUTH_MODE_ENV}=lokal setzen oder mit ${AUTH_MODE_ENV}=clerk neu bauen.`
+        )
+      }
+      return mode
+    default:
+      throw new Error(`KS_AUTH_BUENDEL="${buendel}" ist unbekannt. Erlaubt: "mit-clerk" oder "ohne-clerk" (setzt next.config.js).`)
+  }
 }

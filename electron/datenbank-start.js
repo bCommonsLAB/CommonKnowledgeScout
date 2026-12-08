@@ -1,8 +1,8 @@
 /**
  * @fileoverview Datenbank der Desktop-App vor dem Start bereit machen (Welle O3)
  *
- * Laeuft im Main-Prozess, BEVOR der eingebettete Next.js-Server vorbereitet
- * wird: `prepare()` startet ueber `instrumentation.ts` den Jobs-Worker, der
+ * Laeuft im Main-Prozess, NACH dem Startfenster (Welle L7) und BEVOR der
+ * eingebettete Next.js-Server vorbereitet wird: `prepare()` startet ueber `instrumentation.ts` den Jobs-Worker, der
  * sofort Tabellen liest. Darum spielt diese Datei die Migrationen
  * `drizzle/0000…` ein, schliesst die Datenbank wieder und erst danach oeffnet
  * Next.js sie ueber `src/lib/db/postgres.ts`. PGlite haelt einen Datenordner
@@ -142,19 +142,16 @@ async function spieleMigrationenEin({ databaseUrl, migrationsOrdner, log = () =>
 }
 
 /**
- * Text fuer den Fehlerdialog: was passiert ist und was die Person tun kann.
+ * Grund fuer das Startfenster (Welle L7): was passiert ist und warum die App
+ * nicht weiterlaeuft. Der Ort des Protokolls steht dort gesondert.
  * @param {unknown} err
- * @param {string} logHinweis z. B. Pfad der Log-Datei
  */
-function fehlerText(err, logHinweis) {
+function fehlerGrund(err) {
   const grund = err instanceof Error ? err.message : String(err);
   return [
-    'Die Datenbank auf diesem Geraet konnte nicht vorbereitet werden. Die App startet deshalb nicht,',
-    'damit nichts mit einer halben Datenbank weiterlaeuft.',
+    grund,
     '',
-    `Grund: ${grund}`,
-    '',
-    logHinweis,
+    'Die App startet deshalb nicht, damit nichts mit einer halben Datenbank weiterläuft.',
   ].join('\n');
 }
 
@@ -165,5 +162,5 @@ module.exports = {
   pruefeHauptversion,
   leseJournal,
   spieleMigrationenEin,
-  fehlerText,
+  fehlerGrund,
 };
