@@ -26,6 +26,7 @@ import { ergaenzeSammeldateiFrontmatter } from './sammeldatei-frontmatter'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider, resolveScope } from './tool-shared'
 import { resolveSourceItem, standardLlmModell, standardTemplate } from './tools-erschliessen-shared'
 import { starteMarkdownTransformation } from './transformation-markdown'
+import { freigabeFuerBrueckenquelle } from './bruecke-freigabe'
 
 const QUELLE = {
   sourceId: z.string().min(1).optional().describe('Storage-Id der Datei'),
@@ -92,7 +93,8 @@ export function registerSammeldateiTools(server: McpServer): void {
             transformation = await starteMarkdownTransformation({
               libraryId, userEmail, provider, source: { itemId: datei.id, parentId: folderId, name: dateiname },
               template: vorlage ?? standardTemplate(library), llmModel: standardLlmModell(library), zielsprache: targetLanguage,
-              ingest: ingestEntscheidung.ingest,
+              // E16/F2: neue Datei ohne Twin → Mindest-Freigabe der Library (dieselbe Regel wie der Dialog).
+              ingest: ingestEntscheidung.ingest, freigabe: await freigabeFuerBrueckenquelle(library, datei.id, undefined),
             })
           }
           return jsonResult({

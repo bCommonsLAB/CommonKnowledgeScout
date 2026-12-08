@@ -45,6 +45,8 @@ export async function starteMarkdownTransformation(args: {
   optionen?: import('@/lib/external-jobs/transform-optionen').TransformOptionen
   /** Welle I: Ingest nur auf ausdruecklichen Wunsch (`ingest-entscheidung.ts`). */
   ingest: boolean
+  /** E16/F2: entschiedene Freigabe der Quelle (`bruecke-freigabe.ts`). */
+  freigabe: import('@/lib/freigabe/freigabe').Freigabe
 }): Promise<{ jobId: string }> {
   const { libraryId, userEmail, provider, source, template, llmModel, zielsprache } = args
   const { blob } = await provider.getBinary(source.itemId)
@@ -75,6 +77,6 @@ export async function starteMarkdownTransformation(args: {
 
   return enqueueSourceMarkdownJob({
     libraryId, userEmail, source, template, llmModel, targetLanguage: zielsprache, erzwingen: args.erzwingen,
-    optionen: args.optionen, ingest: args.ingest,
+    optionen: args.optionen, ingest: args.ingest, freigabe: args.freigabe,
   })
 }
