@@ -865,8 +865,15 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   scheitert ein Schritt, zeigt das Startfenster Grund und Protokoll statt
   eines leeren Fensters; mit `KS_AUTH_MODE=lokal` gebaut (Installer) liegt
   Clerk nicht im Bündel (Plan §6 „Leicht bleiben“, „Gebaut (L7)“).
+  Welle H4b-1 (08.12., Zweig offen): Aufträge auf dem Gerät — für eine
+  verbundene Library mit Dateien bei den Helfern transkribiert das Gerät
+  Audio und Video selbst (Auftrag in der Datenbank des Geräts, Pool der
+  Installation, Secretary per Ticket, Ergebnis über Twins und Verbrauch an
+  die Web-Instanz); alles andere bleibt laut gesperrt; nicht live geprüft
+  (Plan §6 „H4b“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
-  Löschen nach Abholen; PR offen, nicht live), H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5, Messung Z2
+  Löschen nach Abholen; PR offen, nicht live), H4b-2 (PDF/Office mit Abholen in Teilen, Bilder in die Medienablage der
+  Web-Instanz, Transformation und Index nach T1b), E15, H5, Messung Z2
   auf dem NAS (E12, Owner am Ende im Büro);
   Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,

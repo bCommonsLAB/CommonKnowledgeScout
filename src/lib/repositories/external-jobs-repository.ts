@@ -18,7 +18,7 @@ import crypto from 'crypto'
 import { getJobsWorkerPoolId } from '@/lib/env'
 import type { StartLock } from '@/lib/external-jobs/start-lock'
 import type { ExternalJob, ExternalJobIngestionInfo, ExternalJobStatus, ExternalJobStep } from '@/types/external-job'
-import { verlangeEigeneAuftraege } from './auftraege-der-library'
+import { verlangeAnlegenHier } from './auftraege-der-library'
 import {
   ereignisSchreiben, jobSpanSchliessen, logAlsEreignis, mapStepToSpanId, nachStartfehlerEinreihen, schrittTraceNachziehen,
   type EreignisEingabe,
@@ -34,8 +34,8 @@ export class ExternalJobsRepository extends ExternalJobsRepositoryBasis {
   }
 
   async create(job: Omit<ExternalJob, 'createdAt' | 'updatedAt'>): Promise<void> {
-    // H4: Fuer eine verbundene Library wirft das laut, statt still lokal anzulegen.
-    await verlangeEigeneAuftraege(job.libraryId, 'Einen neuen Auftrag anlegen')
+    // H4b: Fuer eine verbundene Library nur, was dieses Geraet selbst ausfuehrt; sonst laut.
+    await verlangeAnlegenHier(job)
     const now = new Date()
     // Immer Server-Pool setzen (kein Überschreiben aus Client-Payload): verhindert Cross-App-Claims.
     await (await this.speicher()).anlegen({ ...job, workerPoolId: getJobsWorkerPoolId(), createdAt: now, updatedAt: now })

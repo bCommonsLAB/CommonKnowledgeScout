@@ -731,6 +731,93 @@ Web-Instanz sieht die Datei nie.
   Ticket-Aufträge an). Ein laufender Ticket-Auftrag, den niemand mehr abholt,
   bleibt beim Secretary liegen, bis er endet (Grenze aus T1).
 
+### H4b — Aufträge auf dem Gerät (Pool je Rechner, Secretary per Ticket)
+
+Zuschnitt 08.12.2026: zwei Hälften. Die erste ist gebaut, die zweite
+beschrieben.
+
+**Ort der Aufträge.** Ein Auftrag, den das Gerät für eine verbundene Library
+ausführt, liegt in der **Datenbank des Geräts** und im Pool dieser
+Installation (`electron-<uuid>`, O3). Der Worker des Geräts holt ihn wie
+jeden lokalen Auftrag; der Worker der Web-Instanz sieht ihn nie (anderer
+Pool, andere Datenbank). An die Web-Instanz gehen nur die Ergebnisse über die
+bestehenden Fern-Aufrufe der jeweiligen Domäne (Twins, Verbrauch; H3). Damit
+braucht es keine neuen Fern-Aufrufe für Holen, Herzschlag und Protokoll; das
+Gerät führt ohnehin selbst aus und hält die Datei selbst. Gegenüber der
+Prüfung (`helfer-schnittstelle-pruefung` §6, „H4: holen, Herzschlag,
+Protokoll über die Web-Instanz“) ist das der kleinere Weg; Folge: Im Browser
+der Web-Instanz sind diese Aufträge nicht zu sehen, nur ihr Ergebnis.
+
+**Gebaut (H4b-1, 08.12.2026).** Zweig `claude/h4b-auftraege-geraet`.
+
+- **Anlegen nur im erlaubten Fall** (`verbindung/geraet-auftrag-pruefen.ts`,
+  aufgerufen von `ExternalJobsRepository.create` über `verlangeAnlegenHier`):
+  Library aus der Verbindung bekannt, Rolle Besitzerin oder Co-Creator,
+  Dateien bei den Helfern mit gewähltem Ordner und bestandener
+  Kennungsprüfung (H3b), Auftragsart Audio oder Video, Phasen `template` und
+  `ingest` ausdrücklich aus. Alles andere wirft mit Grund und ohne Netz:
+  PDF, Office, Bild, Text → H4b-2; Transformation oder Index im Auftrag → T1b;
+  Speicher der Web-Instanz → im Browser; nur lesen, kein Ordner, Prüfung
+  nicht bestanden. Für Libraries der eigenen Datenbank ändert sich nichts.
+- **Ausführen** (`external-jobs/ausfuehrungs-ort.ts`,
+  `geraet-start-zweig.ts`, `geraet-auftrag-ausfuehren.ts`,
+  `geraet-formular.ts`): Die Start-Route arbeitet wie immer (Datei im Ordner
+  lesen, Freigabe entscheiden, bei „intern“ `useCache: false`, Schritte,
+  Gate). Erst vor dem Senden fragt sie `ausfuehrungsOrt`; bei „geraet“ baut
+  sie das Formular mit `prepareSecretaryRequest` im direkten Weg (dieselben
+  Felder wie bisher, Platzhalter-Adresse unter `.invalid`, die nie gesendet
+  wird), wählt den Weg (`secretaryWegFuer`: eigener Secretary von Hand oder
+  Ticket der Web-Instanz), ruft `secretaryVomGeraet` und gibt das Ergebnis
+  wie im direkten Weg an die eigene Rückruf-Route (`postToSelfCallback`). Die
+  Rückruf-Route schreibt Transkript und Twin; Twins und Verbrauch gehen über
+  die dritte Umsetzung an die Web-Instanz. Weg am Auftrag
+  (`secretaryWegVermerk`), Trace `geraet_secretary_weg`. Scheitert etwas,
+  steht der Auftrag auf `failed` mit Code `geraet_secretary_fehler` und
+  Klartext; kein Wechsel auf einen anderen Secretary.
+- **Freigabe:** „intern“ → Secretary ohne Zwischenspeicher (F3) und Löschen
+  nach dem Abholen (Ticket, T1). Medienablage: Für eine verbundene Library
+  wirft jeder Upload laut (`media/medienablage-der-library.ts`, Wächter in
+  `ShadowTwinService.uploadBinaryFragment`); die Ablage des Geräts erreicht
+  sonst niemand. Audio und Video laden beim Transkribieren nichts hoch.
+- **Auftragsliste:** `auftraegeDerLibrary` führt für eine verbundene Library
+  beide Orte zusammen (`auftraege-der-library-beide.ts`): Liste nach
+  `updatedAt` gemischt, Seiten über beide Orte, Summen; Lesen und Steuern
+  dort, wo der Auftrag liegt (zuerst das Gerät). Ein Fehler an einem Ort ist
+  ein Fehler der Antwort. Das Panel bleibt im Steuern-Modus (`auftraege`
+  bleibt `false`): Neu einreihen eines Geräte-Auftrags reiht ihn auf dem
+  Gerät ein; Löschen, Trace und Markdown sind ausgeblendet. Hinweis der
+  Library nennt „Audio und Video transkribieren“.
+- **Online-Verhalten unverändert:** Auf der Web-Instanz nimmt kein Auftrag den
+  Geräte-Zweig; Anlegen, Medienablage, Liste und Fähigkeiten wie vorher
+  (`tests/unit/external-jobs/h4b-online-unveraendert.test.ts`).
+
+**H4b-2 (geplant):**
+
+1. **PDF und Office** (Routen mit Auftrag): `abholung.teile` in die
+   Rückruf-Route bringen. Die Teile liegen nach dem Abholen auf dem Gerät
+   (der Secretary löscht danach); die Rückruf-Route lädt Archive heute mit
+   dem Dienst-Schlüssel nach (`pages_archive_url`, `mistral_ocr_raw_url`,
+   `mistral_ocr_images_url`). Zu bauen: Teile je Pfad den Feldern zuordnen
+   (Pfade aus `docs/tickets-web-instanz.md` des Secretary-Repos) und als
+   eingebettete Daten übergeben (`pages_archive_data`, `mistral_ocr_raw`,
+   ZIP für Bilder). Erst danach PDF/Office im Prüfer freigeben.
+2. **Bilder öffentlicher Dateien** in die Medienablage der Web-Instanz:
+   Fern-Aufruf für den Upload (Mitgestalten, Größe begrenzt, Inhaltstyp nach
+   Liste, Pfad setzt die Web-Instanz) oder ein Upload-Ticket der
+   Medienablage; bis dahin gilt der Wächter (laut, Hinweis „intern“).
+3. **Transformation und Index** auf dem Gerät: braucht `/api/transformer/*`
+   und Einbettungen mit Ticket (T1b im Secretary-Repo); danach die Phasen im
+   Prüfer freigeben und `secretary.ticket` um die Text-Routen erweitern.
+4. **Panel:** Trace und Löschen für Aufträge des Geräts (nach Auftrags-ID
+   lokal), z. B. über `auftraege` je Auftrag statt je Library.
+
+**Nicht live geprüft:** Der Secretary mit T1 läuft noch nirgends. Geprüft
+gegen Attrappen: Anlegen mit echter PGlite, Formular, Ablauf mit Ticket-
+Attrappe und Rückruf-Attrappe. Im Büro mit zwei Rechnern zu prüfen: siehe
+Hand-off der PR (Ticket holen, Transkript im Ordner, Twin und Verbrauch an
+der Web-Instanz, zweiter Rechner sieht das Transkript, „intern“ ohne
+Zwischenspeicher, Fehler bei verweigertem Ticket).
+
 ### F1–F4 — Freigabe einer Datei: intern oder öffentlich (E16, 08.12.2026)
 
 Bisher geht KnowledgeScout davon aus, dass jede Datei veröffentlicht wird:
@@ -1120,7 +1207,7 @@ Zwei Wellen daraus gehören hierher:
 | F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle (gebaut 08.12.2026) | Opus |
 | F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle (gebaut 08.12.2026, „intern“ wählbar) | Opus |
 | F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
-| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 1–2 Wellen | Opus |
+| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 2 Wellen (H4b-1 gebaut 08.12.2026: Audio/Video; H4b-2 geplant: PDF/Office, Bilder, Transformation/Index nach T1b) | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
