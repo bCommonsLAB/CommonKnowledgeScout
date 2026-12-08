@@ -92,11 +92,11 @@ describe('Server: freigabeFuerAuftrag', () => {
     expect(() => freigabeFuerAuftrag({ angefragt: 'alle', mindest: 'oeffentlich' })).toThrow(FreigabeFehler)
   })
 
-  it('bestehender Twin behaelt seinen Wert; ein anderer Wunsch ist ein Fehler (Wechsel = F4)', () => {
+  it('bestehender Twin behaelt seinen Wert; ein anderer Wunsch ist ein Fehler (Wechsel nur ueber freigabe_wechseln, F4)', () => {
     const bestehend = { freigabe: 'oeffentlich' as const, ausBestandsregel: true }
     expect(freigabeFuerAuftrag({ angefragt: undefined, mindest: 'oeffentlich', bestehend })).toBe('oeffentlich')
     expect(freigabeFuerAuftrag({ angefragt: 'oeffentlich', mindest: 'oeffentlich', bestehend })).toBe('oeffentlich')
-    expect(() => freigabeFuerAuftrag({ angefragt: 'intern', mindest: 'oeffentlich', bestehend })).toThrow(/F4/)
+    expect(() => freigabeFuerAuftrag({ angefragt: 'intern', mindest: 'oeffentlich', bestehend })).toThrow(/freigabe_wechseln/)
   })
 })
 

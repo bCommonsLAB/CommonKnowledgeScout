@@ -406,6 +406,9 @@ export function PipelineSheet(props: PipelineSheetProps) {
             gewaehlt={freigabe.gewaehlt}
             onChange={freigabe.setGewaehlt}
             disabled={isSubmitting}
+            libraryId={props.libraryId}
+            sourceId={props.sourceId}
+            onGewechselt={freigabe.neuLaden}
           />
 
           {/* Steps Header */}

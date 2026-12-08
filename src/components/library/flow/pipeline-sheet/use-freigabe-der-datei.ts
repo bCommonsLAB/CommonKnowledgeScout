@@ -6,8 +6,9 @@
  * Laedt beim Oeffnen die Mindest-Freigabe der Library und, falls die Datei
  * schon einen Twin hat, dessen Freigabe. Ohne Twin waehlt man hier; der Wert
  * geht als `freigabe` mit dem Start mit und landet im Frontmatter des ersten
- * Twins. Mit Twin wird nur angezeigt (Wechsel = Welle F4) und nichts
- * mitgeschickt: Der Server behaelt den Wert des Twins.
+ * Twins. Mit Twin wird nichts mitgeschickt: Der Server behaelt den Wert des
+ * Twins; gewechselt wird ueber einen eigenen Knopf (Welle F4,
+ * `freigabe-wechsel-knopf.tsx`), danach laedt `neuLaden` den Stand.
  */
 
 import * as React from 'react'
@@ -30,7 +31,7 @@ export type FreigabeStand =
   | { art: 'laedt' }
   | { art: 'fehler'; fehler: string }
   | { art: 'neu'; mindest: Freigabe; wahl: FreigabeWahl[] }
-  | { art: 'bestehend'; bestehend: FreigabeDerDatei }
+  | { art: 'bestehend'; bestehend: FreigabeDerDatei; mindest: Freigabe }
 
 function istAntwort(wert: unknown): wert is Antwort {
   if (!wert || typeof wert !== 'object') return false
@@ -45,6 +46,8 @@ export function useFreigabeDerDatei(args: { isOpen: boolean; libraryId: string; 
   const { isOpen, libraryId, sourceId } = args
   const [stand, setStand] = React.useState<FreigabeStand>({ art: 'laedt' })
   const [gewaehlt, setGewaehlt] = React.useState<Freigabe>(FREIGABE_VORGABE)
+  const [ladeZaehler, setLadeZaehler] = React.useState(0)
+  const neuLaden = React.useCallback(() => setLadeZaehler((n) => n + 1), [])
 
   React.useEffect(() => {
     if (!isOpen) return
@@ -64,7 +67,7 @@ export function useFreigabeDerDatei(args: { isOpen: boolean; libraryId: string; 
       .then((antwort) => {
         if (abgebrochen) return
         if (antwort.bestehend) {
-          setStand({ art: 'bestehend', bestehend: antwort.bestehend })
+          setStand({ art: 'bestehend', bestehend: antwort.bestehend, mindest: antwort.mindest })
           return
         }
         setGewaehlt(vorauswahlFuerNeueDatei(antwort.mindest))
@@ -77,7 +80,7 @@ export function useFreigabeDerDatei(args: { isOpen: boolean; libraryId: string; 
     return () => {
       abgebrochen = true
     }
-  }, [isOpen, libraryId, sourceId])
+  }, [isOpen, libraryId, sourceId, ladeZaehler])
 
   /**
    * Fuer `onStart`: nur bei einer Datei ohne Twin die gewaehlte Freigabe.
@@ -89,5 +92,5 @@ export function useFreigabeDerDatei(args: { isOpen: boolean; libraryId: string; 
     [stand.art, gewaehlt],
   )
 
-  return { stand, gewaehlt, setGewaehlt, toStartArgs }
+  return { stand, gewaehlt, setGewaehlt, toStartArgs, neuLaden }
 }
