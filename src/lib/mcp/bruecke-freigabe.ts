@@ -20,7 +20,7 @@ import type { Library } from '@/types/library'
 
 export const FREIGABE_INPUT = z.enum(FREIGABE_WERTE).optional().describe(
   'E16: Darf die Datei den Kreis der Library verlassen? oeffentlich | intern. WEGLASSEN ist der Normalfall: ' +
-  'Hat die Datei schon einen Twin, gilt dessen Wert (ein anderer wird abgewiesen, Wechsel kommt mit F4); ' +
+  'Hat die Datei schon einen Twin, gilt dessen Wert (ein anderer wird abgewiesen; wechseln mit freigabe_wechseln); ' +
   'sonst die Mindest-Freigabe der Library. intern: nichts in die Medienablage ausser einzeln freigegebenen Bildern ' +
   '(Feld freigegebene_bilder), kein Cover, Publizieren nur mit Text, Metadaten und Vektoren. jobs[].freigabe nennt den Wert.')
 

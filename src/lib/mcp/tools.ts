@@ -86,6 +86,7 @@ import { registerDokumentUebersetzenTool } from './tools-dokument-uebersetzen'
 import { registerBibliothekTexteUebersetzenTool } from './tools-bibliothek-texte-uebersetzen'
 import { registerUebersetzungKorrigierenTools } from './tools-uebersetzung-korrigieren'
 import { registerWebsiteFelderTool } from './tools-website-felder'
+import { registerFreigabeTools } from './tools-freigabe'
 import { registerWebsitePruefenTool } from './tools-website-pruefen'
 import { registerWebsiteBilderTools } from './tools-website-bilder'
 import { registerWebsiteVeroeffentlichungTools } from './tools-website-veroeffentlichung'
@@ -108,6 +109,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
   registerBibliothekTexteUebersetzenTool(server)
   registerUebersetzungKorrigierenTools(server)
   registerWebsiteFelderTool(server)
+  // E16, Welle F4: Freigabe einer Datei wechseln.
+  registerFreigabeTools(server)
   registerWebsitePruefenTool(server)
   registerWebsiteBilderTools(server)
   registerWebsiteVeroeffentlichungTools(server)
