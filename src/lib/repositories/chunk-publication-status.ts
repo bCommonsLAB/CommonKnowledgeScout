@@ -28,7 +28,8 @@ export const CHUNK_KINDS: readonly string[] = ['chunk', 'chapterSummary']
  * Spiegel-Status aus `docMetaJson` lesen — nur 'draft' ist ein Entwurf, alles
  * andere (auch fehlend) ist sichtbar. Seit Welle F3 (E16) ist der Spiegel
  * auch fuer eine interne Datei 'draft': Ihre Chunks sehen nur, wer Entwuerfe
- * sieht (Owner, Moderation) — derselbe Kreis wie in der Galerie
+ * sieht (`canSeeDrafts`: Owner, Mitglieder, freigegebene Leser) — derselbe
+ * Kreis wie in der Galerie
  * (`publicationVisibilityFilter`). Das Feld am Chunk heisst weiter
  * `publicationStatus`, damit der Suchindex unveraendert bleibt.
  */

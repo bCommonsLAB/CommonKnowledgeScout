@@ -82,7 +82,8 @@ wählbar (`INTERN_GEBAUT = true`):
   Lesersicht und nennt sie im Log; die Dateien in der Medienablage löscht erst F4.
 - **Lesersicht:** `docMetaJson.freigabe` trägt die geltende Freigabe, auch wenn sie aus der
   Bestandsregel oder der Mindest-Freigabe kommt.
-- **Wer sieht interne Dateien?** Wer Entwürfe sieht (Owner, Moderation). Für alle anderen gelten
+- **Wer sieht interne Dateien?** Wer Entwürfe sieht (`canSeeDrafts`: Owner, Mitglieder jeder Rolle,
+  freigegebene Leser — der Kreis der Library). Für alle anderen gelten
   interne Dateien wie Entwürfe: nicht in Galerie, Facetten, `doc-meta`, `doc-by-slug`,
   `by-fileids` und Chat (`publicationVisibilityFilter`, Chunk-Spiegel `publicationStatus` =
   `draft`). Ein Bild in der Galerie gibt es bei „intern“ nur über ein freigegebenes Cover.

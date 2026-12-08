@@ -835,8 +835,8 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Transformation ohne Cover, Ingest und Publizieren nur mit Text,
   Metadaten und Vektoren; einzeln freigegebene Bilder
   (`freigegebene_bilder`) gehen als einzige in die Medienablage; Secretary
-  ohne Zwischenspeicher; interne Dateien sehen in Galerie und Chat nur
-  Owner und Moderation, kein Bild in der Galerie (E16-Punkte nach
+  ohne Zwischenspeicher; interne Dateien sieht in Galerie und Chat nur der
+  Kreis der Library, kein Bild in der Galerie (E16-Punkte nach
   Empfehlung entschieden); Brücke 2.117.0 (Plan §6 „Gebaut (F3)“,
   „Nicht gebaut (F3)“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,

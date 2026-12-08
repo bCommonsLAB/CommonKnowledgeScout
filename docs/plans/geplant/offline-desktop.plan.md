@@ -875,7 +875,8 @@ darf Kopien interner Dateien nicht hochladen.
   sehen, wie Entwürfe: nicht in Galerie, Facetten, `doc-meta`,
   `doc-by-slug`, `by-fileids` und Chat (`publicationVisibilityFilter` mit
   `docMetaJson.freigabe ≠ intern`; Chunk-Spiegel `publicationStatus` =
-  `draft`, auch nach dem Publizieren). Owner und Moderation sehen sie.
+  `draft`, auch nach dem Publizieren). Sehen darf sie
+  der Kreis der Library (Owner, Mitglieder, freigegebene Leser — wer Entwürfe sieht, `canSeeDrafts`).
   (2) **Kein Bild** in der Galerie bei „intern“: kein erzeugtes Cover, keine
   Adresse aus dem Twin-Ordner. Einzige Ausnahme ist ein Cover, dessen Bild
   einzeln freigegeben ist.
@@ -913,9 +914,10 @@ darf Kopien interner Dateien nicht hochladen.
   leer. Ein Cover von Hand hochladen (`upload-cover-image`) geht bei
   „intern“ nur, wenn der Dateiname freigegeben ist; das Vorschaubild
   scheitert am Wächter und wird als Warnung protokolliert.
-- Der Kreis für interne Dateien ist „wer Entwürfe sieht“ (Owner,
-  Moderation). Co-Creators ohne Moderationsrecht sehen interne Dateien in
-  Galerie und Chat nicht; eine eigene Prüfung „Mitglied der Library“ fehlt.
+- Der Kreis für interne Dateien ist „wer Entwürfe sieht“ (`canSeeDrafts`:
+  Owner, Mitglieder jeder Rolle, freigegebene Leser). Eine feinere Stufe
+  „Entwurf nur für Owner und Moderation, intern für alle Mitglieder“ gibt es
+  nicht; beide Regeln teilen dieselbe Prüfung.
 - Medien-Aufbau: Kopien freigegebener Bilder tragen Hash-Namen und bleiben
   als `nicht-freigegeben` im Ordner; der nächste Ingest lädt sie aus dem
   Twin-Ordner neu hoch.
@@ -1020,7 +1022,7 @@ doppelte Pflege.
 | E13 | (Z3, 07.12.2026) Wie zeigt die App, dass eine Library „nur lokal“ bei bestehender Verbindung nichts sendet? | offen |
 | E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
-| E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Ort des Feldes: Transkript, dazu die Transformation (F1, F2 und F3 gebaut 08.12.2026; „intern“ wählbar seit F3). Nach Empfehlung entschieden mit F3: interne Dateien einer öffentlichen Library erscheinen nicht in der Galerie für Besucher (nur Owner und Moderation, wie Entwürfe); kein Bild in der Galerie bei „intern“ außer einem einzeln freigegebenen Cover |
+| E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Ort des Feldes: Transkript, dazu die Transformation (F1, F2 und F3 gebaut 08.12.2026; „intern“ wählbar seit F3). Nach Empfehlung entschieden mit F3: interne Dateien einer öffentlichen Library erscheinen nicht in der Galerie für Besucher (nur der Kreis der Library, wie Entwürfe); kein Bild in der Galerie bei „intern“ außer einem einzeln freigegebenen Cover |
 
 **Optionen zu E10 (aus Welle H4, 08.12.2026).** H4 hat gebaut, was nicht
 daran hängt: Für eine Library, deren Dateien die Web-Instanz selbst
