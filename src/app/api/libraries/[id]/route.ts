@@ -5,7 +5,8 @@ import { auth, currentUser } from '@/lib/auth/server';
 import { ClientLibrary, Library } from '@/types/library';
 import { LEGACY_STORAGE_FIELDS } from '@/lib/storage-connections/migration-plan';
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
-import { FreigabeFehler, pruefeMindestFreigabeAenderung } from '@/lib/freigabe/freigabe';
+import { FreigabeFehler } from '@/lib/freigabe/freigabe';
+import { pruefeMindestFreigabeAenderung } from '@/lib/freigabe/freigabe-auftrag';
 
 /**
  * E16/F1: Prueft `mindestFreigabe`, wenn der Aufruf sie mitschickt. Antwort 400

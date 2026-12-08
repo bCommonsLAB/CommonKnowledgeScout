@@ -9,7 +9,8 @@
 
 import 'server-only'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
-import { FreigabeFehler, freigabeFuerAuftrag, mindestFreigabeDerLibrary, type Freigabe } from '@/lib/freigabe/freigabe'
+import { FreigabeFehler, mindestFreigabeDerLibrary, type Freigabe } from '@/lib/freigabe/freigabe'
+import { freigabeFuerAuftrag } from '@/lib/freigabe/freigabe-auftrag'
 import { freigabeAusTwinDokument } from '@/lib/freigabe/freigabe-twin'
 
 /** Ergebnis je Datei: der Wert fuer den Auftrag oder der Grund der Ablehnung. */

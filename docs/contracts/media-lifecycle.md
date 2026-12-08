@@ -33,7 +33,7 @@ Verhalten der Medienablage:
 - Das Feld steht im Frontmatter des Transkripts und, wenn es eine gibt, der Transformation
   (Twin-Datei-Contract §3.2c). Gesetzt wird es mit dem ersten Twin aus dem Dialog
   „Aufbereiten & Publizieren“; der Server entscheidet den Wert beim Start
-  (`src/lib/freigabe/freigabe.ts`, `freigabeFuerAuftrag`).
+  (`freigabeFuerAuftrag` in `src/lib/freigabe/freigabe-auftrag.ts`).
 - **Fehlt das Feld, gilt „öffentlich“** (`freigabeDerDatei`, Bestandsregel). Ein unbekannter
   Wert ist ein Fehler.
 - **„Intern“ ist bis F2 gesperrt** (`INTERN_GEBAUT = false`): Dialog und Einstellungen zeigen den

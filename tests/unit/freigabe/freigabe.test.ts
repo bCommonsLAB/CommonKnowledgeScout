@@ -7,16 +7,14 @@ import {
   FREIGABE_VORGABE,
   FreigabeFehler,
   INTERN_GEBAUT,
-  freigabeAusAuftrag,
   freigabeDerDatei,
-  freigabeFuerAuftrag,
   haeltMindestEin,
   leseFreigabe,
   mindestFreigabeDerLibrary,
-  pruefeMindestFreigabeAenderung,
   vorauswahlFuerNeueDatei,
   waehlbareFreigaben,
 } from '@/lib/freigabe/freigabe'
+import { freigabeAusAuftrag, freigabeFuerAuftrag, pruefeMindestFreigabeAenderung } from '@/lib/freigabe/freigabe-auftrag'
 
 describe('Bestandsregel freigabeDerDatei', () => {
   it('fehlendes Feld gilt als oeffentlich und sagt, dass die Regel gegriffen hat', () => {

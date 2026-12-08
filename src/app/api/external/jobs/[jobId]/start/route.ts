@@ -61,7 +61,8 @@ import { readPhasesAndPolicies } from '@/lib/external-jobs/policies'
 import { generateShadowTwinFolderName, ensureShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { withRequestStorageCache } from '@/lib/storage/provider-request-cache'
-import { FREIGABE_FELD, freigabeAusAuftrag } from '@/lib/freigabe/freigabe'
+import { FREIGABE_FELD } from '@/lib/freigabe/freigabe'
+import { freigabeAusAuftrag } from '@/lib/freigabe/freigabe-auftrag'
 
 /**
  * Ableitung des Extract-Gates aus einem bereits berechneten ShadowTwinState.

@@ -746,9 +746,11 @@ darf Kopien interner Dateien nicht hochladen.
 - **Regeln an einer Stelle:** `src/lib/freigabe/freigabe.ts` — Werte,
   Vorgabe `oeffentlich`, Bestandsregel `freigabeDerDatei` (Feld fehlt =
   öffentlich, unbekannt = Fehler), Mindest-Freigabe der Library
-  (`mindestFreigabeDerLibrary`, je Datei nur strenger), Entscheid beim Start
-  (`freigabeFuerAuftrag`), Sperre `INTERN_GEBAUT`. Lesen aus dem Twin und
-  Liste lockererer Dateien: `freigabe-twin.ts`.
+  (`mindestFreigabeDerLibrary`, je Datei nur strenger), Sperre
+  `INTERN_GEBAUT`. Prüfungen beim Start und beim Speichern
+  (`freigabeFuerAuftrag`, `pruefeMindestFreigabeAenderung`):
+  `freigabe-auftrag.ts`. Lesen aus dem Twin und Liste lockererer Dateien:
+  `freigabe-twin.ts`.
 - **Ort:** `freigabe:` flach im Frontmatter des Transkripts und der
   Transformation (Twin-Datei-Contract §3.2c); bei Bildern und Markdown-Quellen
   in der Transformation, weil es dort kein Transkript gibt.
