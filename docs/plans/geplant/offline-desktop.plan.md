@@ -391,7 +391,8 @@ Domänen (gebaut 07.12.2026, Abschnitt „Gebaut (H3)“ unten). H3b Speichertyp
 „Dateien bei den Helfern“, Pfad je Rechner, Vorlagen schreiben (geplant,
 hängt an Z2). H4
 Aufträge über die Web-Instanz (gebaut 08.12.2026, Abschnitt „Gebaut (H4)“
-unten); Pool je Rechner und Secretary vom Gerät hängen an E10. H5 Messung.
+unten); Pool je Rechner und Secretary vom Gerät: E10 entschieden (Tickets,
+T1–T2), dazu die Freigabe je Datei (E16, F1–F4). H5 Messung.
 Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
 
 **Gebaut (07.12.2026):**
@@ -617,6 +618,72 @@ deren Secretary, wie im Browser.
   geschriebenen Adresse (Großbuchstaben, nicht die Haupt-Adresse) angelegt
   hat, sieht das Gerät nicht. Nicht live geprüft.
 
+### T1–T2 — Secretary mit Tickets der Web-Instanz (E10, entschieden 08.12.2026)
+
+Die Web-Instanz bleibt Treuhänderin: Sie hält alle Zugänge (Datenbank,
+Medienablage, Secretary, Speicher), ein Gerät nur seinen Geräte-Schlüssel.
+Für jeden Auftrag, den ein Gerät ausführt, stellt sie ein kurzlebiges Ticket
+aus, das sie mit ihrem Secretary-Schlüssel unterschreibt. Das Gerät schickt
+die Datei damit direkt an den Secretary und holt das Ergebnis ab. Die
+Web-Instanz sieht die Datei nie.
+
+- **T1 (Secretary-Repo):** Tickets annehmen (Unterschrift, Ablauf, genau ein
+  Routen-Pfad, Höchstgröße, Einmal-Nummer), Abholschlüssel je Auftrag statt
+  Dienst-Schlüssel, auf Wunsch kein Zwischenspeicher und Löschen von Eingabe
+  und Ergebnis nach dem Abholen. Geprüft 08.12.: Heute nimmt der Secretary
+  nur seinen einen Dienst-Schlüssel an; das Realtime-Ticket
+  (`secretary/realtime-ticket.ts`) ist ein Ticket des Sprachmodell-Anbieters,
+  keines, das der Secretary prüft.
+- **T2 (hier):** Fern-Aufruf „Ticket ausstellen“ mit Rechteprüfung
+  (Mitgestalten), Aufruf des Secretary mit Ticket und Abholen auf dem Gerät
+  (`offline-callback.ts` als Vorbild). Fragen stellen in einer verbundenen
+  Library geht später über ein Ticket je Frage.
+- **PR #598** (Weg (c), Secretary-Zugang aufs Gerät) wird nicht gemergt.
+  Brauchbar bleiben die Wiederaufnahme über die Secretary-Job-Id und ein von
+  Hand eingetragener eigener Secretary; der Fern-Aufruf `secretary.zugang`
+  entfällt.
+
+### F1–F4 — Freigabe einer Datei: intern oder öffentlich (E16, 08.12.2026)
+
+Bisher geht KnowledgeScout davon aus, dass jede Datei veröffentlicht wird:
+Bilder gehen schon beim Transkribieren in die Medienablage (öffentliche
+Adressen), beim Publizieren auch das Original. Neu sind zwei Fragen getrennt:
+
+1. **Wer gehört zum Kreis?** Das bestimmt die Library mit ihrer Betriebsart
+   (Me, We, Us aus `zielbild-betriebsarten`). Persönliches gehört in eine
+   eigene Library, nicht hinter einen Schalter an der Datei.
+2. **Darf diese Datei den Kreis verlassen?** Das ist die Freigabe je Datei:
+   `freigabe: intern | oeffentlich`, dazu einzeln `freigegebene_bilder`.
+
+Regeln (Owner 08.12.2026):
+
+- Die Freigabe gilt je Datei, nicht je Auftrag; Transkribieren,
+  Transformieren und Publizieren lesen denselben Wert. Sie steht flach im
+  Frontmatter des Shadow Twins.
+- Kein leerer Twin: Der Wert ist ein gut sichtbarer Schalter im Dialog, der
+  den ersten Twin erzeugt (meist „Transkription starten“), und wird damit
+  gespeichert.
+- Vorgabe ist „öffentlich“, also das heutige Verhalten mit frühem Hochladen
+  der Bilder (Titelbild-Wahl). Fehlt das Feld (Bestand), gilt „öffentlich“;
+  das steht so im Contract und in der Oberfläche.
+- „Intern“: nichts in die Medienablage außer einzeln freigegebenen Bildern;
+  Fragmente über ihre Datei-Kennung ohne Adresse; Transkript mit relativen
+  Bildpfaden; Publizieren nur mit Text, Metadaten und Vektoren; der Secretary
+  läuft ohne Zwischenspeicher und löscht nach dem Abholen.
+- Die Library kann eine Mindest-Freigabe vorgeben; je Datei nur strenger.
+  Wird sie erhöht, listet KnowledgeScout lockerere Dateien auf, statt sie
+  still zu ändern.
+- Wechsel öffentlich → intern löscht in der Medienablage, nach Rückfrage mit
+  dem Hinweis, dass öffentliche Adressen schon kopiert sein können.
+
+Wellen: **F1** Feld, Schalter, Mindest-Freigabe der Library; **F2**
+Extrahieren ohne Medienablage bei „intern“ (heute entstehen Fragmente nur
+über den Upload, `uploadBinaryFragment`); **F3** Transformation und Ingest
+lesen die Freigabe, Freigabe einzelner Bilder; **F4** Wechsel der Stufe.
+Mitzuziehen: `docs/contracts/media-lifecycle.md`, Twin-Datei-Contract,
+Library-Datei-Format, und der Medien-Aufbau aus Stufe 2 (`aufbau-medien*`)
+darf Kopien interner Dateien nicht hochladen.
+
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
 Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt
@@ -677,7 +744,13 @@ Zwei Wellen daraus gehören hierher:
 | H3 Verbundene Library schreiben | H2 | 1 Welle (gebaut 07.12.2026) | Opus |
 | H3b Dateien bei den Helfern, Pfad je Rechner | H3, Z2-Messung | 1 Welle | Opus |
 | H4 Aufträge über die Web-Instanz | H3 | 1 Welle (gebaut 08.12.2026) | Opus |
-| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, E10, H3b | 1–2 Wellen | Opus |
+| T1 Secretary nimmt Tickets an (Secretary-Repo) | E10 | 1 Welle | Opus |
+| T2 Tickets ausstellen, Secretary vom Gerät rufen | T1, H4 | 1 Welle | Opus |
+| F1 Freigabe je Datei: Feld, Schalter, Mindest-Freigabe | E16 | 1 Welle | Opus |
+| F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle | Opus |
+| F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle | Opus |
+| F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle | Opus |
+| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 1–2 Wellen | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
@@ -699,12 +772,13 @@ doppelte Pflege.
 | E8 | Einordnung in `STAND.md`: eigenes Vorhaben, Umzug der Datenhaltung eingeschlossen | ja |
 | E9 | Hauptversion: PostgreSQL 18 (Server) mit PGlite 0.5.x, oder 19 mit PGlite 0.6.x? (Probe, Abschnitt 9) | **entschieden: 18** (Owner 05.12.2026): Server PostgreSQL 18 (Image `pgvector/pgvector:0.8.7-pg18-bookworm`), Gerät PGlite 0.5.17 (PostgreSQL 18.7) mit `@electric-sql/pglite-pgvector` 0.0.18, Versionen fest gepinnt. Grund: 19.0 ist erst seit 19.11.2026 draußen, ohne Fehlerbehebungs-Version. Vor P7 und O3 neu prüfen (Todo `e9-hauptversion-pruefen`); bis dahin ist ein Wechsel ohne Datenübernahme möglich. |
 
-| E10 | (Q2, 07.12.2026) Secretary im Büro-Modus: wer ruft ihn, mit wessen Zugang? Hängt daran: Fragen stellen in einer verbundenen Library (H3 gesperrt), Aufträge, die das Gerät selbst ausführt (H4b). Optionen siehe unter der Tabelle. | offen; Empfehlung (b) nach Prüfung, ob der Secretary Tickets für Aufträge annimmt |
-| E11 | (Q3, 07.12.2026) Öffentliche Galerie einer Büro-Library: zeigt die Web-Instanz sie, obwohl sie die Dateien nicht hat? | offen |
+| E10 | (Q2, 07.12.2026) Secretary im Büro-Modus: wer ruft ihn, mit wessen Zugang? Hängt daran: Fragen stellen in einer verbundenen Library (H3 gesperrt), Aufträge, die das Gerät selbst ausführt (H4b). Optionen siehe unter der Tabelle. | **entschieden 08.12.2026: (b)** Tickets der Web-Instanz; kein Secretary-Zugang auf Geräten. Der Secretary nimmt Tickets noch nicht an (geprüft), daher Welle T1 im Secretary-Repo, dann T2 (Abschnitt 6) |
+| E11 | (Q3, 07.12.2026) Öffentliche Galerie einer Büro-Library: zeigt die Web-Instanz sie, obwohl sie die Dateien nicht hat? Dazu (08.12.2026): Wo liegt der Text einer Büro-Library? In der gemeinsamen Datenbank an der Web-Instanz oder nur auf den Geräten? Das ist eine Frage der Betriebsart, nicht der Freigabe einer Datei (E16) | offen; Owner klärt mit dem Team |
 | E12 | (Z2, 07.12.2026) Dateikennungen zwischen Rechnern auf einem NAS messen; danach entscheiden, ob die Kennung so bleibt oder aus dem Pfad entsteht. Hängt daran: H3b. | messen, dann entscheiden |
 | E13 | (Z3, 07.12.2026) Wie zeigt die App, dass eine Library „nur lokal“ bei bestehender Verbindung nichts sendet? | offen |
 | E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
+| E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Offen: Ort des Feldes (Empfehlung: Transkript), ob interne Dateien einer öffentlichen Library in der Galerie erscheinen (Empfehlung: nein), Bild in der Galerie bei „intern“ |
 
 **Optionen zu E10 (aus Welle H4, 08.12.2026).** H4 hat gebaut, was nicht
 daran hängt: Für eine Library, deren Dateien die Web-Instanz selbst
@@ -717,10 +791,12 @@ den Helfern, H3b) muss ein Gerät ausführen. Wer ruft dann den Secretary?
 | (b) Gerät mit Ticket der Web-Instanz | Ein Worker je Rechner (eigener Pool) holt Aufträge über die Fern-Route, liest die Dateien lokal und schickt sie mit einem kurzlebigen Ticket der Web-Instanz direkt an den Secretary (Vorbild `secretary/realtime-ticket.ts`); Ergebnis per Abholen statt Rückruf (`offline-callback.ts`) | Dateien gehen den kürzesten Weg; der Secretary-Zugang bleibt an der Web-Instanz; Kosten bleiben der Library zugeordnet | Ungeprüft, ob der Secretary Tickets für Aufträge annimmt; braucht Worker-Zugriffe über die Leitung (holen, Herzschlag, Fortschritt, Protokoll; rund 42 Methoden) und eine Fähigkeit am Auftrag für „nur auf Rechnern mit …“ |
 | (c) Eigener Secretary-Zugang des Geräts | Das Gerät ruft den Secretary mit einem Zugang aus seinen eigenen Einstellungen; die Web-Instanz verwaltet nur die Liste | Am einfachsten; unabhängig von der Web-Instanz | Zugangsdaten auf jedem Gerät (gegen den Grundsatz „Zugänge bleiben an der Web-Instanz“); Kosten je Gerät statt je Library; der Auftrag muss sichtbar sagen, welcher Zugang lief (kein stiller Wechsel) |
 
-Empfehlung: (b). Vorher in einer kleinen Probe prüfen, ob der Secretary
-Tickets für Aufträge annimmt; wenn nicht, (a) als Übergang für kleine
-Dateien. Fragen stellen (Chat) hängt an derselben Wahl und ginge mit (b)
-über ein Ticket je Frage.
+Entschieden (Owner 08.12.2026): (b). Grund: vertrauliche Dateien sollen
+weder bei der Web-Instanz noch in der Medienablage landen, und tausende
+Geräte sollen keinen Secretary-Zugang tragen, den niemand mehr überblickt.
+(a) entfällt, auch als Übergang. Der Secretary nimmt Tickets noch nicht an;
+das baut T1 im Secretary-Repo. Fragen stellen (Chat) geht später über ein
+Ticket je Frage.
 
 ## 9. Risiken
 
