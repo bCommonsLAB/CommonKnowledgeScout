@@ -18,8 +18,10 @@
  *
  * Ablehnungen des Secretary (401, 403, 409, 411, 413 …) kommen als
  * `SecretaryGeraetFehler` mit Klartext; die Web-Instanz verweigert ein
- * Ticket als `WebInstanzFehler`. Nicht hier: der Worker je Rechner, der
- * Auftraege ueber die Leitung holt (Welle H4b), und die Freigabe je Datei (F1–F4).
+ * Ticket als `WebInstanzFehler`. Gerufen vom Geraete-Zweig der Start-Route
+ * (`geraet-auftrag-ausfuehren.ts`, Welle H4b) fuer Auftraege, die dieses
+ * Geraet selbst ausfuehrt; die Freigabe je Datei entscheidet die Start-Route
+ * vorher (F1–F3).
  */
 import 'server-only'
 import type { ExternalJob } from '@/types/external-job'

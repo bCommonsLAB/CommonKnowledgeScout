@@ -13,6 +13,7 @@
  * - ShadowTwinServiceOptions: Optionen für Service-Erstellung
  */
 
+import { verlangeMedienablageDieserInstanz } from '@/lib/media/medienablage-der-library'
 import type { Library } from '@/types/library'
 import type { StorageProvider } from '@/lib/storage/types'
 import type { ArtifactKey, ArtifactKind } from '@/lib/shadow-twin/artifact-types'
@@ -483,6 +484,8 @@ export class ShadowTwinService {
       if (!libraryId) {
         throw new Error('Library-ID erforderlich für Azure-Upload')
       }
+      // H4b: Fuer eine verbundene Library ist die Ablage dieses Geraets kein Ort (laut statt verloren).
+      await verlangeMedienablageDieserInstanz(libraryId, `„${fileName}“ in die Medienablage laden`)
 
       // E16/F2, F3: Waechter, die letzte Sperre — zu einer internen Datei geht nichts in
       // die Medienablage, ausser einem einzeln freigegebenen Bild (`freigegebene_bilder`).

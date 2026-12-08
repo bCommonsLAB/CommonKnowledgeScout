@@ -136,7 +136,14 @@ const ALLES: Readonly<LibraryFaehigkeiten> = Object.freeze({
  * Helfern“, auf diesem Rechner ist ihr Ordner gewaehlt und die
  * Kennungspruefung bestanden. Dann oeffnet die App Archiv und Dateien fuer
  * Besitzerin und Co-Creators (Schreiben in den Ordner legt Twins an, das ist
- * Mitgestalten). Neue Auftraege bleiben gesperrt (H4b).
+ * Mitgestalten).
+ *
+ * Welle H4b: Mit `dateienHier` transkribiert dieses Geraet Audio und Video
+ * selbst (Pruefung beim Anlegen: `geraet-auftrag-pruefen.ts`). `auftraege`
+ * bleibt `false`, weil es „alle neuen Auftraege hier“ heisst und das
+ * Auftrags-Panel daran haengt, ob es nach Auftrags-ID loeschen und den Trace
+ * zeigen darf; die Liste fuehrt Auftraege beider Orte zusammen und steuert sie
+ * ueber `/steuern`. Der Hinweis nennt, was geht.
  */
 export function faehigkeitenAmDatenort(ort: Datenort, rolle?: FernRolle, dateienHier = false): Readonly<LibraryFaehigkeiten> {
   switch (ort.art) {
@@ -151,8 +158,10 @@ export function faehigkeitenAmDatenort(ort: Datenort, rolle?: FernRolle, dateien
           kennzeichen: 'verbunden',
           hinweis:
             `Diese Bibliothek liegt an der Web-Instanz ${ort.adresse}; ihre Dateien liegen im Ordner dieses Rechners. ` +
-            'Hier kannst du lesen, Sterne setzen, im Archiv mit den Dateien arbeiten und Vorlagen pflegen. ' +
-            'Einstellungen ändern, Fragen stellen und neue Aufträge gehen von dieser App aus noch nicht.',
+            'Hier kannst du lesen, Sterne setzen, im Archiv mit den Dateien arbeiten, Vorlagen pflegen und Audio ' +
+            'und Video transkribieren (dieses Gerät führt das aus, der Secretary kommt über ein Ticket der ' +
+            'Web-Instanz). Einstellungen ändern, Fragen stellen und andere neue Aufträge (PDF, Office, Bilder, ' +
+            'Transformation, Index) gehen von dieser App aus noch nicht.',
         }
       }
       return {
