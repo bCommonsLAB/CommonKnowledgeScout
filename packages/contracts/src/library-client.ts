@@ -99,6 +99,8 @@ export interface ClientLibrary {
     transcriptionLanguages?: string[];
     /** P6: Voreinstellung „Anhaenge als Text in die Suche" (kein Secret). */
     ingestSourceAppendix?: boolean;
+    /** E16/F1: Mindest-Freigabe der Dateien (`oeffentlich` Vorgabe, `intern`); je Datei nur strenger (kein Secret). */
+    mindestFreigabe?: 'oeffentlich' | 'intern';
     /** Agentensicht-Konventionen (Welle 1/3) — kein Secret, siehe StorageConfig.agentView. */
     agentView?: {
       enabled?: boolean;

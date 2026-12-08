@@ -463,6 +463,9 @@ export class LibraryService {
         transcriptionLanguages: Array.isArray(lib.config?.transcriptionLanguages) ? lib.config.transcriptionLanguages : [],
         // P6: Voreinstellung des Ingest-Anhangs; fehlt = AN (dokumentierter Standard), kein Secret.
         ingestSourceAppendix: lib.config?.ingestSourceAppendix !== false,
+        // E16/F1: Mindest-Freigabe der Dateien; fehlt = Vorgabe (Regel in src/lib/freigabe/freigabe.ts), kein Secret.
+        // Durchgereicht wie gespeichert: Ein unbekannter Wert bleibt sichtbar und faellt beim Lesen auf.
+        mindestFreigabe: lib.config?.mindestFreigabe,
         // Agentensicht-Konventionen (Welle 1/3): reine Scan-/Anzeige-Regeln, kein Secret.
         agentView: lib.config?.agentView,
         // Plan 2 · W-C: Kuratierung der „Inhalte erfassen"-Wizards (kein Secret).

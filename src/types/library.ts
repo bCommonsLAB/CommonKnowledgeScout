@@ -182,6 +182,14 @@ export interface StorageConfig {
   ingestSourceAppendix?: boolean;
 
   /**
+   * Mindest-Freigabe der Dateien dieser Library (Entscheid E16, Welle F1):
+   * `oeffentlich` (Vorgabe, auch wenn das Feld fehlt) oder `intern`. Je Datei
+   * geht es nur strenger; der Server prueft das beim Start eines Auftrags.
+   * Regeln: `src/lib/freigabe/freigabe.ts`. Steht in `library.json`. KEIN Secret.
+   */
+  mindestFreigabe?: 'oeffentlich' | 'intern';
+
+  /**
    * Agentensicht (Welle 1): Archiv-Konventionen sind ARCHIV-Wissen, nicht
    * Plattform-Wissen — deshalb pro Library konfigurierbar statt hartkodiert
    * (Projektauftrag F2). Fehlt das Feld, gelten die dokumentierten Defaults:
