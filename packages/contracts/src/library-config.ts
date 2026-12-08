@@ -16,7 +16,10 @@ import type { Locale } from '@ks/i18n'
  * Supported storage provider types.
  * Each type represents a different storage backend implementation.
  */
-export type StorageProviderType = 'local' | 'onedrive' | 'gdrive' | 'nextcloud' | 'inbox';
+export type StorageProviderType = 'local' | 'onedrive' | 'gdrive' | 'nextcloud' | 'inbox' | 'helfer';
+// 'helfer' (Welle H3b): „Dateien bei den Helfern“ — die Library an der Web-Instanz
+// hat keinen Speicherzugang; jede Desktop-App liest den Ordner ihres Rechners
+// (Pfad je Rechner in der Verbindungsdatei, nie an der Web-Instanz).
 // 'inbox' ist ein INTERNER, nur serverseitig konstruierter Provider (ADR-0004 II):
 // duenner, content-adressierter Blob-Bereich fuer die Quarantaene. Er ist KEIN vom
 // User waehlbarer Library-Typ — bewusst NICHT in den Settings-Formularen gelistet.

@@ -7,6 +7,8 @@ import { LEGACY_STORAGE_FIELDS } from '@/lib/storage-connections/migration-plan'
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 import { FreigabeFehler } from '@/lib/freigabe/freigabe';
 import { pruefeMindestFreigabeAenderung } from '@/lib/freigabe/freigabe-auftrag';
+import { grundGegenSpeichertyp } from '@/lib/storage/supported-types';
+import { getAuthCapabilities } from '@/lib/auth/capabilities';
 
 /**
  * E16/F1: Prueft `mindestFreigabe`, wenn der Aufruf sie mitschickt. Antwort 400
@@ -307,6 +309,11 @@ export async function PATCH(
     console.log(`[API] Config Keys:`, patchData.config ? Object.keys(patchData.config) : []);
     const altfelder = legacyStorageFieldsIn(patchData.config);
     if (altfelder.length > 0) return legacyStorageFieldsResponse(altfelder);
+    // Welle H3b: Speichertyp laut pruefen statt unbekannt speichern (no-silent-fallbacks).
+    if (patchData.type !== undefined) {
+      const typGrund = grundGegenSpeichertyp(patchData.type, getAuthCapabilities().multipleUsers);
+      if (typGrund) return NextResponse.json({ error: typGrund }, { status: 400 });
+    }
 
     // Bibliotheken des Benutzers laden
     const libraryService = LibraryService.getInstance();

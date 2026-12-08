@@ -89,9 +89,13 @@ export async function getServerProvider(userEmail: string, libraryId: string): P
   // 3) Effektiven Pfad bestimmen + Identitaets-Marker handhaben.
   // Nur fuer lokale Libraries relevant; remote Backends (OneDrive, Nextcloud, GDrive)
   // sind user-unabhaengig erreichbar und brauchen weder Override noch Marker.
+  // Welle H3b: Bei „Dateien bei den Helfern“ gilt der Ordner dieses Rechners
+  // (nach Kennungspruefung); an der Web-Instanz wirft die Aufloesung laut.
   const effectivePath = lib.type === 'local'
     ? await resolveLocalPathAndEnsureMarker({ lib, userEmail, isOwner })
-    : lib.path;
+    : lib.type === 'helfer'
+      ? await (await import('@/lib/verbindung/helfer-ordner')).helferOrdnerFuerZugriff(lib.id)
+      : lib.path;
 
   // Server-Kontext: Erstellt direkte Provider (z.B. WebDAV)
   // statt HTTP-Proxies, die eine Clerk-Session benoetigen wuerden.

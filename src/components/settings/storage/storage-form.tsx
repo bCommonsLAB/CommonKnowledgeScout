@@ -37,7 +37,9 @@ function StorageFormContent() {
 
   // Eingerichtet heisst: Pfad gesetzt und — bei nextcloud/onedrive — eine Verbindung gewaehlt.
   const brauchtVerbindung = activeLibrary.type === "nextcloud" || activeLibrary.type === "onedrive"
-  const isConfigured = !!activeLibrary.path && (!brauchtVerbindung || !!activeLibrary.storageConnectionId)
+  // „Dateien bei den Helfern“ (H3b) hat an der Web-Instanz keinen Pfad: der Typ allein ist eingerichtet.
+  const isConfigured = activeLibrary.type === "helfer"
+    || (!!activeLibrary.path && (!brauchtVerbindung || !!activeLibrary.storageConnectionId))
   const showWizard = wizardActive || !isConfigured
 
   if (showWizard) {

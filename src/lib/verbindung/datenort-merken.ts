@@ -53,25 +53,40 @@ async function verbindungZumAendern(): Promise<{ v: GespeicherteVerbindung; schr
   return v ? { v, schreiben: (n) => schreibeVerbindung(bruecke, n) } : null
 }
 
-/** Ersetzt die gemerkten Libraries nach einem Abruf der Liste. */
-export async function merkeLibrariesDerVerbindung(libraries: Omit<GemerkteLibrary, 'steckbrief'>[]): Promise<void> {
+/**
+ * Ersetzt die gemerkten Libraries nach einem Abruf der Liste. Steckbrief und
+ * Ordner dieses Rechners (H3b) bleiben, solange die Library in der Liste bleibt.
+ */
+export async function merkeLibrariesDerVerbindung(libraries: Omit<GemerkteLibrary, 'steckbrief' | 'dateien'>[]): Promise<void> {
   const z = await verbindungZumAendern()
   if (!z) throw new Error('Libraries einer Verbindung lassen sich ohne gespeicherte Verbindung nicht merken.')
-  const steckbriefe = new Map((z.v.libraries ?? []).map((l) => [l.id, l.steckbrief]))
-  const neu = { ...z.v, libraries: libraries.map((l) => ({ ...l, steckbrief: steckbriefe.get(l.id) })) }
+  const bisher = new Map((z.v.libraries ?? []).map((l) => [l.id, l]))
+  const neu = {
+    ...z.v,
+    libraries: libraries.map((l) => {
+      const alt = bisher.get(l.id)
+      return { ...l, steckbrief: alt?.steckbrief, ...(alt?.dateien ? { dateien: alt.dateien } : {}) }
+    }),
+  }
   await z.schreiben(neu)
   insVerzeichnis(neu)
   geladen = true
 }
 
-/** Merkt den Steckbrief einer geoeffneten Library; sie muss zur Verbindung gehoeren. */
-export async function merkeSteckbrief(libraryId: string, steckbrief: Record<string, unknown>): Promise<void> {
+/** Aendert den Eintrag einer gemerkten Library; sie muss zur Verbindung gehoeren. */
+export async function aendereGemerkteLibrary(libraryId: string, aenderung: (l: GemerkteLibrary) => GemerkteLibrary): Promise<GemerkteLibrary> {
   const z = await verbindungZumAendern()
   const libraries = z?.v.libraries ?? []
-  if (!z || !libraries.some((l) => l.id === libraryId)) {
-    throw new Error(`Library ${libraryId} gehört zu keiner gemerkten Verbindung.`)
-  }
-  await z.schreiben({ ...z.v, libraries: libraries.map((l) => (l.id === libraryId ? { ...l, steckbrief } : l)) })
+  const alt = libraries.find((l) => l.id === libraryId)
+  if (!z || !alt) throw new Error(`Library ${libraryId} gehört zu keiner gemerkten Verbindung.`)
+  const neu = aenderung(alt)
+  await z.schreiben({ ...z.v, libraries: libraries.map((l) => (l.id === libraryId ? neu : l)) })
+  return neu
+}
+
+/** Merkt den Steckbrief einer geoeffneten Library; sie muss zur Verbindung gehoeren. */
+export async function merkeSteckbrief(libraryId: string, steckbrief: Record<string, unknown>): Promise<void> {
+  await aendereGemerkteLibrary(libraryId, (l) => ({ ...l, steckbrief }))
 }
 
 /** Vergisst alle Libraries der Verbindung (widerrufen); die Verbindung selbst bleibt zum Trennen. */

@@ -13,7 +13,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Form, FormMessage } from '@ks/ui'
-import { Check, ChevronRight, Cloud, FolderOpen, Server } from "lucide-react"
+import { Check, ChevronRight, Cloud, FolderOpen, Server, Users } from "lucide-react"
+import { useAuthCapabilities } from "@/lib/auth/client"
 import { ConnectionPicker } from "./connection-picker"
 import { DirectoryStep, TestStep } from "./storage-wizard-steps"
 import type { UseStorageFormResult } from "./hooks/use-storage-form"
@@ -23,6 +24,15 @@ const PROVIDER_OPTIONS = [
   { type: "onedrive" as const, icon: Cloud, title: "Microsoft OneDrive", description: "Dateien liegen in Ihrem OneDrive — über eine Speicher-Verbindung Ihres Kontos." },
   { type: "nextcloud" as const, icon: Server, title: "Nextcloud (WebDAV)", description: "Dateien liegen in Ihrer Nextcloud — über eine Speicher-Verbindung Ihres Kontos." },
 ]
+
+/**
+ * Welle H3b: nur an einer Instanz mit mehreren Nutzern (Web-Instanz). Die
+ * Web-Instanz liest die Dateien nicht; jede Desktop-App waehlt ihren Ordner.
+ */
+const HELFER_OPTION = {
+  type: "helfer" as const, icon: Users, title: "Dateien bei den Helfern",
+  description: "Dateien liegen nur bei den Personen (z. B. auf dem NAS im Büro). Jede öffnet die Bibliothek in der Desktop-App und wählt dort ihren Ordner.",
+}
 
 const STEP_TITLES = ["Quelle", "Verbindung", "Verzeichnis", "Verbindungstest"]
 
@@ -40,6 +50,8 @@ export function StorageWizard({ hook, onFinished, canCancel }: StorageWizardProp
   const testStartedRef = useRef(false)
   const currentType = form.watch("type")
   const connectionId = form.watch("storageConnectionId") ?? ""
+  const { multipleUsers } = useAuthCapabilities()
+  const optionen = multipleUsers ? [...PROVIDER_OPTIONS, HELFER_OPTION] : PROVIDER_OPTIONS
 
   // Schritt 4: Verbindungstest automatisch starten (einmal pro Betreten)
   useEffect(() => {
@@ -55,6 +67,7 @@ export function StorageWizard({ hook, onFinished, canCancel }: StorageWizardProp
   }
 
   const isLocal = currentType === "local"
+  const isHelfer = currentType === "helfer"
   const onedriveOhneLogin = currentType === "onedrive" && activeConnection !== null && activeConnection.onedrive?.loggedIn !== true
 
   /** Speichern und weiter; bricht ab, wenn onSubmit einen Feldfehler setzt. */
@@ -88,7 +101,7 @@ export function StorageWizard({ hook, onFinished, canCancel }: StorageWizardProp
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">Woher kommen die Dokumente dieser Bibliothek?</p>
             <div className="grid gap-3 md:grid-cols-3">
-              {PROVIDER_OPTIONS.map(option => (
+              {optionen.map(option => (
                 <Card
                   key={option.type}
                   role="button"
@@ -104,7 +117,14 @@ export function StorageWizard({ hook, onFinished, canCancel }: StorageWizardProp
             </div>
             <div className="flex justify-between gap-2">
               {canCancel ? <Button type="button" variant="ghost" className="whitespace-nowrap" onClick={onFinished}>Abbrechen</Button> : <span />}
-              <Button type="button" className="whitespace-nowrap" onClick={() => setStep(isLocal ? 3 : 2)} disabled={!currentType}>Weiter</Button>
+              {isHelfer ? (
+                // Kein Verbindungs-, Verzeichnis- und Testschritt: hier gibt es keinen Speicherzugang zu pruefen.
+                <Button type="button" className="whitespace-nowrap" disabled={isLoading} onClick={() => void onSubmit(form.getValues()).then(onFinished)}>
+                  {isLoading ? "Speichert…" : "Übernehmen"}
+                </Button>
+              ) : (
+                <Button type="button" className="whitespace-nowrap" onClick={() => setStep(isLocal ? 3 : 2)} disabled={!currentType}>Weiter</Button>
+              )}
             </div>
           </div>
         )}
