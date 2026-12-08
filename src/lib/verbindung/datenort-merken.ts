@@ -74,13 +74,22 @@ export async function merkeSteckbrief(libraryId: string, steckbrief: Record<stri
   await z.schreiben({ ...z.v, libraries: libraries.map((l) => (l.id === libraryId ? { ...l, steckbrief } : l)) })
 }
 
-/** Vergisst alle Libraries der Verbindung (widerrufen); die Verbindung selbst bleibt zum Trennen. */
+/**
+ * Vergisst alle Libraries der Verbindung (widerrufen) und die dafuer
+ * uebernommenen Secretary-Zugaenge (E10); die Verbindung selbst bleibt zum
+ * Trennen, ein von Hand eingetragener Secretary auch.
+ */
 export async function vergissLibrariesDerVerbindung(): Promise<void> {
   vergissVerbundeneLibraries()
   const z = await verbindungZumAendern()
-  if (z?.v.libraries) {
+  if (z?.v.libraries || z?.v.secretary?.libraries) {
     const ohne: GespeicherteVerbindung = { ...z.v }
     delete ohne.libraries
+    if (ohne.secretary) {
+      const secretary = { ...ohne.secretary }
+      delete secretary.libraries
+      ohne.secretary = secretary
+    }
     await z.schreiben(ohne)
   }
 }

@@ -5,6 +5,8 @@
  */
 export type { VerbindungsStand } from "@/lib/verbindung/verbinden"
 export type { VerbundeneLibrariesAntwort, VerbundeneLibrary } from "@/lib/verbindung/verbundene-libraries"
+export type { SecretaryStand } from "@/lib/verbindung/secretary-zugang"
+export type { SecretaryHandStand } from "@/lib/verbindung/secretary-hand"
 
 /** Fehlertext einer Antwort ohne Erfolg. */
 export async function fehlerText(antwort: Response): Promise<string> {

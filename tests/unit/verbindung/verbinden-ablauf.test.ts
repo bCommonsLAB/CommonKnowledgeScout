@@ -13,6 +13,11 @@ vi.mock('@/lib/services/library-service', () => ({
     getInstance: () => ({
       getUserLibraries: async () => [{ id: 'web-lib', label: 'Gemeinsame Library' }],
       getSharedLibrariesForUser: async () => [],
+      // E10: die Library hat einen eigenen Secretary-Zugang; die Besitzerin bekommt ihn.
+      getLibrary: async (_email: string, id: string) => (id === 'web-lib'
+        ? { id, label: 'Gemeinsame Library', config: { secretaryService: { useCustomConfig: true, apiUrl: 'https://secretary.example.org', apiKey: 'sk-web-lib-geheim' } } }
+        : null),
+      isOwner: async (_email: string, id: string) => id === 'web-lib',
     }),
   },
 }))
@@ -135,8 +140,12 @@ describe('Libraries der Web-Instanz', () => {
     const antwort = await verbundeneLibrariesAbrufen(['lokal-lib'])
     expect(antwort).toEqual({
       status: 'ok', adresse: WEB,
-      libraries: [{ id: 'web-lib', label: 'Gemeinsame Library', rolle: 'owner', auchAufDiesemGeraet: false }],
+      libraries: [{
+        id: 'web-lib', label: 'Gemeinsame Library', rolle: 'owner', auchAufDiesemGeraet: false,
+        secretary: { art: 'uebernommen', seit: expect.any(String) },
+      }],
     })
+    expect(JSON.stringify(antwort)).not.toContain('sk-web-lib-geheim')
     expect(datenortDerLibrary('web-lib')).toEqual({ art: 'web-instanz', adresse: WEB })
   })
 

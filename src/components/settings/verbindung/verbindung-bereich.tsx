@@ -14,6 +14,8 @@ import { useCallback, useEffect, useState } from "react"
 import { Button, Input } from "@ks/ui"
 import { fehlerText, type VerbindungsStand } from "./verbindung-typen"
 
+const GeraetSecretary = dynamic(() => import("./geraet-secretary").then((m) => m.GeraetSecretary), { ssr: false })
+
 const VerbundeneLibrariesListe = dynamic(
   () => import("./verbundene-libraries-liste").then((m) => m.VerbundeneLibrariesListe),
   { ssr: false, loading: () => <p className="text-sm text-muted-foreground">Bibliotheken werden geladen…</p> },
@@ -109,6 +111,7 @@ export function VerbindungBereich() {
         {hinweis}
       </div>
       <VerbundeneLibrariesListe />
+      <GeraetSecretary />
     </div>
   )
 }

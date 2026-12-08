@@ -15,10 +15,28 @@ import { useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Badge, Button } from "@ks/ui"
 import { useLibraries, useSetActiveLibraryId, useSetLibraries } from "@ks/shell/react"
-import { fehlerText, type VerbundeneLibrariesAntwort, type VerbundeneLibrary } from "./verbindung-typen"
+import { fehlerText, type SecretaryStand, type VerbundeneLibrariesAntwort, type VerbundeneLibrary } from "./verbindung-typen"
 import { librariesNeuLaden, verbundeneLibraryOeffnen } from "./verbundene-library-oeffnen"
 
 const ROLLE = { owner: "eigene", "co-creator": "mitgestalten", reader: "lesen" } as const
+
+/** Secretary-Stand als kurzes Kennzeichen; der Grund steht im Tooltip (E10). */
+function SecretaryKennzeichen({ stand }: { stand: SecretaryStand }) {
+  switch (stand.art) {
+    case "uebernommen":
+      return <Badge variant="outline" title="Aufträge auf diesem Gerät rufen den Secretary mit dem Zugang der Bibliothek.">Secretary</Badge>
+    case "nur-lesen":
+      return null
+    case "ohne-zugang":
+      return <Badge variant="outline" title={stand.meldung}>ohne Secretary</Badge>
+    case "nicht-abgerufen":
+      return <Badge variant="outline" title={stand.meldung}>{stand.bisher ? "Secretary (alter Stand)" : "ohne Secretary"}</Badge>
+    default: {
+      const unbekannt: never = stand
+      throw new Error(`Unbekannter Secretary-Stand: ${JSON.stringify(unbekannt)}`)
+    }
+  }
+}
 
 function istAntwort(roh: unknown): roh is VerbundeneLibrariesAntwort {
   return roh !== null && typeof roh === "object" && typeof (roh as { status?: unknown }).status === "string"
@@ -108,6 +126,7 @@ export function VerbundeneLibrariesListe() {
                   <Badge variant="secondary">verbunden</Badge>
                   <Badge variant="outline">{ROLLE[lib.rolle]}</Badge>
                   {lib.auchAufDiesemGeraet && <Badge variant="destructive">auch auf diesem Gerät</Badge>}
+                  <SecretaryKennzeichen stand={lib.secretary} />
                 </div>
               </div>
               <Button
