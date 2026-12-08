@@ -818,8 +818,13 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Secretary damit und holt mit dem Abholschlüssel ab; eigener Secretary von
   Hand und Wiederaufnahme aus PR #598 übernommen; nicht live geprüft, weil
   der Secretary mit T1 noch nirgends läuft (Plan §6 „Gebaut (T2)“).
+  Welle F1 (08.12., Zweig offen): Freigabe je Datei — Feld `freigabe` im
+  Frontmatter von Transkript und Transformation (fehlt = öffentlich),
+  Schalter im Dialog „Aufbereiten & Publizieren“, Mindest-Freigabe der
+  Library in Einstellungen und `library.json`, Prüfung auf dem Server;
+  „intern“ bleibt bis F2 gesperrt (Plan §6 „Gebaut (F1)“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
-  Löschen nach Abholen; PR offen, nicht live), F1–F4 (Freigabe je Datei),
+  Löschen nach Abholen; PR offen, nicht live), F2–F4 (Freigabe je Datei),
   H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
   Messung Z2), H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5;
   Reste aus der Probe O3 im Plan

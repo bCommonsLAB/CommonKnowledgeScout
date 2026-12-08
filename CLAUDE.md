@@ -47,6 +47,7 @@ Bereich bereits getroffen sind (`docs/adr/`); Status **Aktiv** heißt bindend,
 | `src/lib/library/veroeffentlichung-*.ts`, `src/lib/repositories/shadow-twin-index-vermerk.ts` | shadow-twin-contracts; Twin-Datei-Contract [`§3.2b`](docs/concepts/twin-datei-contract.md) | `contracts-storage-twin` | **0015 (Akzeptiert)** |
 | `src/lib/library/instanzdaten-*.ts`, `src/lib/repositories/instanzdaten-repo.ts`, `src/lib/mcp/tools-instanzdaten.ts`, `scripts/instanzdaten-exportieren.ts` | instanzdaten-export-format, no-silent-fallbacks | — | **0015 (Akzeptiert)** |
 | `**/detail-view*.tsx`, `**/registry.ts`, `**/doc-meta-mappers.ts`, `**/validation.ts` | detail-view-type-checklist | `checklisten-erweiterung` | 0010 |
+| `src/lib/freigabe/**`, `src/app/api/library/*/freigabe/**` | media-lifecycle (Freigabe je Datei), no-silent-fallbacks; Twin-Datei-Contract [`§3.2c`](docs/concepts/twin-datei-contract.md); Plan `offline-desktop` §6 F1–F4 | `contracts-templates-media` | 0015 |
 | `src/lib/events/**`, `src/app/api/event-job/**`, `src/components/event-monitor/**` | — | — | **0001 (Aktiv)** |
 | `src/lib/gallery/**`, `src/app/api/library/*/favorites/**` | welle-3-iii-galerie-chat-contracts | `contracts-ui` | **0002 (Aktiv)** |
 | `src/lib/documents/gallery-sort.ts`, `src/lib/documents/stern-filter.ts`, `src/lib/repositories/source-user-states*`, `src/app/api/chat/*/docs/**`, `src/app/api/chat/*/facets/**` | no-silent-fallbacks | — | 0002, **0012 (Akzeptiert)** |
