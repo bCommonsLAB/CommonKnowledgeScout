@@ -13,6 +13,7 @@ import {
   haeltMindestEin,
   leseFreigabe,
   mindestFreigabeDerLibrary,
+  pruefeMindestFreigabeAenderung,
   vorauswahlFuerNeueDatei,
   waehlbareFreigaben,
 } from '@/lib/freigabe/freigabe'
@@ -108,5 +109,17 @@ describe('freigabeAusAuftrag', () => {
     expect(freigabeAusAuftrag({})).toBeUndefined()
     expect(freigabeAusAuftrag({ freigabe: 'oeffentlich' })).toBe('oeffentlich')
     expect(() => freigabeAusAuftrag({ freigabe: 'x' })).toThrow(FreigabeFehler)
+  })
+})
+
+describe('pruefeMindestFreigabeAenderung (PATCH/PUT der Library)', () => {
+  it('gleicher Wert: keine Pruefung (auch ein schon gespeichertes intern bleibt speicherbar)', () => {
+    expect(() => pruefeMindestFreigabeAenderung('intern', 'intern')).not.toThrow()
+  })
+  it('oeffentlich ist speicherbar, intern vor F2 nicht, Unbekanntes nie', () => {
+    expect(() => pruefeMindestFreigabeAenderung(undefined, 'oeffentlich')).not.toThrow()
+    expect(() => pruefeMindestFreigabeAenderung('oeffentlich', 'intern')).toThrow(/F2/)
+    expect(() => pruefeMindestFreigabeAenderung(undefined, 'alle')).toThrow(FreigabeFehler)
+    expect(() => pruefeMindestFreigabeAenderung('oeffentlich', null)).toThrow(FreigabeFehler)
   })
 })

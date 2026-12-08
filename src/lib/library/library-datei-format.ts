@@ -21,6 +21,7 @@
 
 import type { Library, StorageConfig } from '@/types/library'
 import { stripLibraryConfigSecrets } from './config-export'
+import { FREIGABE_WERTE, istFreigabe } from '@/lib/freigabe/freigabe'
 
 export const LIBRARY_DATEI_ORDNER = '.knowledgescout'
 export const LIBRARY_DATEI_NAME = 'library.json'
@@ -143,6 +144,12 @@ export function leseLibraryDateiText(text: string): LibraryDatei {
   }
   if (lib.icon !== undefined && typeof lib.icon !== 'string') throw new LibraryDateiFehler('Library-Datei: library.icon ist kein Text')
   if (!istObjekt(lib.config)) throw new LibraryDateiFehler('Library-Datei: library.config fehlt')
+  // E16/F1 (Contract §3): Die Mindest-Freigabe hat feste Werte; ein unbekannter ist ein Fehler, kein Ersatz.
+  if (lib.config.mindestFreigabe !== undefined && !istFreigabe(lib.config.mindestFreigabe)) {
+    throw new LibraryDateiFehler(
+      `Library-Datei: library.config.mindestFreigabe "${String(lib.config.mindestFreigabe)}" ist unbekannt (erlaubt: ${FREIGABE_WERTE.join(', ')})`,
+    )
+  }
   return roh as unknown as LibraryDatei
 }
 

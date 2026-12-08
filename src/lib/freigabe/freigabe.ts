@@ -198,3 +198,16 @@ export function freigabeAusAuftrag(parameters: Record<string, unknown> | undefin
   if (wert === undefined) return undefined
   return leseFreigabe(wert, 'Auftrag (parameters.freigabe)')
 }
+
+/**
+ * Pruefung auf dem Server, bevor die Mindest-Freigabe einer Library gespeichert
+ * wird (PATCH/PUT der Library). Bleibt der Wert gleich, ist nichts zu pruefen;
+ * ein neuer Wert muss bekannt und schon waehlbar sein („intern" erst ab F2).
+ * Wird die Mindest-Freigabe erhoeht, aendert KnowledgeScout keine Datei still;
+ * die Einstellungen listen lockerere Dateien auf (`dateienLockererAls`).
+ */
+export function pruefeMindestFreigabeAenderung(alt: unknown, neu: unknown): void {
+  if (neu === alt) return
+  const freigabe = leseFreigabe(neu, 'config.mindestFreigabe')
+  if (!istWaehlbar(freigabe)) throw new FreigabeFehler(INTERN_NOCH_NICHT_GEBAUT_TEXT)
+}

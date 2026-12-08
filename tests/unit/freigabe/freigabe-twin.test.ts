@@ -10,7 +10,10 @@ function record(frontmatter: Record<string, unknown>): ShadowTwinArtifactRecord 
 }
 
 function doc(name: string, artifacts: ShadowTwinDocument['artifacts']): ShadowTwinDocument {
-  return { libraryId: 'lib', sourceId: `id-${name}`, sourceName: name, parentId: 'root', userEmail: 'a@b.c', artifacts }
+  return {
+    libraryId: 'lib', sourceId: `id-${name}`, sourceName: name, parentId: 'root', userEmail: 'a@b.c', artifacts,
+    createdAt: '2026-12-08', updatedAt: '2026-12-08',
+  }
 }
 
 describe('freigabeAusTwinDokument', () => {
