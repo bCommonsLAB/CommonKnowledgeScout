@@ -14,6 +14,10 @@
  *   Preload, ohne Popups. Sobald es die Rück-Adresse erreicht, liefert es diese
  *   Adresse (mit Einmal-Code) und schließt sich.
  *
+ * - Ordner wählen (Welle H3b): der Ordner-Dialog des Systems für den Ordner
+ *   einer Library, deren Dateien bei den Helfern liegen. Liefert den Pfad
+ *   oder `null`, wenn die Person abbricht.
+ *
  * Nie im Protokoll: Inhalt der Ablage, Adressen mit Code.
  */
 const path = require('path');
@@ -115,11 +119,28 @@ function oeffneAnmeldeFenster({ BrowserWindow, eltern, startAdresse, rueckAdress
 }
 
 /**
+ * Ordner-Dialog des Systems; `null` bei Abbruch.
+ * @param {Pick<import('electron').Dialog, 'showOpenDialog'>} dialog
+ * @param {import('electron').BrowserWindow | null} eltern
+ * @param {string} titel
+ * @returns {Promise<string | null>}
+ */
+async function waehleOrdner(dialog, eltern, titel) {
+  const optionen = { title: titel, properties: /** @type {const} */ (['openDirectory']) };
+  const ergebnis = eltern && !eltern.isDestroyed()
+    ? await dialog.showOpenDialog(eltern, optionen)
+    : await dialog.showOpenDialog(optionen);
+  if (ergebnis.canceled || ergebnis.filePaths.length === 0) return null;
+  return ergebnis.filePaths[0];
+}
+
+/**
  * @param {{ safeStorage: import('electron').SafeStorage, BrowserWindow: typeof import('electron').BrowserWindow,
+ *   dialog?: Pick<import('electron').Dialog, 'showOpenDialog'>,
  *   userDataDir: string, elternFenster: () => import('electron').BrowserWindow | null, plattform?: string,
  *   zeitlimitMs?: number }} opts
  */
-function erstelleGeraeteBruecke({ safeStorage, BrowserWindow, userDataDir, elternFenster, plattform = process.platform, zeitlimitMs = ANMELDE_ZEITLIMIT_MS }) {
+function erstelleGeraeteBruecke({ safeStorage, BrowserWindow, dialog, userDataDir, elternFenster, plattform = process.platform, zeitlimitMs = ANMELDE_ZEITLIMIT_MS }) {
   const datei = ablagePfad(userDataDir);
   return {
     ablageSicher: () => ablageSicher(safeStorage, plattform),
@@ -144,6 +165,11 @@ function erstelleGeraeteBruecke({ safeStorage, BrowserWindow, userDataDir, elter
     anmeldeFenster(startAdresse, rueckAdresse) {
       return oeffneAnmeldeFenster({ BrowserWindow, eltern: elternFenster(), startAdresse, rueckAdresse, zeitlimitMs });
     },
+    /** @param {string} titel */
+    async ordnerWaehlen(titel) {
+      if (!dialog) throw new Error('Diese App kann keinen Ordner-Dialog öffnen.');
+      return waehleOrdner(dialog, elternFenster(), titel);
+    },
   };
 }
 
@@ -156,4 +182,4 @@ function registriereGeraeteBruecke(opts) {
   globalThis[BRUECKE_SCHLUESSEL] = erstelleGeraeteBruecke(opts);
 }
 
-module.exports = { BRUECKE_SCHLUESSEL, ablagePfad, erreichtRueckziel, erstelleGeraeteBruecke, registriereGeraeteBruecke };
+module.exports = { BRUECKE_SCHLUESSEL, ablagePfad, erreichtRueckziel, erstelleGeraeteBruecke, registriereGeraeteBruecke, waehleOrdner };

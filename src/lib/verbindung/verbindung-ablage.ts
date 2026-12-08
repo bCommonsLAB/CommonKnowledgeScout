@@ -24,6 +24,31 @@ import 'server-only'
 import { FERN_ROLLEN, type FernRolle } from '@/lib/geraete/fern-typen'
 import type { GeraeteBruecke } from './geraete-bruecke'
 
+/**
+ * Ergebnis der Kennungspruefung (Welle H3b): Sieht dieser Rechner die Dateien
+ * so wie die Web-Instanz? Nur `gleich` und `leer` geben die Dateien frei.
+ */
+export const PRUEF_ERGEBNISSE = ['gleich', 'leer', 'abweichend', 'nicht-gefunden', 'nicht-pruefbar'] as const
+export type PruefErgebnis = (typeof PRUEF_ERGEBNISSE)[number]
+
+export interface KennungsPruefung {
+  /** Der Ordner, fuer den geprueft wurde; ein anderer Ordner ist ungeprueft. */
+  pfad: string
+  am: string
+  ergebnis: PruefErgebnis
+  /** Zaehler der Stichprobe: Dokumente im Index, davon gleich, abweichend, fehlend, ohne Pfad in der Kennung. */
+  zahlen: { stichprobe: number; gleich: number; abweichend: number; fehlend: number; ohnePfad: number }
+  meldung: string
+}
+
+/** Ordner einer Library „Dateien bei den Helfern“ auf diesem Rechner (H3b). Nie an der Web-Instanz. */
+export interface HelferDateien {
+  pfad: string
+  gewaehltAm: string
+  /** Fehlt, solange nach der Wahl noch nicht geprueft wurde. */
+  pruefung?: KennungsPruefung
+}
+
 /** Eine Library der Verbindung, wie die App sie sich merkt. */
 export interface GemerkteLibrary {
   id: string
@@ -33,6 +58,8 @@ export interface GemerkteLibrary {
   auchAufDiesemGeraet: boolean
   /** Steckbrief (Sicht des Browsers, ohne Geheimnisse) nach dem ersten Oeffnen. */
   steckbrief?: Record<string, unknown>
+  /** Ordner auf diesem Rechner, nur bei Speichertyp „Dateien bei den Helfern“ (H3b). */
+  dateien?: HelferDateien
 }
 
 /** Eigener Secretary dieses Geraets, von Hand eingetragen (T2, aus PR #598). */
@@ -63,12 +90,29 @@ function istText(wert: unknown): wert is string {
   return typeof wert === 'string' && wert !== ''
 }
 
+function istObjekt(wert: unknown): wert is Record<string, unknown> {
+  return wert !== null && typeof wert === 'object' && !Array.isArray(wert)
+}
+
+function istPruefung(roh: unknown): roh is KennungsPruefung {
+  if (!istObjekt(roh) || !istObjekt(roh.zahlen)) return false
+  const z = roh.zahlen
+  return istText(roh.pfad) && istText(roh.am) && typeof roh.meldung === 'string'
+    && PRUEF_ERGEBNISSE.includes(roh.ergebnis as PruefErgebnis)
+    && ['stichprobe', 'gleich', 'abweichend', 'fehlend', 'ohnePfad'].every((k) => Number.isInteger(z[k]))
+}
+
+function istHelferDateien(roh: unknown): roh is HelferDateien {
+  return istObjekt(roh) && istText(roh.pfad) && istText(roh.gewaehltAm) && (roh.pruefung === undefined || istPruefung(roh.pruefung))
+}
+
 function istGemerkteLibrary(roh: unknown): roh is GemerkteLibrary {
-  if (roh === null || typeof roh !== 'object') return false
-  const { id, label, rolle, auchAufDiesemGeraet, steckbrief } = roh as Record<string, unknown>
+  if (!istObjekt(roh)) return false
+  const { id, label, rolle, auchAufDiesemGeraet, steckbrief, dateien } = roh
   return istText(id) && typeof label === 'string' && FERN_ROLLEN.includes(rolle as FernRolle)
     && typeof auchAufDiesemGeraet === 'boolean'
-    && (steckbrief === undefined || (steckbrief !== null && typeof steckbrief === 'object' && !Array.isArray(steckbrief)))
+    && (steckbrief === undefined || istObjekt(steckbrief))
+    && (dateien === undefined || istHelferDateien(dateien))
 }
 
 function istSecretaryAblage(roh: unknown): roh is SecretaryAblage {
