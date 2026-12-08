@@ -116,3 +116,21 @@ describe('resolveLibrarySecretaryConfig', () => {
     expect(r.override.overrideApiKey).toBeUndefined()
   })
 })
+
+describe('resolveLibrarySecretaryConfig mit Zugang des Geraets (E10)', () => {
+  const library = { config: { secretaryService: { useCustomConfig: true, apiUrl: 'https://maskiert.example.org', apiKey: 'sk-ma****1234', template: 'vortrag' } } }
+  const hand = { adresse: 'https://buero.example.org', schluessel: 'sk-hand' }
+  const uebernommen = { adresse: 'https://library.example.org', schluessel: 'sk-library' }
+
+  it('von Hand vor uebernommen; Transformationsfelder bleiben, direkter Weg an', () => {
+    const r = resolveLibrarySecretaryConfig(library, { hand, uebernommen })
+    expect(r.source).toBe('geraet-hand')
+    expect(r.override).toEqual({ overrideBaseUrl: 'https://buero.example.org', overrideApiKey: 'sk-hand' })
+    expect(r.effective).toMatchObject({ template: 'vortrag', useDirectConnection: true, apiKey: 'sk-hand' })
+    expect(resolveLibrarySecretaryConfig(library, { uebernommen }).source).toBe('geraet-uebernommen')
+  })
+
+  it('ohne Zugang des Geraets: Fehler, kein Ausweichen auf Steckbrief oder Umgebung', () => {
+    expect(() => resolveLibrarySecretaryConfig(library, {})).toThrow(/keinen Secretary-Zugang/)
+  })
+})

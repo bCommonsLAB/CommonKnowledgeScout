@@ -18,6 +18,7 @@
 
 import type { Library } from '@/types/library'
 import { getSecretaryConfig } from '@/lib/env'
+import { geraetZugangAnwenden, type GeraetSecretaryZugaenge, type GeraetZugangQuelle } from './secretary-geraet'
 
 export interface SecretaryUrlConfig {
   /** Library-spezifische API-URL (überschreibt ENV) */
@@ -42,7 +43,8 @@ export type LibrarySecretaryServiceConfig = NonNullable<NonNullable<Library['con
 export interface ResolvedLibrarySecretaryConfig {
   effective?: LibrarySecretaryServiceConfig
   override: SecretaryUrlConfig
-  source: 'library-custom' | 'env'
+  /** `geraet-*`: Zugang des Geraets fuer eine verbundene Library (E10, `secretary-geraet.ts`). */
+  source: 'library-custom' | 'env' | GeraetZugangQuelle
 }
 
 /** Mindest-Shape, das die Resolver-Funktion akzeptiert (bewusst klein, damit Tests einfach bleiben). */
@@ -67,11 +69,18 @@ export interface LibraryLikeForSecretaryConfig {
  *      - `source` = 'env'
  *
  * Fehlt `secretaryService` ganz, ist `effective` undefined und `override` leer.
+ *
+ * `geraet` (E10, 08.12.2026): nur fuer eine Library an einer verbundenen
+ * Web-Instanz, von `secretaryConfigDerLibrary` geladen. Dann gilt allein der
+ * Zugang des Geraets — von Hand vor uebernommen, ohne Zugang ein Fehler
+ * (`secretary-geraet.ts`); Library-Felder und Umgebung zaehlen nicht.
  */
 export function resolveLibrarySecretaryConfig(
   library: LibraryLikeForSecretaryConfig | null | undefined,
+  geraet?: GeraetSecretaryZugaenge,
 ): ResolvedLibrarySecretaryConfig {
   const cfg = library?.config?.secretaryService
+  if (geraet) return geraetZugangAnwenden(cfg, geraet)
   if (!cfg) {
     return { override: {}, source: 'env' }
   }

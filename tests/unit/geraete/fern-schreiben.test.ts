@@ -71,6 +71,17 @@ vi.mock('@/lib/repositories/auftraege-der-library', async (orig) => ({
   ...(await orig<object>()),
   auftraegeDerLibrary: async () => ({ abbrechen: h.merke('auftraege.abbrechen'), neuEinreihen: h.merke('auftraege.neuEinreihen') }),
 }))
+// E10: `secretary.zugang` liest nur; der Waechter zaehlt den Aufruf der einzigen Aufloesung.
+vi.mock('@/lib/external-jobs/secretary-url', async (orig) => {
+  const echt = await orig<typeof import('@/lib/external-jobs/secretary-url')>()
+  return {
+    ...echt,
+    resolveLibrarySecretaryConfig: (...args: Parameters<typeof echt.resolveLibrarySecretaryConfig>) => {
+      h.aufrufe.push({ was: 'secretary.zugang', args })
+      return echt.resolveLibrarySecretaryConfig(...args)
+    },
+  }
+})
 vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', async (orig) => ({
   ...(await orig<object>()), speichereVerbrauchAufruf: async (...args: unknown[]) => { h.aufrufe.push({ was: 'verbrauch', args }); return 'gespeichert' },
 }))
@@ -111,6 +122,7 @@ const BEISPIELE: Record<string, Record<string, unknown>> = {
   'verbrauch.haengeAufrufAn': { jobId: 'j1', schritt: 'extraktion', sourceItemId: 'q', aufruf: AUFRUF },
   'auftraege.abbrechen': { jobId: 'j1' },
   'auftraege.neuEinreihen': { jobId: 'j1' },
+  'secretary.zugang': {},
 }
 
 const SCHREIBENDE = [...FERN_AUFRUFE.entries()].filter(([, e]) => SCHREIB_RECHTE.has(e.recht)).map(([n, e]) => [n, e.recht] as const)
