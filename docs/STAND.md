@@ -813,8 +813,13 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Zugang aufs Gerät wird nicht gemergt); E16 — Freigabe je Datei „intern“
   oder „öffentlich“, der Kreis kommt von der Library (Plan §6 „T1–T2“,
   „F1–F4“).
+  Welle T2 (08.12., Zweig offen): Web-Instanz stellt Secretary-Tickets aus
+  (Fern-Aufruf `secretary.ticket`, Mitgestalten), das Gerät ruft den
+  Secretary damit und holt mit dem Abholschlüssel ab; eigener Secretary von
+  Hand und Wiederaufnahme aus PR #598 übernommen; nicht live geprüft, weil
+  der Secretary mit T1 noch nirgends läuft (Plan §6 „Gebaut (T2)“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
-  Löschen nach Abholen), T2 (Tickets ausstellen), F1–F4 (Freigabe je Datei),
+  Löschen nach Abholen; PR offen, nicht live), F1–F4 (Freigabe je Datei),
   H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
   Messung Z2), H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5;
   Reste aus der Probe O3 im Plan
