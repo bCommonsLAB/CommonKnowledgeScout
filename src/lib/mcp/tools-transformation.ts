@@ -20,6 +20,7 @@ import { INGEST_INPUT, entscheideIngest } from './ingest-entscheidung'
 import { JOB_HINWEIS, modellHinweis, runForSources, standardLlmModell, standardTemplate } from './tools-erschliessen-shared'
 import { starteTransformation } from './transformation-start'
 import { vorlageAktualisiertAm } from './tools-vorlagen'
+import { FREIGABE_INPUT } from './bruecke-freigabe'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 
 export const SOURCE_INPUTS = {
@@ -70,11 +71,12 @@ export function registerTransformationTool(server: McpServer): void {
           'false = nie neu schreiben: liegt schon eine Transformation dieser Vorlage vor, gibt es eine Absage OHNE Job.'),
         ...TRANSFORM_INPUTS,
         ...INGEST_INPUT,
+        freigabe: FREIGABE_INPUT,
         begruendung: BEGRUENDUNG,
       },
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
-    async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, folienAlsTabelle, anhangInSuche, ingest, begruendung }) => {
+    async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, folienAlsTabelle, anhangInSuche, ingest, freigabe, begruendung }) => {
       try {
         return await mitProtokoll({ werkzeug: 'transformation_starten', libraryId, akteur: mcpUserEmail(), begruendung, sourceId }, async () => {
           const userEmail = mcpUserEmail()
@@ -93,7 +95,7 @@ export function registerTransformationTool(server: McpServer): void {
             start: (source) => starteTransformation({
               library, libraryId, userEmail, provider, source,
               template: effectiveTemplate, llmModel: effectiveModell, zielsprache, erzwingen, vorlageAktualisiertAm: vorlageStand, optionen,
-              ingest: ingestEntscheidung.ingest,
+              ingest: ingestEntscheidung.ingest, freigabeWunsch: freigabe,
             }),
           })
           return jsonResult({

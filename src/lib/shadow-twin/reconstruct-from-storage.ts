@@ -19,6 +19,9 @@ import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import { LibraryService } from '@/lib/services/library-service'
 import { FileLogger } from '@/lib/debug/logger'
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
+import { darfInMedienablage } from '@/lib/freigabe/freigabe'
+import { freigabeDerQuelle } from '@/lib/freigabe/freigabe-start'
+import { upsertShadowTwinBinaryFragment } from '@/lib/repositories/shadow-twin-repo'
 
 /** Bekannte Bild-Endungen fuer Seiten-Renderings/Previews. */
 const IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i
@@ -77,6 +80,10 @@ function parsePageNumber(name: string): number | undefined {
  * (page_*, preview_*) aus dem Shadow-Twin-Ordner nach Azure und registriert sie
  * als binaryFragments. Nur im Mongo-Modus (Azure ist dort die Lese-Quelle); im
  * reinen Filesystem-Modus liegen die Bilder bereits am primaeren Ort.
+ *
+ * E16/F2: Ist die Datei intern (`freigabeDerQuelle`: Wert des Twins, sonst
+ * Mindest-Freigabe), wird nichts gespiegelt: Die Seitenbilder werden mit ihrer
+ * Datei-Kennung im Twin-Ordner registriert, ohne Adresse.
  */
 export async function reconstructPageImages(args: {
   provider: StorageProvider
@@ -93,6 +100,22 @@ export async function reconstructPageImages(args: {
 
   const imageFiles = items.filter((it) => it.type === 'file' && isReconstructablePageImage(it.metadata.name))
   if (imageFiles.length === 0) return 0
+
+  const freigabe = await freigabeDerQuelle({ libraryId, libraryConfig: library.config, sourceId: sourceItem.id })
+  if (!darfInMedienablage(freigabe)) {
+    const jetzt = new Date().toISOString()
+    for (const img of imageFiles) {
+      const name = img.metadata.name
+      const pageNumber = parsePageNumber(name)
+      await upsertShadowTwinBinaryFragment(libraryId, sourceItem.id, {
+        name, fileId: img.id, kind: 'image', mimeType: imageMimeFromName(name), size: img.metadata.size,
+        variant: PAGE_RENDER_RE.test(name) ? 'page-render' : 'preview', createdAt: jetzt,
+        ...(typeof pageNumber === 'number' ? { pageNumber } : {}),
+      })
+    }
+    FileLogger.info('shadow-twins/reconstruct', `Interne Datei: ${imageFiles.length} Seitenbild(er) ohne Medienablage registriert`, { sourceId: sourceItem.id })
+    return imageFiles.length
+  }
 
   const service = new ShadowTwinService({
     library,

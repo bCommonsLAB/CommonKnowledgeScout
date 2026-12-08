@@ -16,6 +16,8 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { mediaKindToJobType } from '@/lib/media-types'
 import type { ExternalJob } from '@/types/external-job'
 import { transformParameter, type TransformOptionen } from './transform-optionen'
+import type { Freigabe } from '@/lib/freigabe/freigabe'
+import { freigabeParameter } from './job-freigabe'
 import type { SourceRef } from './enqueue-secretary-job'
 
 /** Ueber die Bruecke erschliessbare Dokument-Arten (Rest: siehe media-types). */
@@ -71,6 +73,8 @@ export async function enqueueSourceDocumentJob(args: {
   erzwingen?: boolean
   /** Welle B: Lauf-Optionen der Transformation (P6), nur mit Template sinnvoll. */
   optionen?: TransformOptionen
+  /** E16/F2: entschiedene Freigabe der Datei (Bruecke: `freigabeDerQuelle`); fehlt sie, entscheidet die Start-Route. */
+  freigabe?: Freigabe
   /** Welle I: Ingest nur auf ausdruecklichen Wunsch — siehe `buildSourceTranscribeJob`. */
   ingest: boolean
   /** Nur PDF: welche Seitenbilder die Extraktion ablegt; weggelassen = `alle`. */
@@ -136,6 +140,7 @@ export async function enqueueSourceDocumentJob(args: {
       targetLanguage,
       ...(template ? { template } : {}),
       ...transformParameter(args.optionen),
+      ...freigabeParameter(args.freigabe),
       // Welle ST8 (Live-Befund 28.08.2026): Ohne dieses Feld faellt der
       // Secretary auf SEINEN Default zurueck — und der stand tagelang auf
       // `deepseek/deepseek-v4-flash-latest`, einer Modell-Id, die es bei

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * E16/F1: Die Start-Route prueft die Freigabe je Datei auf dem Server —
- * Mindest-Freigabe der Library, bestehender Twin, „intern" erst ab F2 — und
+ * Mindest-Freigabe der Library, bestehender Twin, „intern" erst ab F3 — und
  * legt den entschiedenen Wert als `parameters.freigabe` am Auftrag ab.
  * Clerk, Repositories, Library-Service, Event-Bus und Worker sind gemockt.
  */
@@ -78,10 +78,10 @@ describe('POST /api/pipeline/process — Freigabe je Datei (F1)', () => {
     expect(freigabeDesAuftrags()).toBe('oeffentlich')
   })
 
-  it('weist intern vor F2 ab, ohne Auftrag', async () => {
+  it('weist intern vor F3 ab, ohne Auftrag', async () => {
     const { body } = await post({ freigabe: 'intern' })
     expect(created).toHaveLength(0)
-    expect(body.failures?.[0].error).toMatch(/F2/)
+    expect(body.failures?.[0].error).toMatch(/F3/)
   })
 
   it('weist einen unbekannten Wert ab', async () => {

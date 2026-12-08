@@ -182,7 +182,7 @@ export async function PUT(
       // Speicher-Zugangsdaten liegen an der Speicher-Verbindung (Teil A)
       const altfelder = legacyStorageFieldsIn(updatedClientLibrary.config);
       if (altfelder.length > 0) return legacyStorageFieldsResponse(altfelder);
-      // E16/F1: Mindest-Freigabe auf dem Server pruefen (bekannt, „intern" erst ab F2).
+      // E16/F1: Mindest-Freigabe auf dem Server pruefen (bekannt, „intern" erst ab F3).
       const freigabeFehler = mindestFreigabeFehler(existingLibrary.config, updatedClientLibrary.config);
       if (freigabeFehler) return freigabeFehler;
       for (const [key, value] of Object.entries(updatedClientLibrary.config)) {
@@ -319,7 +319,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 });
     }
     
-    // E16/F1: Mindest-Freigabe auf dem Server pruefen (bekannt, „intern" erst ab F2).
+    // E16/F1: Mindest-Freigabe auf dem Server pruefen (bekannt, „intern" erst ab F3).
     const freigabeFehler = mindestFreigabeFehler(existingLibrary.config, patchData.config);
     if (freigabeFehler) return freigabeFehler;
 

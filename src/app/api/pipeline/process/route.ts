@@ -299,7 +299,7 @@ export async function POST(request: NextRequest) {
     const batchId = itemsToProcess.length > 1 ? crypto.randomUUID() : undefined
 
     // E16/F1: Freigabe je Datei auf dem Server pruefen (Mindest-Freigabe,
-    // bestehender Twin, „intern" erst ab F2) — nicht nur in der Oberflaeche.
+    // bestehender Twin, „intern" erst ab F3) — nicht nur in der Oberflaeche.
     let freigaben: Awaited<ReturnType<typeof freigabenFuerStart>>
     try {
       freigaben = await freigabenFuerStart({

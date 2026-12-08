@@ -107,6 +107,8 @@ export interface BatchRow {
   hinweis?: string
   /** Nur Audio: was nach der Transkription kommt (Pruefung und Sprecher im Reiter „Korrektur"). */
   transkription?: { naechsterSchritt: string }
+  /** E16/F2: Freigabe, mit der der Auftrag laeuft (`bruecke-freigabe.ts`). */
+  freigabe?: string
 }
 
 /**

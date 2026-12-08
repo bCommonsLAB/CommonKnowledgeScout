@@ -463,6 +463,23 @@ export async function POST(
       return NextResponse.json({ error: 'Quelle unvollständig' }, { status: 400 })
     }
 
+    // E16/F2: Auftraege ohne Freigabe (Bruecke, Wizard, Secretary-Routen, Stapel)
+    // bekommen sie hier nach derselben Regel wie der Dialog: Wert des bestehenden
+    // Twins, sonst Mindest-Freigabe der Library. Extraktion, Callback und Stempel
+    // lesen danach `parameters.freigabe`.
+    try {
+      const { freigabeAmAuftragSicherstellen } = await import('@/lib/freigabe/freigabe-am-auftrag')
+      const amAuftrag = await freigabeAmAuftragSicherstellen({
+        repo, jobId, libraryId: job.libraryId, sourceId: src.itemId, parameters: job.parameters,
+      })
+      if (amAuftrag.entschieden) job = { ...job, parameters: { ...(job.parameters ?? {}), freigabe: amAuftrag.freigabe } }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      FileLogger.error('start-route', 'Freigabe des Auftrags nicht entscheidbar', { jobId, error: message })
+      await repo.setStatus(jobId, 'failed', { error: { code: 'freigabe_ungueltig', message } })
+      return NextResponse.json({ error: message }, { status: 400 })
+    }
+
     // Request-lokales Caching für Storage-Reads aktivieren (reduziert redundante list/get/path Calls)
     provider = withRequestStorageCache(provider)
     

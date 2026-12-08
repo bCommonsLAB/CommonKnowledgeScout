@@ -20,8 +20,10 @@ vi.mock('@/lib/services/azure-storage-service', () => ({
   calculateImageHash: () => 'hash123',
 }))
 const upsert = vi.fn(async () => undefined)
+// E16/F2: der Waechter liest die Freigabe der Quelle (hier: kein Twin → Mindest-Freigabe „oeffentlich“)
 vi.mock('@/lib/repositories/shadow-twin-repo', () => ({
   upsertShadowTwinBinaryFragment: (...a: unknown[]) => upsert(...a),
+  getShadowTwinsBySourceIds: async () => new Map(),
 }))
 
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
