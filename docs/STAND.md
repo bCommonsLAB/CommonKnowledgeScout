@@ -808,8 +808,17 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   einreihen (Mitgestalten); ausgeführt vom Worker der Web-Instanz mit deren
   Secretary; Auftrags-Panel mit Klartext; neue Aufträge bleiben laut gesperrt
   (H3b, E10; Optionen für E10 im Plan §8).
+  E10 entschieden 08.12. (c), gebaut (Zweig offen, auf H4 gestapelt):
+  Die App übernimmt beim Verbinden je Library den Secretary-Zugang
+  (Fern-Aufruf `secretary.zugang`, Mitgestalten; Leserinnen nichts),
+  verschlüsselt in der Verbindungsdatei; eigener Secretary von Hand mit
+  Vorrang; eine Auflösung `resolveLibrarySecretaryConfig`; Ergebnis nach
+  Abbruch beim Secretary abholen statt neu senden (PDF, Office). Offen:
+  Schlüssel je Gerät (braucht den Secretary, Aufträge S1–S4 im Plan §6
+  „Gebaut (E10)“), drei Owner-Fragen dort.
   Geplant: H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
-  Messung Z2), Aufträge auf dem Gerät nach Entscheid E10, H5; Reste aus der Probe O3 im Plan
+  Messung Z2), H4b Aufträge auf dem Gerät (Pool je Rechner, Aufrufer auf
+  `secretaryConfigDerLibrary` umstellen), H5; Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
   angenäherter Vektorindex)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):

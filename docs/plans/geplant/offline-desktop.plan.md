@@ -391,7 +391,7 @@ Domänen (gebaut 07.12.2026, Abschnitt „Gebaut (H3)“ unten). H3b Speichertyp
 „Dateien bei den Helfern“, Pfad je Rechner, Vorlagen schreiben (geplant,
 hängt an Z2). H4
 Aufträge über die Web-Instanz (gebaut 08.12.2026, Abschnitt „Gebaut (H4)“
-unten); Pool je Rechner und Secretary vom Gerät hängen an E10. H5 Messung.
+unten); Pool je Rechner hängt an H4b, der Secretary-Zugang des Geräts ist gebaut (E10, Abschnitt „Gebaut (E10)“ unten). H5 Messung.
 Geräte-Schlüssel nur für bestimmte Libraries: später (Frage 4).
 
 **Gebaut (07.12.2026):**
@@ -617,6 +617,94 @@ deren Secretary, wie im Browser.
   geschriebenen Adresse (Großbuchstaben, nicht die Haupt-Adresse) angelegt
   hat, sieht das Gerät nicht. Nicht live geprüft.
 
+**Gebaut (E10, 08.12.2026):** Owner-Entscheid E10 (c), siehe §8.
+
+- **Befund Secretary (nur gelesen, Stand 08.12.2026).** Der Secretary kennt
+  genau einen Schlüssel (Umgebung `SECRETARY_SERVICE_API_KEY`, geprüft in
+  `src/api/auth.py`): keine Liste, kein Anlegen oder Sperren einzelner
+  Schlüssel, keine Zuordnung zu Gerät oder Library; Verbrauch zählt er nach
+  den Kopfzeilen `X-Library-Id`/`X-Job-Id` (`request_metrics`, 365 Tage),
+  nicht nach Schlüssel. Aufträge mit Nummer (PDF, Office: Antwort 202)
+  liegen in der Sammlung `jobs` ohne Ablaufzeit; `GET /api/jobs/<id>` und
+  `GET /api/jobs/<id>/stream` liefern das Ergebnis später, mit jedem
+  gültigen Schlüssel. Synchrone Wege (Audio, Video, Text) haben keine
+  Nummer, nur einen Zwischenspeicher (Audio nach Dateiname, nicht Inhalt).
+  Daraus: Punkt 2 bleibt offen, gebaut ist der Übergang; Punkt 5 ist gebaut
+  für PDF und Office.
+- **Fern-Aufruf `secretary.zugang`** (`src/lib/geraete/fern-secretary.ts`),
+  Recht `library-mitgestalten`: Besitzerin und Co-Creators bekommen Adresse
+  und Schlüssel einer Library mit **eigenem** Zugang (`useCustomConfig`,
+  aufgelöst über `resolveLibrarySecretaryConfig`), Leserinnen 403, fremde
+  Library 403, widerrufenes Gerät 401. Nutzt die Library den Secretary der
+  Web-Instanz (Umgebung), gibt die Web-Instanz **keinen** Schlüssel mit:
+  `zugang: null` mit Grund `library-ohne-eigenen-zugang` (Owner-Frage unten).
+  Protokoll: „Secretary-Zugang übergeben“ mit Library und Geräte-Kennung,
+  nie der Schlüssel. Form der Antwort: `src/lib/geraete/secretary-zugang-typen.ts`.
+- **Gerät, Übernahme** (`src/lib/verbindung/secretary-zugang.ts`): Nach
+  jedem Abruf der Liste (also gleich nach dem Verbinden und bei „Neu
+  laden“) fragt die App je Library, in der sie mitgestaltet; Leserinnen
+  fragt sie gar nicht. Ablage verschlüsselt in der Verbindungsdatei unter
+  `secretary.libraries`, getrennt von der Library-Liste. Getauschter
+  Schlüssel kommt beim nächsten Abruf an; herabgestufte Rolle, Library nicht
+  mehr in der Liste oder ohne eigenen Zugang: gelöscht; Web-Instanz nicht
+  erreichbar: der bisherige bleibt und der Stand sagt es. Widerrufenes Gerät:
+  alle übernommenen weg. Die Liste zeigt je Library nur den Stand
+  (Kennzeichen „Secretary“, „ohne Secretary“, Grund im Tooltip).
+- **Gerät, von Hand** (`src/lib/verbindung/secretary-hand.ts`, Route
+  `/api/verbindung/secretary`, Bereich unter Einstellungen → Verbindung):
+  Adresse (https, http nur für diesen Rechner, Pfad bleibt) und Schlüssel,
+  gilt für alle verbundenen Libraries dieses Geräts, verschlüsselt in der
+  Verbindungsdatei unter `secretary.hand`. GET/PUT antworten mit Adresse
+  und Zeitpunkt, nie mit dem Schlüssel. Lokale Libraries behalten ihre
+  eigenen Einstellungen.
+- **Eine Auflösung:** `resolveLibrarySecretaryConfig(library, geraet?)`
+  (`secretary-url.ts`, Regel in `secretary-geraet.ts`). Mit `geraet` gilt
+  allein der Zugang des Geräts: von Hand vor übernommen, ohne beides ein
+  Fehler (`OhneSecretaryZugangFehler`); Steckbrief-Felder (Schlüssel dort
+  maskiert) und Umgebung zählen nicht; direkter Weg (`useDirectConnection`).
+  `source` nennt `geraet-hand` oder `geraet-uebernommen`. Geladen wird
+  `geraet` nur von `secretaryConfigDerLibrary` (`secretary-config-der-library.ts`,
+  Wahl über `waehleUmsetzung`). Heute ruft sie noch niemand: Neue Aufträge
+  für verbundene Libraries bleiben gesperrt (H4). **H4b** stellt die 14
+  Aufrufer von `resolveLibrarySecretaryConfig` (Start, Rückruf,
+  Archiv-Download, Verbrauch) gemeinsam um, sonst Konfig-Drift.
+- **Verbrauch je Library:** unverändert über
+  `erschliessungVerbrauchSpeicher(libraryId)` (H3); es gibt kein Feld je
+  Gerät. Der Secretary zählt seinerseits nach `X-Library-Id`.
+- **Wiederaufnahme (Punkt 5)** (`src/lib/external-jobs/secretary-wiederaufnahme*.ts`,
+  Start-Route): Auf dem direkten Weg merkt sich der Auftrag nach dem 202
+  die Nummer des Secretary samt Adresse unter
+  `parameters.timings.secretary.wiederaufnahme`, bis die eigene
+  Rückruf-Route das Ergebnis angenommen hat. Startet derselbe Auftrag
+  erneut (neu eingereiht, verwaist neu gestartet), fragt die Start-Route
+  zuerst den Secretary: fertig oder in Arbeit → Ergebnis über den Strom
+  abholen, nicht neu senden; unbekannt (404), gescheitert, anderer
+  Secretary oder Merker unlesbar → neu senden, Grund im Protokoll
+  (`secretary_wiederaufnahme`); Secretary nicht erreichbar → Auftrag
+  scheitert mit `offline_error`, Merker bleibt. Gilt auch für lokale
+  Libraries der Desktop-App. Die Leitung (H4) schickt `parameters` nicht.
+- **Offen:** (2) eigener Schlüssel je Gerät — braucht den Secretary
+  (Auftrag S1 unten). Owner-Fragen: (a) Soll eine Library ohne eigenen
+  Zugang den Zugang der Web-Instanz an Geräte geben? Heute nein, weil er dem
+  Betrieb gehört und für alle Libraries gälte. (b) Darf ein eigener
+  Secretary im Büro über `http://` im lokalen Netz laufen? Heute nur https
+  (der Schlüssel geht mit jedem Aufruf mit). (c) Der Steckbrief
+  (`library.lesen`, auch für Leserinnen) und der Browser zeigen den
+  Library-Schlüssel maskiert mit den ersten sechs und letzten vier Zeichen
+  (`maskApiKey`); ob das so bleiben soll, gehört zu E15 oder einer eigenen
+  Prüfung.
+- **Aufträge für das Secretary-Repo** (dort nichts geändert):
+  S1 mehrere Schlüssel mit Kennung (anlegen, einzeln sperren, Kennung im
+  Verbrauch), Verwaltung über eine geschützte Route, damit die Web-Instanz
+  je Gerät einen ausstellen und beim Widerruf des Geräts sperren kann.
+  S2 Aufträge an den Schlüssel binden, der sie angelegt hat (heute liest
+  jeder gültige Schlüssel jeden Auftrag samt Ergebnis). S3 Ablaufzeit für
+  `jobs` und Aufräumen der Ergebnisdateien (heute weder TTL noch Aufräumen;
+  die TTL der Zwischenspeicher greift nicht, weil der Index auf einem Feld
+  liegt, das kein Dokument trägt). S4 Bei mitgeschickter `jobId` und
+  Rückruf antworten PDF und Audio mit der fremden Nummer, unter der
+  `GET /api/jobs/<id>` nichts findet; beide Nummern zurückgeben.
+
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
 Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt
@@ -677,7 +765,8 @@ Zwei Wellen daraus gehören hierher:
 | H3 Verbundene Library schreiben | H2 | 1 Welle (gebaut 07.12.2026) | Opus |
 | H3b Dateien bei den Helfern, Pfad je Rechner | H3, Z2-Messung | 1 Welle | Opus |
 | H4 Aufträge über die Web-Instanz | H3 | 1 Welle (gebaut 08.12.2026) | Opus |
-| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, E10, H3b | 1–2 Wellen | Opus |
+| E10 Secretary-Zugang des Geräts, Wiederaufnahme | H4 | 1 Welle (gebaut 08.12.2026) | Opus |
+| H4b Aufträge auf dem Gerät (Pool je Rechner) | H4, E10, H3b | 1–2 Wellen | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
@@ -699,14 +788,14 @@ doppelte Pflege.
 | E8 | Einordnung in `STAND.md`: eigenes Vorhaben, Umzug der Datenhaltung eingeschlossen | ja |
 | E9 | Hauptversion: PostgreSQL 18 (Server) mit PGlite 0.5.x, oder 19 mit PGlite 0.6.x? (Probe, Abschnitt 9) | **entschieden: 18** (Owner 05.12.2026): Server PostgreSQL 18 (Image `pgvector/pgvector:0.8.7-pg18-bookworm`), Gerät PGlite 0.5.17 (PostgreSQL 18.7) mit `@electric-sql/pglite-pgvector` 0.0.18, Versionen fest gepinnt. Grund: 19.0 ist erst seit 19.11.2026 draußen, ohne Fehlerbehebungs-Version. Vor P7 und O3 neu prüfen (Todo `e9-hauptversion-pruefen`); bis dahin ist ein Wechsel ohne Datenübernahme möglich. |
 
-| E10 | (Q2, 07.12.2026) Secretary im Büro-Modus: wer ruft ihn, mit wessen Zugang? Hängt daran: Fragen stellen in einer verbundenen Library (H3 gesperrt), Aufträge, die das Gerät selbst ausführt (H4b). Optionen siehe unter der Tabelle. | offen; Empfehlung (b) nach Prüfung, ob der Secretary Tickets für Aufträge annimmt |
+| E10 | (Q2, 07.12.2026) Secretary im Büro-Modus: wer ruft ihn, mit wessen Zugang? Hängt daran: Fragen stellen in einer verbundenen Library (H3 gesperrt), Aufträge, die das Gerät selbst ausführt (H4b). Optionen siehe unter der Tabelle. | **entschieden 08.12.2026: (c)** — Im Büro-Modus arbeitet jede Instanz möglichst autonom: direkter Zugriff aufs Dateisystem, gemeinsam ist nur die Datenbank, und jede App ruft den Secretary direkt auf, damit der Webserver nicht belastet wird. Einrichtung ohne Schlüssel-Abtippen: (1) Beim Verbinden übernimmt die App den Secretary-Zugang automatisch: Die Web-Instanz gibt je Library Adresse und Schlüssel mit (Fern-Aufruf, Recht mindestens `library-mitgestalten`, weil Aufträge Kosten erzeugen; Leserinnen bekommen keinen Schlüssel); die App legt ihn verschlüsselt in der Verbindungsdatei ab, nie in Oberfläche oder Protokoll; die Web-Instanz protokolliert nur, DASS übergeben wurde. (2) Ziel: ein eigener Secretary-Schlüssel je Gerät, einzeln widerrufbar zusammen mit dem Geräte-Schlüssel; Übergang, solange der Secretary das nicht kann: der Schlüssel der Library; Sperren = Schlüssel tauschen, Geräte holen den neuen beim nächsten Verbinden. (3) Ein eigener Secretary im Büro bleibt möglich: Adresse und Schlüssel je Gerät von Hand eintragbar; der Vorrang (Hand vor Übernahme) ist ausdrücklich, kein stilles Ausweichen. (4) Verbrauch bleibt je Library (H3-Weg `erschliessungVerbrauchSpeicher(libraryId)`), nicht je Gerät. (5) Später gewünscht: Ergebnis nach Abbruch/Neustart beim Secretary wieder abholen statt neu starten. Gebaut: Abschnitt „Gebaut (E10)“ in §6; offen: (2), Owner-Fragen dort. |
 | E11 | (Q3, 07.12.2026) Öffentliche Galerie einer Büro-Library: zeigt die Web-Instanz sie, obwohl sie die Dateien nicht hat? | offen |
 | E12 | (Z2, 07.12.2026) Dateikennungen zwischen Rechnern auf einem NAS messen; danach entscheiden, ob die Kennung so bleibt oder aus dem Pfad entsteht. Hängt daran: H3b. | messen, dann entscheiden |
 | E13 | (Z3, 07.12.2026) Wie zeigt die App, dass eine Library „nur lokal“ bei bestehender Verbindung nichts sendet? | offen |
 | E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
 
-**Optionen zu E10 (aus Welle H4, 08.12.2026).** H4 hat gebaut, was nicht
+**Optionen zu E10 (aus Welle H4, 08.12.2026; entschieden: (c), siehe Tabelle).** H4 hat gebaut, was nicht
 daran hängt: Für eine Library, deren Dateien die Web-Instanz selbst
 erreicht, führt sie die Aufträge aus. Für eine Büro-Library (Dateien nur bei
 den Helfern, H3b) muss ein Gerät ausführen. Wer ruft dann den Secretary?
