@@ -13,6 +13,7 @@
  * - ShadowTwinServiceOptions: Optionen für Service-Erstellung
  */
 
+import { bildAblageDerLibrary, bildAnWebInstanzLaden } from '@/lib/media/bild-ablage-der-library'
 import { verlangeMedienablageDieserInstanz } from '@/lib/media/medienablage-der-library'
 import type { Library } from '@/types/library'
 import type { StorageProvider } from '@/lib/storage/types'
@@ -484,8 +485,6 @@ export class ShadowTwinService {
       if (!libraryId) {
         throw new Error('Library-ID erforderlich für Azure-Upload')
       }
-      // H4b: Fuer eine verbundene Library ist die Ablage dieses Geraets kein Ort (laut statt verloren).
-      await verlangeMedienablageDieserInstanz(libraryId, `„${fileName}“ in die Medienablage laden`)
 
       // E16/F2, F3: Waechter, die letzte Sperre — zu einer internen Datei geht nichts in
       // die Medienablage, ausser einem einzeln freigegebenen Bild (`freigegebene_bilder`).
@@ -500,54 +499,65 @@ export class ShadowTwinService {
         )
       }
 
-      // Prüfe ob Container existiert
-      const containerExists = await azureStorage.containerExists(azureConfig.containerName)
-      if (!containerExists) {
-        throw new Error(`Azure Container '${azureConfig.containerName}' existiert nicht`)
-      }
-
-      // Scope basierend auf Kind (Bilder gehen zu 'books')
-      const scope: 'books' | 'sessions' = 'books'
-
-      // Prüfe ob Bild bereits existiert (Deduplizierung)
-      const existingUrl = await azureStorage.getImageUrlByHashWithScope(
-        azureConfig.containerName,
-        libraryId,
-        scope,
-        this.options.sourceId,
-        hash,
-        extension
-      )
-
+      // H4b-2: Fuer eine verbundene Library geht ein Bild in die Medienablage der Web-Instanz
+      // (`medien.bildHochladen`, den Pfad setzt sie); alles andere bleibt laut gesperrt, weil die
+      // Ablage dieses Geraets sonst niemand erreicht. Fuer Libraries dieser Instanz wie bisher.
+      const ablage = await bildAblageDerLibrary(libraryId)
       let azureUrl: string
-      if (existingUrl) {
-        // Bild existiert bereits, verwende vorhandene URL
-        azureUrl = existingUrl
-        FileLogger.info('shadow-twin-service', 'Binary-Fragment existiert bereits in Azure', {
-          fileName,
-          hash,
-          azureUrl,
+      if (ablage.art === 'web-instanz') {
+        if (kind !== 'image') await verlangeMedienablageDieserInstanz(libraryId, `„${fileName}“ in die Medienablage laden`)
+        azureUrl = await bildAnWebInstanzLaden(ablage.ort, {
+          quelle: this.options.sourceId, bereich: 'books', endung: extension, mimeType, inhalt: buffer, name: fileName,
         })
       } else {
-        // Upload nach Azure
-        azureUrl = await azureStorage.uploadImageToScope(
+        // Prüfe ob Container existiert
+        const containerExists = await azureStorage.containerExists(azureConfig.containerName)
+        if (!containerExists) {
+          throw new Error(`Azure Container '${azureConfig.containerName}' existiert nicht`)
+        }
+
+        // Scope basierend auf Kind (Bilder gehen zu 'books')
+        const scope: 'books' | 'sessions' = 'books'
+
+        // Prüfe ob Bild bereits existiert (Deduplizierung)
+        const existingUrl = await azureStorage.getImageUrlByHashWithScope(
           azureConfig.containerName,
           libraryId,
           scope,
           this.options.sourceId,
           hash,
-          extension,
-          buffer,
-          // Content-Type aus dem uebergebenen MIME-Typ — PDFs bekamen sonst
-          // das Bild-Etikett der Endungs-Tabelle (Befund 23.09.2026).
-          mimeType
+          extension
         )
-        FileLogger.info('shadow-twin-service', 'Binary-Fragment nach Azure hochgeladen', {
-          fileName,
-          hash,
-          azureUrl,
-          size,
-        })
+
+        if (existingUrl) {
+          // Bild existiert bereits, verwende vorhandene URL
+          azureUrl = existingUrl
+          FileLogger.info('shadow-twin-service', 'Binary-Fragment existiert bereits in Azure', {
+            fileName,
+            hash,
+            azureUrl,
+          })
+        } else {
+          // Upload nach Azure
+          azureUrl = await azureStorage.uploadImageToScope(
+            azureConfig.containerName,
+            libraryId,
+            scope,
+            this.options.sourceId,
+            hash,
+            extension,
+            buffer,
+            // Content-Type aus dem uebergebenen MIME-Typ — PDFs bekamen sonst
+            // das Bild-Etikett der Endungs-Tabelle (Befund 23.09.2026).
+            mimeType
+          )
+          FileLogger.info('shadow-twin-service', 'Binary-Fragment nach Azure hochgeladen', {
+            fileName,
+            hash,
+            azureUrl,
+            size,
+          })
+        }
       }
 
       // Fragment mit Azure-URL erstellen (inkl. variant für Thumbnail-Unterscheidung)

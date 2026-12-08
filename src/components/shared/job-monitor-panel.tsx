@@ -44,6 +44,8 @@ interface JobListItem {
   createdAt?: string;
   lastMessage?: string;
   lastProgress?: number;
+  /** H4b-2: Liegt in der Datenbank dieses Geraets (verbundene Library); Trace und Loeschen gehen hier. */
+  aufDiesemGeraet?: boolean;
 }
 
 function formatRelative(dateIso?: string): string {
@@ -1085,10 +1087,10 @@ export function JobMonitorPanel() {
                       <JobMonitorRowActions
                         item={item}
                         isTraceOpen={openTraces.has(item.jobId)}
-                        onToggleTrace={steuerung.hierAusfuehren ? toggleTrace : undefined}
+                        onToggleTrace={steuerung.hierAusfuehren || item.aufDiesemGeraet ? toggleTrace : undefined}
                         onRetry={steuerung.hierAusfuehren || steuerung.darfSteuern ? retryJob : undefined}
                         onAbort={!steuerung.hierAusfuehren && steuerung.darfSteuern ? abortJob : undefined}
-                        onDelete={steuerung.hierAusfuehren ? deleteJob : undefined}
+                        onDelete={steuerung.hierAusfuehren || item.aufDiesemGeraet ? deleteJob : undefined}
                         onCopyMarkdown={steuerung.hierAusfuehren ? copyJobMarkdown : undefined}
                       />
                       <StatusBadge status={item.status} />

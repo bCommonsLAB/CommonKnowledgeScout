@@ -10,7 +10,8 @@
  * zusammengefuehrt; eine Auftrags-ID gibt es nur an einem Ort (UUID). Ein
  * Fehler an einem Ort ist ein Fehler der ganzen Antwort, kein halbes Ergebnis.
  * Steuern geht dorthin, wo der Auftrag liegt: zuerst dieses Geraet, sonst die
- * Web-Instanz.
+ * Web-Instanz. Die Liste nennt die Auftraege dieses Geraets (`aufDiesemGeraet`),
+ * damit das Panel fuer sie Trace und Loeschen zeigt (H4b-2).
  */
 
 import 'server-only'
@@ -44,7 +45,8 @@ export function beideAuftraege(lokal: () => Promise<AuftraegeDerLibrary>, web: A
       const bis = { skip: 0, limit: seite.skip + seite.limit }
       const [l, w] = await Promise.all([(await lokal()).liste(userEmail, filter, bis), web.liste(userEmail, filter, bis)])
       const items = [...l.items, ...w.items].sort(neuesteZuerst).slice(seite.skip, seite.skip + seite.limit)
-      return { items, total: l.total + w.total }
+      const hier = new Set(l.items.map((j) => j.jobId))
+      return { items, total: l.total + w.total, aufDiesemGeraet: items.filter((j) => hier.has(j.jobId)).map((j) => j.jobId) }
     },
     async holen(userEmail, jobId) {
       return (await (await lokal()).holen(userEmail, jobId)) ?? web.holen(userEmail, jobId)

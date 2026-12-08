@@ -72,6 +72,14 @@ vi.mock('@/lib/repositories/auftraege-der-library', async (orig) => ({
   auftraegeDerLibrary: async () => ({ abbrechen: h.merke('auftraege.abbrechen'), neuEinreihen: h.merke('auftraege.neuEinreihen') }),
 }))
 vi.mock('@/lib/geraete/secretary-ticket-ausstellen', () => ({ ticketFuerLibrary: (...args: unknown[]) => { h.aufrufe.push({ was: 'secretary.ticket', args }); return { ok: true, ticket: 'p.s', adresse: 'https://s.example.org', ablauf: 1 } } }))
+vi.mock('@/lib/media/create-media-store', () => ({ resolveMediaConfig: () => ({ mode: 'azure', containerName: 'c' }) }))
+vi.mock('@/lib/services/azure-storage-service', () => ({
+  calculateImageHash: () => 'h16',
+  AzureStorageService: class {
+    async getImageUrlByHashWithScope() { return null }
+    async uploadImageToScope(...args: unknown[]) { h.aufrufe.push({ was: 'medien.bildHochladen', args }); return 'https://blob.example.org/x.png' }
+  },
+}))
 vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', async (orig) => ({
   ...(await orig<object>()), speichereVerbrauchAufruf: async (...args: unknown[]) => { h.aufrufe.push({ was: 'verbrauch', args }); return 'gespeichert' },
 }))
@@ -120,6 +128,7 @@ const BEISPIELE: Record<string, Record<string, unknown>> = {
   'auftraege.abbrechen': { jobId: 'j1' },
   'auftraege.neuEinreihen': { jobId: 'j1' },
   'secretary.ticket': { auftrag: 'job-1', pfad: '/api/audio/process', dateiGroesse: 10 },
+  'medien.bildHochladen': { quelle: 's1', bereich: 'books', inhaltsTyp: 'image/png', daten: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]).toString('base64') },
   'vorlagen.legeAn': { vorlage: { name: 'vortrag', metadata: { fields: [] }, systemprompt: 'S', markdownBody: '# T' } },
   'vorlagen.aendere': { id: 'x:vortrag', aenderung: { systemprompt: 'Neu' }, leeren: ['creation'], updatedAt: new Date(JETZT) },
   'vorlagen.loesche': { id: 'x:vortrag' },

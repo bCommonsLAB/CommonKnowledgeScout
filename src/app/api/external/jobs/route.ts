@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
       ? (statusParam.split(',').map(s => s.trim()).filter(Boolean) as ExternalJobStatus[])
       : undefined;
 
-    const { items, total, page: curPage, limit: curLimit } = await repo.listByUserWithFilters(userEmail, {
+    const { items, total, page: curPage, limit: curLimit, aufDiesemGeraet } = await repo.listByUserWithFilters(userEmail, {
       page,
       limit,
       status: statuses,
@@ -103,6 +103,8 @@ export async function GET(request: NextRequest) {
         createdAt: j.createdAt,
         lastMessage,
         lastProgress: typeof last?.progress === 'number' ? last.progress : undefined,
+        // H4b-2: Nur bei einer verbundenen Library gesetzt — Auftrag liegt in der Datenbank dieses Geraets.
+        ...(aufDiesemGeraet?.includes(j.jobId) ? { aufDiesemGeraet: true } : {}),
       };
     });
 

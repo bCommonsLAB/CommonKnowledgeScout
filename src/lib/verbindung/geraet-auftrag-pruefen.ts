@@ -8,7 +8,7 @@
  * (T2, E10). Ergebnisse (Twins, Verbrauch) gehen ueber die bestehenden
  * Fern-Aufrufe an die Web-Instanz (H3).
  *
- * Welle H4b, erste Haelfte: Erlaubt ist genau ein Fall, alles andere wirft
+ * Wellen H4b-1 und H4b-2: Erlaubt ist genau ein Fall, alles andere wirft
  * laut mit dem Grund:
  *
  * 1. Die Library ist aus der Verbindung dieses Geraets bekannt und die
@@ -16,14 +16,16 @@
  *    Web-Instanz prueft es beim Ticket noch einmal).
  * 2. Ihre Dateien liegen bei den Helfern, der Ordner dieses Rechners ist
  *    gewaehlt und die Kennungspruefung fuer genau diesen Ordner bestanden.
- * 3. Auftragsart Audio oder Video: Der Secretary antwortet dort sofort, es
- *    gibt nichts abzuholen und keine Bilder fuer die Medienablage.
+ * 3. Auftragsart Audio, Video (H4b-1, Secretary antwortet sofort), PDF oder
+ *    Office (H4b-2: Teile abholen und eingebettet an die Rueckruf-Route,
+ *    Bilder oeffentlicher Dateien ueber `medien.bildHochladen` in die
+ *    Medienablage der Web-Instanz, bei „intern“ bleiben sie im Ordner).
  * 4. Nur Transkribieren: Phasen `template` und `ingest` ausdruecklich aus.
  *    Transformation und Index brauchen Text-Routen und Einbettungen des
  *    Secretary, die noch kein Ticket annehmen (T1b).
  *
- * PDF, Office und Bilder (Abholen von Teilen, Bilder in die Medienablage der
- * Web-Instanz), Transformation und Index sind die zweite Haelfte (H4b-2).
+ * Bild-Auftraege (Bild-OCR, Bildanalyse) und Transformation und Index (T1b)
+ * bleiben gesperrt.
  */
 import 'server-only'
 import type { WebInstanzOrt } from '@/lib/db/umsetzung'
@@ -31,8 +33,8 @@ import type { ExternalJob } from '@/types/external-job'
 import { gemerkteLibraries, stelleDatenortBereit } from './datenort-merken'
 import { dateienHier, istHelferLibrary } from './helfer-ordner'
 
-/** Auftragsarten, die das Geraet in H4b-1 selbst ausfuehrt. */
-export const GERAET_AUFTRAGSARTEN: ReadonlySet<string> = new Set(['audio', 'video'])
+/** Auftragsarten, die das Geraet selbst ausfuehrt (H4b-1: Audio, Video; H4b-2: PDF, Office). */
+export const GERAET_AUFTRAGSARTEN: ReadonlySet<string> = new Set(['audio', 'video', 'pdf', 'office'])
 
 const IM_BROWSER = 'Bitte diesen Auftrag in der Web-Instanz im Browser starten.'
 
@@ -60,17 +62,17 @@ export function grundGegenPhasen(job: NeuerAuftrag): string | null {
   if (weitere.length === 0) return null
   return (
     `${weitere.join(' und ')} läuft auf diesem Gerät noch nicht: Der Secretary nimmt für Text und Einbettungen noch ` +
-    'kein Ticket an (T1b, Welle H4b-2). Hier geht nur Transkribieren; Transformation und Index bitte danach in der ' +
+    'kein Ticket an (T1b). Hier geht nur Transkribieren; Transformation und Index bitte danach in der ' +
     'Web-Instanz im Browser starten.'
   )
 }
 
-/** Grund gegen die Auftragsart; `null` = Audio oder Video. */
+/** Grund gegen die Auftragsart; `null` = Audio, Video, PDF oder Office. */
 export function grundGegenAuftragsart(job: NeuerAuftrag): string | null {
   if (GERAET_AUFTRAGSARTEN.has(job.job_type)) return null
   return (
-    `Aufträge der Art „${job.job_type}“ führt dieses Gerät noch nicht aus (Welle H4b-2: Ergebnisse beim Secretary ` +
-    `abholen, Bilder in die Medienablage der Web-Instanz). Hier gehen Audio und Video. ${IM_BROWSER}`
+    `Aufträge der Art „${job.job_type}“ führt dieses Gerät noch nicht aus. Hier gehen Audio, Video, PDF und Office. ` +
+    IM_BROWSER
   )
 }
 

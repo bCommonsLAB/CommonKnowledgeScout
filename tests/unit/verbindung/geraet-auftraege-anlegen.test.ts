@@ -2,7 +2,7 @@
  * Geraete-Seite, Welle H4b: Ein neuer Auftrag fuer eine verbundene Library
  * entsteht in der Datenbank dieses Geraets (PGlite) und im Pool dieser
  * Installation — nur fuer Besitzerin/Co-Creator, Dateien bei den Helfern mit
- * bestandener Pruefung, Audio/Video, nur Transkribieren. Alles andere wirft
+ * bestandener Pruefung, Audio/Video/PDF/Office (H4b-2), nur Transkribieren. Alles andere wirft
  * laut, ohne Netz. Die Liste fuehrt Auftraege beider Orte zusammen;
  * Neu-Einreihen eines Geraete-Auftrags bleibt auf dem Geraet.
  */
@@ -120,6 +120,8 @@ describe('Auftraege auf dem Geraet anlegen (H4b)', () => {
     const r = await repo.listByUserWithFilters(LOCAL_OWNER_EMAIL, { libraryId: 'buero', page: 1, limit: 10 })
     expect(r.items.map((j) => j.jobId)).toEqual(['dort', 'hier'])
     expect(r.total).toBe(2)
+    // H4b-2: Die Liste nennt die Auftraege dieses Geraets (Trace und Loeschen im Panel).
+    expect(r.aufDiesemGeraet).toEqual(['hier'])
     expect(await repo.countByStatus(LOCAL_OWNER_EMAIL, { libraryId: 'buero' })).toMatchObject({ queued: 1, running: 1, total: 2 })
     // Ein Auftrag des Geraets wird auf dem Geraet gelesen, nicht an der Web-Instanz.
     aufrufe.length = 0
@@ -137,12 +139,21 @@ describe('Auftraege auf dem Geraet anlegen (H4b)', () => {
     expect(aufrufe).toEqual(['auftraege.neuEinreihen'])
   })
 
-  it('PDF, Office und Bild bleiben laut gesperrt (H4b-2)', async () => {
+  it('PDF und Office entstehen auf dem Geraet (H4b-2), ohne Netz', async () => {
     const repo = new ExternalJobsRepository()
-    for (const art of ['pdf', 'office', 'image', 'text'] as const) {
-      await expect(repo.create(transkription(`x-${art}`, { job_type: art }))).rejects.toThrow(/H4b-2/)
+    for (const art of ['pdf', 'office'] as const) {
+      await repo.create(transkription(`x-${art}`, { job_type: art }))
+      expect(await repo.get(`x-${art}`)).toMatchObject({ job_type: art, workerPoolId: POOL, status: 'queued' })
     }
-    expect(await repo.get('x-pdf')).toBeNull()
+    expect(aufrufe).toHaveLength(0)
+  })
+
+  it('Bild und Text bleiben laut gesperrt', async () => {
+    const repo = new ExternalJobsRepository()
+    for (const art of ['image', 'text'] as const) {
+      await expect(repo.create(transkription(`x-${art}`, { job_type: art }))).rejects.toThrow(/führt dieses Gerät noch nicht aus.*Audio, Video, PDF und Office/)
+    }
+    expect(await repo.get('x-image')).toBeNull()
   })
 
   it('Transformation oder Index im selben Auftrag: laut gesperrt (T1b), auch wenn die Phase nur fehlt', async () => {

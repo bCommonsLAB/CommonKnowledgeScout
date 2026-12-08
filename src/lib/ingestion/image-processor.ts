@@ -4,6 +4,7 @@ import { FileLogger } from '@/lib/debug/logger'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { AzureStorageService, calculateImageHash } from '@/lib/services/azure-storage-service'
 import { resolveMediaConfig } from '@/lib/media/create-media-store'
+import { bildAblageDerLibrary, bildAnWebInstanzLaden } from '@/lib/media/bild-ablage-der-library'
 import { isMongoShadowTwinId, parseMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import {
@@ -767,6 +768,16 @@ export class ImageProcessor {
       return cachedUrl
     }
     
+    // H4b-2: Bild einer verbundenen Library (Geraet) geht in die Medienablage der Web-Instanz;
+    // dort prueft und dedupliziert sie selbst. Fuer Libraries dieser Instanz wie bisher.
+    const ablage = await bildAblageDerLibrary(libraryId)
+    if (ablage.art === 'web-instanz') {
+      const adresse = await bildAnWebInstanzLaden(ablage.ort, { quelle: fileId, bereich: scope, endung: extension, inhalt: buffer, name: imagePath })
+      this.imageCache.set(cacheKey, adresse)
+      if (jobId) bufferLog(jobId, { phase: `${phasePrefix}_uploaded`, message: `Bild ${imagePath}: an die Web-Instanz ${ablage.ort.adresse} geladen` })
+      return adresse
+    }
+
     // Prüfe Azure Storage (library-weit, nicht nur für diesen fileId)
     // Optimierung: Suche nach dem Bild in der gesamten Library, nicht nur für diesen fileId
     const existingUrl = await azureStorage.getImageUrlByHashWithScope(
