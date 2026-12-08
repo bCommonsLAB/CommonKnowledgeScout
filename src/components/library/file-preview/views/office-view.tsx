@@ -302,6 +302,7 @@ export function OfficeView(props: PreviewViewProps) {
         onOpenChange={setIsPipelineOpen}
         libraryId={activeLibraryId}
         sourceFileName={item.metadata.name}
+        sourceId={item.id}
         kind="office"
         targetLanguage={effectiveTargetLanguage}
         onTargetLanguageChange={setTargetLanguage}

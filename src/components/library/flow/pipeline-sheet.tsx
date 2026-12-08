@@ -57,12 +57,16 @@ import { IdeeFOptionen } from './pipeline-sheet/idee-f-optionen'
 import { useAudioContextOptions } from './pipeline-sheet/use-audio-context-options'
 import { AudioTransformContext } from '@/components/library/audio-transform-context'
 import { useActiveLibrary } from '@ks/shell/react'
+import { useFreigabeDerDatei } from './pipeline-sheet/use-freigabe-der-datei'
+import { FreigabeAbschnitt } from './pipeline-sheet/freigabe-abschnitt'
 
 interface PipelineSheetProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
   libraryId: string
   sourceFileName: string
+  /** Storage-Id der Quelle (E16/F1: Freigabe eines bestehenden Twins anzeigen) */
+  sourceId: string
   kind: "pdf" | "audio" | "video" | "image" | "markdown" | "office" | "other"
   targetLanguage: string
   onTargetLanguageChange: (value: string) => void
@@ -171,6 +175,8 @@ export function PipelineSheet(props: PipelineSheetProps) {
   // Audio-Quellen; Video geht ueber einen Secretary-Endpunkt ohne Kontext.
   const isAudioSource = props.kind === 'audio'
   const audioContext = useAudioContextOptions({ library: activeLibrary, isOpen: props.isOpen })
+  // E16/F1: Freigabe der Datei (Auswahl ohne Twin, Anzeige mit Twin)
+  const freigabe = useFreigabeDerDatei({ isOpen: props.isOpen, libraryId: props.libraryId, sourceId: props.sourceId })
 
   // Beim Oeffnen des Sheets: Initialisiere basierend auf defaultSteps und existingArtifacts
   React.useEffect(() => {
@@ -303,11 +309,13 @@ export function PipelineSheet(props: PipelineSheetProps) {
         // Audio-Kontext (P3a): nur bei Audio-Quelle UND aktivem Transkript-Schritt;
         // sonst bleiben die Felder weg und der Server nimmt die Library-Voreinstellung.
         ...audioContext.toStartArgs(isAudioSource && shouldExtract),
+        // Freigabe (E16/F1): nur bei einer Datei ohne Twin; sonst behaelt der Server den Wert des Twins.
+        ...freigabe.toStartArgs(),
       })
     } finally {
       setIsSubmitting(false)
     }
-  }, [props, plan.policies, shouldExtract, shouldIngest, shouldTransform, shouldGenerateCoverImage, customHint, templateHasSlides, slidesAsTable, appendixInSearch, audioContext, isAudioSource])
+  }, [props, plan.policies, shouldExtract, shouldIngest, shouldTransform, shouldGenerateCoverImage, customHint, templateHasSlides, slidesAsTable, appendixInSearch, audioContext, isAudioSource, freigabe])
 
   // Start-Geste: validieren, dann starten. Der Ueberschreiben-Status ist bereits
   // direkt an den Schritten sichtbar (Badge "wird ueberschrieben") — kein
@@ -392,6 +400,14 @@ export function PipelineSheet(props: PipelineSheetProps) {
         </SheetHeader>
 
         <div className="py-4">
+          {/* Freigabe der Datei (E16/F1): gut sichtbar vor den Schritten */}
+          <FreigabeAbschnitt
+            stand={freigabe.stand}
+            gewaehlt={freigabe.gewaehlt}
+            onChange={freigabe.setGewaehlt}
+            disabled={isSubmitting}
+          />
+
           {/* Steps Header */}
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-foreground">Umsetzungsschritte</h3>

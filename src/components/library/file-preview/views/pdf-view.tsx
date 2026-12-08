@@ -294,6 +294,7 @@ export function PdfView(props: PreviewViewProps) {
         onOpenChange={setIsPipelineOpen}
         libraryId={activeLibraryId}
         sourceFileName={item.metadata.name}
+        sourceId={item.id}
         kind={(['pdf', 'audio', 'video', 'markdown'].includes(kind)
           ? kind
           : (['docx', 'xlsx', 'pptx'].includes(kind) ? 'office' : 'other')) as 'pdf' | 'audio' | 'video' | 'markdown' | 'office' | 'other'}
