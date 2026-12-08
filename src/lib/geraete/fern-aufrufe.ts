@@ -8,6 +8,8 @@
  * (Eigenes), Twin-Index, Index mit Vektoren und Verbrauch (Mitgestalten).
  * H4 bringt die Auftraege einer Library: eigene lesen (Lesen), abbrechen
  * und neu einreihen (Mitgestalten). Neue Auftraege legt die Leitung nicht an.
+ * T2 bringt `secretary.ticket` (Mitgestalten): ein kurzlebiges Ticket, mit dem
+ * das Geraet den Secretary ruft, ohne dessen Schluessel zu kennen.
  */
 import 'server-only'
 import type { FernEintrag } from './fern-eintrag'
@@ -24,6 +26,7 @@ import { FERN_SCHREIBEN_INDEX } from './fern-schreiben-index'
 import { FERN_SCHREIBEN_STERNE } from './fern-schreiben-sterne'
 import { FERN_SCHREIBEN_TWINS } from './fern-schreiben-twins'
 import { FERN_SCHREIBEN_VERBRAUCH } from './fern-schreiben-verbrauch'
+import { FERN_SECRETARY_TICKET } from './fern-secretary-ticket'
 import { geraetWiderrufen } from './geraete-schluessel-service'
 import { librariesDerPerson } from './libraries-der-person'
 
@@ -35,7 +38,7 @@ const O4: Record<string, FernEintrag> = {
 const TABELLEN: Array<Record<string, FernEintrag>> = [
   O4, FERN_LESEN_LIBRARY, FERN_LESEN_INDEX, FERN_LESEN_TWINS, FERN_LESEN_VORLAGEN, FERN_LESEN_CHATS, FERN_LESEN_STERNE,
   FERN_SCHREIBEN_STERNE, FERN_SCHREIBEN_CHATS, FERN_SCHREIBEN_TWINS, FERN_SCHREIBEN_INDEX, FERN_SCHREIBEN_VERBRAUCH,
-  FERN_LESEN_AUFTRAEGE, FERN_SCHREIBEN_AUFTRAEGE,
+  FERN_LESEN_AUFTRAEGE, FERN_SCHREIBEN_AUFTRAEGE, FERN_SECRETARY_TICKET,
 ]
 
 function zusammenfuehren(): ReadonlyMap<string, FernEintrag> {
