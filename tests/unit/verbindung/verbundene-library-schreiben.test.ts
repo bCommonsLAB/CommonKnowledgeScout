@@ -124,14 +124,14 @@ describe('Gebaute Domaenen schreiben ueber die Web-Instanz', () => {
 })
 
 describe('Nicht gebaut oder nicht eindeutig: laut', () => {
-  it('Vorlage anlegen nennt Welle H3b und schickt nichts', async () => {
-    await expect((await templateSpeicher('fern-ko')).legeAn({} as never)).rejects.toThrow(/Welle H3b/)
+  it('Vorlage einer fremden Library wirft und schickt nichts (H3b)', async () => {
+    await expect((await templateSpeicher('fern-ko')).legeAn({ libraryId: 'andere' } as never)).rejects.toThrow(/über den Ort von fern-ko/)
     expect(aufrufe).toHaveLength(0)
   })
 
-  it('Domaene ohne dritte Umsetzung nennt H3b und H4', async () => {
+  it('Domaene ohne dritte Umsetzung sagt, dass es keinen Weg gibt', async () => {
     const wahl = waehleUmsetzung({ mongodb: () => 'mongo', postgres: () => 'sql' }, { libraryId: 'fern-ko' })
-    await expect(wahl).rejects.toThrow(/Welle H3b, Aufträge mit H4/)
+    await expect(wahl).rejects.toThrow(/keinen Weg über die Web-Instanz/)
   })
 
   it('doppelt bleibt ein Fehler, auch beim Schreiben', async () => {

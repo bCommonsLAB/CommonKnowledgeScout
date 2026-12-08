@@ -61,9 +61,9 @@ async function datenortBereit(): Promise<void> {
  * die Oberflaeche. `rolle`: die Rolle der Person an der Web-Instanz, wie
  * `libraries.meine` sie meldet (nur fuer verbundene Libraries von Belang).
  */
-export async function faehigkeitenFuerLibrary(libraryId: string, rolle?: FernRolle): Promise<Readonly<LibraryFaehigkeiten>> {
+export async function faehigkeitenFuerLibrary(libraryId: string, rolle?: FernRolle, dateienHier = false): Promise<Readonly<LibraryFaehigkeiten>> {
   await datenortBereit()
-  return faehigkeitenAmDatenort(datenortDerLibrary(libraryId), rolle)
+  return faehigkeitenAmDatenort(datenortDerLibrary(libraryId), rolle, dateienHier)
 }
 
 /**
@@ -82,8 +82,7 @@ export async function waehleUmsetzung<T>(umsetzungen: Umsetzungen<T>, fuer?: Ums
         if (!umsetzungen.webInstanz) {
           throw new Error(
             `Die Library ${fuer.libraryId} liegt an der Web-Instanz ${ort.adresse}. ` +
-              'Dieser Zugriff geht von hier aus noch nicht (Dateien, Archiv und Einstellungen kommen mit Welle H3b, ' +
-              'Aufträge mit H4); ' +
+              'Dieser Zugriff geht von hier aus noch nicht (diese Domäne hat keinen Weg über die Web-Instanz); ' +
               'bitte in der Web-Instanz im Browser.',
           )
         }

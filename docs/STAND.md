@@ -839,10 +839,16 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Kreis der Library, kein Bild in der Galerie (E16-Punkte nach
   Empfehlung entschieden); Brücke 2.117.0 (Plan §6 „Gebaut (F3)“,
   „Nicht gebaut (F3)“).
+  Welle H3b (08.12., Zweig offen): Dateien bei den Helfern — Speichertyp
+  `helfer` (Web-Instanz ohne Speicherzugang), Ordner je Rechner in der
+  verschlüsselten Verbindungsdatei, Kennungsprüfung per Stichprobe bei
+  jedem Öffnen (abweichend = gesperrt mit Klartext, ohne Schreiben), danach
+  Archiv, Library-Datei und Vorlagen schreiben; E12 „bauen mit Prüfung,
+  Messung am Ende“; nicht live geprüft (Plan §6 „H3b“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
   Löschen nach Abholen; PR offen, nicht live), F4 (Wechsel der Freigabe),
-  H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
-  Messung Z2), H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5;
+  H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5, Messung Z2
+  auf dem NAS (E12, Owner am Ende im Büro);
   Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
   angenäherter Vektorindex)

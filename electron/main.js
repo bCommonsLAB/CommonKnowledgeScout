@@ -313,6 +313,7 @@ if (!dev) registriereSchemaVorab(protocol);
 registriereGeraeteBruecke({
   safeStorage,
   BrowserWindow,
+  dialog,
   userDataDir: app.getPath('userData'),
   elternFenster: () => mainWindow,
 });

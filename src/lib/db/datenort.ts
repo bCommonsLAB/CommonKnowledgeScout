@@ -131,13 +131,30 @@ const ALLES: Readonly<LibraryFaehigkeiten> = Object.freeze({
  * abbrechen und neu einreihen Besitzerin und Co-Creators. Neue Auftraege
  * anlegen bleibt gesperrt: Dafuer braeuchte die App die Dateien (H3b), und
  * wer im Buero-Modus den Secretary ruft, ist offen (E10).
+ *
+ * Welle H3b: `dateienHier` — die Library hat den Speichertyp „Dateien bei den
+ * Helfern“, auf diesem Rechner ist ihr Ordner gewaehlt und die
+ * Kennungspruefung bestanden. Dann oeffnet die App Archiv und Dateien fuer
+ * Besitzerin und Co-Creators (Schreiben in den Ordner legt Twins an, das ist
+ * Mitgestalten). Neue Auftraege bleiben gesperrt (H4b).
  */
-export function faehigkeitenAmDatenort(ort: Datenort, rolle?: FernRolle): Readonly<LibraryFaehigkeiten> {
+export function faehigkeitenAmDatenort(ort: Datenort, rolle?: FernRolle, dateienHier = false): Readonly<LibraryFaehigkeiten> {
   switch (ort.art) {
     case 'eigene-datenbank':
       return ALLES
     case 'web-instanz': {
       const mitgestalten = rolle === 'owner' || rolle === 'co-creator'
+      if (dateienHier && mitgestalten) {
+        return {
+          lesen: true, aendern: false, sterneSetzen: true, fragenStellen: false,
+          auftraege: false, auftraegeSehen: true, auftraegeSteuern: true, dateien: true,
+          kennzeichen: 'verbunden',
+          hinweis:
+            `Diese Bibliothek liegt an der Web-Instanz ${ort.adresse}; ihre Dateien liegen im Ordner dieses Rechners. ` +
+            'Hier kannst du lesen, Sterne setzen, im Archiv mit den Dateien arbeiten und Vorlagen pflegen. ' +
+            'Einstellungen ändern, Fragen stellen und neue Aufträge gehen von dieser App aus noch nicht.',
+        }
+      }
       return {
         lesen: true,
         aendern: false,

@@ -62,6 +62,16 @@ export const serverStorageDrivers: ServerStorageDrivers = {
     const inboxConfig = (library.config as unknown as StorageConfig | undefined) ?? null
     return new InboxBlobProvider(library.id, createMediaStore(inboxConfig))
   },
+
+  async helfer(library: FactoryLibrary) {
+    // Welle H3b: Der Pfad im Steckbrief der Web-Instanz gilt hier nicht; der
+    // Ordner kommt aus der Verbindungsdatei dieses Rechners und nur nach
+    // bestandener Kennungspruefung. Ohne Bruecke (Web-Instanz) wirft er laut.
+    const { helferOrdnerFuerZugriff } = await import('@/lib/verbindung/helfer-ordner')
+    const ordner = await helferOrdnerFuerZugriff(library.id)
+    const { FileSystemProvider } = await import('./filesystem-provider')
+    return new FileSystemProvider(ordner)
+  },
 }
 
 /**

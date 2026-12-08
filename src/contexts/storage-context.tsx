@@ -357,8 +357,11 @@ export const StorageContextProvider = ({ children }: { children: React.ReactNode
           // - Eigene + Co-Creator: StorageFactory, Auto-Selection, volles Arbeiten
           // - Reader: Nur im Dropdown, Navigation zu Explore-Seite
           const ownLibraries = supportedLibraries.filter(lib => !lib.isShared);
-          const coCreatorLibraries = supportedLibraries.filter(lib => lib.accessRole === 'co-creator');
-          const readerLibraries = supportedLibraries.filter(lib => lib.isShared && lib.accessRole !== 'co-creator');
+          // Welle H3b: Eine verbundene Library mit freigegebenem Ordner auf diesem
+          // Rechner (Faehigkeit `dateien`) braucht einen Provider, auch als Besitzerin.
+          const coCreatorLibraries = supportedLibraries.filter(lib =>
+            lib.accessRole === 'co-creator' || (lib.isShared && lib.faehigkeiten?.dateien === true));
+          const readerLibraries = supportedLibraries.filter(lib => lib.isShared && !coCreatorLibraries.includes(lib));
           
           // Libraries die einen Storage-Provider benoetigen (eigene + Co-Creator)
           const workableLibraries = [...ownLibraries, ...coCreatorLibraries];
@@ -811,7 +814,7 @@ export const StorageContextProvider = ({ children }: { children: React.ReactNode
       
       // Status-Logik: Nur OAuth-basierte Provider benötigen Authentifizierung
       // Lokale und Nextcloud-Bibliotheken sind immer "ready" (kein Browser-Token noetig)
-      if (currentLibrary.type === 'local' || currentLibrary.type === 'nextcloud') {
+      if (currentLibrary.type === 'local' || currentLibrary.type === 'nextcloud' || currentLibrary.type === 'helfer') {
         console.log(`[StorageContext] ✅ ${currentLibrary.type} Library - Status: ready`);
         setLibraryStatus('ready');
         setLibraryStatusAtom('ready');

@@ -15,10 +15,12 @@ import { steckbriefAus } from '@/lib/repositories/libraries-suche-web'
 import { gemerkteLibraries, merkeSteckbrief, stelleDatenortBereit } from './datenort-merken'
 import type { FernGrund } from './fern-client'
 import { fernLesen, WebInstanzFehler } from './fern-lesen'
+import { dateienHier, helferBeimOeffnen, istHelferLibrary, type HelferStand } from './helfer-ordner'
 import type { GemerkteLibrary } from './verbindung-ablage'
 
 export type OeffnenAntwort =
-  | { status: 'ok'; library: ClientLibrary }
+  /** `dateien` nur bei Speichertyp „Dateien bei den Helfern“ (Welle H3b). */
+  | { status: 'ok'; library: ClientLibrary; dateien?: HelferStand }
   | { status: FernGrund | 'unbekannt' | 'doppelt'; meldung: string }
 
 /** Steckbrief als Eintrag der Library-Liste: geteilt, mit Rolle und Faehigkeiten. */
@@ -27,7 +29,7 @@ export async function alsListenEintrag(gemerkt: GemerkteLibrary, steckbrief: Rec
     ...(steckbrief as unknown as ClientLibrary),
     isShared: true,
     accessRole: gemerkt.rolle,
-    faehigkeiten: { ...(await faehigkeitenFuerLibrary(gemerkt.id, gemerkt.rolle)) },
+    faehigkeiten: { ...(await faehigkeitenFuerLibrary(gemerkt.id, gemerkt.rolle, dateienHier({ ...gemerkt, steckbrief }))) },
   }
 }
 
@@ -49,7 +51,12 @@ export async function verbundeneLibraryOeffnen(libraryId: string): Promise<Oeffn
     const steckbrief = steckbriefAus(await fernLesen({ adresse: stand.adresse, libraryId }, 'library.lesen'), libraryId)
     const roh = steckbrief as unknown as Record<string, unknown>
     await merkeSteckbrief(libraryId, roh)
-    return { status: 'ok', library: await alsListenEintrag(gemerkt, roh) }
+    // Welle H3b: Bei „Dateien bei den Helfern“ prueft jedes Oeffnen den Ordner
+    // dieses Rechners neu (Stichprobe); die Faehigkeiten folgen dem Ergebnis.
+    if (!istHelferLibrary(roh)) return { status: 'ok', library: await alsListenEintrag(gemerkt, roh) }
+    const dateien = await helferBeimOeffnen(libraryId)
+    const aktuell = (await gemerkteLibraries())?.libraries.find((l) => l.id === libraryId) ?? gemerkt
+    return { status: 'ok', library: await alsListenEintrag(aktuell, roh), dateien }
   } catch (error) {
     if (error instanceof WebInstanzFehler) return { status: error.grund, meldung: error.message }
     throw error
