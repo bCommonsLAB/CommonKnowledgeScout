@@ -35,6 +35,7 @@ import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { persistShadowTwinToMongo } from '@/lib/shadow-twin/shadow-twin-mongo-writer'
 import { freigabeAusAuftrag } from '@/lib/freigabe/freigabe-auftrag'
+import { transkriptKopieMitFreigabe } from './job-freigabe'
 import { FileLogger } from '@/lib/debug/logger'
 import { buildMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { resolveSecretaryUrl, getSecretaryAuthHeaders, type SecretaryUrlConfig } from './secretary-url'
@@ -171,11 +172,13 @@ export async function runExtractOnly(
       let writeResult: Awaited<ReturnType<typeof writeArtifact>> | null = null
       if (persistToFilesystem) {
         // Nutze zentrale writeArtifact() Logik
+        // E16/F2: Kopie mit Kern-Stempel samt Freigabe des Auftrags.
+        const kopie = transkriptKopieMitFreigabe(cleanText, { parameters: job.parameters, targetLanguage: lang, sourceFileName: sourceName })
         writeResult = await writeArtifact(provider, {
           key: artifactKey,
           sourceName,
           parentId,
-          content: cleanText,
+          content: kopie,
           createFolder,
         })
         

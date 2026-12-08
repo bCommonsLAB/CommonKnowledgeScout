@@ -20,6 +20,8 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import type { ExternalJob } from '@/types/external-job'
 import type { SourceRef } from './enqueue-secretary-job'
 import { getMimeTypeFromFileName } from '@/lib/shadow-twin/file-kind'
+import type { Freigabe } from '@/lib/freigabe/freigabe'
+import { freigabeParameter } from './job-freigabe'
 
 export type ImageJob = Omit<ExternalJob, 'createdAt' | 'updatedAt'> & {
   steps: NonNullable<ExternalJob['steps']>
@@ -36,6 +38,8 @@ interface ImageJobArgs {
   targetLanguage?: string
   /** Template-Gate uebergehen (`policies.metadata: 'force'`), wie bei Markdown. */
   erzwingen?: boolean
+  /** E16/F2: entschiedene Freigabe der Datei (Bruecke: `freigabeDerQuelle`); fehlt sie, entscheidet die Start-Route. */
+  freigabe?: Freigabe
   /** Welle I: Ingest ist ein bewusster Schritt — der Aufrufer entscheidet. */
   ingest: boolean
 }
@@ -81,6 +85,7 @@ export function buildSourceImageJob(args: ImageJobArgs & { jobId: string; jobSec
       targetLanguage,
       template,
       ...(llmModel ? { llmModel } : {}),
+      ...freigabeParameter(args.freigabe),
       phases: { extract: false, template: true, ingest: args.ingest },
       policies: { extract: 'ignore', metadata: args.erzwingen === true ? 'force' : 'do', ingest: args.ingest ? 'do' : 'ignore' },
     },

@@ -39,6 +39,9 @@ import { getMediaStorageStrategy, type MediaStorageStrategy } from './media-stor
 import { matchBinaryFragmentByLookupName, type BinaryFragmentLookupFields } from './binary-fragment-lookup'
 import { FileLogger } from '@/lib/debug/logger'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
+import { darfInMedienablage, type Freigabe } from '@/lib/freigabe/freigabe'
+import type { InternesBild } from '@/lib/freigabe/interne-bilder'
+import { persistOcrImagesIntern } from './media-persistence-intern'
 
 /** ZIP-Archiv aus dem OCR-Schritt (z.B. von Mistral-OCR), enthaelt extrahierte Bilder. */
 export interface ZipArchiveInput {
@@ -97,6 +100,11 @@ export interface PersistOcrImagesArgs {
   zipArchives?: ZipArchiveInput[]
   /** Optional: Job-ID fuer Trace-/Buffer-Logs. */
   jobId?: string
+  /**
+   * Freigabe der Datei (E16, Welle F2), vom Aufrufer entschieden. „intern“:
+   * nichts in die Medienablage (`media-persistence-intern.ts`).
+   */
+  freigabe: Freigabe
 }
 
 /**
@@ -114,6 +122,10 @@ export interface PersistOcrImagesDiagnostics {
   ranDirectUpload: boolean
   /** Wahr, wenn der ImageProcessor (Filesystem-Pfad) lief (Backup oder einziger Pfad). */
   ranImageProcessor: boolean
+  /** Nur intern (F2): ZIP-Archive, deren Bilder nicht abgelegt wurden (kein interner Ort). */
+  zipNichtAbgelegt?: number
+  /** Nur intern (F2): kein Speicher-Provider, also kein Twin-Ordner fuer die Bilder. */
+  internOhneOrt?: boolean
 }
 
 export interface PersistOcrImagesResult {
@@ -129,6 +141,10 @@ export interface PersistOcrImagesResult {
   strategy: MediaStorageStrategy
   /** Diagnose-Felder fuer Trace/Logging (welcher Pfad lief tatsaechlich?). */
   diagnostics: PersistOcrImagesDiagnostics
+  /** Freigabe, unter der persistiert wurde (E16, F2). */
+  freigabe: Freigabe
+  /** Nur intern: Bilder im Twin-Ordner, als Fragmente ohne Adresse zu registrieren. Sonst leer. */
+  interneBilder: InternesBild[]
 }
 
 /**
@@ -146,7 +162,7 @@ export interface PersistOcrImagesResult {
 export async function persistOcrImages(
   args: PersistOcrImagesArgs,
 ): Promise<PersistOcrImagesResult> {
-  const { libraryId, sourceItemId, markdown, provider, shadowTwinFolderId, zipArchives, jobId } = args
+  const { libraryId, sourceItemId, markdown, provider, shadowTwinFolderId, zipArchives, jobId, freigabe } = args
 
   // 1) Library-Doc + Azure-Verfuegbarkeit aufloesen, daraus Strategie ableiten.
   const libraryDoc = await LibraryService.getInstance().getLibraryById(libraryId)
@@ -158,7 +174,8 @@ export async function persistOcrImages(
   if (jobId) {
     bufferLog(jobId, {
       phase: 'media_persist_started',
-      message: `Bild-Persistenz gestartet (Modus=${strategy.mode})`,
+      message: `Bild-Persistenz gestartet (Modus=${strategy.mode}, Freigabe=${freigabe})`,
+      freigabe,
       mode: strategy.mode,
       writeToAzure: strategy.writeToAzure,
       writeToFilesystem: strategy.writeToFilesystem,
@@ -173,7 +190,13 @@ export async function persistOcrImages(
     rationale: strategy.rationale,
   })
 
-  // 2) `unavailable` -> harter Abbruch.
+  // 2) E16/F2: Interne Datei -> nichts in die Medienablage (auch nicht bei
+  //    `unavailable`: dort gibt es weder Ablage noch Twin-Ordner, das meldet der Zweig).
+  if (!darfInMedienablage(freigabe)) {
+    return persistOcrImagesIntern({ libraryId, sourceItemId, markdown, provider, shadowTwinFolderId, zipArchives, jobId, strategy })
+  }
+
+  // 3) `unavailable` -> harter Abbruch.
   if (strategy.mode === 'unavailable') {
     const err = new Error(
       `Media-Storage nicht verfuegbar: ${strategy.rationale}`,
@@ -289,6 +312,8 @@ export async function persistOcrImages(
     imageMapping,
     imageErrors,
     strategy,
+    freigabe,
+    interneBilder: [],
     diagnostics: {
       hasZip,
       zipArchiveCount: zipArchives?.length ?? 0,

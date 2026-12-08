@@ -27,6 +27,8 @@ import type { PhasePolicies } from '@/lib/processing/phase-policy'
 import type { ExternalJob } from '@/types/external-job'
 import { fuettereTextImHintergrund } from './text-feed'
 import { transformParameter, type TransformOptionen } from './transform-optionen'
+import type { Freigabe } from '@/lib/freigabe/freigabe'
+import { freigabeParameter } from './job-freigabe'
 
 export interface SourceRef {
   itemId: string
@@ -78,6 +80,8 @@ export function buildSourceTranscribeJob(args: {
   audioContext?: Record<string, unknown>
   /** Welle B: Lauf-Optionen der Transformation (P6), nur mit Template sinnvoll. */
   optionen?: TransformOptionen
+  /** E16/F2: entschiedene Freigabe der Datei (Bruecke: `freigabeDerQuelle`); fehlt sie, entscheidet die Start-Route. */
+  freigabe?: Freigabe
   /**
    * Welle I (Owner 11.10.2026): Ingest ist ein eigener, bewusster Schritt —
    * KEIN Default im Bauer. Der Aufrufer entscheidet sichtbar (`ingest-entscheidung.ts`);
@@ -131,6 +135,7 @@ export function buildSourceTranscribeJob(args: {
     parameters: {
       ...(template ? { template } : {}),
       ...transformParameter(args.optionen),
+      ...freigabeParameter(args.freigabe),
       // Welle ST8 (Live-Befund 28.08.2026): Ohne dieses Feld faellt der
       // Secretary auf SEINEN Default zurueck — und der stand tagelang auf
       // `deepseek/deepseek-v4-flash-latest`, einer Modell-Id, die es bei
@@ -166,6 +171,8 @@ export function buildTemplateOnTextJob(args: {
   erzwingen?: boolean
   /** Welle B: Lauf-Optionen der Transformation (P6). */
   optionen?: TransformOptionen
+  /** E16/F2: entschiedene Freigabe der Datei (Bruecke: `freigabeDerQuelle`); fehlt sie, entscheidet die Start-Route. */
+  freigabe?: Freigabe
   /** Welle I: Ingest nur auf ausdruecklichen Wunsch — siehe buildSourceTranscribeJob. */
   ingest: boolean
 }): EnqueueJob {
@@ -208,6 +215,7 @@ export function buildTemplateOnTextJob(args: {
     parameters: {
       template,
       ...transformParameter(args.optionen),
+      ...freigabeParameter(args.freigabe),
       // Welle ST8: siehe buildSourceTranscribeJob — ohne dieses Feld faellt
       // der Secretary auf seinen eigenen Default zurueck, und der war am
       // 28.08.2026 eine ungueltige Modell-Id.
@@ -230,6 +238,8 @@ export async function enqueueSourceTranscribeJob(args: {
   erzwingen?: boolean
   audioContext?: Record<string, unknown>
   optionen?: TransformOptionen
+  /** E16/F2: entschiedene Freigabe der Datei (Bruecke: `freigabeDerQuelle`); fehlt sie, entscheidet die Start-Route. */
+  freigabe?: Freigabe
   ingest: boolean
   batch?: { batchId: string; batchName?: string }
   ohneSpeicher?: boolean
@@ -256,6 +266,8 @@ export async function enqueueTemplateOnTextJob(args: {
   targetLanguage?: string
   erzwingen?: boolean
   optionen?: TransformOptionen
+  /** E16/F2: entschiedene Freigabe der Datei (Bruecke: `freigabeDerQuelle`); fehlt sie, entscheidet die Start-Route. */
+  freigabe?: Freigabe
   ingest: boolean
   extractedText: string
 }): Promise<{ jobId: string }> {
