@@ -107,8 +107,9 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json({ page: curPage, limit: curLimit, total, items: mapped });
-  } catch {
-    return NextResponse.json({ error: 'Unerwarteter Fehler' }, { status: 500 });
+  } catch (error) {
+    // Welle H4: Bei einer verbundenen Library sagt die Meldung, warum (z. B. Web-Instanz nicht erreichbar).
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unerwarteter Fehler' }, { status: 500 });
   }
 }
 

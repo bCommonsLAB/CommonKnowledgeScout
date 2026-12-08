@@ -6,7 +6,7 @@
  * Steht ueber Galerie und Archiv, wenn die aktive Library ihre Daten an
  * einer Web-Instanz hat. Die Oberflaeche fragt nur die Faehigkeiten der
  * Library (`faehigkeiten`), nie den Datenort oder die Desktop-Bruecke.
- * Was hier noch nicht geht (aendern, Sterne, Fragen, Auftraege, Dateien), steht im Klartext
+ * Was hier noch nicht geht (aendern, Sterne, Fragen, neue Auftraege, Dateien), steht im Klartext
  * da. „Erneut pruefen“ fragt die Web-Instanz; ist sie nicht erreichbar oder
  * das Geraet nicht mehr zugelassen, sagt der Hinweis das, statt still auf
  * etwas anderes auszuweichen.
@@ -23,7 +23,9 @@ export function gesperrteArbeiten(f: LibraryFaehigkeiten): string[] {
   if (!f.aendern) gesperrt.push("Ändern (Texte, Felder, Vorlagen, Einstellungen)")
   if (!f.sterneSetzen) gesperrt.push("Sterne setzen (nur Besitzerin und Co-Creators)")
   if (!f.fragenStellen) gesperrt.push("Fragen stellen")
-  if (!f.auftraege) gesperrt.push("Aufträge (Transformieren, Übersetzen, Erschließen)")
+  if (!f.auftraege) gesperrt.push("neue Aufträge (Transformieren, Übersetzen, Erschließen)")
+  if (!f.auftraegeSehen) gesperrt.push("Aufträge ansehen")
+  else if (!f.auftraegeSteuern) gesperrt.push("Aufträge abbrechen oder neu einreihen (nur Besitzerin und Co-Creators)")
   if (!f.dateien) gesperrt.push("Dateien und Archiv")
   return gesperrt
 }

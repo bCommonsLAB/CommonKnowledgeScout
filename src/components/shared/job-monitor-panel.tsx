@@ -12,6 +12,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useFolderNavigation } from '@/hooks/use-folder-navigation';
 import { Progress, Button, ScrollArea, HoverCard, HoverCardContent, HoverCardTrigger } from '@ks/ui'
 import { TraceViewer } from '@/components/shared/trace-viewer';
+import { useAuftraegeSteuerung } from '@/components/shared/use-auftraege-steuerung';
 import {
   JobWorkerHealthBanner,
   JobWorkerInfoPopover,
@@ -118,6 +119,8 @@ export function JobMonitorPanel() {
   const triggerShadowTwinAnalysis = useSetAtom(shadowTwinAnalysisTriggerAtom);
   const shadowTwinRefreshTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const activeLibraryId = useActiveLibraryId();
+  // Welle H4: Laufen die Auftraege der Library woanders (Web-Instanz), steuert das Panel sie dort.
+  const steuerung = useAuftraegeSteuerung();
   const setJobMonitorPanelOpen = useSetAtom(jobMonitorPanelOpenAtom);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -206,7 +209,8 @@ export function JobMonitorPanel() {
    */
   const fetchJobDetail = useCallback(async (jobId: string): Promise<Partial<JobListItem> | null> => {
     try {
-      const res = await fetch(`/api/external/jobs/${encodeURIComponent(jobId)}`, { cache: 'no-store' });
+      const zusatz = steuerung.libraryQuery ? `?${steuerung.libraryQuery}` : '';
+      const res = await fetch(`/api/external/jobs/${encodeURIComponent(jobId)}${zusatz}`, { cache: 'no-store' });
       if (!res.ok) return null;
       const json = await res.json();
       const detail: Partial<JobListItem> = {
@@ -223,7 +227,7 @@ export function JobMonitorPanel() {
       console.warn('[JobMonitorPanel] Konnte Job-Detail nicht laden:', err);
       return null;
     }
-  }, []);
+  }, [steuerung.libraryQuery]);
 
   /**
    * Navigiert zur Quell-Datei eines Jobs und wählt sie im Library-Browser aus.
@@ -772,6 +776,12 @@ export function JobMonitorPanel() {
    * `JobMonitorRowActions` via Sonner-Toast.
    */
   const retryJob = useCallback(async (jobId: string): Promise<void> => {
+    if (!steuerung.hierAusfuehren) {
+      // H4: dort neu einreihen, der Worker der Web-Instanz fuehrt den Auftrag aus.
+      await steuerung.steuern(jobId, 'neu-einreihen');
+      await refreshNow();
+      return;
+    }
     const res = await fetch(`/api/external/jobs/${encodeURIComponent(jobId)}/start`, { method: 'POST' });
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
@@ -780,7 +790,11 @@ export function JobMonitorPanel() {
       );
     }
     await refreshNow();
-  }, [refreshNow]);
+  }, [refreshNow, steuerung]);
+  const abortJob = useCallback(async (jobId: string): Promise<void> => {
+    await steuerung.steuern(jobId, 'abbrechen');
+    await refreshNow();
+  }, [refreshNow, steuerung]);
   const loadMore = async () => {
     if (!hasMore || isFetchingRef.current) return;
     const next = page + 1;
@@ -964,7 +978,9 @@ export function JobMonitorPanel() {
             </div>
             <Button size="sm" variant="ghost" onClick={handleToggle} aria-label={t('jobMonitor.close')}>×</Button>
           </div>
-          <JobWorkerHealthBanner issue={workerHealthIssue} />
+          {steuerung.hinweis
+            ? <div className="px-4 py-2 border-b text-xs text-muted-foreground">{steuerung.hinweis}</div>
+            : <JobWorkerHealthBanner issue={workerHealthIssue} />}
           <div className="px-4 py-1 border-b text-xs text-muted-foreground flex items-center gap-4">
             <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-blue-400" />{t('jobMonitor.queued')} {serverCounts?.queued ?? queuedCount}</span>
             <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-yellow-400" />{t('jobMonitor.running')} {serverCounts?.running ?? runningCount}</span>
@@ -1055,7 +1071,7 @@ export function JobMonitorPanel() {
                         </HoverCardTrigger>
                         <HoverCardContent side="top" align="start" className="w-[36rem] p-0 max-h-[85vh]">
                           <ScrollArea className="h-[80vh] overflow-y-auto p-2 text-xs">
-                            <JobLogs jobId={item.jobId} />
+                            <JobLogs jobId={item.jobId} libraryQuery={steuerung.libraryQuery} />
                           </ScrollArea>
                         </HoverCardContent>
                       </HoverCard>
@@ -1069,10 +1085,11 @@ export function JobMonitorPanel() {
                       <JobMonitorRowActions
                         item={item}
                         isTraceOpen={openTraces.has(item.jobId)}
-                        onToggleTrace={toggleTrace}
-                        onRetry={retryJob}
-                        onDelete={deleteJob}
-                        onCopyMarkdown={copyJobMarkdown}
+                        onToggleTrace={steuerung.hierAusfuehren ? toggleTrace : undefined}
+                        onRetry={steuerung.hierAusfuehren || steuerung.darfSteuern ? retryJob : undefined}
+                        onAbort={!steuerung.hierAusfuehren && steuerung.darfSteuern ? abortJob : undefined}
+                        onDelete={steuerung.hierAusfuehren ? deleteJob : undefined}
+                        onCopyMarkdown={steuerung.hierAusfuehren ? copyJobMarkdown : undefined}
                       />
                       <StatusBadge status={item.status} />
                     </div>
@@ -1122,7 +1139,7 @@ export function JobMonitorPanel() {
   );
 }
 
-function JobLogs({ jobId }: { jobId: string }) {
+function JobLogs({ jobId, libraryQuery }: { jobId: string; libraryQuery: string }) {
   const [logs, setLogs] = useState<Array<{ timestamp: string; phase?: string; progress?: number; message?: string }>>([]);
   // Fehlermeldung aus job.error (wird bei failed-Jobs vom Server zurückgegeben)
   const [jobError, setJobError] = useState<{ code: string; message: string; details?: Record<string, unknown> } | null>(null);
@@ -1132,7 +1149,7 @@ function JobLogs({ jobId }: { jobId: string }) {
     let active = true;
     async function load() {
       try {
-        const res = await fetch(`/api/external/jobs/${jobId}?limit=50`, { cache: 'no-store' });
+        const res = await fetch(`/api/external/jobs/${jobId}?limit=50${libraryQuery ? `&${libraryQuery}` : ''}`, { cache: 'no-store' });
         if (!res.ok) return;
         const json = await res.json();
         if (!active) return;
@@ -1159,7 +1176,7 @@ function JobLogs({ jobId }: { jobId: string }) {
     }
     if (!loaded) load();
     return () => { active = false; };
-  }, [jobId, loaded]);
+  }, [jobId, loaded, libraryQuery]);
 
   if (!loaded) return <div className="text-muted-foreground">Lade Logs…</div>;
   // Filter: reine Worker-Details ohne message nicht anzeigen

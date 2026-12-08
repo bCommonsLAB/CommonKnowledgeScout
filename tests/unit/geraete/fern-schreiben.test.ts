@@ -67,6 +67,10 @@ vi.mock('@/lib/repositories/vector-repo', async (orig) => ({
   ...(await orig<object>()),
   upsertVectors: h.merke('index.upsertVectors'), upsertVectorMeta: h.merke('index.upsertVectorMeta'), deleteVectorsByFileId: h.merke('index.delete'),
 }))
+vi.mock('@/lib/repositories/auftraege-der-library', async (orig) => ({
+  ...(await orig<object>()),
+  auftraegeDerLibrary: async () => ({ abbrechen: h.merke('auftraege.abbrechen'), neuEinreihen: h.merke('auftraege.neuEinreihen') }),
+}))
 vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', async (orig) => ({
   ...(await orig<object>()), speichereVerbrauchAufruf: async (...args: unknown[]) => { h.aufrufe.push({ was: 'verbrauch', args }); return 'gespeichert' },
 }))
@@ -105,6 +109,8 @@ const BEISPIELE: Record<string, Record<string, unknown>> = {
   'index.upsertVectorMeta': { dimension: 8, metaDoc: { fileId: 'd', title: 'D', upsertedAt: JETZT } },
   'index.deleteVectorsByFileId': { fileId: 'd' },
   'verbrauch.haengeAufrufAn': { jobId: 'j1', schritt: 'extraktion', sourceItemId: 'q', aufruf: AUFRUF },
+  'auftraege.abbrechen': { jobId: 'j1' },
+  'auftraege.neuEinreihen': { jobId: 'j1' },
 }
 
 const SCHREIBENDE = [...FERN_AUFRUFE.entries()].filter(([, e]) => SCHREIB_RECHTE.has(e.recht)).map(([n, e]) => [n, e.recht] as const)

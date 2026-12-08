@@ -5,7 +5,9 @@
  *
  * - `JobMonitorRowOpenButtons`: linke Seite (Datei öffnen, Ergebnis öffnen)
  * - `JobMonitorRowActions`: rechte Icon-Leiste (Trace, Löschen mit Inline-Bestätigung,
- *   Markdown kopieren, Neu starten)
+ *   Markdown kopieren, Neu starten; Welle H4: Abbrechen). Fehlt ein Callback,
+ *   fehlt der Knopf: Bei Aufträgen an einer Web-Instanz gehen Trace, Löschen und
+ *   Markdown nicht über die Leitung.
  *
  * Die Komponenten besitzen ihren UI-State (Confirm/Retrying/…), die fachliche
  * Logik (Routing, API-Aufrufe) erhalten sie als Callback-Funktionen vom Panel.
@@ -26,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { JobMonitorAbbrechenKnopf } from "./job-monitor-row-abbrechen";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ks/ui'
 
 export interface JobMonitorRowItem {
@@ -155,10 +158,12 @@ export function JobMonitorRowOpenButtons({
 export interface JobMonitorRowActionsProps {
   item: JobMonitorRowItem;
   isTraceOpen: boolean;
-  onToggleTrace: (jobId: string) => void;
-  onRetry: (jobId: string) => Promise<void>;
-  onDelete: (jobId: string) => Promise<void>;
-  onCopyMarkdown: (jobId: string) => Promise<void>;
+  onToggleTrace?: (jobId: string) => void;
+  onRetry?: (jobId: string) => Promise<void>;
+  /** Welle H4: wartenden oder laufenden Auftrag abbrechen. */
+  onAbort?: (jobId: string) => Promise<void>;
+  onDelete?: (jobId: string) => Promise<void>;
+  onCopyMarkdown?: (jobId: string) => Promise<void>;
   /**
    * Test-Hook: wenn `true`, läuft der Auto-Reset-Timer der Inline-Bestätigung
    * nicht ab. Erlaubt deterministische Snapshot-Tests.
@@ -171,6 +176,7 @@ export function JobMonitorRowActions({
   isTraceOpen,
   onToggleTrace,
   onRetry,
+  onAbort,
   onDelete,
   onCopyMarkdown,
   disableAutoReset = false,
@@ -208,6 +214,7 @@ export function JobMonitorRowActions({
       return;
     }
     clearConfirmTimer();
+    if (!onDelete) return;
     setDeleting(true);
     try {
       await onDelete(item.jobId);
@@ -228,7 +235,7 @@ export function JobMonitorRowActions({
   ]);
 
   const handleRetry = useCallback(async () => {
-    if (retrying) return;
+    if (retrying || !onRetry) return;
     setRetrying(true);
     try {
       await onRetry(item.jobId);
@@ -241,7 +248,7 @@ export function JobMonitorRowActions({
   }, [item.jobId, onRetry, retrying]);
 
   const handleCopy = useCallback(async () => {
-    if (copying) return;
+    if (copying || !onCopyMarkdown) return;
     setCopying(true);
     try {
       await onCopyMarkdown(item.jobId);
@@ -255,11 +262,13 @@ export function JobMonitorRowActions({
 
   // Neu-Starten nur für terminale Zustände sinnvoll: queued läuft ohnehin
   // gleich vom Worker, running darf nicht neu gestartet werden.
-  const showRetry = item.status === "failed" || item.status === "completed";
+  const showRetry = !!onRetry && (item.status === "failed" || item.status === "completed");
+  const showAbort = !!onAbort && (item.status === "queued" || item.status === "running");
 
   return (
     <TooltipProvider delayDuration={150}>
       <div className="flex items-center gap-0.5 shrink-0">
+        {onToggleTrace ? (
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -280,7 +289,11 @@ export function JobMonitorRowActions({
             {isTraceOpen ? "Trace ausblenden" : "Trace anzeigen"}
           </TooltipContent>
         </Tooltip>
+        ) : null}
 
+        {showAbort && onAbort ? <JobMonitorAbbrechenKnopf jobId={item.jobId} onAbort={onAbort} /> : null}
+
+        {onDelete ? (
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -320,7 +333,9 @@ export function JobMonitorRowActions({
               : "Job löschen"}
           </TooltipContent>
         </Tooltip>
+        ) : null}
 
+        {onCopyMarkdown ? (
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -340,6 +355,7 @@ export function JobMonitorRowActions({
           </TooltipTrigger>
           <TooltipContent side="bottom">Als Markdown kopieren</TooltipContent>
         </Tooltip>
+        ) : null}
 
         {showRetry ? (
           <Tooltip>
