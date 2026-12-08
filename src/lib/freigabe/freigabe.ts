@@ -186,3 +186,15 @@ export function freigabeFuerAuftrag(args: {
   if (!istWaehlbar(freigabe)) throw new FreigabeFehler(INTERN_NOCH_NICHT_GEBAUT_TEXT)
   return freigabe
 }
+
+/**
+ * Freigabe aus den Parametern eines Auftrags (`parameters.freigabe`), wie die
+ * Start-Route sie gespeichert hat. Fehlt sie, kam der Auftrag ueber einen Weg
+ * ohne Dialog (`undefined`, der Schreibstempel laesst das Feld dann stehen).
+ * Ein unbekannter Wert ist ein Fehler.
+ */
+export function freigabeAusAuftrag(parameters: Record<string, unknown> | undefined | null): Freigabe | undefined {
+  const wert = parameters?.freigabe
+  if (wert === undefined) return undefined
+  return leseFreigabe(wert, 'Auftrag (parameters.freigabe)')
+}

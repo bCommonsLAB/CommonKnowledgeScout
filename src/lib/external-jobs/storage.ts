@@ -28,6 +28,7 @@ import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { resolveJobProvider, resolveShadowTwinLibrary } from '@/lib/external-jobs/provider'
 import { getJobEventBus } from '@/lib/events/job-event-bus'
 import { writeArtifact } from '@/lib/shadow-twin/artifact-writer'
+import { freigabeAusAuftrag } from '@/lib/freigabe/freigabe'
 import type { StorageItem } from '@/lib/storage/types'
 import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
 import { parseArtifactName } from '@/lib/shadow-twin/artifact-naming'
@@ -235,6 +236,8 @@ export async function saveMarkdown(args: SaveMarkdownArgs): Promise<SaveMarkdown
         generatedBy: 'knowledgescout/pipeline',
         // Modell der Transformation laut Secretary (`llm_model`); undefined laesst das Feld unangetastet.
         llmModel,
+        // E16/F1: Freigabe der Datei aus dem Auftrag (Transkript und Transformation)
+        freigabe: freigabeAusAuftrag(ctx.job.parameters),
       })
       mongoMarkdown = mongoResult.markdown
       

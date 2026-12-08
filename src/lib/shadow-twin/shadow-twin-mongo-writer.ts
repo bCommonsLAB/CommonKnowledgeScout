@@ -8,6 +8,7 @@
  * der Basisdateiname (`img-0.jpeg`) für Mongo/Resolve; Hash-Blob ggf. als `originalName`.
  */
 
+import type { Freigabe } from '@/lib/freigabe/freigabe'
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
@@ -221,13 +222,15 @@ export async function persistShadowTwinToMongo(args: {
    * Modell, `undefined` = es lief keine Transformation (siehe `twin-core-stamp.ts`).
    */
   llmModel?: string | null
+  /** Nur zusammen mit `generatedBy`: Freigabe der Datei aus dem Auftrag (E16, F1; siehe `twin-core-stamp.ts`). */
+  freigabe?: Freigabe
 }): Promise<{
   markdown: string
   imageCount: number
   imageErrorsCount: number
   diagnostics: PersistShadowTwinDiagnostics
 }> {
-  const { libraryId, userEmail, sourceItem, provider, artifactKey, markdown, shadowTwinFolderId, zipArchives, jobId, generatedBy, llmModel } = args
+  const { libraryId, userEmail, sourceItem, provider, artifactKey, markdown, shadowTwinFolderId, zipArchives, jobId, generatedBy, llmModel, freigabe } = args
 
   // Bild-Persistenz ist seit Phase 2 vollstaendig in `persistOcrImages` zentralisiert.
   // Die Funktion entscheidet auf Basis der `MediaStorageStrategy` (azure-only, azure-with-fs-backup,
@@ -432,6 +435,7 @@ export async function persistShadowTwinToMongo(args: {
       sourceFileName: sourceItem.metadata.name,
       generatedBy,
       llmModel,
+      freigabe,
     })
   }
 

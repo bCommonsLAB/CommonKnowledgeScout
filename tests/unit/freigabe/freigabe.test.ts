@@ -7,6 +7,7 @@ import {
   FREIGABE_VORGABE,
   FreigabeFehler,
   INTERN_GEBAUT,
+  freigabeAusAuftrag,
   freigabeDerDatei,
   freigabeFuerAuftrag,
   haeltMindestEin,
@@ -98,5 +99,14 @@ describe('Server: freigabeFuerAuftrag', () => {
     expect(freigabeFuerAuftrag({ angefragt: undefined, mindest: 'oeffentlich', bestehend })).toBe('oeffentlich')
     expect(freigabeFuerAuftrag({ angefragt: 'oeffentlich', mindest: 'oeffentlich', bestehend })).toBe('oeffentlich')
     expect(() => freigabeFuerAuftrag({ angefragt: 'intern', mindest: 'oeffentlich', bestehend })).toThrow(/F4/)
+  })
+})
+
+describe('freigabeAusAuftrag', () => {
+  it('fehlt = undefined (Weg ohne Dialog), gesetzt = Wert, unbekannt = Fehler', () => {
+    expect(freigabeAusAuftrag(undefined)).toBeUndefined()
+    expect(freigabeAusAuftrag({})).toBeUndefined()
+    expect(freigabeAusAuftrag({ freigabe: 'oeffentlich' })).toBe('oeffentlich')
+    expect(() => freigabeAusAuftrag({ freigabe: 'x' })).toThrow(FreigabeFehler)
   })
 })
