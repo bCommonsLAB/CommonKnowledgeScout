@@ -822,7 +822,23 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Frontmatter von Transkript und Transformation (fehlt = öffentlich),
   Schalter im Dialog „Aufbereiten & Publizieren“, Mindest-Freigabe der
   Library in Einstellungen und `library.json`, Prüfung auf dem Server;
-  „intern“ bleibt bis F2 gesperrt (Plan §6 „Gebaut (F1)“).
+  „intern“ bleibt bis F3 gesperrt (Plan §6 „Gebaut (F1)“).
+  Welle F2 (08.12., Zweig offen, auf F1): Extrahieren ohne Medienablage bei
+  „intern“ — Bilder und Seitenbilder bleiben im Twin-Ordner (Fragmente mit
+  Datei-Kennung, relative Pfade), Wächter in `uploadBinaryFragment`; alle
+  Wege entscheiden die Freigabe mit derselben Regel (Start-Route speichert
+  sie am Auftrag, Writer für Wege ohne Auftrag); Brücke 2.116.0 mit
+  Parameter `freigabe`; Medien-Aufbau lädt Kopien interner Dateien nicht
+  hoch. `INTERN_GEBAUT` bleibt aus, F3 schaltet frei (Plan §6 „Gebaut (F2)“,
+  „Nicht gebaut (F2)“).
+  Welle F3 (08.12., Zweig offen, auf F1 und F2): „intern“ ist wählbar.
+  Transformation ohne Cover, Ingest und Publizieren nur mit Text,
+  Metadaten und Vektoren; einzeln freigegebene Bilder
+  (`freigegebene_bilder`) gehen als einzige in die Medienablage; Secretary
+  ohne Zwischenspeicher; interne Dateien sieht in Galerie und Chat nur der
+  Kreis der Library, kein Bild in der Galerie (E16-Punkte nach
+  Empfehlung entschieden); Brücke 2.117.0 (Plan §6 „Gebaut (F3)“,
+  „Nicht gebaut (F3)“).
   Welle H3b (08.12., Zweig offen): Dateien bei den Helfern — Speichertyp
   `helfer` (Web-Instanz ohne Speicherzugang), Ordner je Rechner in der
   verschlüsselten Verbindungsdatei, Kennungsprüfung per Stichprobe bei
@@ -830,7 +846,7 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Archiv, Library-Datei und Vorlagen schreiben; E12 „bauen mit Prüfung,
   Messung am Ende“; nicht live geprüft (Plan §6 „H3b“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
-  Löschen nach Abholen; PR offen, nicht live), F2–F4 (Freigabe je Datei),
+  Löschen nach Abholen; PR offen, nicht live), F4 (Wechsel der Freigabe),
   H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5, Messung Z2
   auf dem NAS (E12, Owner am Ende im Büro);
   Reste aus der Probe O3 im Plan

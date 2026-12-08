@@ -24,8 +24,17 @@ export type PublicationStatus = 'draft' | 'published'
 /** Vektor-Dokumente, die den Status als Spiegel tragen (nicht `meta`). */
 export const CHUNK_KINDS: readonly string[] = ['chunk', 'chapterSummary']
 
-/** Status aus `docMetaJson` lesen — nur 'draft' ist ein Entwurf, alles andere (auch fehlend) ist sichtbar. */
+/**
+ * Spiegel-Status aus `docMetaJson` lesen — nur 'draft' ist ein Entwurf, alles
+ * andere (auch fehlend) ist sichtbar. Seit Welle F3 (E16) ist der Spiegel
+ * auch fuer eine interne Datei 'draft': Ihre Chunks sehen nur, wer Entwuerfe
+ * sieht (`canSeeDrafts`: Owner, Mitglieder, freigegebene Leser) — derselbe
+ * Kreis wie in der Galerie
+ * (`publicationVisibilityFilter`). Das Feld am Chunk heisst weiter
+ * `publicationStatus`, damit der Suchindex unveraendert bleibt.
+ */
 export function publicationStatusAus(docMetaJson: Record<string, unknown> | undefined | null): PublicationStatus {
+  if (docMetaJson?.freigabe === 'intern') return 'draft'
   const pub = docMetaJson?.publication
   if (pub && typeof pub === 'object' && (pub as { status?: unknown }).status === 'draft') return 'draft'
   return 'published'

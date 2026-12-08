@@ -19,6 +19,8 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import type { ExternalJob } from '@/types/external-job'
 import type { SourceRef } from './enqueue-secretary-job'
 import { transformParameter, type TransformOptionen } from './transform-optionen'
+import type { Freigabe } from '@/lib/freigabe/freigabe'
+import { freigabeParameter } from './job-freigabe'
 
 export type MarkdownJob = Omit<ExternalJob, 'createdAt' | 'updatedAt'> & {
   steps: NonNullable<ExternalJob['steps']>
@@ -43,6 +45,8 @@ export function buildSourceMarkdownJob(args: {
   erzwingen?: boolean
   /** Welle B: Lauf-Optionen der Transformation (P6). */
   optionen?: TransformOptionen
+  /** E16/F2: entschiedene Freigabe der Datei (Bruecke: `freigabeDerQuelle`); fehlt sie, entscheidet die Start-Route. */
+  freigabe?: Freigabe
   /**
    * Welle I (Owner 11.10.2026): Ingest ist ein bewusster Schritt, kein
    * Default im Bauer — der Aufrufer entscheidet sichtbar (`ingest-entscheidung.ts`).
@@ -85,6 +89,7 @@ export function buildSourceMarkdownJob(args: {
       targetLanguage,
       template,
       ...transformParameter(args.optionen),
+      ...freigabeParameter(args.freigabe),
       // Welle ST8: ohne dieses Feld nimmt der Secretary seinen eigenen Default.
       ...(llmModel ? { llmModel } : {}),
       phases: { extract: false, template: true, ingest: args.ingest },
@@ -103,6 +108,8 @@ export async function enqueueSourceMarkdownJob(args: {
   targetLanguage?: string
   erzwingen?: boolean
   optionen?: TransformOptionen
+  /** E16/F2: entschiedene Freigabe der Datei (Bruecke: `freigabeDerQuelle`); fehlt sie, entscheidet die Start-Route. */
+  freigabe?: Freigabe
   ingest: boolean
 }): Promise<{ jobId: string }> {
   const repo = new ExternalJobsRepository()

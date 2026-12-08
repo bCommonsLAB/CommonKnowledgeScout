@@ -3,8 +3,8 @@
 /**
  * Auswahl der Freigabe (E16, Welle F1): „Öffentlich" oder „Intern", gut
  * sichtbar mit je einem Satz, was der Wert bedeutet. Gesperrte Werte bleiben
- * sichtbar und nennen den Grund (Mindest-Freigabe der Library, „intern" erst
- * ab F2). Welche Werte waehlbar sind, entscheidet `waehlbareFreigaben`.
+ * sichtbar und nennen den Grund (Mindest-Freigabe der Library; „intern" ist
+ * seit F3 waehlbar). Welche Werte waehlbar sind, entscheidet `waehlbareFreigaben`.
  * Genutzt im Dialog „Aufbereiten & Publizieren" und in den Einstellungen.
  */
 
@@ -16,7 +16,7 @@ export const FREIGABE_BEDEUTUNG: Readonly<Record<Freigabe, string>> = {
   oeffentlich:
     'Bilder gehen schon beim Transkribieren in die Medienablage (öffentliche Adressen), damit du danach ein Titelbild wählen kannst. Beim Publizieren auch das Original.',
   intern:
-    'Datei und Bilder bleiben im Kreis der Library. Nur Text, Metadaten und Suchdaten gehen in die Datenbank.',
+    'Datei und Bilder bleiben im Kreis der Library: kein Original, kein Titelbild, keine Anhänge in der Medienablage. Nur Text, Metadaten und Suchdaten gehen in die Datenbank; Besucher der öffentlichen Galerie sehen die Datei nicht. Einzelne Bilder kannst du später freigeben.',
 }
 
 interface FreigabeAuswahlProps {

@@ -104,4 +104,15 @@ describe('MongoShadowTwinStore', () => {
 
     expect(result).toBeNull()
   })
+  it('reicht fileId interner Bilder an das Repository durch (E16, F2)', async () => {
+    const store = new MongoShadowTwinStore(mockLibraryId, mockUserEmail, mockSourceName, mockParentId)
+    vi.mocked(mongoShadowTwinId.buildMongoShadowTwinId).mockReturnValue('mongo-id-1')
+    vi.mocked(artifactNaming.buildArtifactName).mockReturnValue('test.md')
+    await store.upsertArtifact({ sourceId: mockSourceId, kind: 'transcript', targetLanguage: 'de' }, 'Text', [
+      { name: 'img-0.jpeg', fileId: 'f-0', kind: 'image', createdAt: 'x' },
+    ])
+    const fragment = vi.mocked(shadowTwinRepo.upsertShadowTwinArtifact).mock.calls[0][0].binaryFragments?.[0]
+    expect(fragment).toMatchObject({ name: 'img-0.jpeg', fileId: 'f-0' })
+    expect(fragment?.url).toBeUndefined()
+  })
 })

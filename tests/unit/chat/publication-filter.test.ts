@@ -23,7 +23,11 @@ const alsMongo = () => inMongoFilter(publicationVisibilityFilter()) as Record<st
 
 describe('publicationVisibilityFilter', () => {
   test('liefert ein Filter-Fragment auf docMetaJson.publication.status', () => {
-    expect(alsMongo()).toEqual({ 'docMetaJson.publication.status': { $ne: 'draft' } })
+    expect(alsMongo()).toEqual({
+      'docMetaJson.publication.status': { $ne: 'draft' },
+      // E16/F3: interne Dateien nur fuer den Kreis; fehlendes Feld bleibt sichtbar.
+      'docMetaJson.freigabe': { $ne: 'intern' },
+    })
   })
 
   test('verwendet $ne: "draft" – damit fehlende Felder NICHT gefiltert werden', () => {

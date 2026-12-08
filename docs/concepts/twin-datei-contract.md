@@ -292,7 +292,7 @@ freigabe: oeffentlich   # oeffentlich | intern
 | Wert | Bedeutung |
 |---|---|
 | `oeffentlich` | Vorgabe; das Verhalten vor E16 (Bilder schon beim Transkribieren in der Medienablage, beim Publizieren das Original). |
-| `intern` | Datei und Bilder bleiben im Kreis. **Bis Welle F2 gesperrt**: Oberfläche und Server lassen den Wert noch nicht zu. |
+| `intern` | Datei und Bilder bleiben im Kreis. Seit Welle F2 legt die Extraktion keine Bilder in die Medienablage, seit Welle F3 erzeugt die Transformation kein Cover und der Ingest publiziert nur Text, Metadaten und Vektoren (siehe unten). **Wählbar seit Welle F3.** |
 
 Regeln:
 
@@ -315,9 +315,38 @@ Regeln:
   `.knowledgescout/library.json`): je Datei nur strenger. Die Start-Route
   prüft das auf dem Server. Wird sie erhöht, ändert KnowledgeScout keine
   Datei still; die Einstellungen listen die lockereren Dateien auf.
-- Aufträge, die nicht über die Start-Route `/api/pipeline/process` laufen
-  (Brücke, Erfassungs-Wizard, Untertitel), tragen in F1 keinen Wert; dort
-  fehlt das Feld, und die Bestandsregel gilt.
+- **Jeder Weg schreibt das Feld (seit F2).** Aufträge ohne Wert (Brücke
+  ohne Parameter `freigabe`, Erfassungs-Wizard, Secretary-Routen, Stapel)
+  entscheidet die Start-Route `/api/external/jobs/[jobId]/start` mit
+  derselben Regel (`freigabeDerQuelle`: Wert des bestehenden Twins, sonst
+  Mindest-Freigabe) und speichert ihn am Auftrag. Wege ohne Auftrag
+  (Untertitel, Speichern eines Twins) entscheidet der Writer
+  (`persistShadowTwinToMongo`). Ein neues Transkript verliert so den Wert
+  des alten nicht. Die Kopie der Extract-Only-Ablage im Twin-Ordner trägt
+  denselben Stempel.
+- **Bilder einer internen Datei (seit F2).** Sie bleiben im Twin-Ordner;
+  `binaryFragments` tragen `fileId` (Datei-Kennung im Speicher der Library)
+  und keine `url`, der Text des Transkripts relative Pfade
+  `_Quelle.pdf/img-0.jpeg`. Ohne Twin-Ordner (kein Speicher-Provider) werden
+  die Bilder nicht abgelegt; das steht im Job-Log.
+- **Einzeln freigegebene Bilder (seit F3).** Ein Bild einer internen Datei
+  darf in die Medienablage, wenn sein Dateiname in
+  `freigegebene_bilder` steht — flach, als Liste von Dateinamen (im
+  Frontmatter als JSON-Text wie die anderen Listenfelder):
+
+  ```yaml
+  freigabe: intern
+  freigegebene_bilder: ["img-0.jpeg", "page_003.jpeg"]
+  ```
+
+  Verglichen wird über den Dateinamen ohne Ordner. Nennen mehrere Twins
+  einer Datei Bilder, gilt die Vereinigung; ein unlesbarer Wert ist ein
+  Fehler. Bei `oeffentlich` ist das Feld ohne Wirkung. Gesetzt wird es von
+  Hand oder mit `dokument_felder_setzen` (`listen`), wirksam mit dem
+  nächsten Ingest. Regel: `src/lib/freigabe/freigegebene-bilder.ts`.
+- **Freigabe nicht als Feld-Patch (seit F3).** `dokument_felder_setzen`
+  weist `freigabe` ab; der Wechsel räumt die Medienablage auf und ist
+  Welle F4.
 
 ### 3.3 Alles Weitere ist Template-Sache
 

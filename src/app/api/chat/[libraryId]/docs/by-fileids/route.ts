@@ -1,4 +1,5 @@
 import { auth, currentUser } from '@/lib/auth/server'
+import { publicationStatusAus } from '@/lib/repositories/chunk-publication-status'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getByFileIds } from '@/lib/repositories/vector-repo'
@@ -95,9 +96,8 @@ export async function GET(
     const allowDrafts = await canSeeDrafts(libraryId, userEmail || null)
     if (!allowDrafts) {
       for (const [fid, doc] of docsMap) {
-        const status = (doc.docMetaJson as { publication?: { status?: string } } | undefined)
-          ?.publication?.status
-        if (status === 'draft') docsMap.delete(fid)
+        // E16/F3: interne Dateien ebenso (`publicationStatusAus` kennt beide Regeln).
+        if (publicationStatusAus(doc.docMetaJson as Record<string, unknown> | undefined) === 'draft') docsMap.delete(fid)
       }
       if (docsMap.size === 0) {
         return NextResponse.json({ items: [] }, { status: 200 })

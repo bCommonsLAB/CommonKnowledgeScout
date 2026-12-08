@@ -156,6 +156,8 @@ export class MongoShadowTwinStore implements ShadowTwinStore {
         name: f.name,
         originalName: f.originalName,
         url: f.url,
+        // F2: Fragmente interner Dateien haben keine Adresse, nur die Datei-Kennung im Twin-Ordner.
+        ...(f.fileId ? { fileId: f.fileId } : {}),
         hash: f.hash,
         mimeType: f.mimeType,
         size: f.size,

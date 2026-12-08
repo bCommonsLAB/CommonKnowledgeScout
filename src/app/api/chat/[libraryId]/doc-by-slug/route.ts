@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { publicationStatusAus } from '@/lib/repositories/chunk-publication-status'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
@@ -138,8 +139,8 @@ export async function GET(
     // Doc-Publication: Drafts werden bei nicht-Owner-Sichten als 404 ausgeliefert.
     // Sonst koennten anonyme via Slug-Direktlink ein nicht-publiziertes Dokument
     // oeffnen (z.B. nach versehentlich geteiltem Link).
-    const pubStatus = (docMetaJson as { publication?: { status?: string } }).publication?.status
-    if (pubStatus === 'draft') {
+    // E16/F3: interne Dateien ebenso (`publicationStatusAus` kennt beide Regeln).
+    if (publicationStatusAus(docMetaJson) === 'draft') {
       const allowDrafts = await canSeeDrafts(libraryId, userEmail || null)
       if (!allowDrafts) {
         return NextResponse.json({ error: 'Dokument nicht gefunden' }, { status: 404 })

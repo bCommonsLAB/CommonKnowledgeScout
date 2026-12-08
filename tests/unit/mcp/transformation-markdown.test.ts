@@ -52,7 +52,7 @@ function start(markdown: string, erzwingen?: boolean) {
   return starteMarkdownTransformation({
     erzwingen,
     libraryId: 'lib-1', userEmail: 'peter@example.com', provider: providerMit(markdown),
-    source: SOURCE, template: 'commoning-methode-de', llmModel: 'modell-x', ingest: true,
+    source: SOURCE, template: 'commoning-methode-de', llmModel: 'modell-x', ingest: true, freigabe: 'oeffentlich',
   })
 }
 
@@ -78,6 +78,8 @@ describe('starteMarkdownTransformation', () => {
 
     const job = mocks.create.mock.calls[0][0]
     expect(job).toMatchObject({ job_type: 'text', operation: 'extract', worker: 'secretary', status: 'queued' })
+    // E16/F2: die entschiedene Freigabe steht am Auftrag
+    expect((job.parameters as Record<string, unknown>).freigabe).toBe('oeffentlich')
     expect((job.steps as Array<{ name: string }>).map((s) => s.name))
       .toEqual(['extract_pdf', 'transform_template', 'ingest_rag'])
     expect(job.parameters).toMatchObject({

@@ -24,6 +24,11 @@ describe('publicationStatusAus', () => {
     expect(publicationStatusAus(undefined)).toBe('published')
     expect(publicationStatusAus({ publication: 'draft' })).toBe('published')
   })
+
+  it('E16/F3: eine interne Datei ist fuer Gaeste verborgen, auch publiziert', () => {
+    expect(publicationStatusAus({ freigabe: 'intern', publication: { status: 'published' } })).toBe('draft')
+    expect(publicationStatusAus({ freigabe: 'oeffentlich', publication: { status: 'published' } })).toBe('published')
+  })
 })
 
 describe('chunkPublicationUpdate', () => {

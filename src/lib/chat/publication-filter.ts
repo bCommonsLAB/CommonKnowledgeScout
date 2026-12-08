@@ -33,17 +33,24 @@ import { f, type IndexFilter } from '@/lib/repositories/index-filter'
  * Mongo-Semantik: `{ $ne: 'draft' }` matcht sowohl Werte ungleich 'draft'
  * als auch Dokumente, in denen das Feld gar nicht existiert. Damit bleiben
  * alle Bestandsdokumente OHNE `publication.status` automatisch sichtbar.
+ * Seit Welle F3 dieselbe Regel fuer `docMetaJson.freigabe` (`$ne: 'intern'`).
  *
  * Beispiel-Resultat:
  * ```ts
- * [f.ungleich('docMetaJson.publication.status', 'draft')]
- * // MongoDB: { 'docMetaJson.publication.status': { $ne: 'draft' } }
+ * [f.ungleich('docMetaJson.publication.status', 'draft'), f.ungleich('docMetaJson.freigabe', 'intern')]
+ * // MongoDB: { 'docMetaJson.publication.status': { $ne: 'draft' }, 'docMetaJson.freigabe': { $ne: 'intern' } }
  * ```
  *
  * Der Caller haengt die Bedingungen an seinen Filter an (`filter.push(...)`).
  */
 export function publicationVisibilityFilter(): IndexFilter {
-  return [f.ungleich('docMetaJson.publication.status', 'draft')]
+  return [
+    f.ungleich('docMetaJson.publication.status', 'draft'),
+    // E16/F3 (Owner-Entscheid, Empfehlung „nein"): Interne Dateien einer oeffentlichen
+    // Library erscheinen nicht in der Galerie fuer Besucher — wer Entwuerfe nicht sieht,
+    // sieht auch interne Dateien nicht. Fehlt das Feld (Bestand), ist die Datei oeffentlich.
+    f.ungleich('docMetaJson.freigabe', 'intern'),
+  ]
 }
 
 /**

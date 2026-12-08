@@ -34,6 +34,7 @@ import { AUDIO_TRANSKRIPTION_HINWEIS, audioOptionenAusEingabe } from './erschlie
 import { INGEST_INPUT, entscheideIngest, pruefeIngestMitVorlage } from './ingest-entscheidung'
 import { JOB_HINWEIS, modellHinweis, runForSources, standardLlmModell, standardTemplate } from './tools-erschliessen-shared'
 import { SOURCE_INPUTS, TRANSFORM_INPUTS } from './tools-transformation'
+import { FREIGABE_INPUT, freigabeFuerBrueckenquelle } from './bruecke-freigabe'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 
 /** Registriert `quelle_erschliessen` (siehe Datei-Kommentar). */
@@ -81,11 +82,12 @@ export function registerErschliessenTools(server: McpServer): void {
           'ohnehin ohne Speicher. Weglassen = Speicher benutzen.'),
         ...TRANSFORM_INPUTS,
         ...INGEST_INPUT,
+        freigabe: FREIGABE_INPUT,
         begruendung: BEGRUENDUNG,
       }).strict(),
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
-    async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, kontext, begriffe, seitenbilder, ohneSpeicher, folienAlsTabelle, anhangInSuche, ingest, begruendung }) => {
+    async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, kontext, begriffe, seitenbilder, ohneSpeicher, folienAlsTabelle, anhangInSuche, ingest, freigabe: freigabeWunsch, begruendung }) => {
       try {
         return await mitProtokoll({ werkzeug: 'quelle_erschliessen', libraryId, akteur: mcpUserEmail(), begruendung, sourceId }, async () => {
           const userEmail = mcpUserEmail()
@@ -115,34 +117,35 @@ export function registerErschliessenTools(server: McpServer): void {
               if (seitenbilder !== undefined && documentMediaKindFromName(source.name) !== 'pdf') {
                 throw new Error(`seitenbilder gilt nur fuer PDF — "${source.name}" ist keines; ohne seitenbilder erneut aufrufen`)
               }
+              const freigabe = await freigabeFuerBrueckenquelle(library, source.itemId, freigabeWunsch)
               if (kind === 'audio' || kind === 'video') {
                 const { jobId } = await enqueueSourceTranscribeJob({
                   libraryId, userEmail, source, mediaType: kind,
                   template: effectiveTemplate, llmModel: effectiveModell, targetLanguage: zielsprache,
                   erzwingen: entscheidung.erzwingen, audioContext: kind === 'audio' ? audioContext : undefined, optionen,
-                  ingest: ingestEntscheidung.ingest, ohneSpeicher,
+                  ingest: ingestEntscheidung.ingest, ohneSpeicher, freigabe,
                 })
                 if (kind === 'audio') audioDabei = true
-                return { jobId, erzwungen: entscheidung.grund, ...(kind === 'audio' ? { transkription: AUDIO_TRANSKRIPTION_HINWEIS } : {}) }
+                return { jobId, erzwungen: entscheidung.grund, freigabe, ...(kind === 'audio' ? { transkription: AUDIO_TRANSKRIPTION_HINWEIS } : {}) }
               }
               const documentKind = documentMediaKindFromName(source.name)
               if (documentKind) {
                 const { jobId } = await enqueueSourceDocumentJob({
                   libraryId, userEmail, source, mediaKind: documentKind,
                   template: effectiveTemplate, llmModel: effectiveModell, targetLanguage: zielsprache,
-                  erzwingen: entscheidung.erzwingen, optionen, ingest: ingestEntscheidung.ingest, ohneSpeicher,
+                  erzwingen: entscheidung.erzwingen, optionen, ingest: ingestEntscheidung.ingest, ohneSpeicher, freigabe,
                   ...(documentKind === 'pdf' && seitenbilder !== undefined ? { seitenbilder } : {}),
                 })
-                return { jobId, erzwungen: entscheidung.grund, ...(documentKind === 'pdf' ? { seitenbilder: seitenbilder ?? 'alle' } : {}) }
+                return { jobId, erzwungen: entscheidung.grund, freigabe, ...(documentKind === 'pdf' ? { seitenbilder: seitenbilder ?? 'alle' } : {}) }
               }
               if (kind === 'image') {
                 // Welle K2: Bildanalyse — kein Extract, die Vorlage ist die ganze Arbeit.
                 if (!effectiveTemplate) throw new Error(`"${source.name}" ist ein Bild — die Bildanalyse braucht eine Vorlage (template), "nur_transkript" gibt es hier nicht`)
                 const { jobId } = await enqueueSourceImageJob({
                   libraryId, userEmail, source, template: effectiveTemplate, llmModel: effectiveModell,
-                  targetLanguage: zielsprache, erzwingen: entscheidung.erzwingen, ingest: ingestEntscheidung.ingest,
+                  targetLanguage: zielsprache, erzwingen: entscheidung.erzwingen, ingest: ingestEntscheidung.ingest, freigabe,
                 })
-                return { jobId, erzwungen: entscheidung.grund, bildanalyse: true }
+                return { jobId, erzwungen: entscheidung.grund, freigabe, bildanalyse: true }
               }
               throw new Error(
                 `"${source.name}" ist ${kind} — quelle_erschliessen kann Audio/Video/PDF/DOCX/XLSX/PPTX und Bilder; ` +

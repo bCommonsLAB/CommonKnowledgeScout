@@ -24,6 +24,7 @@
  * @module library/bibliothek-aus-verzeichnis
  */
 
+import { getAllShadowTwins } from '@/lib/repositories/shadow-twin-repo'
 import { LibraryService } from '@/lib/services/library-service'
 import { runLibrarySync } from '@/lib/shadow-twin/sync-engine/run-library-sync'
 import type { LibrarySyncReport } from '@/lib/shadow-twin/sync-engine/report-types'
@@ -112,7 +113,10 @@ export async function bibliothekAusVerzeichnis(auftrag: AufbauAuftrag): Promise<
     library = lauf.library
   }
   if (will('medien')) {
-    const lauf = await baueMedienAuf({ library, userEmail: auftrag.userEmail, provider, schreiben: auftrag.schreiben })
+    const lauf = await baueMedienAuf({
+      library, userEmail: auftrag.userEmail, provider, schreiben: auftrag.schreiben,
+      ladeTwins: () => getAllShadowTwins(auftrag.libraryId),
+    })
     ergebnis.medien = lauf.ergebnis
     library = lauf.library
   }

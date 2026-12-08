@@ -793,8 +793,8 @@ darf Kopien interner Dateien nicht hochladen.
 - **Server:** `/api/pipeline/process` entscheidet je Datei
   (`freigabe-start.ts`): Wert des bestehenden Twins (ein anderer Wunsch wird
   abgewiesen, Wechsel = F4), sonst Wunsch oder Mindest-Freigabe; lockerer als
-  die Mindest-Freigabe, „intern“ vor F2 und unbekannte Werte werden
-  abgewiesen. Der Wert geht als `parameters.freigabe` durch die Pipeline;
+  die Mindest-Freigabe, „intern“ (bis F3, siehe unten) und unbekannte Werte
+  werden abgewiesen. Der Wert geht als `parameters.freigabe` durch die Pipeline;
   der Twin-Kern-Stempel schreibt ihn (Transkript im Extract-Only- und im
   Callback-Weg, Transformation über `saveMarkdown`), der Bild-Weg in seine
   Transformation.
@@ -804,32 +804,165 @@ darf Kopien interner Dateien nicht hochladen.
   `config`, Formatversion bleibt 1). Ist die Mindest-Freigabe strenger als
   die Vorgabe, zeigt die Seite auf Knopfdruck die lockereren Dateien
   (`GET /api/library/[id]/freigabe/lockerer`), ohne etwas zu ändern.
-- **„Intern“ vor F2: gesperrt** statt „wählbar mit Hinweis“. Grund: Der
-  Contract sagt, „intern“ gibt es vor F2 nicht. Wäre der Wert wählbar, stünde
-  `freigabe: intern` an Dateien, deren Bilder trotzdem in der Medienablage
-  liegen; F2 und F4 müssten diesen Widerspruch später erkennen und
-  aufräumen. Gesperrt entsteht er nie. Dasselbe gilt für die Mindest-Freigabe
-  der Library: Stünde sie auf „intern“, ließe sich vor F2 keine Datei
-  verarbeiten. F2 setzt `INTERN_GEBAUT` auf `true`; Dialog, Einstellungen
+- **„Intern“ vor F3: gesperrt** statt „wählbar mit Hinweis“. Grund: Der
+  Contract sagt, „intern“ gibt es erst, wenn die Verarbeitung es einhält.
+  Wäre der Wert wählbar, stünde `freigabe: intern` an Dateien, deren Bilder
+  trotzdem in der Medienablage liegen; F4 müsste diesen Widerspruch später
+  erkennen und aufräumen. Gesperrt entsteht er nie. Dasselbe gilt für die
+  Mindest-Freigabe der Library: Stünde sie auf „intern“, ließe sich keine
+  Datei verarbeiten. **F3** setzt `INTERN_GEBAUT` auf `true` (geändert mit
+  F2: Nach F2 hält erst das Extrahieren Bilder heraus, Transformation, Cover,
+  Original und Ingest gehen noch in die Medienablage); Dialog, Einstellungen
   und Server lesen denselben Schalter.
 
 **Nicht gebaut (F1):**
 
 - Brücke: kein Parameter `freigabe` an `transformation_starten` oder
   `quelle_erschliessen`. Vor F2 gibt es nur „öffentlich“, und Aufträge ohne
-  Wert folgen der Bestandsregel; mit F2 nötig.
+  Wert folgen der Bestandsregel; mit F2 nötig. *(Mit F2 gebaut.)*
 - Wege außerhalb von `/api/pipeline/process` (Brücke, Erfassungs-Wizard,
   `process-audio/job` u. a., Untertitel) schreiben kein Feld; ein neu
   erzeugtes Transkript auf diesen Wegen verliert ein vorhandenes. Vor F2
   gleichwertig (fehlt = öffentlich); F2 muss dort den Wert des bestehenden
-  Twins übernehmen.
+  Twins übernehmen. *(Mit F2 gebaut.)*
 - Der Stapel-Dialog (PDF-Stapel) hat keinen Schalter; er bekommt die
-  Mindest-Freigabe der Library.
+  Mindest-Freigabe der Library. *(Seit F2: bei bestehendem Twin dessen Wert,
+  entschieden in der Start-Route.)*
 - Extract-Only mit Ablage im Dateisystem: Die Kopie neben der Quelle
   (`writeArtifact` in `extract-only.ts`) war schon vorher ohne Stempel; das
   Feld steht dann nur im Twin in der Datenbank und in dessen Spiegel.
+  *(Mit F2 gebaut: Die Kopie trägt den Stempel samt Freigabe.)*
 - Die Liste lockererer Dateien liest alle Twins der Library; sie ist vor F2
   nur in Tests erreichbar, weil die Mindest-Freigabe „intern“ gesperrt ist.
+
+**Gebaut (F2, 08.12.2026).** Zweig `claude/f2-freigabe-4c3a23` (auf F1).
+
+- **Interner Ort ist der Twin-Ordner.** Seit ADR 0015 schreibt jede Library
+  ihre Twins als Dateien (`persistToFilesystem` ist Pflicht), und die
+  Bild-Phase der Extraktion legt Bilder und Seitenbilder dort ab. Bei
+  „intern“ registriert KnowledgeScout sie als Fragmente mit Datei-Kennung
+  (`fileId`) und ohne Adresse; das Transkript bekommt relative Pfade
+  `_Quelle.pdf/img-0.jpeg` (`src/lib/freigabe/interne-bilder.ts`,
+  `shadow-twin/media-persistence-intern.ts`). Gibt es keinen Twin-Ordner
+  (kein Provider, nur ZIP-Archive für den Direkt-Upload), werden die Bilder
+  nicht abgelegt und das steht laut im Job-Log
+  (`media_persist_intern_ohne_ort`) und im Datei-Log.
+- **Schreibstellen:** `persistOcrImages` (Pflichtfeld `freigabe`, Weiche vor
+  ImageProcessor und ZIP-Upload); `persistShadowTwinToMongo` (relative Pfade,
+  Fragmente mit `fileId`, Stempel); `reconstructPageImages` (Seitenbilder aus
+  dem Twin-Ordner, Extraktion und Sync-Engine: registrieren statt
+  spiegeln); Wächter in `ShadowTwinService.uploadBinaryFragment` für alle
+  übrigen Aufrufer (Upload-Route, Cover, Wizard): Er wirft `FreigabeFehler`.
+  Der Mongo-Store reicht `fileId` jetzt durch.
+- **Eine Regel für alle Wege:** `freigabeDerQuelle` (`freigabe-start.ts`)
+  nutzt `freigabenFuerStart`: Wert des bestehenden Twins, sonst Wunsch,
+  sonst Mindest-Freigabe. Die Start-Route `/api/external/jobs/[jobId]/start`
+  entscheidet für Aufträge ohne Wert (Wizard, `process-audio/job` und die
+  anderen Secretary-Routen, Stapel) und speichert ihn am Auftrag
+  (`freigabe-am-auftrag.ts`, Trace `freigabe_entschieden`); bei unlesbarem
+  Wert scheitert der Auftrag (`freigabe_ungueltig`). Text-Aufträge ohne
+  Start-Route und Wege ohne Auftrag (Untertitel, Speichern eines Twins)
+  entscheidet der Writer mit derselben Regel. Die Extract-Only-Kopie im
+  Twin-Ordner trägt den Stempel.
+- **Brücke 2.116.0:** optionaler Parameter `freigabe` an
+  `quelle_erschliessen` und `transformation_starten`
+  (`mcp/bruecke-freigabe.ts`), Antwortfeld `jobs[].freigabe`; die Job-Bauer
+  geben ihn als `parameters.freigabe` mit (`external-jobs/job-freigabe.ts`).
+- **Medien-Aufbau:** Der Schritt `medien` von `bibliothek_aus_verzeichnis`
+  lädt Kopien interner Dateien nicht hoch (Zeilenstand `nicht-freigegeben`).
+  Den Besitzer erkennt er am Pfad `books|sessions/<Kennung>/…`, die Freigabe
+  aus den Twins dieser Instanz (`library/medien/freigabe-der-kopien.ts`).
+  Kennt die Instanz keinen Twin (frisch, vor dem Schritt `twins`), lädt er
+  nach der Bestandsregel und zählt das in `ohneBekannteFreigabe`.
+  `medien-nachziehen` legt nur Website-Bilder ab und bleibt unverändert.
+- **`INTERN_GEBAUT` bleibt `false`;** getestet wird der F2-Weg direkt mit
+  Aufträgen `parameters.freigabe: 'intern'` und internen Twins in Unit-Tests.
+
+**Nicht gebaut (F2):**
+
+- Transformation und Ingest lesen die Freigabe noch nicht (F3): Cover-Bild
+  der Transformation (`uploadCoverImageAndPatchFrontmatter`) und Uploads des
+  Wizards laufen bei einer internen Datei in den Wächter und scheitern mit
+  Klartext; der Ingest lädt Bilder über seinen ImageProcessor, das Original
+  geht beim Publizieren in die Medienablage. *(Mit F3 gebaut.)*
+- Einzeln freigegebene Bilder (`freigegebene_bilder`, F3). *(Mit F3 gebaut.)*
+- Secretary ohne Zwischenspeicher bei „intern“ (F3). *(Mit F3 gebaut,
+  `useCache: false`; Löschen nach dem Abholen ist T1.)*
+- Fragmente nur mit `fileId` in der Oberfläche (Bildanzeige über
+  `/api/storage/streaming-url`) sind nicht live geprüft; bei „intern“ gibt
+  es sie erst, wenn F3 den Wert freigibt.
+- Sammeldateien: Ihre Freigabe ist die der Sammeldatei selbst, nicht die
+  strengste ihrer Quellen (Frage an den Owner).
+- Medien-Aufbau auf einer frischen Instanz prüft Kopien erst nach dem Schritt
+  `twins`; Kopien einer Datei, die von öffentlich auf intern wechselt,
+  räumt F4 auf.
+
+**Gebaut (F3, 08.12.2026).** Zweig `claude/f3-freigabe-transformation`
+(auf F1 und F2).
+
+- **Owner-Punkte aus E16, nach Empfehlung entschieden:**
+  (1) Interne Dateien einer öffentlichen Library erscheinen **nicht** in der
+  Galerie für Besucher. Sie verhalten sich für alle, die keine Entwürfe
+  sehen, wie Entwürfe: nicht in Galerie, Facetten, `doc-meta`,
+  `doc-by-slug`, `by-fileids` und Chat (`publicationVisibilityFilter` mit
+  `docMetaJson.freigabe ≠ intern`; Chunk-Spiegel `publicationStatus` =
+  `draft`, auch nach dem Publizieren). Sehen darf sie
+  der Kreis der Library (Owner, Mitglieder, freigegebene Leser — wer Entwürfe sieht, `canSeeDrafts`).
+  (2) **Kein Bild** in der Galerie bei „intern“: kein erzeugtes Cover, keine
+  Adresse aus dem Twin-Ordner. Einzige Ausnahme ist ein Cover, dessen Bild
+  einzeln freigegeben ist.
+- **Eine Regel für Wächter und Ingest:** `medienFreigabeDerQuelle`
+  (`freigabe-start.ts`) liefert Freigabe und einzeln freigegebene Bilder;
+  `freigegebene_bilder` ist flach im Frontmatter, eine Liste von
+  Dateinamen, Vereinigung über die Twins einer Datei
+  (`freigabe/freigegebene-bilder.ts`, Twin-Datei-Contract §3.2c). Der
+  Wächter in `ShadowTwinService.uploadBinaryFragment` bleibt die letzte
+  Sperre und lässt nur freigegebene Bilder durch.
+- **Transformation:** kein erzeugtes Cover bei „intern“
+  (`external-jobs/cover-freigabe.ts`, Trace `cover_image_freigabe_gesperrt`);
+  die Transformation läuft weiter.
+- **Ingest und Publizieren:** Bei „intern“ laufen die drei Upload-Wege
+  (Folienbilder; Cover, Anhänge, Medienfelder, Textbilder; Original-PDF)
+  nicht. `publiziereInterneMedien` (`ingestion/interne-medien.ts`) lädt nur
+  freigegebene Bilder, die Lesersicht oder Text verwenden, aus dem
+  Twin-Ordner hoch; Adressen eines früheren Laufs verlassen die Lesersicht,
+  laut im Log. Bei „intern“ trägt `docMetaJson.freigabe` den Wert.
+- **Online-Verhalten unverändert (Owner 08.12.2026):** Bei „öffentlich“ und
+  ohne Feld laufen dieselben Uploads mit denselben Adressen wie vor F3;
+  Regressionstests in `chat/ingestion-freigabe-regression.test.ts`,
+  `external-jobs/cover-freigabe.test.ts` und
+  `shadow-twin/upload-binary-fragment-intern.test.ts`.
+- **Secretary:** interne Aufträge mit `useCache: false` (Start-Route,
+  Trace `freigabe_ohne_zwischenspeicher`).
+- **Freigeschaltet:** `INTERN_GEBAUT = true`; Dialog, Einstellungen, Server
+  und Brücke bieten „intern“ an. Brücke 2.117.0: `freigabe: intern` wird
+  angenommen, `dokument_felder_setzen` weist das Feld `freigabe` ab (Wechsel
+  ist F4) und setzt `freigegebene_bilder` über `listen`.
+- **Nachgezogen:** `media-lifecycle` (Abschnitt „Seit Welle F3“),
+  Twin-Datei-Contract §3.2c, Library-Datei-Format §8.
+
+**Nicht gebaut (F3):**
+
+- Keine Oberfläche für `freigegebene_bilder` (etwa ein Haken im Reiter
+  „Medien“); gesetzt wird das Feld von Hand oder mit
+  `dokument_felder_setzen`, wirksam mit dem nächsten Ingest.
+- Kein Vorschaubild zu einem freigegebenen Cover: `coverThumbnailUrl` bleibt
+  leer. Ein Cover von Hand hochladen (`upload-cover-image`) geht bei
+  „intern“ nur, wenn der Dateiname freigegeben ist; das Vorschaubild
+  scheitert am Wächter und wird als Warnung protokolliert.
+- Der Kreis für interne Dateien ist „wer Entwürfe sieht“ (`canSeeDrafts`:
+  Owner, Mitglieder jeder Rolle, freigegebene Leser). Eine feinere Stufe
+  „Entwurf nur für Owner und Moderation, intern für alle Mitglieder“ gibt es
+  nicht; beide Regeln teilen dieselbe Prüfung.
+- Medien-Aufbau: Kopien freigegebener Bilder tragen Hash-Namen und bleiben
+  als `nicht-freigegeben` im Ordner; der nächste Ingest lädt sie aus dem
+  Twin-Ordner neu hoch.
+- Adressen eines früheren öffentlichen Laufs: Die Lesersicht verliert sie,
+  die Dateien in der Medienablage bleiben bis F4. Absolute Bildadressen im
+  Text einer internen Datei schreibt F3 nicht um.
+- Bestand mit lockererer Freigabe als die Mindest-Freigabe der Library
+  bleibt, wie er ist (Regel aus F1), auch beim Ingest.
+- Sammeldateien (Frage aus F2) und der Stapel-Dialog (F1) unverändert.
 
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
@@ -893,9 +1026,9 @@ Zwei Wellen daraus gehören hierher:
 | H4 Aufträge über die Web-Instanz | H3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | T1 Secretary nimmt Tickets an (Secretary-Repo) | E10 | 1 Welle | Opus |
 | T2 Tickets ausstellen, Secretary vom Gerät rufen | T1, H4 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
-| F1 Freigabe je Datei: Feld, Schalter, Mindest-Freigabe | E16 | 1 Welle (gebaut 08.12.2026, „intern“ bis F2 gesperrt) | Opus |
-| F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle | Opus |
-| F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle | Opus |
+| F1 Freigabe je Datei: Feld, Schalter, Mindest-Freigabe | E16 | 1 Welle (gebaut 08.12.2026, „intern“ bis F3 gesperrt) | Opus |
+| F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle (gebaut 08.12.2026) | Opus |
+| F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle (gebaut 08.12.2026, „intern“ wählbar) | Opus |
 | F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle | Opus |
 | H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 1–2 Wellen | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle | Opus |
@@ -925,7 +1058,7 @@ doppelte Pflege.
 | E13 | (Z3, 07.12.2026) Wie zeigt die App, dass eine Library „nur lokal“ bei bestehender Verbindung nichts sendet? | offen |
 | E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
-| E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Ort des Feldes: Transkript, dazu die Transformation (F1 gebaut 08.12.2026). Offen: ob interne Dateien einer öffentlichen Library in der Galerie erscheinen (Empfehlung: nein), Bild in der Galerie bei „intern“ |
+| E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Ort des Feldes: Transkript, dazu die Transformation (F1, F2 und F3 gebaut 08.12.2026; „intern“ wählbar seit F3). Nach Empfehlung entschieden mit F3: interne Dateien einer öffentlichen Library erscheinen nicht in der Galerie für Besucher (nur der Kreis der Library, wie Entwürfe); kein Bild in der Galerie bei „intern“ außer einem einzeln freigegebenen Cover |
 
 **Optionen zu E10 (aus Welle H4, 08.12.2026).** H4 hat gebaut, was nicht
 daran hängt: Für eine Library, deren Dateien die Web-Instanz selbst

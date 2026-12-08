@@ -44,25 +44,28 @@ function twinsDerDatei(doc: ShadowTwinDocument): Array<{ wo: string; record: Sha
   return liste
 }
 
+/** Frontmatter eines Twins mit einem Namen fuer Fehlertexte. */
+export interface TwinFrontmatter {
+  wo: string
+  frontmatter: Record<string, unknown>
+}
+
 /**
- * Freigabe einer Datei aus ihrem Twin-Dokument.
- * - `null`: Die Datei hat noch keinen Twin (der erste Twin setzt den Wert).
- * - Sonst gilt das Transkript; ohne Transkript die Transformationen. Fehlt das
- *   Feld ueberall, greift die Bestandsregel („oeffentlich").
+ * Die eine Regel ueber alle Twins einer Datei (Datenbank oder Twin-Ordner):
+ * - `null`: keine Twins (der erste Twin setzt den Wert).
+ * - Fehlt das Feld ueberall, greift die Bestandsregel („oeffentlich").
  * - Nennen zwei Twins verschiedene Werte, ist das ein Fehler: Die Freigabe
  *   gilt je Datei, nicht je Twin.
+ * `quelle` nennt die Datei im Text der Bestandsregel.
  */
-export function freigabeAusTwinDokument(doc: ShadowTwinDocument | null | undefined): FreigabeDerDatei | null {
-  if (!doc) return null
-  const twins = twinsDerDatei(doc)
+export function freigabeAusFrontmattern(twins: readonly TwinFrontmatter[], quelle: string): FreigabeDerDatei | null {
   if (twins.length === 0) return null
   const gesetzt: Array<{ wo: string; freigabe: Freigabe }> = []
-  for (const { wo, record } of twins) {
-    const wert = frontmatterVon(record)[FREIGABE_FELD]
-    const gelesen = freigabeDerDatei(wert, wo)
+  for (const { wo, frontmatter } of twins) {
+    const gelesen = freigabeDerDatei(frontmatter[FREIGABE_FELD], wo)
     if (!gelesen.ausBestandsregel) gesetzt.push({ wo, freigabe: gelesen.freigabe })
   }
-  if (gesetzt.length === 0) return freigabeDerDatei(undefined, doc.sourceName)
+  if (gesetzt.length === 0) return freigabeDerDatei(undefined, quelle)
   const abweichend = gesetzt.find((g) => g.freigabe !== gesetzt[0].freigabe)
   if (abweichend) {
     throw new FreigabeFehler(
@@ -70,6 +73,22 @@ export function freigabeAusTwinDokument(doc: ShadowTwinDocument | null | undefin
     )
   }
   return { freigabe: gesetzt[0].freigabe, ausBestandsregel: false }
+}
+
+/**
+ * Freigabe einer Datei aus ihrem Twin-Dokument in der Datenbank.
+ * Es gilt das Transkript; ohne Transkript die Transformationen
+ * (`freigabeAusFrontmattern`).
+ */
+export function freigabeAusTwinDokument(doc: ShadowTwinDocument | null | undefined): FreigabeDerDatei | null {
+  if (!doc) return null
+  return freigabeAusFrontmattern(frontmatterDerTwins(doc), doc.sourceName)
+}
+
+/** Frontmatter aller Markdown-Twins einer Datei (Transkript zuerst); ohne Dokument leer. */
+export function frontmatterDerTwins(doc: ShadowTwinDocument | null | undefined): TwinFrontmatter[] {
+  if (!doc) return []
+  return twinsDerDatei(doc).map(({ wo, record }) => ({ wo, frontmatter: frontmatterVon(record) }))
 }
 
 /** Eine Datei, deren Freigabe lockerer ist als die Mindest-Freigabe der Library. */

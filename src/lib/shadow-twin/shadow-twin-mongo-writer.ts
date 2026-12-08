@@ -9,12 +9,13 @@
  */
 
 import type { Freigabe } from '@/lib/freigabe/freigabe'
+import { freigabeDerQuelle } from '@/lib/freigabe/freigabe-start'
+import { alsInterneFragmente, schreibeInterneBildpfade, vaultRelativeShadowTwinImagePath } from '@/lib/freigabe/interne-bilder'
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import { LibraryService } from '@/lib/services/library-service'
 import { FileLogger } from '@/lib/debug/logger'
-import { generateShadowTwinFolderName } from '@/lib/storage/shadow-twin'
 import { persistOcrImages, freezeMarkdownImageUrls } from '@/lib/shadow-twin/media-persistence-service'
 import { stampTwinCoreFrontmatter } from '@/lib/shadow-twin/twin-core-stamp'
 import path from 'path'
@@ -71,21 +72,8 @@ function extractImageUrls(markdown: string): Array<{ url: string; name: string; 
   return results
 }
 
-/**
- * Relativer Pfad im Vault: Shadow-Twin-Ordner der Quelle + Bilddateiname (Slashes `/`).
- * Wenn `originalPath` diesen Ordner schon enthält, wird nicht doppelt vorangestellt.
- */
-export function vaultRelativeShadowTwinImagePath(sourceFileName: string, originalPath: string): string {
-  const twinNorm = generateShadowTwinFolderName(sourceFileName).replace(/\\/g, '/')
-  const norm = originalPath.replace(/\\/g, '/').replace(/^\.\//, '').trim()
-  const base = norm.split('/').pop() || norm
-  if (!base) return twinNorm
-
-  if (norm === twinNorm || norm.startsWith(`${twinNorm}/`)) {
-    return norm
-  }
-  return `${twinNorm}/${base}`
-}
+/** Seit F2 in `freigabe/interne-bilder.ts` (dort brauchen ihn auch interne Dateien). */
+export { vaultRelativeShadowTwinImagePath }
 
 /**
  * Ersetzt Azure-Bild-URLs im Markdown durch relative Pfade (`_Quelle.pdf/img-0.jpeg`).
@@ -191,6 +179,12 @@ export interface PersistShadowTwinDiagnostics {
   freezeUnresolvedCount: number
   /** Beispiele unaufgeloester Pfade (max. 5). */
   freezeUnresolvedSample: string[]
+  /** Freigabe, unter der gespeichert wurde (E16, F2). */
+  freigabe: Freigabe
+  /** Nur intern: Bilder, die mangels Twin-Ordner nicht abgelegt wurden (ZIP-Archive). */
+  zipNichtAbgelegt?: number
+  /** Nur intern: kein Speicher-Provider, also kein Twin-Ordner. */
+  internOhneOrt?: boolean
 }
 
 export async function persistShadowTwinToMongo(args: {
@@ -222,7 +216,13 @@ export async function persistShadowTwinToMongo(args: {
    * Modell, `undefined` = es lief keine Transformation (siehe `twin-core-stamp.ts`).
    */
   llmModel?: string | null
-  /** Nur zusammen mit `generatedBy`: Freigabe der Datei aus dem Auftrag (E16, F1; siehe `twin-core-stamp.ts`). */
+  /**
+   * Freigabe der Datei aus dem Auftrag (E16, F1). Fehlt sie (Wege ohne
+   * Auftrag: Untertitel, Speichern eines Twins), entscheidet der Writer mit
+   * derselben Regel wie der Start (`freigabeDerQuelle`: Wert des bestehenden
+   * Twins, sonst Mindest-Freigabe). Sie entscheidet ueber die Medienablage
+   * (F2) und wird mit `generatedBy` ins Frontmatter gestempelt.
+   */
   freigabe?: Freigabe
 }): Promise<{
   markdown: string
@@ -230,7 +230,14 @@ export async function persistShadowTwinToMongo(args: {
   imageErrorsCount: number
   diagnostics: PersistShadowTwinDiagnostics
 }> {
-  const { libraryId, userEmail, sourceItem, provider, artifactKey, markdown, shadowTwinFolderId, zipArchives, jobId, generatedBy, llmModel, freigabe } = args
+  const { libraryId, userEmail, sourceItem, provider, artifactKey, markdown, shadowTwinFolderId, zipArchives, jobId, generatedBy, llmModel } = args
+
+  const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)
+  if (!library) {
+    throw new Error(`Library nicht gefunden: ${libraryId}`)
+  }
+  // E16/F2: Freigabe vor jeder Bild-Persistenz — „intern“ schreibt nichts in die Medienablage.
+  const freigabe = args.freigabe ?? await freigabeDerQuelle({ libraryId, libraryConfig: library.config, sourceId: sourceItem.id })
 
   // Bild-Persistenz ist seit Phase 2 vollstaendig in `persistOcrImages` zentralisiert.
   // Die Funktion entscheidet auf Basis der `MediaStorageStrategy` (azure-only, azure-with-fs-backup,
@@ -244,6 +251,7 @@ export async function persistShadowTwinToMongo(args: {
     shadowTwinFolderId,
     zipArchives,
     jobId,
+    freigabe,
   })
 
   const directUploadMetadata = mediaResult.imageMetadata.length > 0 ? mediaResult.imageMetadata : undefined
@@ -405,7 +413,10 @@ export async function persistShadowTwinToMongo(args: {
   let freezeReplacedCount = 0
   let freezeUnresolvedCount = 0
   let freezeUnresolvedSample: string[] = []
-  if (mediaResult.strategy.writeToAzure) {
+  if (freigabe === 'intern') {
+    // F2: relative Pfade in den Twin-Ordner; nichts wird eingefroren, es gibt keine Adressen.
+    markdownToPersist = schreibeInterneBildpfade(processed.markdown, mediaResult.interneBilder, sourceItem.metadata.name)
+  } else if (mediaResult.strategy.writeToAzure) {
     const frozen = freezeMarkdownImageUrls(processed.markdown, binaryFragments)
     markdownToPersist = frozen.markdown
     freezeReplacedCount = frozen.replacedCount
@@ -441,11 +452,6 @@ export async function persistShadowTwinToMongo(args: {
 
   // Verwende ShadowTwinService für zentrale Store-Entscheidung
   try {
-    const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)
-    if (!library) {
-      throw new Error(`Library nicht gefunden: ${libraryId}`)
-    }
-
     const { getShadowTwinConfig } = await import('@/lib/shadow-twin/shadow-twin-config')
     const cfg = getShadowTwinConfig(library)
     // Wenn persistToFilesystem und shadowTwinFolderId fehlt: Ordner finden oder erstellen
@@ -474,7 +480,8 @@ export async function persistShadowTwinToMongo(args: {
     // Konvertiere binaryFragments zu Service-Format, ohne Metadaten wieder zu verlieren.
     // WICHTIG: variant und pageNumber müssen mitwandern, damit page-render-Fragmente in Mongo
     // landen und vom Locator (page-images-locator.ts) gefunden werden können.
-    const serviceBinaryFragments = binaryFragments.map((f) => ({
+    // F2: interne Bilder als Fragmente mit Datei-Kennung, ohne Adresse.
+    const serviceBinaryFragments = freigabe === 'intern' ? alsInterneFragmente(mediaResult.interneBilder) : binaryFragments.map((f) => ({
       name: f.name,
       originalName: f.originalName,
       url: f.url,
@@ -506,7 +513,7 @@ export async function persistShadowTwinToMongo(args: {
 
   return {
     markdown: markdownToPersist,
-    imageCount: imageUrls.length,
+    imageCount: freigabe === 'intern' ? mediaResult.interneBilder.length : imageUrls.length,
     imageErrorsCount: processed.imageErrors.length,
     diagnostics: {
       strategyMode: mediaResult.strategy.mode,
@@ -517,10 +524,13 @@ export async function persistShadowTwinToMongo(args: {
       ranImageProcessor: mediaResult.diagnostics.ranImageProcessor,
       directUploadCount: mediaResult.imageMetadata.length,
       imageUrlsInMarkdown: imageUrls.length,
-      binaryFragmentsCount: binaryFragments.length,
+      binaryFragmentsCount: freigabe === 'intern' ? mediaResult.interneBilder.length : binaryFragments.length,
       freezeReplacedCount,
       freezeUnresolvedCount,
       freezeUnresolvedSample,
+      freigabe,
+      ...(mediaResult.diagnostics.zipNichtAbgelegt ? { zipNichtAbgelegt: mediaResult.diagnostics.zipNichtAbgelegt } : {}),
+      ...(mediaResult.diagnostics.internOhneOrt ? { internOhneOrt: true } : {}),
     },
   }
 }

@@ -11,7 +11,8 @@
  * - welche Werte es gibt und welcher strenger ist,
  * - was gilt, wenn das Feld fehlt (Bestand: „oeffentlich"),
  * - ob die Freigabe einer Datei die Mindest-Freigabe der Library einhaelt,
- * - ob „intern" schon gewaehlt werden darf (erst ab Welle F2).
+ * - ob „intern" schon gewaehlt werden darf (seit Welle F3),
+ * - ob eine Datei in die oeffentliche Medienablage darf (`darfInMedienablage`).
  *
  * Ein unbekannter Wert ist immer ein Fehler, nie ein stiller Ersatz
  * (`docs/contracts/no-silent-fallbacks.md`). Rein und ohne Server-Abhaengigkeit:
@@ -33,16 +34,29 @@ export const FREIGABE_FELD = 'freigabe'
 export const FREIGABE_VORGABE: Freigabe = 'oeffentlich'
 
 /**
- * Ist „intern" schon gebaut? Erst Welle F2 haelt Bilder einer internen Datei
- * aus der Medienablage heraus. Bis dahin waere „intern" ein Versprechen, das
- * die Verarbeitung nicht einhaelt: Der Wert ist in Dialog und Einstellungen
- * gesperrt, und der Server weist ihn ab. F2 setzt diesen Schalter auf `true`.
+ * Ist „intern" schon gebaut? Seit Welle F3 (08.12.2026) ja: Die Extraktion
+ * (F2) haelt Bilder und Seitenbilder einer internen Datei aus der Medienablage
+ * heraus, die Transformation erzeugt kein Cover, der Ingest laedt weder
+ * Original noch Anhaenge noch Bilder hoch (ausser einzeln freigegebenen,
+ * `freigegebene-bilder.ts`), und der Secretary laeuft ohne Zwischenspeicher.
+ * Der Schalter bleibt als eine Stelle, die Dialog, Einstellungen, Server und
+ * Bruecke gemeinsam lesen.
  */
-export const INTERN_GEBAUT = false
+export const INTERN_GEBAUT = true
 
 /** Begruendung, die Oberflaeche und Server nennen, solange `INTERN_GEBAUT` aus ist. */
 export const INTERN_NOCH_NICHT_GEBAUT_TEXT =
-  '„Intern“ kommt mit der nächsten Welle (F2). Bis dahin gehen Bilder einer Datei beim Transkribieren noch in die Medienablage; deshalb ist nur „öffentlich“ wählbar.'
+  '„Intern“ ist in dieser Fassung nicht wählbar; nur „öffentlich“ geht.'
+
+/**
+ * Darf etwas zu einer Datei mit dieser Freigabe in die oeffentliche
+ * Medienablage (Bilder, Seitenbilder, Cover, Original, Anhaenge)? Nur bei
+ * „oeffentlich". Einzeln freigegebene Bilder einer internen Datei prueft
+ * `darfBildInMedienablage` (`freigegebene-bilder.ts`).
+ */
+export function darfInMedienablage(freigabe: Freigabe): boolean {
+  return freigabe === 'oeffentlich'
+}
 
 /** Anzeige-Texte der Werte (einfache Sprache). */
 export const FREIGABE_LABEL: Readonly<Record<Freigabe, string>> = {
@@ -112,7 +126,7 @@ export function haeltMindestEin(freigabe: Freigabe, mindest: Freigabe): boolean 
   return RANG[freigabe] >= RANG[mindest]
 }
 
-/** Darf dieser Wert heute gewaehlt werden? „intern" erst ab F2 (`INTERN_GEBAUT`). */
+/** Darf dieser Wert gewaehlt werden? „intern" seit F3 (`INTERN_GEBAUT`). */
 export function istWaehlbar(freigabe: Freigabe): boolean {
   return freigabe !== 'intern' || INTERN_GEBAUT
 }
@@ -127,7 +141,7 @@ export interface FreigabeWahl {
 
 /**
  * Welche Werte der Dialog fuer eine Datei anbietet: je Datei nur strenger als
- * die Mindest-Freigabe der Library, „intern" erst ab F2.
+ * die Mindest-Freigabe der Library, „intern" seit F3.
  */
 export function waehlbareFreigaben(mindest: Freigabe): FreigabeWahl[] {
   return FREIGABE_WERTE.map((freigabe) => {
