@@ -1,0 +1,96 @@
+<!doctype html>
+<!--
+  Startfenster der Desktop-App (Welle L7). Erscheint vor Datenbank und
+  Next.js-Server; zeigt den laufenden Schritt oder, wenn der Start scheitert,
+  Grund, Protokoll und „Beenden". Ohne Netz, ohne fremde Dateien.
+-->
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+  <title>Knowledge Scout startet</title>
+  <style>
+    :root { --bg: #f8fafc; --fg: #0f172a; --leise: #64748b; --rand: #e2e8f0; --akzent: #2563eb; --fehler: #b91c1c; --fehler-bg: #fef2f2; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0f172a; --fg: #e2e8f0; --leise: #94a3b8; --rand: #334155; --akzent: #60a5fa; --fehler: #fca5a5; --fehler-bg: #3f1d1d; }
+    }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { box-sizing: border-box; height: 100%; padding: 28px 32px; display: flex; flex-direction: column; gap: 16px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    .leise { color: var(--leise); font-size: 12px; }
+    .schritt { display: flex; align-items: center; gap: 12px; }
+    .kreisel { width: 18px; height: 18px; border: 2px solid var(--rand); border-top-color: var(--akzent); border-radius: 50%; animation: drehen 0.9s linear infinite; flex: none; }
+    @keyframes drehen { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .kreisel { animation: none; border-top-color: var(--rand); } }
+    .fehler { display: none; border: 1px solid var(--fehler); background: var(--fehler-bg); border-radius: 8px; padding: 12px 14px; overflow: auto; }
+    .fehler h2 { margin: 0 0 6px; font-size: 15px; color: var(--fehler); }
+    .fehler pre { margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; font: inherit; }
+    .knoepfe { display: none; gap: 8px; justify-content: flex-end; margin-top: auto; }
+    button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--rand); background: transparent; color: var(--fg); cursor: pointer; }
+    button.haupt { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+    body.gescheitert .fehler { display: block; }
+    body.gescheitert .knoepfe { display: flex; }
+    body.gescheitert .laeuft { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <div>
+      <h1>Knowledge Scout</h1>
+      <div class="leise" id="version"></div>
+    </div>
+    <div class="laeuft">
+      <div class="schritt" role="status" aria-live="polite">
+        <div class="kreisel" aria-hidden="true"></div>
+        <div id="schritt">Die App startet …</div>
+      </div>
+      <p class="leise" id="dauer"></p>
+      <p class="leise" id="lange" hidden>
+        Das dauert länger als üblich. Nach einem Update stellt die App beim ersten
+        Start ihre Datenbank um; das kann bis zu einer Minute dauern.
+      </p>
+    </div>
+    <section class="fehler" role="alert">
+      <h2 id="fehler-titel"></h2>
+      <pre id="fehler-grund"></pre>
+      <div class="leise" id="fehler-hinweis"></div>
+    </section>
+    <div class="knoepfe">
+      <button id="protokoll" type="button">Protokoll öffnen</button>
+      <button id="beenden" class="haupt" type="button">Beenden</button>
+    </div>
+  </main>
+  <script>
+    'use strict';
+    const LANGE_AB_SEKUNDEN = 20;
+    const parameter = new URLSearchParams(window.location.search);
+    const version = parameter.get('version');
+    document.getElementById('version').textContent = version ? 'Version ' + version : '';
+    if (!parameter.get('protokoll')) document.getElementById('protokoll').hidden = true;
+
+    const beginn = Date.now();
+    const uhr = window.setInterval(() => {
+      const sekunden = Math.floor((Date.now() - beginn) / 1000);
+      document.getElementById('dauer').textContent = sekunden >= 2 ? 'seit ' + sekunden + ' Sekunden' : '';
+      if (sekunden >= LANGE_AB_SEKUNDEN) document.getElementById('lange').hidden = false;
+    }, 500);
+
+    const start = window.ksStart;
+    if (!start) {
+      document.getElementById('schritt').textContent = 'Startfenster ohne Verbindung zur App (Preload fehlt).';
+    } else {
+      start.aufSchritt((meldung) => { document.getElementById('schritt').textContent = String(meldung); });
+      start.aufFehler((fehler) => {
+        window.clearInterval(uhr);
+        document.getElementById('fehler-titel').textContent = String(fehler.titel);
+        document.getElementById('fehler-grund').textContent = String(fehler.grund);
+        document.getElementById('fehler-hinweis').textContent = String(fehler.hinweis);
+        document.body.classList.add('gescheitert');
+        document.getElementById('beenden').focus();
+      });
+      document.getElementById('beenden').addEventListener('click', () => start.beenden());
+      document.getElementById('protokoll').addEventListener('click', () => start.protokollOeffnen());
+    }
+  </script>
+</body>
+</html>

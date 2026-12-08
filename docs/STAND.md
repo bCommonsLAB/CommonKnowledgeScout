@@ -452,7 +452,7 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Bewegung"). Geplant: L0 Messung auf einem schwachen Rechner (Owner), L2
   Bilder nie größer ausliefern als gezeigt, L4 Seite kommt fertig vom Server,
   L5 schlanke Schale für öffentliche Seiten. L6 (gebaut 07.12.) und L7
-  gehören zur Stufe 3
+  (gebaut 08.12.) gehören zur Stufe 3
   (Plan [`offline-desktop`](plans/geplant/offline-desktop.plan.md),
   „Leicht bleiben")
 - **Website-Startseite mit Story-Sektion** (Plan
@@ -823,6 +823,11 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Schalter im Dialog „Aufbereiten & Publizieren“, Mindest-Freigabe der
   Library in Einstellungen und `library.json`, Prüfung auf dem Server;
   „intern“ bleibt bis F2 gesperrt (Plan §6 „Gebaut (F1)“).
+  Welle L7 (08.12., Zweig offen): Desktop-Start ohne Warten — Startfenster
+  sofort, danach Migrationen, Server und Oberfläche mit Schritt-Anzeige;
+  scheitert ein Schritt, zeigt das Startfenster Grund und Protokoll statt
+  eines leeren Fensters; mit `KS_AUTH_MODE=lokal` gebaut (Installer) liegt
+  Clerk nicht im Bündel (Plan §6 „Leicht bleiben“, „Gebaut (L7)“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
   Löschen nach Abholen; PR offen, nicht live), F2–F4 (Freigabe je Datei),
   H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der

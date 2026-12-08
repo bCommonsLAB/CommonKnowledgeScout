@@ -819,8 +819,9 @@ Welle der Stufe 3:
 4. **Die Schale hat ein geprüftes Gewicht:** Ein Test liest nach dem Build
    die Größe des Grundstocks und schlägt bei Überschreitung an.
 5. **Keine Sammel-Einstiege in der Schale.**
-6. **Der Start der Datenbank liegt nie vor dem ersten Bild.** O3 spielt die
-   Migrationen heute vor dem ersten Fenster ein; das löst L7.
+6. **Der Start der Datenbank liegt nie vor dem ersten Bild.** O3 spielte die
+   Migrationen vor dem ersten Fenster ein; seit L7 kommen sie nach dem
+   Startfenster.
 
 Zwei Wellen daraus gehören hierher:
 
@@ -844,6 +845,36 @@ Zwei Wellen daraus gehören hierher:
 - **L7 Desktop-Start:** Fenster sofort mit Startbildschirm, Migrationen und
   Datenbank danach mit klarer Meldung; Anmelde-Bibliothek nicht im Bündel,
   wenn ohne Anmeldung gestartet wird.
+  **Gebaut (L7, 08.12.2026):**
+  - **Startfenster zuerst** (`electron/start-fenster.js`, `.html`, Preload):
+    erscheint nach `app.ready`, bevor irgendetwas die Datenbank berührt.
+    Danach laufen in fester Reihenfolge (`electron/start-ablauf.js`):
+    Einstellungen prüfen, Migrationen einspielen, Next.js-Handler anlegen
+    (startet den Worker), Hauptfenster laden. Jeder Schritt steht im
+    Startfenster, dazu die vergangene Zeit; ab 20 Sekunden ein Hinweis, dass
+    der erste Start nach einem Update länger dauern kann. Das Hauptfenster
+    erscheint erst mit seinem ersten Bild, dann schließt das Startfenster.
+    Das Protokoll hält die Dauer jedes Schritts fest.
+  - **Klare Meldung statt leerem Fenster:** Scheitert ein Schritt, bleibt das
+    Startfenster offen und zeigt Titel, Grund, Ort des Protokolls und die
+    Knöpfe „Protokoll öffnen“ und „Beenden“. Das gilt auch, wenn die erste
+    Seite nicht lädt (vorher wurde das leere Hauptfenster gezeigt). Nur wenn
+    schon das Startfenster nicht erscheint, bleibt der Dialog von O3.
+  - **Clerk nicht im Bündel:** Mit `KS_AUTH_MODE=lokal` gebaut (Workflow
+    `electron-build`), zeigen `@clerk/nextjs` und `@clerk/nextjs/server` auf
+    Ersatzmodule (`src/lib/auth/ohne-clerk/`), die laut scheitern; im Modus
+    `lokal` ruft die Anmelde-Schicht sie nie auf. Ohne Wert oder mit `clerk`
+    bleibt alles wie bisher. Startet ein Bündel ohne Clerk im Modus `clerk`,
+    weist `getAuthMode()` jede Anfrage mit Klartext ab (`KS_AUTH_BUENDEL`).
+    Die Middleware gleicht Pfade jetzt selbst ab (`route-matcher.ts`, im Test
+    gegen Clerk verglichen); `text-fassungen` holte Clerk direkt und geht nun
+    über die Anmelde-Schicht.
+  - **Tests:** `start-ablauf`, `start-fenster` (Electron), `ohne-clerk` und
+    `route-matcher` (Anmeldung) ohne Build; nach einem Build prüft
+    `tests/unit/schale/ohne-clerk-buendel.test.ts`, dass in einem Build ohne
+    Clerk keine Browser- und keine Server-Datei Clerk enthält.
+  - **Nicht am Gerät geprüft:** Startfenster, Fehleranzeige und die Zeiten
+    bis zum ersten Bild auf Windows (siehe Hand-off der PR).
 
 ## 7. Reihenfolge und Umfang
 
@@ -867,7 +898,7 @@ Zwei Wellen daraus gehören hierher:
 | F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle | Opus |
 | F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle | Opus |
 | H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 1–2 Wellen | Opus |
-| L7 Desktop-Start ohne Warten | O3 | 1 Welle | Opus |
+| L7 Desktop-Start ohne Warten | O3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
 O0, O1 und O2 können parallel laufen. Insgesamt rund 11 bis 16 Wellen. Ohne

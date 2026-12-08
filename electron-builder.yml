@@ -36,8 +36,9 @@ extraMetadata:
 # Server (electron/start-umgebung.js); sie braucht weder Clerk-Secret noch
 # MongoDB. Waechter: scripts/check-electron-bundle-secrets.js
 #
-# drizzle/ traegt die Schema-Migrationen, die der Hauptprozess vor dem ersten
-# Fenster einspielt (electron/datenbank-start.js).
+# drizzle/ traegt die Schema-Migrationen, die der Hauptprozess nach dem
+# Startfenster und vor dem Hauptfenster einspielt (electron/datenbank-start.js,
+# Welle L7: electron/start-ablauf.js).
 files:
   - electron/main.js
   - electron/preload.js
@@ -50,6 +51,10 @@ files:
   - electron/start-umgebung.js
   - electron/datenbank-start.js
   - electron/schema-vorab.js
+  - electron/start-ablauf.js
+  - electron/start-fenster.js
+  - electron/start-fenster.html
+  - electron/start-fenster-preload.js
   - electron/geraete-bruecke.js
   - electron/public.env
   - "drizzle/**/*"

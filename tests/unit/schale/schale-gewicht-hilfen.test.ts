@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { gewichtDesGrundstocks, treiberInBrowserDateien, TREIBER_KENNZEICHEN } from './schale-gewicht'
+import { clerkInDateien, CLERK_KENNZEICHEN, gewichtDesGrundstocks, treiberInBrowserDateien, TREIBER_KENNZEICHEN } from './schale-gewicht'
 
 /** Ordner unter `node_modules`, in dem das Kennzeichen in einer `.js`-Datei steht. */
 const FUNDORT: Record<string, string> = {
@@ -59,4 +59,27 @@ describe('Gewicht der Schale — Hilfen', () => {
       expect(enthaelt(join(process.cwd(), 'node_modules', ordner), kennzeichen)).toBe(true)
     },
   )
+})
+
+describe('Clerk-Kennzeichen (Welle L7)', () => {
+  it('findet Clerk nur in Dateien mit Kennzeichen', () => {
+    expect(clerkInDateien([
+      { pfad: 'a.js', inhalt: 'x="@clerk/clerk-react"' },
+      { pfad: 'b.js', inhalt: 'nichts' },
+      { pfad: 'c.js', inhalt: 'npm/@clerk/clerk-js@5/dist/clerk.browser.js' },
+    ])).toEqual(['a.js', 'c.js'])
+  })
+
+  it('jedes Kennzeichen steht wirklich im Code von Clerk', () => {
+    const pnpm = join(process.cwd(), 'node_modules', '.pnpm')
+    const dist = readdirSync(pnpm)
+      .filter((n) => n.startsWith('@clerk+clerk-react@') || n.startsWith('@clerk+shared@'))
+      .flatMap((n) => {
+        const ordner = join(pnpm, n, 'node_modules', '@clerk', n.startsWith('@clerk+shared') ? 'shared' : 'clerk-react', 'dist')
+        return readdirSync(ordner).filter((d) => d.endsWith('.mjs')).map((d) => readFileSync(join(ordner, d), 'utf8'))
+      })
+    for (const kennzeichen of CLERK_KENNZEICHEN) {
+      expect(dist.some((inhalt) => inhalt.includes(kennzeichen)), kennzeichen).toBe(true)
+    }
+  })
 })

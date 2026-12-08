@@ -111,11 +111,15 @@ jobs:
       # zur Laufzeit aus process.env (siehe electron/main.js).
       - name: Build Next.js
         env:
-          # Nur fuer den Build: Die Modi werden zur Laufzeit gelesen (Layout und
-          # Middleware sind dynamisch). Die App setzt beim Start lokal, postgres
-          # und lokal (Welle O3, electron/start-umgebung.js). Der Build braucht
+          # Datenbank und Ablage werden zur Laufzeit gelesen (Layout und
+          # Middleware sind dynamisch); die App setzt beim Start postgres und
+          # lokal (Welle O3, electron/start-umgebung.js). Der Build braucht
           # Werte, die ohne Datenbank und ohne Ablage auskommen.
-          KS_AUTH_MODE: clerk
+          # KS_AUTH_MODE=lokal wirkt dagegen schon beim Build (Welle L7): Clerk
+          # kommt nicht ins Buendel (next.config.js, src/lib/auth/ohne-clerk/).
+          # Die App startet ohnehin immer lokal; im Modus clerk wuerde sie laut
+          # abbrechen (getAuthMode).
+          KS_AUTH_MODE: lokal
           KS_MEDIA_MODE: azure
           KS_DB_MODE: mongodb
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}

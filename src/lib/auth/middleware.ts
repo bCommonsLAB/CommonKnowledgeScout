@@ -17,7 +17,7 @@
  * Anfrage laut (siehe `./mode`). Laeuft in der Edge-Laufzeit.
  */
 
-import { clerkMiddleware as clerkNextMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { clerkMiddleware as clerkNextMiddleware } from '@clerk/nextjs/server'
 import type { ClerkMiddlewareAuth } from '@clerk/nextjs/server'
 import { NextResponse, type NextFetchEvent, type NextMiddleware, type NextRequest } from 'next/server'
 import { authCapabilities } from './capabilities'
@@ -26,7 +26,9 @@ import { getAuthMode } from './mode'
 import { LOCAL_OWNER_AUTH } from './local-owner'
 import type { AuthState } from './types'
 
-export { createRouteMatcher }
+// Eigener Pfad-Abgleich statt Clerks (Welle L7): Die Muster werden beim Laden
+// der Middleware angelegt, auch im Modus `lokal`, in dem Clerk fehlen darf.
+export { createRouteMatcher } from './route-matcher'
 
 /** Was der Middleware-Handler ueber die Anmeldung erfahren und verlangen kann */
 export interface MiddlewareAuth {

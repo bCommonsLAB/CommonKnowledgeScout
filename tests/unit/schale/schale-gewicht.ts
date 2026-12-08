@@ -62,3 +62,16 @@ export function treiberInBrowserDateien(dateien: ReadonlyArray<{ pfad: string; i
     TREIBER_KENNZEICHEN.filter(({ kennzeichen }) => inhalt.includes(kennzeichen)).map(({ treiber }) => ({ datei: pfad, treiber })),
   )
 }
+
+/**
+ * Kennzeichen der Anmelde-Bibliothek (Welle L7): Zeichenketten aus dem Code
+ * von Clerk, die auch ein verkleinerter Build behaelt. `@clerk/clerk-react`
+ * steht als Paketname in den SDK-Angaben, `clerk.browser.js` ist die Datei,
+ * die Clerk im Browser nachlaedt. Gefunden am 08.12.2026 in `node_modules`.
+ */
+export const CLERK_KENNZEICHEN: ReadonlyArray<string> = ['@clerk/clerk-react', 'clerk.browser.js']
+
+/** Dateien, in denen ein Clerk-Kennzeichen steht; leer heisst: Clerk nicht im Buendel. */
+export function clerkInDateien(dateien: ReadonlyArray<{ pfad: string; inhalt: string }>): string[] {
+  return dateien.filter(({ inhalt }) => CLERK_KENNZEICHEN.some((k) => inhalt.includes(k))).map(({ pfad }) => pfad)
+}
