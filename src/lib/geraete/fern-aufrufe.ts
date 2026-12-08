@@ -12,6 +12,8 @@
  * das Geraet den Secretary ruft, ohne dessen Schluessel zu kennen.
  * H3b bringt `vorlagen.legeAn`, `.aendere`, `.loesche` (Mitgestalten): den
  * Eintrag der Vorlage; die Datei schreibt der Helfer in seinen Ordner.
+ * H4b-2 bringt `medien.bildHochladen` (Mitgestalten): ein Bild einer
+ * oeffentlichen Datei in die Medienablage der Web-Instanz; den Pfad setzt sie.
  */
 import 'server-only'
 import type { FernEintrag } from './fern-eintrag'
@@ -21,6 +23,7 @@ import { FERN_LESEN_INDEX } from './fern-lesen-index'
 import { FERN_LESEN_LIBRARY } from './fern-lesen-library'
 import { FERN_LESEN_STERNE } from './fern-lesen-sterne'
 import { FERN_LESEN_TWINS } from './fern-lesen-twins'
+import { FERN_MEDIEN_BILD } from './fern-medien-bild'
 import { FERN_LESEN_VORLAGEN } from './fern-lesen-vorlagen'
 import { FERN_SCHREIBEN_AUFTRAEGE } from './fern-schreiben-auftraege'
 import { FERN_SCHREIBEN_CHATS } from './fern-schreiben-chats'
@@ -42,6 +45,7 @@ const TABELLEN: Array<Record<string, FernEintrag>> = [
   O4, FERN_LESEN_LIBRARY, FERN_LESEN_INDEX, FERN_LESEN_TWINS, FERN_LESEN_VORLAGEN, FERN_LESEN_CHATS, FERN_LESEN_STERNE,
   FERN_SCHREIBEN_STERNE, FERN_SCHREIBEN_CHATS, FERN_SCHREIBEN_TWINS, FERN_SCHREIBEN_INDEX, FERN_SCHREIBEN_VERBRAUCH,
   FERN_LESEN_AUFTRAEGE, FERN_SCHREIBEN_AUFTRAEGE, FERN_SECRETARY_TICKET, FERN_SCHREIBEN_VORLAGEN,
+  FERN_MEDIEN_BILD,
 ]
 
 function zusammenfuehren(): ReadonlyMap<string, FernEintrag> {
