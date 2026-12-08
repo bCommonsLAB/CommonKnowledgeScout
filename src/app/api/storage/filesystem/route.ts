@@ -38,6 +38,8 @@ import { Library as LibraryType } from '@/types/library';
 import { LibraryService } from '@/lib/services/library-service';
 import { auth, currentUser } from '@/lib/auth/server';
 import { AuthLogger } from '@/lib/debug/logger';
+import { kennungAusRelativemPfad } from '@/lib/storage/pfad-kennung';
+import { helferOrdnerFuerZugriff } from '@/lib/verbindung/helfer-ordner';
 
 // Force dynamic rendering - verhindert Caching
 export const dynamic = 'force-dynamic';
@@ -127,12 +129,23 @@ async function getUserEmail(request: NextRequest): Promise<string | undefined> {
   return undefined;
 }
 
-async function getLibrary(libraryId: string, email: string): Promise<LibraryType | undefined> {
+async function getLibrary(libraryId: string, email: string): Promise<LibraryType | undefined | NextResponse> {
   // Zentrale Berechtigungsprüfung über LibraryService.getLibrary():
   // Prüft eigene Libraries UND Co-Creator-/Reader-Zugriff automatisch.
   const libraryService = LibraryService.getInstance();
   const lib = await libraryService.getLibrary(email, libraryId);
-  return lib ?? undefined;
+  if (!lib || lib.type !== 'helfer') return lib ?? undefined;
+  // Welle H3b „Dateien bei den Helfern“: Es gilt der Ordner DIESES Rechners,
+  // nur nach bestandener Kennungspruefung. An der Web-Instanz, ohne Ordner
+  // oder bei abweichenden Kennungen: 423 mit Klartext, kein Zugriff.
+  try {
+    return { ...lib, path: await helferOrdnerFuerZugriff(lib.id) };
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : String(error), errorCode: 'HELFER_ORDNER_GESPERRT', libraryId },
+      { status: 423 },
+    );
+  }
 }
 
 
@@ -264,8 +277,8 @@ function getIdFromPath(library: LibraryType, absolutePath: string): string {
   }
     
   
-  const result = relativePath ? Buffer.from(relativePath).toString('base64') : 'root';
-  return result;
+  // Eine Stelle fuer die Pfad-Kennung (Welle H3b): die Kennungspruefung der Helfer bildet sie gleich.
+  return kennungAusRelativemPfad(relativePath);
 }
 
 // Konvertiert Stats in ein StorageItem
@@ -457,6 +470,7 @@ export async function GET(request: NextRequest) {
 
 
   const library = await getLibrary(libraryId, userEmail);
+  if (library instanceof NextResponse) return library;
 
   if (!library) {
     console.warn(`[API][filesystem] ❌ Bibliothek nicht gefunden`);
@@ -787,6 +801,7 @@ export async function POST(request: NextRequest) {
   }
 
   const library = await getLibrary(libraryId, userEmail);
+  if (library instanceof NextResponse) return library;
   if (!library) {
     return handleLibraryNotFound(libraryId, userEmail);
   }
@@ -1010,6 +1025,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   const library = await getLibrary(libraryId, userEmail);
+  if (library instanceof NextResponse) return library;
   if (!library) {
     return handleLibraryNotFound(libraryId, userEmail);
   }
@@ -1098,6 +1114,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   const library = await getLibrary(libraryId, userEmail);
+  if (library instanceof NextResponse) return library;
   if (!library) {
     return handleLibraryNotFound(libraryId, userEmail);
   }
