@@ -104,7 +104,7 @@ describe('POST /api/pipeline/process — Freigabe je Datei (F1)', () => {
     expect(body.error).toMatch(/mindestFreigabe/)
   })
 
-  it('bestehender Twin: dessen Wert bleibt; ein anderer Wunsch wird abgewiesen (F4)', async () => {
+  it('bestehender Twin: dessen Wert bleibt; ein anderer Wunsch wird abgewiesen (Wechsel nur ueber freigabe_wechseln, F4)', async () => {
     twins = new Map([
       ['pdf-1', { libraryId: 'lib-1', sourceId: 'pdf-1', sourceName: 'bericht.pdf', parentId: 'root', userEmail: 'u',
         artifacts: { transcript: { markdown: 'x', frontmatter: { freigabe: 'oeffentlich' }, createdAt: 'a', updatedAt: 'a' } } }],
@@ -114,6 +114,6 @@ describe('POST /api/pipeline/process — Freigabe je Datei (F1)', () => {
     created.length = 0
     const { body } = await post({ freigabe: 'intern' })
     expect(created).toHaveLength(0)
-    expect(body.failures?.[0].error).toMatch(/F4/)
+    expect(body.failures?.[0].error).toMatch(/freigabe_wechseln/)
   })
 })

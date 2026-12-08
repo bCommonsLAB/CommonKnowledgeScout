@@ -309,8 +309,13 @@ Regeln:
   ein Schalter im Dialog „Aufbereiten & Publizieren“, der den ersten Twin
   erzeugt. Er geht als Auftrags-Parameter (`parameters.freigabe`) durch die
   Pipeline; der Writer-Stempel (`twin-core-stamp.ts`) schreibt ihn, nie das
-  LLM. Hat die Datei schon einen Twin, behält ein neuer Auftrag dessen Wert;
-  der Wechsel ist Welle F4.
+  LLM. Hat die Datei schon einen Twin, behält ein neuer Auftrag dessen Wert.
+- **Gewechselt wird nur über einen eigenen Weg (seit F4).** Knopf im Dialog,
+  `POST /api/library/[id]/freigabe/wechsel`, Brücke `freigabe_wechseln`;
+  der Wechsel schreibt den neuen Wert in Transkript UND alle
+  Transformationen (Datenbank und Twin-Datei, Drift-Guard vorher) und nimmt
+  Adressen gelöschter Dateien aus Frontmatter und `binaryFragments[].url`.
+  Ablauf und Rückfrage: `media-lifecycle.md`, Abschnitt „Seit Welle F4“.
 - **Mindest-Freigabe der Library** (`config.mindestFreigabe`, steht in
   `.knowledgescout/library.json`): je Datei nur strenger. Die Start-Route
   prüft das auf dem Server. Wird sie erhöht, ändert KnowledgeScout keine
@@ -345,8 +350,10 @@ Regeln:
   Hand oder mit `dokument_felder_setzen` (`listen`), wirksam mit dem
   nächsten Ingest. Regel: `src/lib/freigabe/freigegebene-bilder.ts`.
 - **Freigabe nicht als Feld-Patch (seit F3).** `dokument_felder_setzen`
-  weist `freigabe` ab; der Wechsel räumt die Medienablage auf und ist
-  Welle F4.
+  weist `freigabe` ab; der Wechsel räumt die Medienablage auf und hat
+  seit F4 seinen eigenen Weg (`freigabe_wechseln`, siehe oben). Einzeln
+  freigegebene Bilder überstehen den Wechsel auf `intern` in der
+  Medienablage.
 
 ### 3.3 Alles Weitere ist Template-Sache
 

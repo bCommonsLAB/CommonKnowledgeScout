@@ -19,7 +19,8 @@ import {
 /**
  * Pruefung auf dem Server, bevor ein Auftrag die Freigabe einer Datei setzt.
  * - Hat die Datei schon einen Twin (`bestehend`), bleibt dessen Wert: Die
- *   Freigabe wird mit dem ersten Twin gespeichert, den Wechsel regelt erst F4.
+ *   Freigabe wird mit dem ersten Twin gespeichert; gewechselt wird sie nur
+ *   ueber den eigenen Weg aus Welle F4 (`freigabe-wechsel*.ts`).
  *   Fragt der Auftrag einen anderen Wert an → Fehler.
  * - Sonst: `angefragt` fehlt → es gilt die Mindest-Freigabe der Library (ohne
  *   Einschraenkung die Vorgabe). Das ist die dokumentierte Regel fuer
@@ -37,7 +38,7 @@ export function freigabeFuerAuftrag(args: {
     const bleibt = args.bestehend.freigabe
     if (args.angefragt !== undefined && leseFreigabe(args.angefragt, 'Auftrag (freigabe)') !== bleibt) {
       throw new FreigabeFehler(
-        `Die Datei hat schon einen Twin mit Freigabe „${FREIGABE_LABEL[bleibt]}“. Die Freigabe zu wechseln kommt mit einer späteren Welle (F4).`,
+        `Die Datei hat schon einen Twin mit Freigabe „${FREIGABE_LABEL[bleibt]}“. Ein Auftrag wechselt sie nicht; wechseln geht im Dialog „Aufbereiten & Publizieren“ (Freigabe wechseln) oder mit freigabe_wechseln.`,
       )
     }
     return bleibt
