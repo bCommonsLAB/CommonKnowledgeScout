@@ -14,15 +14,16 @@ im Auftrag, welches Vorhaben gerade traegt. Agenten arbeiten am Vorhaben,
 das der Owner nennt, und holen aus `STAND.md` nur, was dort fuer dieses
 Vorhaben als geplant steht.
 
-Vorhaben im Repo (Durchsicht 13.10.2026, Stand 18.10.):
+Vorhaben im Repo (Durchsicht 13.10.2026, Stand 29.11.):
 
 - **Vorhaben 1: AECED, Galerie als einbettbare Komponente (M5) — erledigt**
   (Brief [`AGENT-BRIEF-M5.md`](docs/refactor/modularisierung/AGENT-BRIEF-M5.md)).
   Reste stehen im Vorrat von `STAND.md`.
 - **Vorhaben 2: Klimamaßnahmen Südtirol.** Gemacht: OneDrive-Anmeldung,
-  Status-Modalität (Code), Website-Sektionen S1–S3, Bruecke Wellen I, J, K
-  PR 1. Geplant: Golden-Set und Baseline, S0/S4/S5, Live-Prueffall Welle J,
-  Welle K PR 2, unveraendert publizieren; Liste in `STAND.md`.
+  Status-Modalität (Code), Website live mit Sektionen S0–S3, Fokus aus
+  Sternen, Buergeransicht, Bruecke Wellen I, J, K PR 1. Geplant: Golden-Set
+  und Baseline, S4/S5, Index-Bereinigung, Live-Prueffall Welle J, Welle K
+  PR 2, unveraendert publizieren; Liste in `STAND.md`.
 - **Vorhaben 3: SHF Konsensieren-Modul.** Gemacht: Konzepte, Plaene,
   Pruefbericht, kein Code fuer das Modul. Geplant: Owner-Entscheide O1, O2,
   O10–O20, dann Welle 0 nach dem Parallelisierungsplan; die Erfassung wird

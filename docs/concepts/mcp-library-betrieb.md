@@ -617,3 +617,4 @@ lief danach ins Leere.
   schreibt Twin und Index, und der nächste Lauf behält den neuen Wert.
 - Die Identität eines Dokuments bleibt die Storage-Id seiner Quelle. Die
   Adresse ist ein Name dafür, den ein Lauf nicht mehr austauscht.
+

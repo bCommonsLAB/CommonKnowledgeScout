@@ -172,7 +172,7 @@ bei Diskussionen treffsicher. P4 braucht P1 bis P3. P6 hängt an nichts.
 
 ## Nicht in diesem Plan
 
-- Namensraum-Umzug `realtime` → `audio` (A1/A2 in `geplant/audio-namensraum-und-diarisierung`).
+- Namensraum-Umzug `realtime` → `audio` (A1/A2 in `archiv/audio-namensraum-und-diarisierung`, verworfen 29.11.).
 - Schneiden an Sprechpausen für den **normalen** Datei-Weg `audio/process`
   (dort bleibt `segment_duration` 300 s); P1 schneidet nur den
   diarisierten Weg so.
