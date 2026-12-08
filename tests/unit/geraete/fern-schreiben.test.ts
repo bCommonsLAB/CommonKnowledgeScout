@@ -75,6 +75,13 @@ vi.mock('@/lib/geraete/secretary-ticket-ausstellen', () => ({ ticketFuerLibrary:
 vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', async (orig) => ({
   ...(await orig<object>()), speichereVerbrauchAufruf: async (...args: unknown[]) => { h.aufrufe.push({ was: 'verbrauch', args }); return 'gespeichert' },
 }))
+vi.mock('@/lib/repositories/template-repo', async (orig) => ({
+  ...(await orig<object>()),
+  templateSpeicher: async () => ({
+    legeAn: h.merke('vorlagen.legeAn'), loesche: h.merke('vorlagen.loesche'),
+    aendere: async (...args: unknown[]) => { h.aufrufe.push({ was: 'vorlagen.aendere', args }); return null },
+  }),
+}))
 
 import { attrappe } from '../db/mongo-attrappe'
 import { beantworteFernAufruf, FERN_AUFRUFE } from '@/lib/geraete/fern-route'
@@ -113,6 +120,9 @@ const BEISPIELE: Record<string, Record<string, unknown>> = {
   'auftraege.abbrechen': { jobId: 'j1' },
   'auftraege.neuEinreihen': { jobId: 'j1' },
   'secretary.ticket': { auftrag: 'job-1', pfad: '/api/audio/process', dateiGroesse: 10 },
+  'vorlagen.legeAn': { vorlage: { name: 'vortrag', metadata: { fields: [] }, systemprompt: 'S', markdownBody: '# T' } },
+  'vorlagen.aendere': { id: 'x:vortrag', aenderung: { systemprompt: 'Neu' }, leeren: ['creation'], updatedAt: new Date(JETZT) },
+  'vorlagen.loesche': { id: 'x:vortrag' },
 }
 
 const SCHREIBENDE = [...FERN_AUFRUFE.entries()].filter(([, e]) => SCHREIB_RECHTE.has(e.recht)).map(([n, e]) => [n, e.recht] as const)
@@ -196,5 +206,18 @@ describe('Was die Web-Instanz selbst setzt', () => {
     BEISPIELE['fragen.teilweiseAendern'] = { queryId: 'q1', felder: { userEmail: 'jemand@example.org' } }
     expect(await rufe(schluessel, 'fragen.teilweiseAendern', 'lib-eigen')).toMatchObject({ status: 400, body: { fehler: 'anfrage-ungueltig' } })
     expect(h.aufrufe).toHaveLength(0)
+  })
+
+  it('Vorlage (H3b): Kennung, Library und Person von der Web-Instanz; fremde Felder 400', async () => {
+    const { schluessel } = await geraet()
+    await rufe(schluessel, 'vorlagen.legeAn', 'lib-ko')
+    expect(h.aufrufe[0].args[0]).toMatchObject({ _id: 'lib-ko:vortrag', libraryId: 'lib-ko', user: PERSON, version: 1 })
+    await rufe(schluessel, 'vorlagen.aendere', 'lib-ko')
+    expect(h.aufrufe[1].args.slice(0, 2)).toEqual(['x:vortrag', 'lib-ko'])
+    expect(h.aufrufe[1].args[2]).toMatchObject({ systemprompt: 'Neu', creation: undefined })
+    BEISPIELE['vorlagen.legeAn'] = { vorlage: { name: 'v', libraryId: 'lib-fremd', metadata: {}, systemprompt: '', markdownBody: '' } }
+    expect(await rufe(schluessel, 'vorlagen.legeAn', 'lib-ko')).toMatchObject({ status: 400, body: { fehler: 'anfrage-ungueltig' } })
+    BEISPIELE['vorlagen.aendere'] = { id: 'x', aenderung: {}, leeren: ['name'], updatedAt: new Date(JETZT) }
+    expect((await rufe(schluessel, 'vorlagen.aendere', 'lib-ko')).status).toBe(400)
   })
 })

@@ -32,3 +32,14 @@ export async function librariesNeuLaden(): Promise<ClientLibrary[]> {
   if (!Array.isArray(roh)) throw new Error("Antwort auf die Bibliotheksliste hat eine unbekannte Form.")
   return roh as ClientLibrary[]
 }
+
+/** Antwort auf „Ordner wählen“ (Welle H3b): wie Oeffnen oder abgebrochen. */
+export type OrdnerAntwort = OeffnenAntwort | { status: "abgebrochen"; meldung: string }
+
+/** Ordner-Dialog der App, danach Oeffnen mit Kennungspruefung. */
+export async function helferOrdnerWaehlen(libraryId: string): Promise<OrdnerAntwort> {
+  const res = await fetch(`/api/verbindung/libraries/${encodeURIComponent(libraryId)}/ordner`, { method: "POST", cache: "no-store" })
+  const roh: unknown = await res.json().catch(() => null)
+  if (istAntwort(roh)) return roh
+  return { status: "fehler", meldung: `Die App hat die Ordnerwahl nicht beantwortet (Status ${res.status}).` }
+}
