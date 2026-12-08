@@ -292,7 +292,7 @@ freigabe: oeffentlich   # oeffentlich | intern
 | Wert | Bedeutung |
 |---|---|
 | `oeffentlich` | Vorgabe; das Verhalten vor E16 (Bilder schon beim Transkribieren in der Medienablage, beim Publizieren das Original). |
-| `intern` | Datei und Bilder bleiben im Kreis. **Bis Welle F2 gesperrt**: Oberfläche und Server lassen den Wert noch nicht zu. |
+| `intern` | Datei und Bilder bleiben im Kreis. Seit Welle F2 legt die Extraktion keine Bilder in die Medienablage (siehe unten). **Bis Welle F3 gesperrt**: Oberfläche und Server lassen den Wert für neue Dateien noch nicht zu, weil Transformation, Cover, Original und Ingest ihn erst mit F3 einhalten. |
 
 Regeln:
 
@@ -315,9 +315,20 @@ Regeln:
   `.knowledgescout/library.json`): je Datei nur strenger. Die Start-Route
   prüft das auf dem Server. Wird sie erhöht, ändert KnowledgeScout keine
   Datei still; die Einstellungen listen die lockereren Dateien auf.
-- Aufträge, die nicht über die Start-Route `/api/pipeline/process` laufen
-  (Brücke, Erfassungs-Wizard, Untertitel), tragen in F1 keinen Wert; dort
-  fehlt das Feld, und die Bestandsregel gilt.
+- **Jeder Weg schreibt das Feld (seit F2).** Aufträge ohne Wert (Brücke
+  ohne Parameter `freigabe`, Erfassungs-Wizard, Secretary-Routen, Stapel)
+  entscheidet die Start-Route `/api/external/jobs/[jobId]/start` mit
+  derselben Regel (`freigabeDerQuelle`: Wert des bestehenden Twins, sonst
+  Mindest-Freigabe) und speichert ihn am Auftrag. Wege ohne Auftrag
+  (Untertitel, Speichern eines Twins) entscheidet der Writer
+  (`persistShadowTwinToMongo`). Ein neues Transkript verliert so den Wert
+  des alten nicht. Die Kopie der Extract-Only-Ablage im Twin-Ordner trägt
+  denselben Stempel.
+- **Bilder einer internen Datei (seit F2).** Sie bleiben im Twin-Ordner;
+  `binaryFragments` tragen `fileId` (Datei-Kennung im Speicher der Library)
+  und keine `url`, der Text des Transkripts relative Pfade
+  `_Quelle.pdf/img-0.jpeg`. Ohne Twin-Ordner (kein Speicher-Provider) werden
+  die Bilder nicht abgelegt; das steht im Job-Log.
 
 ### 3.3 Alles Weitere ist Template-Sache
 

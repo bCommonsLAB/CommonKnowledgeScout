@@ -203,6 +203,18 @@ im Ordner (Plan `library-lebenszyklus`, Entscheid C1 vom 05.12.2026).
   (Zeilenfeld `medien`). Umgeschrieben wird nur eine Adresse, deren Kopie im
   Ordner liegt **und** in der eigenen Ablage angekommen ist; sonst bleibt sie
   stehen und erscheint als `ohneKopie` bzw. `nichtHochgeladen`.
+- **Freigabe (E16, seit Welle F2):** Kopien interner Dateien gehen beim Aufbau
+  nicht in die Medienablage (Zeilenstand `nicht-freigegeben`; sie bleiben im
+  Ordner). Den Besitzer einer Kopie `books|sessions/<kennung>/…` erkennt der
+  Schritt an der Kennung der Quelle, so bereinigt, wie die Ablage sie
+  schreibt; die Freigabe liest er aus den Twins dieser Instanz
+  (`src/lib/library/medien/freigabe-der-kopien.ts`, gleiche Regel wie
+  `freigabeAusTwinDokument`). Teilen sich zwei Quellen dieselbe bereinigte
+  Kennung, gilt die strengere Freigabe; ist sie unlesbar, wird die Kopie
+  nicht geladen (`fehler`). Kennt die Instanz zur Kennung keinen Twin (frisch,
+  vor dem Schritt `twins`), lädt der Schritt nach der Bestandsregel und zählt
+  diese Kopien sichtbar in `ohneBekannteFreigabe`: Jede Kopie stammt aus der
+  Medienablage, und interne Dateien kommen seit F2 nicht mehr dorthin.
 - **Grenzen:** Die Twin-Dateien behalten die Adressen der Instanz, die sie
   geschrieben hat; umgeschrieben wird nur in der Datenbank. Texte der
   Abschnitte im Suchindex behalten sie ebenso. Ein Cover, das der Ingest aus

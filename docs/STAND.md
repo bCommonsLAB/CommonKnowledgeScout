@@ -822,9 +822,17 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Frontmatter von Transkript und Transformation (fehlt = öffentlich),
   Schalter im Dialog „Aufbereiten & Publizieren“, Mindest-Freigabe der
   Library in Einstellungen und `library.json`, Prüfung auf dem Server;
-  „intern“ bleibt bis F2 gesperrt (Plan §6 „Gebaut (F1)“).
+  „intern“ bleibt bis F3 gesperrt (Plan §6 „Gebaut (F1)“).
+  Welle F2 (08.12., Zweig offen, auf F1): Extrahieren ohne Medienablage bei
+  „intern“ — Bilder und Seitenbilder bleiben im Twin-Ordner (Fragmente mit
+  Datei-Kennung, relative Pfade), Wächter in `uploadBinaryFragment`; alle
+  Wege entscheiden die Freigabe mit derselben Regel (Start-Route speichert
+  sie am Auftrag, Writer für Wege ohne Auftrag); Brücke 2.116.0 mit
+  Parameter `freigabe`; Medien-Aufbau lädt Kopien interner Dateien nicht
+  hoch. `INTERN_GEBAUT` bleibt aus, F3 schaltet frei (Plan §6 „Gebaut (F2)“,
+  „Nicht gebaut (F2)“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
-  Löschen nach Abholen; PR offen, nicht live), F2–F4 (Freigabe je Datei),
+  Löschen nach Abholen; PR offen, nicht live), F3–F4 (Freigabe je Datei),
   H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
   Messung Z2), H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5;
   Reste aus der Probe O3 im Plan
