@@ -79,7 +79,7 @@ wählbar (`INTERN_GEBAUT = true`):
   Bilder, die Lesersicht oder Text verwenden, aus dem Twin-Ordner hoch und setzt deren Adressen
   ein. Alle anderen Medienfelder bleiben Dateinamen. Adressen eines früheren Laufs (`url`,
   `attachments_url`, `coverThumbnailUrl`, Bildfelder, Folien) entfernt der Ingest aus der
-  Lesersicht und nennt sie im Log; die Dateien in der Medienablage löscht erst F4.
+  Lesersicht und nennt sie im Log; die Dateien in der Medienablage löscht der Wechsel (F4, unten).
 - **Lesersicht:** Bei „intern“ trägt `docMetaJson.freigabe` den Wert, auch wenn er aus der
   Mindest-Freigabe kommt. Bei „öffentlich“ und ohne Feld bleibt die Lesersicht wie vor F3
   (Regressionstest `tests/unit/chat/ingestion-freigabe-regression.test.ts`).
@@ -91,6 +91,34 @@ wählbar (`INTERN_GEBAUT = true`):
 - **Secretary:** Aufträge einer internen Datei laufen ohne Zwischenspeicher
   (`correlation.options.useCache = false`, Trace `freigabe_ohne_zwischenspeicher`). Das Löschen
   nach dem Abholen ist Sache des Secretary (T1).
+
+**Seit Welle F4 (08.12.2026)** lässt sich die Freigabe einer Datei mit Twin wechseln — nur über
+einen eigenen Weg, nie über einen neuen Auftrag oder `dokument_felder_setzen`: Knopf im Dialog
+„Aufbereiten & Publizieren“, `POST /api/library/[libraryId]/freigabe/wechsel` und das
+Brücken-Werkzeug `freigabe_wechseln` (Recht Mitgestalten: Besitzerin, Co-Creators). Ablauf in
+`src/lib/freigabe/freigabe-wechsel-ablauf.ts`:
+
+- **Öffentlich → intern** nur nach Rückfrage (`RUECKFRAGE_ZU_INTERN`: öffentliche Adressen können
+  schon kopiert sein; ohne `bestaetigt: true` antwortet der Server mit 409 und ändert nichts).
+  Reihenfolge: (1) Dateien der Quelle unter `{library}/{books|sessions}/{quelle}/` auflisten;
+  einzeln freigegebene Bilder bleiben — ihr Pfad ist der Hash des Bildes im Twin-Ordner, derselbe,
+  den der nächste Ingest schreibt. (2) `freigabe: intern` in alle Twins, Adressen der zu löschenden
+  Dateien heraus (Frontmatter-Felder, Listen, `binaryFragments[].url`; `fileId` bleibt). Vorher
+  prüft der Drift-Guard alle Twin-Dateien; weicht eine ab, wird nichts geschrieben und nichts
+  gelöscht. (3) Lesersicht: Medienadressen sofort heraus (`entferneAdressen`),
+  `docMetaJson.freigabe = intern`, Chunks als Entwurf, dann ein Ingest-Auftrag aus der jüngsten
+  Transformation. (4) Löschen, je Datei; was scheitert, steht im Ergebnis, ein erneuter Wechsel
+  auf „intern“ räumt die Reste auf.
+- **Intern → öffentlich** nur, wenn die Mindest-Freigabe der Library es erlaubt (je Datei nur
+  strenger). Die Twins bekommen `freigabe: oeffentlich`; ist die Datei ingestiert, lädt ein
+  Ingest-Auftrag Cover, Anhänge, Bilder und Original hoch. Bis er fertig ist, trägt die Lesersicht
+  noch „intern“ und bleibt für Besucher verborgen — es gibt keinen Zustand, in dem Besucher
+  „öffentlich“ ohne Medien sehen. Ohne Transformation verlangt das Ergebnis ausdrücklich eine neue
+  Verarbeitung; fehlt ein Cover (bei „intern“ entsteht keins), nennt es die neue Transformation.
+- **Mindest-Freigabe:** Wird sie erhöht, bleiben lockerere Dateien, wie sie sind; die Einstellungen
+  listen sie (F1). Gewechselt wird jede einzeln.
+- **Online-Verhalten unverändert:** Dateien mit „öffentlich“ oder ohne Feld, deren Freigabe niemand
+  wechselt, durchlaufen keinen neuen Code-Pfad.
 
 ## Betroffene Felder
 

@@ -847,6 +847,13 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Kreis der Library, kein Bild in der Galerie (E16-Punkte nach
   Empfehlung entschieden); Brücke 2.117.0 (Plan §6 „Gebaut (F3)“,
   „Nicht gebaut (F3)“).
+  Welle F4 (08.12., Zweig offen): Wechsel der Freigabe — Knopf im Dialog,
+  Route `freigabe/wechsel` (Mitgestalten), Brücke 2.118.0
+  `freigabe_wechseln`; öffentlich → intern nach Rückfrage: Twins und
+  Lesersicht ohne tote Adressen, dann Löschen in der Medienablage außer
+  einzeln freigegebenen Bildern, Ingest neu; intern → öffentlich nur, wenn
+  die Mindest-Freigabe es erlaubt, Ingest lädt nach; nicht live geprüft
+  (Plan §6 „Gebaut (F4)“, „Nicht gebaut (F4)“).
   Welle H3b (08.12., Zweig offen): Dateien bei den Helfern — Speichertyp
   `helfer` (Web-Instanz ohne Speicherzugang), Ordner je Rechner in der
   verschlüsselten Verbindungsdatei, Kennungsprüfung per Stichprobe bei
@@ -859,8 +866,7 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   eines leeren Fensters; mit `KS_AUTH_MODE=lokal` gebaut (Installer) liegt
   Clerk nicht im Bündel (Plan §6 „Leicht bleiben“, „Gebaut (L7)“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
-  Löschen nach Abholen; PR offen, nicht live), F4 (Wechsel der Freigabe),
-  H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5, Messung Z2
+  Löschen nach Abholen; PR offen, nicht live), H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5, Messung Z2
   auf dem NAS (E12, Owner am Ende im Büro);
   Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,

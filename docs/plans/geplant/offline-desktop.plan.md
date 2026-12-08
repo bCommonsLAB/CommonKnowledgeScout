@@ -895,7 +895,9 @@ darf Kopien interner Dateien nicht hochladen.
   strengste ihrer Quellen (Frage an den Owner).
 - Medien-Aufbau auf einer frischen Instanz prüft Kopien erst nach dem Schritt
   `twins`; Kopien einer Datei, die von öffentlich auf intern wechselt,
-  räumt F4 auf.
+  räumt F4 auf. *(Mit F4: Nach dem Wechsel liest der Medien-Aufbau „intern“
+  und lädt die Kopien nicht mehr hoch; im Library-Ordner bleiben sie liegen,
+  dort sind sie im Kreis.)*
 
 **Gebaut (F3, 08.12.2026).** Zweig `claude/f3-freigabe-transformation`
 (auf F1 und F2).
@@ -959,10 +961,67 @@ darf Kopien interner Dateien nicht hochladen.
   Twin-Ordner neu hoch.
 - Adressen eines früheren öffentlichen Laufs: Die Lesersicht verliert sie,
   die Dateien in der Medienablage bleiben bis F4. Absolute Bildadressen im
-  Text einer internen Datei schreibt F3 nicht um.
+  Text einer internen Datei schreibt F3 nicht um. *(Mit F4 gebaut: Der
+  Wechsel löscht die Dateien und nimmt ihre Adressen aus Twins und
+  Lesersicht.)*
 - Bestand mit lockererer Freigabe als die Mindest-Freigabe der Library
   bleibt, wie er ist (Regel aus F1), auch beim Ingest.
 - Sammeldateien (Frage aus F2) und der Stapel-Dialog (F1) unverändert.
+
+**Gebaut (F4, 08.12.2026).** Zweig `claude/f4-freigabe-wechsel`.
+
+- **Eigener Weg, eine Stelle:** `wechsleFreigabe`
+  (`src/lib/freigabe/freigabe-wechsel-ablauf.ts`) für Dialog, Server-Route
+  `POST /api/library/[id]/freigabe/wechsel` und Brücke 2.118.0
+  `freigabe_wechseln`; Recht Mitgestalten (`isCoCreatorOrOwner`). Regeln rein
+  in `freigabe-wechsel.ts`: kein Twin = nichts zu wechseln; je Datei nur
+  strenger als die Mindest-Freigabe; öffentlich → öffentlich ist ein Fehler;
+  intern → intern räumt Reste auf. Ein neuer Auftrag wechselt nie
+  (Fehlertext verweist auf den Weg), `dokument_felder_setzen` sperrt das Feld
+  weiter.
+- **Öffentlich → intern** nur nach Rückfrage (`RUECKFRAGE_ZU_INTERN`, Server
+  409 ohne `bestaetigt: true`). Reihenfolge: Medienablage planen
+  (`freigabe-wechsel-ablage.ts`: alles unter `{library}/{books|sessions}/{quelle}/`,
+  einzeln freigegebene Bilder behalten, Pfad aus dem Hash des Bildes im
+  Twin-Ordner) → Twins (`freigabe-wechsel-twins.ts`: Wert in Transkript und
+  alle Transformationen, tote Adressen aus Frontmatter und Fragmenten,
+  Drift-Guard vor dem ersten Schreiben) → Lesersicht
+  (`freigabe-wechsel-lesersicht.ts`: Adressen sofort heraus,
+  `docMetaJson.freigabe`, Chunks als Entwurf, Ingest-Auftrag aus der jüngsten
+  Transformation) → löschen, je Datei, Fehler im Ergebnis.
+- **Intern → öffentlich:** Twins auf „öffentlich“, Ingest-Auftrag lädt nach;
+  bis dahin bleibt die Lesersicht intern (für Besucher verborgen). Ohne
+  Transformation nennt das Ergebnis den nächsten Schritt; ohne Cover den
+  Hinweis auf eine neue Transformation.
+- **Dialog:** Knopf „Auf ‚Intern‘ stellen“ bzw. „Auf ‚Öffentlich‘ stellen“ im
+  Abschnitt „Freigabe der Datei“ (`pipeline-sheet/freigabe-wechsel-knopf.tsx`)
+  mit Rückfrage; bei Mindest-Freigabe „intern“ kein Weg zurück, mit
+  Begründung. Das Ergebnis (gelöscht, behalten, Auftrag, Hinweise) steht
+  danach im Abschnitt.
+- **Online-Verhalten unverändert:** Dateien mit „öffentlich“ oder ohne Feld,
+  deren Freigabe niemand wechselt, laufen durch keinen neuen Code-Pfad.
+- **Nachgezogen:** `media-lifecycle` (Abschnitt „Seit Welle F4“),
+  Twin-Datei-Contract §3.2c.
+
+**Nicht gebaut (F4):**
+
+- Die Ordner der Medienablage tragen die bereinigte Kennung der Quelle
+  (`sanitizeLibraryId`, nicht umkehrbar). Teilen sich zwei Quellen dieselbe
+  bereinigte Kennung, löscht der Wechsel auch Dateien der anderen; das gilt
+  ebenso für das Löschen einer Datei (`deleteImagesForOwner`). Nicht
+  geprüft, weil es dafür keine Abfrage ohne Vollscan der Twins gibt.
+- Bricht der Wechsel nach dem ersten Twin ab (Datenbankfehler), stehen zwei
+  Werte an der Datei; jede Verarbeitung scheitert dann laut am Widerspruch.
+  Der Drift-Guard läuft vorher für alle Twins, es gibt aber keine
+  Wiederherstellung.
+- Zwischen dem Sofort-Schritt der Lesersicht und dem Ende des
+  Ingest-Auftrags kann `docMetaJson.markdown` noch Bildadressen enthalten;
+  sichtbar nur für den Kreis, nicht für Besucher.
+- Kopien in `.knowledgescout/medien/` werden nicht gelöscht (siehe F2).
+- Der Stapel (mehrere Dateien) wechselt nicht; je Datei ein Aufruf. Die
+  Liste lockererer Dateien in den Einstellungen hat keinen Knopf.
+- Sammeldateien: Der Wechsel gilt der Sammeldatei, nicht ihren Quellen.
+- Nicht live geprüft (Azure, echte Library, Ingest-Auftrag).
 
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
@@ -1060,7 +1119,7 @@ Zwei Wellen daraus gehören hierher:
 | F1 Freigabe je Datei: Feld, Schalter, Mindest-Freigabe | E16 | 1 Welle (gebaut 08.12.2026, „intern“ bis F3 gesperrt) | Opus |
 | F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle (gebaut 08.12.2026) | Opus |
 | F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle (gebaut 08.12.2026, „intern“ wählbar) | Opus |
-| F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle | Opus |
+| F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
 | H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 1–2 Wellen | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
