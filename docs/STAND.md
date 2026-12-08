@@ -799,17 +799,25 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Besitzerin und Co-Creators), Index-Filter nur als geprüfte Beschreibung;
   Sterne in der App frei, Fragen stellen sichtbar gesperrt (hängt an Q2);
   Befund `isCoCreatorOrOwner` als Entscheid E14 (Plan §6 „Gebaut (H3)“, §8).
-  E14 geschlossen (07.12., Zweig offen): Mitgestalten heißt Besitz oder
+  E14 geschlossen (07.12., gemergt): Mitgestalten heißt Besitz oder
   aktive Co-Creator-Rolle, Leserinnen bekommen bei Sternen, Kommentar-
   Moderation, Einreichungen, Inbox-Medien und Neuberechnungen 403; Lesen
   bleibt. Gleicher Fehler in `isModeratorOrOwner` als E15 beim Owner.
-  Welle H4 (08.12., Zweig offen): Aufträge einer verbundenen Library über
+  Welle H4 (08.12., gemergt): Aufträge einer verbundenen Library über
   die Web-Instanz — eigene Aufträge ansehen (Lesen), abbrechen und neu
   einreihen (Mitgestalten); ausgeführt vom Worker der Web-Instanz mit deren
   Secretary; Auftrags-Panel mit Klartext; neue Aufträge bleiben laut gesperrt
-  (H3b, E10; Optionen für E10 im Plan §8).
-  Geplant: H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
-  Messung Z2), Aufträge auf dem Gerät nach Entscheid E10, H5; Reste aus der Probe O3 im Plan
+  (H3b, E10).
+  Entscheide 08.12.: E10 — der Secretary bekommt Dateien vom Gerät mit einem
+  Ticket der Web-Instanz, kein Secretary-Zugang auf Geräten (PR #598 mit
+  Zugang aufs Gerät wird nicht gemergt); E16 — Freigabe je Datei „intern“
+  oder „öffentlich“, der Kreis kommt von der Library (Plan §6 „T1–T2“,
+  „F1–F4“).
+  Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
+  Löschen nach Abholen), T2 (Tickets ausstellen), F1–F4 (Freigabe je Datei),
+  H3b (Dateien bei den Helfern, Pfad je Rechner; hängt an der
+  Messung Z2), H4b Aufträge auf dem Gerät (nach T2, F1, H3b), E15, H5;
+  Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
   angenäherter Vektorindex)
 - **Zusammenarbeit in Stufen** (ADR 0011, Owner 16.10.):

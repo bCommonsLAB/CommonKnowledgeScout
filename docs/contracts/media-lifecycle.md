@@ -10,7 +10,22 @@ Frontmatter-Felder für Medien (Bilder, Anhänge) enthalten **ausschließlich Da
 die sich auf Dateien im selben Verzeichnis oder in `binaryFragments` des Shadow-Twins beziehen.
 
 **NIEMALS** Azure-Blob-URLs oder andere externe URLs in Frontmatter-Medienfeldern speichern.
-Blob-URLs entstehen erst bei Ingestion & Publishing (Phase 3).
+In der **Lesersicht** (`docMetaJson`) entstehen Blob-URLs erst bei Ingestion & Publishing (Phase 3).
+
+## Frühes Hochladen in Phase 1 (Ist-Stand) und Freigabe je Datei
+
+Berichtigt am 08.12.2026: Die Medienablage bekommt Bilder schon in Phase 1. Die Extraktion legt
+Bilder und Seitenbilder in den Twin-Ordner, lädt sie danach hoch
+(`ImageProcessor.processMarkdownImages`, `registrierePageImagesAusTwinOrdner`) und registriert sie
+dabei als `binaryFragments` mit Adresse; im Text des Transkripts stehen diese Adressen. Das ist
+gewollt, weil Titelbild-Wahl, Medien-Reiter und Vorschau darauf aufbauen. Phase 3 lädt zusätzlich
+das Original (PDF) und Anhänge hoch.
+
+Geplant (Entscheid E16, Plan `offline-desktop` Abschnitt 6, Wellen F1–F4): Eine Freigabe je Datei
+`freigabe: intern | oeffentlich` im Frontmatter des Shadow Twins. „Öffentlich“ (Vorgabe, auch wenn
+das Feld fehlt) ist das Verhalten oben. „Intern“ heißt: nichts in die Medienablage außer einzeln
+freigegebenen Bildern (`freigegebene_bilder`), Fragmente nur mit Datei-Kennung, kein Original in
+Phase 3. Bis F2 gebaut ist, gibt es „intern“ noch nicht; neuer Code darf es nicht still annehmen.
 
 ## Betroffene Felder
 
