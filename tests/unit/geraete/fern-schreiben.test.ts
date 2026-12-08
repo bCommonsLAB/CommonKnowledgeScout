@@ -71,13 +71,7 @@ vi.mock('@/lib/repositories/auftraege-der-library', async (orig) => ({
   ...(await orig<object>()),
   auftraegeDerLibrary: async () => ({ abbrechen: h.merke('auftraege.abbrechen'), neuEinreihen: h.merke('auftraege.neuEinreihen') }),
 }))
-vi.mock('@/lib/geraete/secretary-ticket-ausstellen', async (orig) => ({
-  ...(await orig<object>()),
-  ticketFuerLibrary: (...args: unknown[]) => {
-    h.aufrufe.push({ was: 'secretary.ticket', args })
-    return { ok: true, ticket: 'p.s', adresse: 'https://secretary.example.org', ablauf: 1 }
-  },
-}))
+vi.mock('@/lib/geraete/secretary-ticket-ausstellen', () => ({ ticketFuerLibrary: (...args: unknown[]) => { h.aufrufe.push({ was: 'secretary.ticket', args }); return { ok: true, ticket: 'p.s', adresse: 'https://s.example.org', ablauf: 1 } } }))
 vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', async (orig) => ({
   ...(await orig<object>()), speichereVerbrauchAufruf: async (...args: unknown[]) => { h.aufrufe.push({ was: 'verbrauch', args }); return 'gespeichert' },
 }))
