@@ -13,7 +13,10 @@
  *   Web-Instanz). Mit `auftraegeSteuern` reiht „Neu starten“ den Auftrag dort
  *   neu ein und „Abbrechen“ beendet ihn; beides ueber
  *   `POST /api/external/jobs/[jobId]/steuern` mit der Library. Loeschen,
- *   Trace und Markdown gehen nicht ueber die Leitung und sind ausgeblendet.
+ *   Trace und Markdown gehen nicht ueber die Leitung und sind ausgeblendet;
+ *   ausser fuer Auftraege, die dieses Geraet selbst ausfuehrt (H4b-2): Die
+ *   Liste markiert sie (`aufDiesemGeraet`), Trace und Loeschen gehen dann nach
+ *   Auftrags-ID in der Datenbank dieses Geraets.
  */
 import { useCallback } from "react"
 import { useActiveLibrary } from "@ks/shell/react"
@@ -53,7 +56,7 @@ export function useAuftraegeSteuerung(): AuftraegeSteuerung {
   const hinweis = hierAusfuehren
     ? null
     : darfSteuern
-      ? "Diese Aufträge laufen an der Web-Instanz oder, bei Transkriptionen mit den Dateien dieses Rechners, auf diesem Gerät. Du kannst sie ansehen, abbrechen und neu einreihen; Löschen, Trace und Markdown gehen nur im Browser der Web-Instanz."
+      ? "Diese Aufträge laufen an der Web-Instanz oder, bei Transkriptionen (Audio, Video, PDF, Office) mit den Dateien dieses Rechners, auf diesem Gerät. Du kannst sie ansehen, abbrechen und neu einreihen; Trace und Löschen gehen für Aufträge dieses Geräts, für die der Web-Instanz nur in deren Browser."
       : "Diese Aufträge liegen an der Web-Instanz und laufen dort. Du kannst sie ansehen; abbrechen und neu einreihen dürfen Besitzerin und Co-Creators."
 
   return {

@@ -19,7 +19,11 @@ import { mongoExternalJobs } from './external-jobs-mongo'
 import type { ExternalJobsSpeicher, JobZaehlFilter } from './external-jobs-speicher'
 import { sqlExternalJobs } from './external-jobs-sql'
 
-interface Liste { items: ExternalJob[]; total: number; page: number; limit: number }
+interface Liste {
+  items: ExternalJob[]; total: number; page: number; limit: number
+  /** H4b-2: Auftraege dieser Seite, die in der Datenbank dieses Geraets liegen (nur bei verbundener Library). */
+  aufDiesemGeraet?: string[]
+}
 interface Seite { page?: number; limit?: number }
 
 function seite(options: Seite): { page: number; limit: number; skip: number } {
@@ -62,9 +66,11 @@ export class ExternalJobsRepositoryBasis {
     const { page, limit, skip } = seite(options)
     const { status, batchName, batchId, libraryId, q } = options
     const filter = { batchName, batchId, q, status: status ? (Array.isArray(status) ? status : [status]) : undefined }
-    const { items, total } = libraryId
-      ? await (await auftraegeDerLibrary(libraryId)).liste(userEmail, filter, { skip, limit })
-      : await (await this.speicher()).liste(userEmail, filter, { skip, limit }, getJobsWorkerPoolId())
+    if (libraryId) {
+      const { items, total, aufDiesemGeraet } = await (await auftraegeDerLibrary(libraryId)).liste(userEmail, filter, { skip, limit })
+      return { items, total, page, limit, ...(aufDiesemGeraet ? { aufDiesemGeraet } : {}) }
+    }
+    const { items, total } = await (await this.speicher()).liste(userEmail, filter, { skip, limit }, getJobsWorkerPoolId())
     return { items, total, page, limit }
   }
 

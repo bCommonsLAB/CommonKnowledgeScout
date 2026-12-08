@@ -864,10 +864,14 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Installation, Secretary per Ticket, Ergebnis über Twins und Verbrauch an
   die Web-Instanz); alles andere bleibt laut gesperrt; nicht live geprüft
   (Plan §6 „H4b“).
+  Welle H4b-2 (08.12., Zweig offen): PDF und Office auf dem Gerät — Teile
+  beim Secretary abholen und eingebettet an die Rückruf-Route; Bilder
+  öffentlicher Dateien über `medien.bildHochladen` in die Medienablage der
+  Web-Instanz (bei „intern“ nichts); Trace und Löschen im Panel für
+  Aufträge des Geräts; nicht live geprüft (Plan §6 „H4b“, „Gebaut (H4b-2)“).
   Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
   Löschen nach Abholen; PR offen, nicht live), F4 (Wechsel der Freigabe),
-  H4b-2 (PDF/Office mit Abholen in Teilen, Bilder in die Medienablage der
-  Web-Instanz, Transformation und Index nach T1b), E15, H5, Messung Z2
+  Transformation und Index auf dem Gerät nach T1b (Rest von H4b-2), E15, H5, Messung Z2
   auf dem NAS (E12, Owner am Ende im Büro);
   Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,

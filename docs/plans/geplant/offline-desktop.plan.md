@@ -791,27 +791,76 @@ der Web-Instanz sind diese Aufträge nicht zu sehen, nur ihr Ergebnis.
   Geräte-Zweig; Anlegen, Medienablage, Liste und Fähigkeiten wie vorher
   (`tests/unit/external-jobs/h4b-online-unveraendert.test.ts`).
 
-**H4b-2 (geplant):**
+**Gebaut (H4b-2, 08.12.2026).** Zweig `claude/h4b2-auftraege-geraet`; Punkte
+1, 2 und 4 der Beschreibung, Punkt 3 bleibt offen (siehe unten).
 
-1. **PDF und Office** (Routen mit Auftrag): `abholung.teile` in die
-   Rückruf-Route bringen. Die Teile liegen nach dem Abholen auf dem Gerät
-   (der Secretary löscht danach); die Rückruf-Route lädt Archive heute mit
-   dem Dienst-Schlüssel nach (`pages_archive_url`, `mistral_ocr_raw_url`,
-   `mistral_ocr_images_url`). Zu bauen: Teile je Pfad den Feldern zuordnen
-   (Pfade aus `docs/tickets-web-instanz.md` des Secretary-Repos) und als
-   eingebettete Daten übergeben (`pages_archive_data`, `mistral_ocr_raw`,
-   ZIP für Bilder). Erst danach PDF/Office im Prüfer freigeben.
-2. **Bilder öffentlicher Dateien** in die Medienablage der Web-Instanz:
-   Fern-Aufruf für den Upload (Mitgestalten, Größe begrenzt, Inhaltstyp nach
-   Liste, Pfad setzt die Web-Instanz) oder ein Upload-Ticket der
-   Medienablage; bis dahin gilt der Wächter (laut, Hinweis „intern“).
-3. **Transformation und Index** auf dem Gerät: braucht `/api/transformer/*`
-   und Einbettungen mit Ticket (T1b im Secretary-Repo); danach die Phasen im
-   Prüfer freigeben und `secretary.ticket` um die Text-Routen erweitern.
-4. **Panel:** Trace und Löschen für Aufträge des Geräts (nach Auftrags-ID
-   lokal), z. B. über `auftraege` je Auftrag statt je Library.
+- **PDF und Office auf dem Gerät** (`geraet-auftrag-ausfuehren.ts`,
+  `geraet-teile-zuordnen.ts`): Routen mit Auftrag laufen wie Audio und Video
+  über Ticket oder eigenen Secretary; Nummer und Abholschlüssel stehen am
+  Auftrag (Wiederaufnahme), nach angenommenem Rückruf wird der Merker
+  vergessen. Die abgeholten Teile gehen als eingebettete Daten an die eigene
+  Rückruf-Route, in Feldern, die sie schon kennt; Adressen kommen nicht mit.
+  Zuordnung nach `docs/tickets-web-instanz.md` des Secretary (T1, §4, PR
+  bCommonsLAB/CommonSecretaryServices#61) und dem SSE-Endereignis des
+  Secretary: `…/mistral-ocr-raw` → `mistral_ocr_raw` (JSON),
+  `…/download-pages-archive` → `pages_archive_data`, `…/mistral-ocr-images` →
+  `images_archive_data` (`mistral_ocr_images.zip`), `/api/jobs/<id>/download-archive`
+  → `images_archive_data` nur ohne Mistral-Bilder, `…/office/…/markdown`
+  ungenutzt (Text aus `results.structured_data.data`). Unbekannter Pfad,
+  Pfad eines anderen Auftrags, doppelter Teil, fehlender Text: laut. Kein ZIP
+  (leere Bilder-Antwort): ungenutzt mit Grund. Genutzt und ungenutzt stehen
+  im Trace (`geraet_secretary_teile`). Der Prüfer gibt `pdf` und `office`
+  frei; Bild und Text bleiben gesperrt.
+- **Bilder öffentlicher Dateien** (`medien.bildHochladen` in `FERN_AUFRUFE`,
+  `fern-medien-bild.ts`, Form `medien-bild-format.ts`): Recht Mitgestalten;
+  nur `quelle`, `bereich`, `inhaltsTyp`, `daten`; Inhaltstyp JPEG, PNG,
+  WebP, GIF (kein SVG), erste Bytes müssen passen; 1 Byte bis 5 MiB,
+  base64 streng. Den Pfad setzt die Web-Instanz (`uploadImageToScope` mit
+  Library aus der Rechteprüfung, Hash aus dem Inhalt, Endung aus dem Typ);
+  gleicher Inhalt gibt die vorhandene Adresse. Auf dem Gerät eine Weiche an
+  den beiden Stellen, die Bilder hochladen (`uploadBinaryFragment`,
+  `ImageProcessor.uploadImageWithDeduplication`): `bildAblageDerLibrary`
+  fragt nur den Datenort; verbundene Library → Leitung
+  (`verbindung/bild-an-web-instanz.ts`, prüft vor dem Senden mit denselben
+  Grenzen). Bei „intern“ geht nichts hoch: Die Extraktion lässt die Bilder
+  im Twin-Ordner (F2), und der Freigabe-Wächter in `uploadBinaryFragment`
+  steht vor der Weiche. Alles andere für die Medienablage (PDF, Text) bleibt
+  für verbundene Libraries laut gesperrt (`verlangeMedienablageDieserInstanz`).
+- **Panel:** Die Liste einer verbundenen Library nennt die Aufträge dieses
+  Geräts (`aufDiesemGeraet`, aus `beideAuftraege`); für sie zeigt das Panel
+  Trace und Löschen (nach Auftrags-ID in der Datenbank des Geräts).
+  Markdown bleibt ausgeblendet; Aufträge der Web-Instanz wie bisher.
+- **Online-Verhalten unverändert:** `h4b2-online-unveraendert.test.ts`
+  (MongoDB und PGlite: Anlegen, Liste ohne Markierung, Bilder in der eigenen
+  Ablage, ohne Netz) und `media/bild-ablage-web-instanz.test.ts` (Upload in
+  die eigene Ablage, Wächter bei „intern“).
 
-**Nicht live geprüft:** Der Secretary mit T1 läuft noch nirgends. Geprüft
+**Offen nach H4b-2:**
+
+- **Punkt 3, Transformation und Index auf dem Gerät:** braucht
+  `/api/transformer/*` und Einbettungen mit Ticket (T1b im Secretary-Repo);
+  danach die Phasen im Prüfer freigeben und `secretary.ticket` um die
+  Text-Routen erweitern.
+- Verbrauch: Der Status des Secretary trägt keinen Block `usage`; bei PDF und
+  Office auf dem Gerät kommt der Verbrauch der Extraktion wie im direkten
+  Weg (SSE) nicht an.
+- Teile werden im Speicher gehalten und als base64 an die eigene
+  Rückruf-Route geschickt; sehr große PDFs belasten den Speicher des Geräts.
+- Lehnt die Rückruf-Route ab, ist das Ergebnis beim Secretary schon gelöscht;
+  der nächste Start sendet neu (Grund `nicht-mehr-da` im Trace).
+- Ein Auftrag, der per Ereignis neu ins Panel kommt, trägt die Markierung
+  erst nach dem nächsten Laden der Liste.
+- Die Web-Instanz prüft beim Bild-Upload die Freigabe der Datei nicht selbst
+  (ihr Twin entsteht erst nach den Bildern); sie vertraut dem Wächter des
+  Geräts.
+
+**Nicht live geprüft (H4b-2):** Der Secretary mit T1 läuft noch nirgends.
+Geprüft gegen Attrappen: Zuordnung der Teile, Ablauf mit Abholen, Fern-Aufruf
+mit Grenzen, Weiche an beiden Upload-Stellen. Im Büro zu prüfen: PDF (Mistral
+mit Seiten) und DOCX öffentlich und intern, Bilder in der Galerie der
+Web-Instanz, Trace und Löschen im Panel; siehe Hand-off der PR.
+
+**Nicht live geprüft (H4b-1):** Der Secretary mit T1 läuft noch nirgends. Geprüft
 gegen Attrappen: Anlegen mit echter PGlite, Formular, Ablauf mit Ticket-
 Attrappe und Rückruf-Attrappe. Im Büro mit zwei Rechnern zu prüfen: siehe
 Hand-off der PR (Ticket holen, Transkript im Ordner, Twin und Verbrauch an
@@ -1148,7 +1197,7 @@ Zwei Wellen daraus gehören hierher:
 | F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle (gebaut 08.12.2026) | Opus |
 | F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle (gebaut 08.12.2026, „intern“ wählbar) | Opus |
 | F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle | Opus |
-| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 2 Wellen (H4b-1 gebaut 08.12.2026: Audio/Video; H4b-2 geplant: PDF/Office, Bilder, Transformation/Index nach T1b) | Opus |
+| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 2 Wellen (H4b-1 gebaut 08.12.2026: Audio/Video; H4b-2 gebaut 08.12.2026: PDF/Office, Bilder, Panel; Transformation/Index offen nach T1b) | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 

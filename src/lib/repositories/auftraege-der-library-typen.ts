@@ -39,8 +39,16 @@ export const ABBRECHBAR: ReadonlySet<ExternalJobStatus> = new Set(['queued', 'ru
 export const NEU_EINREIHBAR: ReadonlySet<ExternalJobStatus> = new Set(['failed', 'completed'])
 
 export interface AuftraegeDerLibrary {
-  /** Eigene Auftraege, neueste zuerst. */
-  liste(userEmail: string, filter: AuftragsFilter, seite: { skip: number; limit: number }): Promise<{ items: ExternalJob[]; total: number }>
+  /**
+   * Eigene Auftraege, neueste zuerst. `aufDiesemGeraet` (H4b-2) nennt nur die
+   * Sicht beider Orte: die Auftraege der Seite, die in der Datenbank dieses
+   * Geraets liegen (Trace und Loeschen gehen dort nach Auftrags-ID).
+   */
+  liste(
+    userEmail: string,
+    filter: AuftragsFilter,
+    seite: { skip: number; limit: number },
+  ): Promise<{ items: ExternalJob[]; total: number; aufDiesemGeraet?: string[] }>
   /** Ein eigener Auftrag dieser Library; sonst null. */
   holen(userEmail: string, jobId: string): Promise<ExternalJob | null>
   zaehleNachStatus(userEmail: string, filter: AuftragsZaehlFilter): Promise<Record<string, number>>
