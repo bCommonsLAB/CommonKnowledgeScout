@@ -473,6 +473,13 @@ export async function POST(
         repo, jobId, libraryId: job.libraryId, sourceId: src.itemId, parameters: job.parameters,
       })
       if (amAuftrag.entschieden) job = { ...job, parameters: { ...(job.parameters ?? {}), freigabe: amAuftrag.freigabe } }
+      // E16/F3: interne Datei → Secretary ohne Zwischenspeicher (alle Wege lesen correlation.options.useCache).
+      const { ohneZwischenspeicherBeiIntern } = await import('@/lib/external-jobs/job-freigabe')
+      const ohneCache = ohneZwischenspeicherBeiIntern(job)
+      job = ohneCache.job
+      if (ohneCache.abgeschaltet) {
+        await repo.traceAddEvent(jobId, { spanId: 'job', name: 'freigabe_ohne_zwischenspeicher', message: 'Interne Datei: Secretary ohne Zwischenspeicher (useCache=false)' })
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       FileLogger.error('start-route', 'Freigabe des Auftrags nicht entscheidbar', { jobId, error: message })

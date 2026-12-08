@@ -56,6 +56,7 @@ import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { erfasseVerbrauchAusAntwort } from '@/lib/verbrauch/erschliessung-erfassen'
 import { applySlidesOption } from '@/lib/external-jobs/template-slides-option'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { coverGesperrtProtokolliert } from '@/lib/external-jobs/cover-freigabe'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
 export interface TemplatePhaseArgs {
@@ -2032,7 +2033,12 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
   // 2. Transformation wurde ausgeführt (nicht übersprungen)
   // 3. Noch kein coverImageUrl vorhanden ODER force-Policy
   // ============================================================================
-  if (args.generateCoverImage && !templateSkipped && savedItemId) {
+  // E16/F3: Bei einer internen Datei entsteht kein Cover (es ginge in die oeffentliche
+  // Medienablage); uebersprungen mit Grund in Job-Log und Trace, nicht gescheitert.
+  const coverGesperrt = args.generateCoverImage && !templateSkipped && savedItemId
+    ? await coverGesperrtProtokolliert({ job, library, repo, log: (e) => bufferLog(jobId, e) })
+    : false
+  if (args.generateCoverImage && !templateSkipped && savedItemId && !coverGesperrt) {
     // WICHTIG: Bei paralleler Ausführung (route.ts + start/route.ts) kann es sein,
     // dass ein anderer Prozess bereits ein Cover-Bild generiert hat.
     // Daher: Frische Prüfung aus MongoDB, ob coverImageUrl inzwischen gesetzt wurde.

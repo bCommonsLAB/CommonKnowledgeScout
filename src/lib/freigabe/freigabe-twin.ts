@@ -82,8 +82,13 @@ export function freigabeAusFrontmattern(twins: readonly TwinFrontmatter[], quell
  */
 export function freigabeAusTwinDokument(doc: ShadowTwinDocument | null | undefined): FreigabeDerDatei | null {
   if (!doc) return null
-  const twins = twinsDerDatei(doc).map(({ wo, record }) => ({ wo, frontmatter: frontmatterVon(record) }))
-  return freigabeAusFrontmattern(twins, doc.sourceName)
+  return freigabeAusFrontmattern(frontmatterDerTwins(doc), doc.sourceName)
+}
+
+/** Frontmatter aller Markdown-Twins einer Datei (Transkript zuerst); ohne Dokument leer. */
+export function frontmatterDerTwins(doc: ShadowTwinDocument | null | undefined): TwinFrontmatter[] {
+  if (!doc) return []
+  return twinsDerDatei(doc).map(({ wo, record }) => ({ wo, frontmatter: frontmatterVon(record) }))
 }
 
 /** Eine Datei, deren Freigabe lockerer ist als die Mindest-Freigabe der Library. */

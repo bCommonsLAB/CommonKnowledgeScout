@@ -29,10 +29,11 @@ import { FreigabeFehler } from '@/lib/freigabe/freigabe'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import type { Library } from '@/types/library'
 
-function twin(freigabe: string): ShadowTwinDocument {
+function twin(freigabe: string, freigegebene_bilder?: string): ShadowTwinDocument {
+  const frontmatter = freigegebene_bilder === undefined ? { freigabe } : { freigabe, freigegebene_bilder }
   return {
     libraryId: 'lib-1', sourceId: 'pdf-1', sourceName: 'Folien.pdf', parentId: 'ordner', userEmail: 'u@x',
-    artifacts: { transcript: { markdown: 'Text', frontmatter: { freigabe }, createdAt: 'x', updatedAt: 'x' } }, createdAt: 'x', updatedAt: 'x',
+    artifacts: { transcript: { markdown: 'Text', frontmatter, createdAt: 'x', updatedAt: 'x' } }, createdAt: 'x', updatedAt: 'x',
   }
 }
 
@@ -67,6 +68,15 @@ describe('uploadBinaryFragment: Waechter der Freigabe', () => {
   it('oeffentliche Datei: laedt wie bisher hoch', async () => {
     stub.twins.mockResolvedValue(new Map([['pdf-1', twin('oeffentlich')]]))
     await expect(service().uploadBinaryFragment(bild)).resolves.toMatchObject({ name: 'cover.jpeg', url: 'https://blob/x/img.jpeg' })
+    expect(stub.upload).toHaveBeenCalledTimes(1)
+  })
+  it('F3: einzeln freigegebenes Bild einer internen Datei geht durch, andere nicht', async () => {
+    stub.twins.mockResolvedValue(new Map([['pdf-1', twin('intern', '["_Folien.pdf/cover.jpeg"]')]]))
+    const s = service()
+    await expect(s.uploadBinaryFragment(bild)).resolves.toMatchObject({ name: 'cover.jpeg' })
+    await expect(s.uploadBinaryFragment({ ...bild, fileName: 'img-1.jpeg' })).rejects.toThrow(/freigegebene_bilder/)
+    // Nur Bilder: ein freigegebener Name gilt nicht fuer andere Arten.
+    await expect(s.uploadBinaryFragment({ ...bild, kind: 'audio' as const })).rejects.toThrow(FreigabeFehler)
     expect(stub.upload).toHaveBeenCalledTimes(1)
   })
 })

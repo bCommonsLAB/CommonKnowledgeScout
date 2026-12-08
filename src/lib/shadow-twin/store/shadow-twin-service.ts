@@ -34,8 +34,9 @@ import { FileLogger } from '@/lib/debug/logger'
 import { matchBinaryFragmentByLookupName } from '@/lib/shadow-twin/binary-fragment-lookup'
 import { isAbsoluteLoopbackMediaUrl } from '@/lib/storage/non-portable-media-url'
 import { parseSecretaryMarkdownStrict } from '@/lib/secretary/response-parser'
-import { FreigabeFehler, darfInMedienablage, type Freigabe } from '@/lib/freigabe/freigabe'
-import { freigabeDerQuelle } from '@/lib/freigabe/freigabe-start'
+import { FreigabeFehler } from '@/lib/freigabe/freigabe'
+import { darfBildInMedienablage, FREIGEGEBENE_BILDER_FELD, type MedienFreigabe } from '@/lib/freigabe/freigegebene-bilder'
+import { medienFreigabeDerQuelle } from '@/lib/freigabe/freigabe-start'
 import path from 'path'
 
 export interface ShadowTwinServiceOptions {
@@ -132,8 +133,8 @@ export class ShadowTwinService {
   private readonly config: ReturnType<typeof getShadowTwinConfig>
   private readonly primaryStore: ShadowTwinStore
   private readonly fallbackStore: ShadowTwinStore | null
-  /** E16/F2: Freigabe der Quelle, je Service einmal gelesen (Waechter der Medienablage). */
-  private freigabeDerQuelle: Promise<Freigabe> | null = null
+  /** E16/F2, F3: Freigabe der Quelle samt freigegebener Bilder, je Service einmal gelesen (Waechter der Medienablage). */
+  private medienFreigabe: Promise<MedienFreigabe> | null = null
 
   constructor(private readonly options: ShadowTwinServiceOptions) {
     this.config = getShadowTwinConfig(options.library)
@@ -483,13 +484,16 @@ export class ShadowTwinService {
         throw new Error('Library-ID erforderlich für Azure-Upload')
       }
 
-      // E16/F2: Waechter — zu einer internen Datei geht nichts in die Medienablage.
-      // Die Extraktion registriert interne Bilder selbst (ohne diesen Weg); wer hier
-      // ankommt, wuerde eine interne Datei veroeffentlichen. Laut statt still.
-      this.freigabeDerQuelle ??= freigabeDerQuelle({ libraryId, libraryConfig: libCfg, sourceId: this.options.sourceId })
-      if (!darfInMedienablage(await this.freigabeDerQuelle)) {
+      // E16/F2, F3: Waechter, die letzte Sperre — zu einer internen Datei geht nichts in
+      // die Medienablage, ausser einem einzeln freigegebenen Bild (`freigegebene_bilder`).
+      // Extraktion, Transformation und Ingest halten interne Dateien selbst heraus; wer
+      // hier ankommt, wuerde eine interne Datei veroeffentlichen. Laut statt still.
+      this.medienFreigabe ??= medienFreigabeDerQuelle({ libraryId, libraryConfig: libCfg, sourceId: this.options.sourceId })
+      const medien = await this.medienFreigabe
+      if (!(kind === 'image' ? darfBildInMedienablage(medien, fileName) : medien.freigabe === 'oeffentlich')) {
         throw new FreigabeFehler(
-          `„${fileName}“ gehört zu einer internen Datei („${this.options.sourceName}“) und geht nicht in die Medienablage (E16).`,
+          `„${fileName}“ gehört zu einer internen Datei („${this.options.sourceName}“) und geht nicht in die Medienablage (E16). ` +
+            `Ein Bild geht nur, wenn sein Name in ${FREIGEGEBENE_BILDER_FELD} steht.`,
         )
       }
 

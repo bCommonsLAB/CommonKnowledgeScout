@@ -28,7 +28,7 @@ export interface FreigabeAmAuftrag {
 /**
  * Liest `parameters.freigabe`; fehlt der Wert, entscheidet und speichert ihn.
  * Wirft `FreigabeFehler` (unbekannter oder widerspruechlicher Wert, „intern"
- * vor F3); der Aufrufer laesst den Auftrag dann scheitern.
+ * wenn nicht waehlbar); der Aufrufer laesst den Auftrag dann scheitern.
  */
 export async function freigabeAmAuftragSicherstellen(args: {
   repo: Pick<ExternalJobsRepository, 'mergeParameters' | 'traceAddEvent'>

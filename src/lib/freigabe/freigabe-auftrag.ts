@@ -25,7 +25,7 @@ import {
  *   Einschraenkung die Vorgabe). Das ist die dokumentierte Regel fuer
  *   Auftraege ohne Dialog (Stapel, Bruecke).
  * - `angefragt` ist lockerer als die Mindest-Freigabe → Fehler.
- * - „intern" vor F3 (`INTERN_GEBAUT`) → Fehler.
+ * - Ein nicht waehlbarer Wert (`INTERN_GEBAUT`, seit F3 an) → Fehler.
  * Gibt den Wert zurueck, der mit dem Auftrag gespeichert wird.
  */
 export function freigabeFuerAuftrag(args: {
@@ -67,7 +67,7 @@ export function freigabeAusAuftrag(parameters: Record<string, unknown> | undefin
 /**
  * Pruefung auf dem Server, bevor die Mindest-Freigabe einer Library gespeichert
  * wird (PATCH/PUT der Library). Bleibt der Wert gleich, ist nichts zu pruefen;
- * ein neuer Wert muss bekannt und schon waehlbar sein („intern" erst ab F3).
+ * ein neuer Wert muss bekannt und waehlbar sein („intern" seit F3).
  * Wird die Mindest-Freigabe erhoeht, aendert KnowledgeScout keine Datei still;
  * die Einstellungen listen lockerere Dateien auf (`dateienLockererAls`).
  */

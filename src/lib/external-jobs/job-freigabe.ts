@@ -38,3 +38,23 @@ export function transkriptKopieMitFreigabe(text: string, args: {
     generatedBy: 'knowledgescout/pipeline', freigabe,
   })
 }
+
+/**
+ * E16/F3: Bei einer internen Datei laeuft der Secretary ohne Zwischenspeicher
+ * (`correlation.options.useCache: false`), damit keine Kopie des Ergebnisses
+ * im Secretary-Cache liegen bleibt. Gilt fuer alle Wege der Start-Route
+ * (PDF, Office, Audio, Video, Bild), die `useCache` aus den Optionen lesen.
+ * Liefert den Auftrag unveraendert, wenn er nicht intern ist; `abgeschaltet`
+ * sagt, ob ein gewuenschter Cache ausgeschaltet wurde (fuer den Trace).
+ * Das Loeschen nach dem Abholen ist Sache des Secretary (T1).
+ */
+export function ohneZwischenspeicherBeiIntern<J extends { parameters?: unknown; correlation: { options?: Record<string, unknown> } }>(
+  job: J,
+): { job: J; abgeschaltet: boolean } {
+  if (freigabeAusAuftrag(job.parameters as Record<string, unknown> | undefined) !== 'intern') return { job, abgeschaltet: false }
+  const options = job.correlation.options ?? {}
+  return {
+    job: { ...job, correlation: { ...job.correlation, options: { ...options, useCache: false } } },
+    abgeschaltet: options.useCache !== false,
+  }
+}

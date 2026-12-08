@@ -3,7 +3,7 @@
  * entscheidet vor dem Anlegen; ohne Wert entscheidet die Start-Route.
  */
 import { describe, expect, it } from 'vitest'
-import { freigabeParameter, transkriptKopieMitFreigabe } from '@/lib/external-jobs/job-freigabe'
+import { freigabeParameter, ohneZwischenspeicherBeiIntern, transkriptKopieMitFreigabe } from '@/lib/external-jobs/job-freigabe'
 import { buildSourceTranscribeJob, buildTemplateOnTextJob } from '@/lib/external-jobs/enqueue-secretary-job'
 import { buildSourceMarkdownJob } from '@/lib/external-jobs/enqueue-markdown-job'
 import { buildSourceImageJob } from '@/lib/external-jobs/enqueue-image-job'
@@ -47,5 +47,24 @@ describe('transkriptKopieMitFreigabe (Extract-Only, Kopie im Twin-Ordner)', () =
 
   it('ohne Wert am Auftrag: Text unveraendert', () => {
     expect(transkriptKopieMitFreigabe('Text', { ...args, parameters: {} })).toBe('Text')
+  })
+})
+
+describe('ohneZwischenspeicherBeiIntern (F3)', () => {
+  const job = (freigabe: string | undefined, options: Record<string, unknown>) => ({
+    parameters: freigabe === undefined ? {} : { freigabe }, correlation: { options },
+  })
+
+  it('intern: useCache aus, gemeldet, wenn vorher an', () => {
+    const r = ohneZwischenspeicherBeiIntern(job('intern', { useCache: true, x: 1 }))
+    expect(r.job.correlation.options).toEqual({ useCache: false, x: 1 })
+    expect(r.abgeschaltet).toBe(true)
+    expect(ohneZwischenspeicherBeiIntern(job('intern', { useCache: false })).abgeschaltet).toBe(false)
+  })
+
+  it('oeffentlich oder ohne Wert: unveraendert', () => {
+    const j = job('oeffentlich', { useCache: true })
+    expect(ohneZwischenspeicherBeiIntern(j)).toEqual({ job: j, abgeschaltet: false })
+    expect(ohneZwischenspeicherBeiIntern(job(undefined, { useCache: true })).abgeschaltet).toBe(false)
   })
 })
