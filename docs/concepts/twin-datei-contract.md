@@ -280,6 +280,45 @@ Grund, `verzeichnis_pruefen` zeigt den Abstand. Gelesen werden die Felder von
 ([`uebersetzungen-datei-format.md`](../contracts/uebersetzungen-datei-format.md)),
 nicht im Frontmatter.
 
+### 3.2c Freigabe der Datei (E16, seit Welle F1)
+
+Ob eine Datei den Kreis ihrer Library verlassen darf, steht flach im
+Frontmatter (Plan `offline-desktop` §6, Entscheid E16):
+
+```yaml
+freigabe: oeffentlich   # oeffentlich | intern
+```
+
+| Wert | Bedeutung |
+|---|---|
+| `oeffentlich` | Vorgabe; das Verhalten vor E16 (Bilder schon beim Transkribieren in der Medienablage, beim Publizieren das Original). |
+| `intern` | Datei und Bilder bleiben im Kreis. **Bis Welle F2 gesperrt**: Oberfläche und Server lassen den Wert noch nicht zu. |
+
+Regeln:
+
+- **Je Datei, nicht je Twin.** Das Feld steht im **Transkript**; gibt es
+  eine Transformation, steht es dort auch, mit demselben Wert. Bilder und
+  Markdown-Quellen (auch Sammeldateien) haben kein Transkript: Dort steht
+  es in der Transformation. Nennen zwei Twins einer Datei verschiedene
+  Werte, ist das ein Fehler, kein Mehrheitsentscheid.
+- **Fehlt das Feld, gilt `oeffentlich`** (Bestand vor E16). Das ist eine
+  benannte Regel (`freigabeDerDatei` in `src/lib/freigabe/freigabe.ts`),
+  kein stiller Ersatz; die Oberfläche zeigt „nicht gesetzt, gilt als
+  öffentlich“. Ein unbekannter Wert ist ein Fehler.
+- **Gesetzt wird es mit dem ersten Twin.** Kein leerer Twin: Der Wert ist
+  ein Schalter im Dialog „Aufbereiten & Publizieren“, der den ersten Twin
+  erzeugt. Er geht als Auftrags-Parameter (`parameters.freigabe`) durch die
+  Pipeline; der Writer-Stempel (`twin-core-stamp.ts`) schreibt ihn, nie das
+  LLM. Hat die Datei schon einen Twin, behält ein neuer Auftrag dessen Wert;
+  der Wechsel ist Welle F4.
+- **Mindest-Freigabe der Library** (`config.mindestFreigabe`, steht in
+  `.knowledgescout/library.json`): je Datei nur strenger. Die Start-Route
+  prüft das auf dem Server. Wird sie erhöht, ändert KnowledgeScout keine
+  Datei still; die Einstellungen listen die lockereren Dateien auf.
+- Aufträge, die nicht über die Start-Route `/api/pipeline/process` laufen
+  (Brücke, Erfassungs-Wizard, Untertitel), tragen in F1 keinen Wert; dort
+  fehlt das Feld, und die Bestandsregel gilt.
+
 ### 3.3 Alles Weitere ist Template-Sache
 
 Oberhalb des Kerns definieren Templates frei Felder (`summary`, `topics`,

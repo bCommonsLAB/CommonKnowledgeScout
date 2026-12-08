@@ -5,6 +5,24 @@ import { auth, currentUser } from '@/lib/auth/server';
 import { ClientLibrary, Library } from '@/types/library';
 import { LEGACY_STORAGE_FIELDS } from '@/lib/storage-connections/migration-plan';
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
+import { FreigabeFehler } from '@/lib/freigabe/freigabe';
+import { pruefeMindestFreigabeAenderung } from '@/lib/freigabe/freigabe-auftrag';
+
+/**
+ * E16/F1: Prueft `mindestFreigabe`, wenn der Aufruf sie mitschickt. Antwort 400
+ * mit Begruendung, sonst `null`. Gleicher Wert wie gespeichert = keine Pruefung.
+ */
+function mindestFreigabeFehler(alt: unknown, neu: unknown): NextResponse | null {
+  if (!neu || typeof neu !== 'object' || !('mindestFreigabe' in neu)) return null;
+  try {
+    const altWert = alt && typeof alt === 'object' ? (alt as { mindestFreigabe?: unknown }).mindestFreigabe : undefined;
+    pruefeMindestFreigabeAenderung(altWert, (neu as { mindestFreigabe?: unknown }).mindestFreigabe);
+    return null;
+  } catch (err) {
+    if (err instanceof FreigabeFehler) return NextResponse.json({ error: err.message }, { status: 400 });
+    throw err;
+  }
+}
 
 /**
  * ADR 0015: Nach dem Speichern die Library-Datei im Ordner fortschreiben. Die
@@ -164,6 +182,9 @@ export async function PUT(
       // Speicher-Zugangsdaten liegen an der Speicher-Verbindung (Teil A)
       const altfelder = legacyStorageFieldsIn(updatedClientLibrary.config);
       if (altfelder.length > 0) return legacyStorageFieldsResponse(altfelder);
+      // E16/F1: Mindest-Freigabe auf dem Server pruefen (bekannt, „intern" erst ab F2).
+      const freigabeFehler = mindestFreigabeFehler(existingLibrary.config, updatedClientLibrary.config);
+      if (freigabeFehler) return freigabeFehler;
       for (const [key, value] of Object.entries(updatedClientLibrary.config)) {
         processedConfig[key] = value;
       }
@@ -298,6 +319,10 @@ export async function PATCH(
       return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 });
     }
     
+    // E16/F1: Mindest-Freigabe auf dem Server pruefen (bekannt, „intern" erst ab F2).
+    const freigabeFehler = mindestFreigabeFehler(existingLibrary.config, patchData.config);
+    if (freigabeFehler) return freigabeFehler;
+
     // Config-Updates vorbereiten
     const updatedConfig: Record<string, unknown> = { ...(existingLibrary.config || {}) };
     

@@ -741,6 +741,65 @@ Mitzuziehen: `docs/contracts/media-lifecycle.md`, Twin-Datei-Contract,
 Library-Datei-Format, und der Medien-Aufbau aus Stufe 2 (`aufbau-medien*`)
 darf Kopien interner Dateien nicht hochladen.
 
+**Gebaut (F1, 08.12.2026).** Zweig `claude/f1-freigabe-90135b`.
+
+- **Regeln an einer Stelle:** `src/lib/freigabe/freigabe.ts` — Werte,
+  Vorgabe `oeffentlich`, Bestandsregel `freigabeDerDatei` (Feld fehlt =
+  öffentlich, unbekannt = Fehler), Mindest-Freigabe der Library
+  (`mindestFreigabeDerLibrary`, je Datei nur strenger), Sperre
+  `INTERN_GEBAUT`. Prüfungen beim Start und beim Speichern
+  (`freigabeFuerAuftrag`, `pruefeMindestFreigabeAenderung`):
+  `freigabe-auftrag.ts`. Lesen aus dem Twin und Liste lockererer Dateien:
+  `freigabe-twin.ts`.
+- **Ort:** `freigabe:` flach im Frontmatter des Transkripts und der
+  Transformation (Twin-Datei-Contract §3.2c); bei Bildern und Markdown-Quellen
+  in der Transformation, weil es dort kein Transkript gibt.
+- **Dialog:** Abschnitt „Freigabe der Datei“ oben in „Aufbereiten &
+  Publizieren“ (`pipeline-sheet/freigabe-abschnitt.tsx`). Ohne Twin eine
+  Auswahl, Vorauswahl = Mindest-Freigabe; mit Twin nur der Wert und ein
+  Hinweis, bei fehlendem Feld „nicht gesetzt, gilt als öffentlich“. Leseroute
+  `GET /api/library/[id]/freigabe?sourceId=`.
+- **Server:** `/api/pipeline/process` entscheidet je Datei
+  (`freigabe-start.ts`): Wert des bestehenden Twins (ein anderer Wunsch wird
+  abgewiesen, Wechsel = F4), sonst Wunsch oder Mindest-Freigabe; lockerer als
+  die Mindest-Freigabe, „intern“ vor F2 und unbekannte Werte werden
+  abgewiesen. Der Wert geht als `parameters.freigabe` durch die Pipeline;
+  der Twin-Kern-Stempel schreibt ihn (Transkript im Extract-Only- und im
+  Callback-Weg, Transformation über `saveMarkdown`), der Bild-Weg in seine
+  Transformation.
+- **Library:** `config.mindestFreigabe` (Typ, Client-Steckbrief, Einstellungen
+  unter Erweitert · Extraktion). PATCH/PUT der Library prüfen den Wert,
+  `library.json` weist einen unbekannten beim Lesen ab (neuer Schlüssel in
+  `config`, Formatversion bleibt 1). Ist die Mindest-Freigabe strenger als
+  die Vorgabe, zeigt die Seite auf Knopfdruck die lockereren Dateien
+  (`GET /api/library/[id]/freigabe/lockerer`), ohne etwas zu ändern.
+- **„Intern“ vor F2: gesperrt** statt „wählbar mit Hinweis“. Grund: Der
+  Contract sagt, „intern“ gibt es vor F2 nicht. Wäre der Wert wählbar, stünde
+  `freigabe: intern` an Dateien, deren Bilder trotzdem in der Medienablage
+  liegen; F2 und F4 müssten diesen Widerspruch später erkennen und
+  aufräumen. Gesperrt entsteht er nie. Dasselbe gilt für die Mindest-Freigabe
+  der Library: Stünde sie auf „intern“, ließe sich vor F2 keine Datei
+  verarbeiten. F2 setzt `INTERN_GEBAUT` auf `true`; Dialog, Einstellungen
+  und Server lesen denselben Schalter.
+
+**Nicht gebaut (F1):**
+
+- Brücke: kein Parameter `freigabe` an `transformation_starten` oder
+  `quelle_erschliessen`. Vor F2 gibt es nur „öffentlich“, und Aufträge ohne
+  Wert folgen der Bestandsregel; mit F2 nötig.
+- Wege außerhalb von `/api/pipeline/process` (Brücke, Erfassungs-Wizard,
+  `process-audio/job` u. a., Untertitel) schreiben kein Feld; ein neu
+  erzeugtes Transkript auf diesen Wegen verliert ein vorhandenes. Vor F2
+  gleichwertig (fehlt = öffentlich); F2 muss dort den Wert des bestehenden
+  Twins übernehmen.
+- Der Stapel-Dialog (PDF-Stapel) hat keinen Schalter; er bekommt die
+  Mindest-Freigabe der Library.
+- Extract-Only mit Ablage im Dateisystem: Die Kopie neben der Quelle
+  (`writeArtifact` in `extract-only.ts`) war schon vorher ohne Stempel; das
+  Feld steht dann nur im Twin in der Datenbank und in dessen Spiegel.
+- Die Liste lockererer Dateien liest alle Twins der Library; sie ist vor F2
+  nur in Tests erreichbar, weil die Mindest-Freigabe „intern“ gesperrt ist.
+
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
 Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt
@@ -803,7 +862,7 @@ Zwei Wellen daraus gehören hierher:
 | H4 Aufträge über die Web-Instanz | H3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | T1 Secretary nimmt Tickets an (Secretary-Repo) | E10 | 1 Welle | Opus |
 | T2 Tickets ausstellen, Secretary vom Gerät rufen | T1, H4 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
-| F1 Freigabe je Datei: Feld, Schalter, Mindest-Freigabe | E16 | 1 Welle | Opus |
+| F1 Freigabe je Datei: Feld, Schalter, Mindest-Freigabe | E16 | 1 Welle (gebaut 08.12.2026, „intern“ bis F2 gesperrt) | Opus |
 | F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle | Opus |
 | F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle | Opus |
 | F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle | Opus |
@@ -835,7 +894,7 @@ doppelte Pflege.
 | E13 | (Z3, 07.12.2026) Wie zeigt die App, dass eine Library „nur lokal“ bei bestehender Verbindung nichts sendet? | offen |
 | E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
-| E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Offen: Ort des Feldes (Empfehlung: Transkript), ob interne Dateien einer öffentlichen Library in der Galerie erscheinen (Empfehlung: nein), Bild in der Galerie bei „intern“ |
+| E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Ort des Feldes: Transkript, dazu die Transformation (F1 gebaut 08.12.2026). Offen: ob interne Dateien einer öffentlichen Library in der Galerie erscheinen (Empfehlung: nein), Bild in der Galerie bei „intern“ |
 
 **Optionen zu E10 (aus Welle H4, 08.12.2026).** H4 hat gebaut, was nicht
 daran hängt: Für eine Library, deren Dateien die Web-Instanz selbst

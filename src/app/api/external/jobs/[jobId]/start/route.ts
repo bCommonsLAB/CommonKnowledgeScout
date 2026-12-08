@@ -61,6 +61,8 @@ import { readPhasesAndPolicies } from '@/lib/external-jobs/policies'
 import { generateShadowTwinFolderName, ensureShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { withRequestStorageCache } from '@/lib/storage/provider-request-cache'
+import { FREIGABE_FELD } from '@/lib/freigabe/freigabe'
+import { freigabeAusAuftrag } from '@/lib/freigabe/freigabe-auftrag'
 
 /**
  * Ableitung des Extract-Gates aus einem bereits berechneten ShadowTwinState.
@@ -1685,9 +1687,14 @@ export async function POST(
       // Nach LLM: programmatisch ins Frontmatter mergen (EXIF + Cover für Galerie/Shop-Kachel).
       // coverImageUrl = nur Dateiname der analysierten Quelle (Media-Lifecycle), keine Blob-URL.
       let finalMarkdown = responseData.text
+      // E16/F1: Bei Bildern ist die Transformation der erste Twin — die Freigabe
+      // aus dem Auftrag steht hier. Ausserhalb des try: ein unbekannter Wert ist
+      // ein Fehler, kein „nicht-kritischer" Merge-Ausfall.
+      const freigabeDesAuftrags = freigabeAusAuftrag(job.parameters)
       try {
         const { patchFrontmatter } = await import('@/lib/markdown/frontmatter-patch')
         const systemPatch: Record<string, unknown> = {}
+        if (freigabeDesAuftrags !== undefined) systemPatch[FREIGABE_FELD] = freigabeDesAuftrags
         if (imageTechnicalMeta) {
           Object.assign(systemPatch, imageTechnicalMeta as unknown as Record<string, unknown>)
         }

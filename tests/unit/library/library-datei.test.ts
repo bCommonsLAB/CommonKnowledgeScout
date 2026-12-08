@@ -76,6 +76,17 @@ describe('leseLibraryDateiText', () => {
   ])('weist ab: %s', (_name, text, muster) => {
     expect(() => leseLibraryDateiText(text)).toThrow(muster)
   })
+  // E16/F1: Mindest-Freigabe — bekannter Wert wird gelesen, unbekannter abgewiesen.
+  const mitMindest = (wert: string): string => {
+    const g = gueltig()
+    const lib = g.library as { config: Record<string, unknown> }
+    return JSON.stringify({ ...g, library: { ...lib, config: { ...lib.config, mindestFreigabe: wert } } })
+  }
+
+  it('liest mindestFreigabe und weist einen unbekannten Wert ab', () => {
+    expect(leseLibraryDateiText(mitMindest('intern')).library.config.mindestFreigabe).toBe('intern')
+    expect(() => leseLibraryDateiText(mitMindest('privat'))).toThrow(/mindestFreigabe "privat" ist unbekannt/)
+  })
 })
 
 describe('schreiben, lesen, pruefen im Ordner', () => {

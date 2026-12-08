@@ -34,6 +34,7 @@ import { writeArtifact } from '@/lib/shadow-twin/artifact-writer'
 import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { persistShadowTwinToMongo } from '@/lib/shadow-twin/shadow-twin-mongo-writer'
+import { freigabeAusAuftrag } from '@/lib/freigabe/freigabe-auftrag'
 import { FileLogger } from '@/lib/debug/logger'
 import { buildMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { resolveSecretaryUrl, getSecretaryAuthHeaders, type SecretaryUrlConfig } from './secretary-url'
@@ -602,6 +603,8 @@ export async function runExtractOnly(
         jobId,
         // Extraktion ist ein Generierungsereignis → Twin-Kern stempeln (Contract §4.1)
         generatedBy: 'knowledgescout/pipeline',
+        // E16/F1: Freigabe der Datei aus dem Auftrag ins Frontmatter des Transkripts
+        freigabe: freigabeAusAuftrag(job.parameters),
       })
 
       // WICHTIG (Global Contract):

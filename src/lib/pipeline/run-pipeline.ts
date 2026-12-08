@@ -31,6 +31,7 @@ import type { PipelineRequest, PipelineResponse, PipelineConfig } from "@/lib/pi
 // Zentrale Medientyp-Definitionen - Re-Export für Rückwärtskompatibilität
 export { type MediaKind, getMediaKind } from "@/lib/media-types"
 import { type MediaKind } from "@/lib/media-types"
+import type { Freigabe } from '@/lib/freigabe/freigabe'
 
 // =============================================================================
 // UNIFIED PIPELINE ENDPOINT
@@ -160,8 +161,10 @@ export async function runPipelineForFile(args: {
   audioKeywords?: string[]
   /** Sprachen der Aufnahme (nur Audio, nur wenn Extract aktiv); undefined = Library-Voreinstellung */
   audioLanguages?: string[]
+  /** E16/F1: Freigabe der Datei aus dem Dialog (nur bei einer Datei ohne Twin); undefined = Server entscheidet */
+  freigabe?: Freigabe
 }): Promise<{ jobId: string }> {
-  const { libraryId, sourceFile, parentId, kind, targetLanguage, sourceLanguage, templateName, policies, generateCoverImage, coverImagePrompt, customHint, llmModel, slidesAsTable, appendixInSearch, audioPrompt, audioKeywords, audioLanguages } = args
+  const { libraryId, sourceFile, parentId, kind, targetLanguage, sourceLanguage, templateName, policies, generateCoverImage, coverImagePrompt, customHint, llmModel, slidesAsTable, appendixInSearch, audioPrompt, audioKeywords, audioLanguages, freigabe } = args
 
   if (sourceFile.type !== "file") {
     throw new Error("Quelle ist keine Datei")
@@ -201,6 +204,8 @@ export async function runPipelineForFile(args: {
     ...(typeof audioPrompt === 'string' ? { audioPrompt } : {}),
     ...(Array.isArray(audioKeywords) ? { audioKeywords } : {}),
     ...(Array.isArray(audioLanguages) ? { audioLanguages } : {}),
+    // Freigabe (E16/F1): nur, wenn der Dialog sie gewaehlt hat
+    ...(freigabe !== undefined ? { freigabe } : {}),
   }
 
   FileLogger.info('run-pipeline', 'Pipeline starten (Unified Endpoint)', {

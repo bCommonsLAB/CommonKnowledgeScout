@@ -19,6 +19,9 @@
  *   intern, `raw` ein lossless Backup — beide bleiben byte-identisch.
  * - Kurations-Felder (`twin_status`, `verified_by`, `verified_at`) gehoeren
  *   der Kuration (Contract §3.2) und werden hier NIE gesetzt.
+ * - `freigabe` (E16, Welle F1): kommt aus dem Auftrag, nie aus dem Text des
+ *   Secretary. Der Server hat sie beim Start geprueft (Mindest-Freigabe,
+ *   bestehender Twin); hier wird sie nur geschrieben.
  * - `llm_model` (seit Werkzeugsatz 2.102.0, nur Transformation): das Modell,
  *   das die Antwort des Secretary fuer diesen Lauf nennt. Kein Kern-Pflichtfeld
  *   — aelterer Bestand traegt es nicht, und es wird nie geraten. Nennt der Lauf
@@ -29,6 +32,7 @@
 import type { ArtifactKind } from '@/lib/shadow-twin/artifact-types'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { patchFrontmatter } from '@/lib/markdown/frontmatter-patch'
+import { FREIGABE_FELD, type Freigabe } from '@/lib/freigabe/freigabe'
 
 export interface TwinCoreStampContext {
   kind: ArtifactKind
@@ -49,6 +53,13 @@ export interface TwinCoreStampContext {
    * (Uebernahme, erneutes Speichern) — das Feld bleibt, wie es ist.
    */
   llmModel?: string | null
+  /**
+   * Freigabe der Datei (E16, Welle F1), vom Server beim Start des Auftrags
+   * entschieden (`freigabeFuerAuftrag`). Gesetzt = in Transkript UND
+   * Transformation schreiben; `undefined` = der Auftrag traegt keine (Wege ohne
+   * Dialog) — das Feld bleibt, wie es ist, und fehlt es, gilt die Bestandsregel.
+   */
+  freigabe?: Freigabe
 }
 
 /** Frontmatter-Feld fuer das Modell einer Transformation (flach, snake_case). */
@@ -84,6 +95,7 @@ export function stampTwinCoreFrontmatter(markdown: string, ctx: TwinCoreStampCon
     generated_by: ctx.generatedBy,
     generated_at: ctx.generatedAt ?? new Date().toISOString(),
   }
+  if (ctx.freigabe !== undefined) updates[FREIGABE_FELD] = ctx.freigabe
   if (isMissingValue(meta.type)) updates.type = ctx.kind
   if (isMissingValue(meta.source_file)) updates.source_file = ctx.sourceFileName
   if (ctx.kind === 'transformation') {

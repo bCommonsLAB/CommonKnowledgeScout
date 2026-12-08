@@ -796,6 +796,8 @@ function PreviewContent({
           audioPrompt: args.audioPrompt,
           audioKeywords: args.audioKeywords,
           audioLanguages: args.audioLanguages,
+          // Freigabe der Datei (E16/F1): nur gesetzt, wenn die Datei noch keinen Twin hat
+          freigabe: args.freigabe,
         })
 
         // Korrekturhinweis für Re-Open in localStorage speichern
