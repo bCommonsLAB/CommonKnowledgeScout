@@ -1,6 +1,6 @@
 /**
  * Freigabe einer Datei (E16, Welle F1): Werte, Bestandsregel, Mindest-Freigabe,
- * Sperre von „intern" bis F2.
+ * Sperre von „intern" bis F3.
  */
 import { describe, expect, it } from 'vitest'
 import {
@@ -55,14 +55,14 @@ describe('Mindest-Freigabe der Library', () => {
 })
 
 describe('Dialog: waehlbare Werte', () => {
-  it('ohne Einschraenkung ist oeffentlich vorausgewaehlt; intern ist bis F2 gesperrt', () => {
+  it('ohne Einschraenkung ist oeffentlich vorausgewaehlt; intern ist bis F3 gesperrt', () => {
     expect(INTERN_GEBAUT).toBe(false)
     expect(vorauswahlFuerNeueDatei('oeffentlich')).toBe('oeffentlich')
     const wahl = waehlbareFreigaben('oeffentlich')
     expect(wahl.find((w) => w.freigabe === 'oeffentlich')).toEqual({ freigabe: 'oeffentlich', waehlbar: true })
     const intern = wahl.find((w) => w.freigabe === 'intern')
     expect(intern?.waehlbar).toBe(false)
-    expect(intern?.grund).toMatch(/F2/)
+    expect(intern?.grund).toMatch(/F3/)
   })
 
   it('Library auf intern: oeffentlich ist mit Begruendung gesperrt', () => {
@@ -81,8 +81,8 @@ describe('Server: freigabeFuerAuftrag', () => {
     expect(freigabeFuerAuftrag({ angefragt: 'oeffentlich', mindest: 'oeffentlich' })).toBe('oeffentlich')
   })
 
-  it('weist intern vor F2 ab', () => {
-    expect(() => freigabeFuerAuftrag({ angefragt: 'intern', mindest: 'oeffentlich' })).toThrow(/F2/)
+  it('weist intern vor F3 ab', () => {
+    expect(() => freigabeFuerAuftrag({ angefragt: 'intern', mindest: 'oeffentlich' })).toThrow(/F3/)
   })
 
   it('weist lockerer als die Mindest-Freigabe ab', () => {
@@ -114,9 +114,9 @@ describe('pruefeMindestFreigabeAenderung (PATCH/PUT der Library)', () => {
   it('gleicher Wert: keine Pruefung (auch ein schon gespeichertes intern bleibt speicherbar)', () => {
     expect(() => pruefeMindestFreigabeAenderung('intern', 'intern')).not.toThrow()
   })
-  it('oeffentlich ist speicherbar, intern vor F2 nicht, Unbekanntes nie', () => {
+  it('oeffentlich ist speicherbar, intern vor F3 nicht, Unbekanntes nie', () => {
     expect(() => pruefeMindestFreigabeAenderung(undefined, 'oeffentlich')).not.toThrow()
-    expect(() => pruefeMindestFreigabeAenderung('oeffentlich', 'intern')).toThrow(/F2/)
+    expect(() => pruefeMindestFreigabeAenderung('oeffentlich', 'intern')).toThrow(/F3/)
     expect(() => pruefeMindestFreigabeAenderung(undefined, 'alle')).toThrow(FreigabeFehler)
     expect(() => pruefeMindestFreigabeAenderung('oeffentlich', null)).toThrow(FreigabeFehler)
   })
