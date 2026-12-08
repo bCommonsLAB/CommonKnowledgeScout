@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { publicationStatusAus } from '@/lib/repositories/chunk-publication-status'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getByFileIds } from '@/lib/repositories/vector-repo'
@@ -90,9 +91,8 @@ export async function GET(
     // Doc-Publication: Drafts werden bei nicht-Owner-Sichten als „nicht vorhanden“
     // ausgeliefert. So fuehren auch Direkt-Links auf Drafts zu einer 200-mit-`exists:false`
     // Antwort statt versehentlich Inhalte zu leaken.
-    const pubStatus = (docMetaJsonRaw as { publication?: { status?: string } } | undefined)
-      ?.publication?.status
-    if (pubStatus === 'draft' && !isOwnerOrMod) {
+    // E16/F3: interne Dateien ebenso (`publicationStatusAus` kennt beide Regeln).
+    if (publicationStatusAus(docMetaJsonRaw) === 'draft' && !isOwnerOrMod) {
       return NextResponse.json({ exists: false })
     }
 

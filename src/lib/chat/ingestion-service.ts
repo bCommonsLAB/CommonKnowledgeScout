@@ -12,6 +12,8 @@ import { getRetrieverContext } from '@/lib/chat/retriever-context'
 import type { DocMeta, ChapterMetaEntry } from '@ks/contracts'
 import type { StorageProvider } from '@/lib/storage/types'
 import { ImageProcessor } from '@/lib/ingestion/image-processor'
+import { medienFreigabeDerQuelle } from '@/lib/freigabe/freigabe-start'
+import { publiziereInterneMedien } from '@/lib/ingestion/interne-medien'
 import { resolveSlideImagesFromTwinFragments } from '@/lib/ingestion/slide-image-resolver'
 import { medienAusEigenenFragmenten, type MedienAusEigenenFragmenten } from '@/lib/ingestion/medien-aus-eigenen-fragmenten'
 import { parseJsonListFields, JSON_LIST_FIELDS } from '@/lib/ingestion/frontmatter-json-lists'
@@ -164,6 +166,17 @@ export class IngestionService {
         message: `Listenfeld als JSON-Text nicht lesbar: ${listenfelder.fehlerhaft.map((f) => `${f.field} (${f.error})`).join(', ')}`,
       })
     }
+    // E16/F3: Freigabe der Datei samt einzeln freigegebener Bilder — eine Regel mit dem
+    // Waechter der Medienablage. Bei „intern" laedt der Ingest weder Original noch
+    // Anhaenge noch Bilder hoch (ausser freigegebenen), siehe `publiziereInterneMedien`.
+    const medienFreigabe = await medienFreigabeDerQuelle({
+      libraryId, libraryConfig, sourceId: fileId,
+      zusaetzlich: { wo: `Frontmatter von „${fileName}“`, frontmatter: metaEffective },
+    })
+    const medienOeffentlich = medienFreigabe.freigabe === 'oeffentlich'
+    if (!medienOeffentlich && jobId) {
+      bufferLog(jobId, { phase: 'freigabe_intern', message: `Interne Datei: nur Text, Metadaten und Vektoren; freigegebene Bilder: ${medienFreigabe.freigegebeneBilder.size}` })
+    }
     // Facetten-validierung und Parsing: fehlende Felder warnen, Typen parse/prüfen
     try {
       validateAndSanitizeFrontmatter(metaEffective, facetDefs, jobId)
@@ -249,7 +262,8 @@ export class IngestionService {
       
       // Slide-Bilder auf Azure Storage hochladen (vor docMetaJsonObj Erstellung)
       // imageErrors wurde bereits außerhalb des try-Blocks initialisiert
-      if (provider) {
+      // E16/F3: nur bei „oeffentlich"; interne Dateien → publiziereInterneMedien unten.
+      if (provider && medienOeffentlich) {
         const slidesRaw = metaEffective && typeof metaEffective === 'object' ? (metaEffective as { slides?: unknown }).slides : undefined
         const slidesInput = Array.isArray(slidesRaw) ? slidesRaw as Array<Record<string, unknown>> : []
         
@@ -378,7 +392,7 @@ export class IngestionService {
       // gesperrt (Sessions kamen fertig aus dem Secretary-Archiv), dann blieb
       // `coverImageUrl: preview_002.jpg` als nackter Name stehen. `isSessionMode`
       // steuert weiterhin nur den Blob-Bereich (`sessions`/`books`).
-      if (provider && body && typeof body === 'string' && body.trim().length > 0) {
+      if (medienOeffentlich && provider && body && typeof body === 'string' && body.trim().length > 0) {
         // Lokale Referenz: In verschachtelten async-Closures bleibt `provider` sonst `| undefined` (TS)
         const storageProvider: StorageProvider = provider
         // Welle J3/J4: Quellen-Twins der Sammeldatei (compositeSources) einmal laden;
@@ -1159,12 +1173,45 @@ export class IngestionService {
             docMetaJsonObj.markdown = body.trim()
           }
         }
+      } else if (!medienOeffentlich) {
+        // E16/F3: interne Datei — nur einzeln freigegebene Bilder gehen in die Medienablage.
+        const intern = await publiziereInterneMedien({
+          medien: medienFreigabe, provider, shadowTwinFolderId, libraryId, fileId,
+          scope: isSessionMode ? 'sessions' : 'books', libraryConfig,
+          docMeta: docMetaJsonObj, markdown: typeof body === 'string' ? body.trim() : '',
+        })
+        for (const key of Object.keys(docMetaJsonObj)) delete docMetaJsonObj[key]
+        Object.assign(docMetaJsonObj, intern.docMeta)
+        if (intern.markdown.length > 0) docMetaJsonObj.markdown = intern.markdown
+        // Der Slides-Abgleich unten liest metaEffective: dieselbe Fassung dort.
+        if (Array.isArray(intern.docMeta.slides)) metaEffective.slides = intern.docMeta.slides
+        else delete metaEffective.slides
+        FileLogger.info('ingestion', 'Interne Datei: Medien ohne Medienablage', {
+          fileId, hochgeladen: [...intern.hochgeladen.keys()], fehler: intern.fehler, entfernteAdressen: intern.entfernteAdressen,
+        })
+        if (jobId) {
+          await emitIngestTraceEvent(repo, jobId, 'freigabe_intern_medien', {
+            hochgeladen: [...intern.hochgeladen.keys()], fehler: intern.fehler.map((f) => `${f.name}: ${f.grund}`), entfernteAdressen: intern.entfernteAdressen,
+          })
+          if (intern.fehler.length > 0 || intern.entfernteAdressen.length > 0) {
+            bufferLog(jobId, {
+              phase: 'freigabe_intern_medien',
+              message: [
+                intern.fehler.length > 0 ? `Freigegebene Bilder nicht veröffentlicht: ${intern.fehler.map((f) => `${f.name} (${f.grund})`).join(', ')}` : '',
+                intern.entfernteAdressen.length > 0 ? `Adressen eines früheren Laufs aus der Lesersicht entfernt: ${intern.entfernteAdressen.join(', ')}` : '',
+              ].filter(Boolean).join('; '),
+            })
+          }
+        }
       } else {
         // Kein Provider oder kein Body: Markdown unverändert verwenden
         if (body && typeof body === 'string' && body.trim().length > 0) {
           docMetaJsonObj.markdown = body.trim()
         }
       }
+      // E16/F3: Die Lesersicht traegt die geltende Freigabe (auch nach Bestandsregel oder
+      // Mindest-Freigabe) — die Besucher-Filter lesen `docMetaJson.freigabe`.
+      docMetaJsonObj.freigabe = medienFreigabe.freigabe
       // Zusammenfassung: finaler Stand aller Medien-Felder nach Stufe 1 + 2 + Markdown-Bilder
       {
         const summaryFields = ['coverImageUrl', 'coverThumbnailUrl', 'galleryImageUrls', 'speakers_image_url', 'authors_image_url', 'attachments_url'] as const
@@ -1218,7 +1265,8 @@ export class IngestionService {
       }
       
       // PDF-Upload: Wenn docMetaJson.url fehlt, lade Original-PDF hoch
-      if (provider && !docMetaJsonObj.url) {
+      // E16/F3: bei „intern" nie (kein Original in der Medienablage).
+      if (medienOeffentlich && provider && !docMetaJsonObj.url) {
         try {
           // Bestimme Scope basierend auf Dokumenttyp
           const scope: 'books' | 'sessions' = isSessionMode ? 'sessions' : 'books'

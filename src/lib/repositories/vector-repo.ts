@@ -49,7 +49,7 @@ import { waehleSterneStages } from './source-user-states-count'
 import { buildCommentLookupStages } from './source-comments-mongo'
 import { buildColumnSortStages, type GalleryColumnSortSpec } from '@/lib/documents/column-sort'
 import { vectorSearchFilterAus } from './vector-search-filter'
-import { setChunkPublicationStatus } from './chunk-publication-status'
+import { publicationStatusAus, setChunkPublicationStatus } from './chunk-publication-status'
 import { f, type IndexAuswahl, type IndexFilter } from './index-filter'
 import { auswahlInMongo, inMongoFilter } from './index-filter-mongo'
 import { indexLesen, indexSchreiben, mongoSammlung, waehleIndex, type IndexOrt } from './index-ort'
@@ -1815,7 +1815,9 @@ export async function setDocPublication(
   if (!(await setzeMetaDokument(ort, fileId, set))) return false
   // Spiegel an den Chunks (Befund 06.11.2026): der Gast-Filter der Vektorsuche
   // prueft `publicationStatus` statt einer Liste aller Entwurfs-Ids.
-  await setChunkPublicationStatus(ort, fileId, patch.status)
+  // E16/F3: Eine interne Datei bleibt fuer Gaeste verborgen, auch wenn sie publiziert wird.
+  const meta = await getMetaByFileId(ort, fileId)
+  await setChunkPublicationStatus(ort, fileId, publicationStatusAus({ ...(meta?.docMetaJson ?? {}), publication: { status: patch.status } }))
   return true
 }
 
