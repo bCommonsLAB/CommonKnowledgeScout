@@ -27,6 +27,18 @@ describe('coverNachFreigabe', () => {
     expect(await coverNachFreigabe({ job: job({ freigabe: 'oeffentlich' }), library })).toEqual({ erlaubt: true, freigabe: 'oeffentlich' })
   })
 
+  it('Online-Verhalten unverändert: Auftrag ohne Wert, Twin ohne Feld (Bestand) → Cover erlaubt', async () => {
+    stub.twins.mockResolvedValue(new Map([['q1', {
+      libraryId: 'lib-1', sourceId: 'q1', sourceName: 'a.pdf', parentId: 'p', userEmail: 'o@x', createdAt: 'x', updatedAt: 'x',
+      artifacts: { transcript: { markdown: 'T', frontmatter: { title: 'A' }, createdAt: 'x', updatedAt: 'x' } },
+    }]]))
+    expect(await coverNachFreigabe({ job: job({}), library })).toEqual({ erlaubt: true, freigabe: 'oeffentlich' })
+  })
+
+  it('Online-Verhalten unverändert: Auftrag ohne Wert, ohne Twin, Library ohne Mindest-Freigabe → Cover erlaubt', async () => {
+    expect(await coverNachFreigabe({ job: job({}), library })).toEqual({ erlaubt: true, freigabe: 'oeffentlich' })
+  })
+
   it('interner Auftrag: kein Cover', async () => {
     const e = await coverNachFreigabe({ job: job({ freigabe: 'intern' }), library })
     expect(e.erlaubt).toBe(false)

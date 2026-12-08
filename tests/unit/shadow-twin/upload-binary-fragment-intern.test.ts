@@ -70,6 +70,14 @@ describe('uploadBinaryFragment: Waechter der Freigabe', () => {
     await expect(service().uploadBinaryFragment(bild)).resolves.toMatchObject({ name: 'cover.jpeg', url: 'https://blob/x/img.jpeg' })
     expect(stub.upload).toHaveBeenCalledTimes(1)
   })
+  it('Online-Verhalten unverändert: Twin ohne Feld (Bestand) laedt wie bisher hoch', async () => {
+    const ohneFeld = twin('oeffentlich')
+    delete (ohneFeld.artifacts.transcript as { frontmatter?: Record<string, unknown> }).frontmatter
+    stub.twins.mockResolvedValue(new Map([['pdf-1', ohneFeld]]))
+    await expect(service().uploadBinaryFragment(bild)).resolves.toMatchObject({ name: 'cover.jpeg', url: 'https://blob/x/img.jpeg' })
+    expect(stub.upload).toHaveBeenCalledTimes(1)
+  })
+
   it('F3: einzeln freigegebenes Bild einer internen Datei geht durch, andere nicht', async () => {
     stub.twins.mockResolvedValue(new Map([['pdf-1', twin('intern', '["_Folien.pdf/cover.jpeg"]')]]))
     const s = service()

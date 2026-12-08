@@ -80,8 +80,9 @@ wählbar (`INTERN_GEBAUT = true`):
   ein. Alle anderen Medienfelder bleiben Dateinamen. Adressen eines früheren Laufs (`url`,
   `attachments_url`, `coverThumbnailUrl`, Bildfelder, Folien) entfernt der Ingest aus der
   Lesersicht und nennt sie im Log; die Dateien in der Medienablage löscht erst F4.
-- **Lesersicht:** `docMetaJson.freigabe` trägt die geltende Freigabe, auch wenn sie aus der
-  Bestandsregel oder der Mindest-Freigabe kommt.
+- **Lesersicht:** Bei „intern“ trägt `docMetaJson.freigabe` den Wert, auch wenn er aus der
+  Mindest-Freigabe kommt. Bei „öffentlich“ und ohne Feld bleibt die Lesersicht wie vor F3
+  (Regressionstest `tests/unit/chat/ingestion-freigabe-regression.test.ts`).
 - **Wer sieht interne Dateien?** Wer Entwürfe sieht (`canSeeDrafts`: Owner, Mitglieder jeder Rolle,
   freigegebene Leser — der Kreis der Library). Für alle anderen gelten
   interne Dateien wie Entwürfe: nicht in Galerie, Facetten, `doc-meta`, `doc-by-slug`,

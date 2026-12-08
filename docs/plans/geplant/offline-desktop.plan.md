@@ -895,7 +895,12 @@ darf Kopien interner Dateien nicht hochladen.
   nicht. `publiziereInterneMedien` (`ingestion/interne-medien.ts`) lädt nur
   freigegebene Bilder, die Lesersicht oder Text verwenden, aus dem
   Twin-Ordner hoch; Adressen eines früheren Laufs verlassen die Lesersicht,
-  laut im Log. `docMetaJson.freigabe` trägt den geltenden Wert.
+  laut im Log. Bei „intern“ trägt `docMetaJson.freigabe` den Wert.
+- **Online-Verhalten unverändert (Owner 08.12.2026):** Bei „öffentlich“ und
+  ohne Feld laufen dieselben Uploads mit denselben Adressen wie vor F3;
+  Regressionstests in `chat/ingestion-freigabe-regression.test.ts`,
+  `external-jobs/cover-freigabe.test.ts` und
+  `shadow-twin/upload-binary-fragment-intern.test.ts`.
 - **Secretary:** interne Aufträge mit `useCache: false` (Start-Route,
   Trace `freigabe_ohne_zwischenspeicher`).
 - **Freigeschaltet:** `INTERN_GEBAUT = true`; Dialog, Einstellungen, Server

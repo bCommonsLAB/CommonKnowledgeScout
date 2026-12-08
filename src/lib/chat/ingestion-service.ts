@@ -1209,9 +1209,10 @@ export class IngestionService {
           docMetaJsonObj.markdown = body.trim()
         }
       }
-      // E16/F3: Die Lesersicht traegt die geltende Freigabe (auch nach Bestandsregel oder
-      // Mindest-Freigabe) — die Besucher-Filter lesen `docMetaJson.freigabe`.
-      docMetaJsonObj.freigabe = medienFreigabe.freigabe
+      // E16/F3: Eine interne Datei traegt den Wert in der Lesersicht, auch wenn er aus der
+      // Mindest-Freigabe kommt — die Besucher-Filter lesen `docMetaJson.freigabe`. Bei
+      // „oeffentlich" bleibt die Lesersicht wie vor F3 (Feld nur, wenn das Frontmatter es hat).
+      if (!medienOeffentlich) docMetaJsonObj.freigabe = medienFreigabe.freigabe
       // Zusammenfassung: finaler Stand aller Medien-Felder nach Stufe 1 + 2 + Markdown-Bilder
       {
         const summaryFields = ['coverImageUrl', 'coverThumbnailUrl', 'galleryImageUrls', 'speakers_image_url', 'authors_image_url', 'attachments_url'] as const
