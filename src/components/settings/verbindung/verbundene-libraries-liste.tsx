@@ -16,7 +16,9 @@ import { useRouter } from "next/navigation"
 import { Badge, Button } from "@ks/ui"
 import { useLibraries, useSetActiveLibraryId, useSetLibraries } from "@ks/shell/react"
 import { fehlerText, type VerbundeneLibrariesAntwort, type VerbundeneLibrary } from "./verbindung-typen"
-import { librariesNeuLaden, verbundeneLibraryOeffnen } from "./verbundene-library-oeffnen"
+import { helferOrdnerWaehlen, librariesNeuLaden, verbundeneLibraryOeffnen, type OrdnerAntwort } from "./verbundene-library-oeffnen"
+import { HelferOrdnerStand } from "./helfer-ordner-stand"
+import type { HelferStand } from "@/lib/verbindung/helfer-ordner"
 
 const ROLLE = { owner: "eigene", "co-creator": "mitgestalten", reader: "lesen" } as const
 
@@ -33,6 +35,8 @@ export function VerbundeneLibrariesListe() {
   const [antwort, setAntwort] = useState<VerbundeneLibrariesAntwort | null>(null)
   const [laedt, setLaedt] = useState(false)
   const [hinweis, setHinweis] = useState<string | null>(null)
+  // Welle H3b: Ordner und Kennungspruefung je Library mit Dateien bei den Helfern.
+  const [staende, setStaende] = useState<Record<string, HelferStand>>({})
 
   const laden = useCallback(async () => {
     setLaedt(true)
@@ -51,11 +55,12 @@ export function VerbundeneLibrariesListe() {
     void laden()
   }, [laden])
 
-  const oeffnen = useCallback(async (libraryId: string) => {
+  const oeffnen = useCallback(async (libraryId: string, waehlen = false) => {
     setOeffnet(libraryId)
     setHinweis(null)
     try {
-      const antwort = await verbundeneLibraryOeffnen(libraryId)
+      const antwort: OrdnerAntwort = waehlen ? await helferOrdnerWaehlen(libraryId) : await verbundeneLibraryOeffnen(libraryId)
+      if (antwort.status === "abgebrochen") return
       if (antwort.status !== "ok") {
         setHinweis(antwort.meldung)
         if (antwort.status === "abgelehnt") {
@@ -65,6 +70,10 @@ export function VerbundeneLibrariesListe() {
         return
       }
       setLibraries(await librariesNeuLaden())
+      const dateien = antwort.dateien
+      if (dateien) setStaende((alt) => ({ ...alt, [libraryId]: dateien }))
+      // Ohne freigegebenen Ordner bleibt die Person hier und sieht, was fehlt.
+      if (dateien && !dateien.frei) return
       setActiveLibraryId(libraryId)
       localStorage.setItem("activeLibraryId", libraryId)
       router.push("/library/gallery")
@@ -102,13 +111,16 @@ export function VerbundeneLibrariesListe() {
         <ul className="divide-y">
           {verbundene.map((lib) => (
             <li key={lib.id} className="flex items-center justify-between gap-2 py-2">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm break-words">{lib.label}</p>
                 <div className="flex flex-wrap gap-1 pt-1">
                   <Badge variant="secondary">verbunden</Badge>
                   <Badge variant="outline">{ROLLE[lib.rolle]}</Badge>
                   {lib.auchAufDiesemGeraet && <Badge variant="destructive">auch auf diesem Gerät</Badge>}
                 </div>
+                {staende[lib.id] && (
+                  <HelferOrdnerStand stand={staende[lib.id]} waehlt={oeffnet === lib.id} onWaehlen={() => void oeffnen(lib.id, true)} />
+                )}
               </div>
               <Button
                 variant="outline"

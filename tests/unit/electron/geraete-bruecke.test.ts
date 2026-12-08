@@ -94,3 +94,22 @@ describe('Ablage', () => {
     expect(typeof ((globalThis as Record<string, unknown>).__ksGeraeteBruecke as Ablage).ablageLesen).toBe('function')
   })
 })
+
+describe('Ordner waehlen (Welle H3b)', () => {
+  type Dialog = { showOpenDialog: (...args: unknown[]) => Promise<{ canceled: boolean; filePaths: string[] }> }
+  const mitDialog = (antwort: { canceled: boolean; filePaths: string[] }) => ({
+    safeStorage: safeStorage(), BrowserWindow: class {}, userDataDir: os.tmpdir(), elternFenster: () => null,
+    dialog: { showOpenDialog: async () => antwort } satisfies Dialog,
+  })
+
+  it('liefert den Pfad oder null bei Abbruch', async () => {
+    const waehle = (b: Ablage) => (b as unknown as { ordnerWaehlen: (t: string) => Promise<string | null> }).ordnerWaehlen('Titel')
+    expect(await waehle(modul.erstelleGeraeteBruecke(mitDialog({ canceled: false, filePaths: ['/nas/buero'] })))).toBe('/nas/buero')
+    expect(await waehle(modul.erstelleGeraeteBruecke(mitDialog({ canceled: true, filePaths: [] })))).toBeNull()
+  })
+
+  it('ohne Dialog laut', async () => {
+    const b = modul.erstelleGeraeteBruecke({ safeStorage: safeStorage(), BrowserWindow: class {}, userDataDir: os.tmpdir(), elternFenster: () => null })
+    await expect((b as unknown as { ordnerWaehlen: (t: string) => Promise<string | null> }).ordnerWaehlen('T')).rejects.toThrow(/keinen Ordner-Dialog/)
+  })
+})

@@ -229,3 +229,29 @@ Aufrufer aus wie ein erfolgter).
 9. `getServerProvider` / `server-provider.ts` prüfen
 10. Filesystem-API-Route aktualisieren (Typ-Weiche)
 11. `library-service.ts` → `toClientLibraries` für neue Config-Felder erweitern
+
+## §10 Speichertyp `helfer` — „Dateien bei den Helfern“ (Welle H3b)
+
+Eine Library an der Web-Instanz ohne eigenen Speicherzugang; jede
+Desktop-App liest die Dateien in einem eigenen Ordner (z. B. dasselbe NAS,
+je Rechner anders eingebunden).
+
+- **Kein eigener Provider:** Server `FileSystemProvider` auf dem Ordner
+  dieses Rechners (Treiber `helfer` in `storage-factory-server.ts`),
+  Browser `LocalStorageProvider` auf `/api/storage/filesystem`, die den
+  Ordner ebenso aufloest. `library.path` der Web-Instanz bleibt leer und
+  gilt auf dem Geraet nicht.
+- **Pfad je Rechner** nur in der verschluesselten Verbindungsdatei
+  (`verbindung-ablage.ts`, Feld `dateien`), nie an der Web-Instanz.
+- **Kennungspruefung** (`kennungs-stichprobe.ts`) bei jedem Oeffnen: eine
+  Stichprobe aus dem Index der Web-Instanz gegen die Pfad-Kennung, die
+  dieser Rechner bildet (`pfad-kennung.ts`, dieselbe Funktion wie die
+  Datei-Route). Nur `gleich` und `leer` fuer genau diesen Ordner geben die
+  Dateien frei; sonst wirft jeder Zugriff mit Klartext, es wird nichts
+  geschrieben.
+- **Laut statt still:** An der Web-Instanz (ohne Geraete-Bruecke), ohne
+  gewaehlten Ordner oder nach nicht bestandener Pruefung wirft der Treiber;
+  die Datei-Route antwortet 423 (`HELFER_ORDNER_GESPERRT`). Einstellungen
+  bieten den Typ nur mit der Faehigkeit `multipleUsers`; `PATCH
+  /api/libraries/[id]` lehnt unbekannte Typen, `inbox` und `helfer` ohne
+  mehrere Nutzer ab (`grundGegenSpeichertyp`).

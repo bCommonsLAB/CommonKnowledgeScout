@@ -615,6 +615,8 @@ export interface ServerStorageDrivers {
   oneDriveTokenStore(userEmail: string, libraryId: string): Promise<OneDriveTokenStore>;
   nextcloud(library: FactoryLibrary): Promise<StorageProvider>;
   inbox(library: FactoryLibrary): Promise<StorageProvider>;
+  /** Welle H3b: Ordner dieses Rechners nach bestandener Kennungspruefung; an der Web-Instanz ein Fehler. */
+  helfer(library: FactoryLibrary): Promise<StorageProvider>;
 }
 
 export class StorageFactory {
@@ -845,6 +847,16 @@ export class StorageFactory {
           // Client-Kontext: HTTP-Proxy verwenden, der /api/storage/nextcloud aufruft
           provider = new NextcloudClientProvider(library, this.apiBaseUrl || undefined);
         }
+        if (this.userEmail && 'setUserEmail' in (provider as unknown as { setUserEmail?: (e: string) => void })) {
+          (provider as unknown as { setUserEmail?: (e: string) => void }).setUserEmail?.(this.userEmail);
+        }
+        break;
+      case 'helfer':
+        // Welle H3b „Dateien bei den Helfern“: Auf dem Server loest der Treiber
+        // den Ordner DIESES Rechners auf (Verbindungsdatei, Kennungspruefung)
+        // und wirft an der Web-Instanz laut. Im Browser derselbe HTTP-Proxy
+        // wie bei local; die Datei-Route loest den Ordner genauso auf.
+        provider = drivers ? await drivers.helfer(library) : new LocalStorageProvider(library, this.apiBaseUrl || undefined);
         if (this.userEmail && 'setUserEmail' in (provider as unknown as { setUserEmail?: (e: string) => void })) {
           (provider as unknown as { setUserEmail?: (e: string) => void }).setUserEmail?.(this.userEmail);
         }
