@@ -784,7 +784,7 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Pool je Installation, fehlende Secretary-Verbindung meldet der Auftrag
   (Plan `offline-desktop` §6 O3, „Gebaut“). Zielbild Betriebsarten
   freigegeben (Z0, 07.12.), E4 als dritte Form entschieden. Welle O4
-  (07.12., PR offen): „Mit einer Web-Instanz verbinden“ ohne Neustart —
+  (07.12., gemergt #590): „Mit einer Web-Instanz verbinden“ ohne Neustart —
   Datenort je Library als Gerüst (`src/lib/db/datenort.ts`), Geräte-Schlüssel
   je Gerät (nur Prüfwert auf dem Server, einzeln widerrufbar, getrennt vom
   MCP-Schlüssel), Fern-Route mit Rechteprüfung je Aufruf, Einstellungen →
@@ -795,13 +795,13 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   und Server-Teil, `server-only` an Treibern, Repositories, Datenbank und
   Verbindung, Treiber-Ausnahmen in `next.config.js` gestrichen, Gewichts-Test
   des Grundstocks (höchstens 1.060 KB, keine Treiber im Browser; Analyse
-  `ladezeiten-und-nachladen` §13 „Nach L6“). Welle H2 (07.12., Zweig
-  offen): Verbundene Library lesen und öffnen — lesende Fern-Aufrufe mit
+  `ladezeiten-und-nachladen` §13 „Nach L6“). Welle H2 (07.12., gemergt
+  #594): Verbundene Library lesen und öffnen — lesende Fern-Aufrufe mit
   Rechteprüfung je Aufruf, dritte Umsetzung „über die Web-Instanz“ für
   Index, Twin-Index, Vorlagen, Modelle, Chats und Sterne; Öffnen in der App,
   sichtbar „nur lesen“; Datenort über Neustarts in der verschlüsselten
   Verbindungsdatei (Plan `offline-desktop` §6, „Gebaut (H2)“). Welle H3
-  (07.12., Zweig offen): Verbundene Library schreiben — schreibende
+  (07.12., gemergt #595): Verbundene Library schreiben — schreibende
   Fern-Aufrufe für Sterne, Chats, Fragen, Twin-Index, Index mit Vektoren und
   Verbrauch, Rechte je Aufruf (Eigenes für Lesende, Mitgestalten für
   Besitzerin und Co-Creators), Index-Filter nur als geprüfte Beschreibung;
@@ -821,17 +821,18 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Zugang aufs Gerät wird nicht gemergt); E16 — Freigabe je Datei „intern“
   oder „öffentlich“, der Kreis kommt von der Library (Plan §6 „T1–T2“,
   „F1–F4“).
-  Welle T2 (08.12., Zweig offen): Web-Instanz stellt Secretary-Tickets aus
+  Welle T2 (08.12., gemergt #600): Web-Instanz stellt Secretary-Tickets aus
   (Fern-Aufruf `secretary.ticket`, Mitgestalten), das Gerät ruft den
   Secretary damit und holt mit dem Abholschlüssel ab; eigener Secretary von
-  Hand und Wiederaufnahme aus PR #598 übernommen; nicht live geprüft, weil
-  der Secretary mit T1 noch nirgends läuft (Plan §6 „Gebaut (T2)“).
-  Welle F1 (08.12., Zweig offen): Freigabe je Datei — Feld `freigabe` im
+  Hand und Wiederaufnahme aus PR #598 übernommen; im Secretary-Repo T1
+  (#61) und T1b (#62, Text-Routen, Audio und Video als Auftrag) gemergt;
+  nicht live geprüft (Plan §6 „Gebaut (T2)“).
+  Welle F1 (08.12., gemergt #601): Freigabe je Datei — Feld `freigabe` im
   Frontmatter von Transkript und Transformation (fehlt = öffentlich),
   Schalter im Dialog „Aufbereiten & Publizieren“, Mindest-Freigabe der
   Library in Einstellungen und `library.json`, Prüfung auf dem Server;
   „intern“ bleibt bis F3 gesperrt (Plan §6 „Gebaut (F1)“).
-  Welle F2 (08.12., Zweig offen, auf F1): Extrahieren ohne Medienablage bei
+  Welle F2 (08.12., gemergt #602): Extrahieren ohne Medienablage bei
   „intern“ — Bilder und Seitenbilder bleiben im Twin-Ordner (Fragmente mit
   Datei-Kennung, relative Pfade), Wächter in `uploadBinaryFragment`; alle
   Wege entscheiden die Freigabe mit derselben Regel (Start-Route speichert
@@ -839,7 +840,7 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Parameter `freigabe`; Medien-Aufbau lädt Kopien interner Dateien nicht
   hoch. `INTERN_GEBAUT` bleibt aus, F3 schaltet frei (Plan §6 „Gebaut (F2)“,
   „Nicht gebaut (F2)“).
-  Welle F3 (08.12., Zweig offen, auf F1 und F2): „intern“ ist wählbar.
+  Welle F3 (08.12., gemergt #604): „intern“ ist wählbar.
   Transformation ohne Cover, Ingest und Publizieren nur mit Text,
   Metadaten und Vektoren; einzeln freigegebene Bilder
   (`freigegebene_bilder`) gehen als einzige in die Medienablage; Secretary
@@ -847,39 +848,46 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Kreis der Library, kein Bild in der Galerie (E16-Punkte nach
   Empfehlung entschieden); Brücke 2.117.0 (Plan §6 „Gebaut (F3)“,
   „Nicht gebaut (F3)“).
-  Welle F4 (08.12., Zweig offen): Wechsel der Freigabe — Knopf im Dialog,
+  Welle F4 (08.12., gemergt #608): Wechsel der Freigabe — Knopf im Dialog,
   Route `freigabe/wechsel` (Mitgestalten), Brücke 2.118.0
   `freigabe_wechseln`; öffentlich → intern nach Rückfrage: Twins und
   Lesersicht ohne tote Adressen, dann Löschen in der Medienablage außer
   einzeln freigegebenen Bildern, Ingest neu; intern → öffentlich nur, wenn
   die Mindest-Freigabe es erlaubt, Ingest lädt nach; nicht live geprüft
   (Plan §6 „Gebaut (F4)“, „Nicht gebaut (F4)“).
-  Welle H3b (08.12., Zweig offen): Dateien bei den Helfern — Speichertyp
+  Welle H3b (08.12., gemergt #603): Dateien bei den Helfern — Speichertyp
   `helfer` (Web-Instanz ohne Speicherzugang), Ordner je Rechner in der
   verschlüsselten Verbindungsdatei, Kennungsprüfung per Stichprobe bei
   jedem Öffnen (abweichend = gesperrt mit Klartext, ohne Schreiben), danach
   Archiv, Library-Datei und Vorlagen schreiben; E12 „bauen mit Prüfung,
   Messung am Ende“; nicht live geprüft (Plan §6 „H3b“).
-  Welle L7 (08.12., Zweig offen): Desktop-Start ohne Warten — Startfenster
+  Welle L7 (08.12., gemergt #606): Desktop-Start ohne Warten — Startfenster
   sofort, danach Migrationen, Server und Oberfläche mit Schritt-Anzeige;
   scheitert ein Schritt, zeigt das Startfenster Grund und Protokoll statt
   eines leeren Fensters; mit `KS_AUTH_MODE=lokal` gebaut (Installer) liegt
   Clerk nicht im Bündel (Plan §6 „Leicht bleiben“, „Gebaut (L7)“).
-  Welle H4b-1 (08.12., Zweig offen): Aufträge auf dem Gerät — für eine
+  Welle H4b-1 (08.12., gemergt #607): Aufträge auf dem Gerät — für eine
   verbundene Library mit Dateien bei den Helfern transkribiert das Gerät
   Audio und Video selbst (Auftrag in der Datenbank des Geräts, Pool der
   Installation, Secretary per Ticket, Ergebnis über Twins und Verbrauch an
   die Web-Instanz); alles andere bleibt laut gesperrt; nicht live geprüft
   (Plan §6 „H4b“).
-  Welle H4b-2 (08.12., Zweig offen): PDF und Office auf dem Gerät — Teile
+  Welle H4b-2 (08.12., gemergt #609): PDF und Office auf dem Gerät — Teile
   beim Secretary abholen und eingebettet an die Rückruf-Route; Bilder
   öffentlicher Dateien über `medien.bildHochladen` in die Medienablage der
   Web-Instanz (bei „intern“ nichts); Trace und Löschen im Panel für
   Aufträge des Geräts; nicht live geprüft (Plan §6 „H4b“, „Gebaut (H4b-2)“).
-  Geplant: T1 (Secretary-Repo: Tickets annehmen, ohne Zwischenspeicher,
-  Löschen nach Abholen; PR offen, nicht live), Transformation und Index
-  auf dem Gerät nach T1b (Rest von H4b-2), E15, H5, Messung Z2
-  auf dem NAS (E12, Owner am Ende im Büro);
+  Welle H4b-3 (09.12., Zweig `claude/h4b3-transformation-geraet-d1e562`):
+  Transformation (Vorlage) auf dem Gerät — `/api/transformer/template` mit
+  Ticket der Web-Instanz, ohne gesperrte Optionen; Audio und Video mit
+  Ticket als Auftrag nach Secretary T1b; Twins wie bei H4b-1/2 an die
+  Web-Instanz. Index auf dem Gerät bleibt laut gesperrt: Einbettungen nehmen
+  kein Ticket an, Ort des Index ist Owner-Entscheid E17 (hängt an E11);
+  Cover-Bild erzeugen gesperrt; nicht live geprüft (Plan §6 „Gebaut
+  (H4b-3)“, §8 E17).
+  Geplant: Live-Prüfung der Wellen T2 bis H4b-3 durch den Owner (Secretary
+  mit T1b, Büro mit zwei Rechnern), E17 (Index einer Büro-Library) nach
+  E11, Messung Z2 auf dem NAS (E12, Owner am Ende im Büro), E15, H5;
   Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
   angenäherter Vektorindex)
