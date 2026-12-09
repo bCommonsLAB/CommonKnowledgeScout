@@ -841,8 +841,8 @@ der Web-Instanz sind diese Aufträge nicht zu sehen, nur ihr Ergebnis.
 - **Punkt 3, Transformation und Index auf dem Gerät:** braucht
   `/api/transformer/*` und Einbettungen mit Ticket (T1b im Secretary-Repo);
   danach die Phasen im Prüfer freigeben und `secretary.ticket` um die
-  Text-Routen erweitern. *(Transformation mit H4b-3 gebaut; Index offen,
-  E17.)*
+  Text-Routen erweitern. *(Transformation mit H4b-3 gebaut; Index mit
+  H4b-4 nach E17 (a).)*
 - Verbrauch: Der Status des Secretary trägt keinen Block `usage`; bei PDF und
   Office auf dem Gerät kommt der Verbrauch der Extraktion wie im direkten
   Weg (SSE) nicht an.
@@ -937,6 +937,89 @@ Transformation auf dem Gerät, Index bleibt gesperrt (E17).
 **Nicht live geprüft (H4b-3):** Gegen Attrappen geprüft: Körper, Kopfzeilen
 und Ticket der Vorlage, Weiche je Ausführungsort, Audio als Auftrag mit
 Abholen, Prüfer mit echter PGlite. Im Büro zu prüfen: siehe Hand-off.
+
+**Gebaut (H4b-4, 09.12.2026).** Zweig `claude/h4b4-index-geraet`; Index
+einer Büro-Library nach E17 (a). Der Index liegt an der Web-Instanz; das
+Gerät teilt den Text und rechnet die Einbettungen per Ticket, die Web-Instanz
+schreibt Abschnitte und Vektoren ohne Sprachmodell.
+
+- **Route:** `/api/rag/embed-text` als „sofort“ in `TICKET_ROUTEN` und
+  `TEXT_ROUTEN` (JSON-Körper). Übergabe des Tickets wie bei den übrigen
+  Routen „sofort“ (Kopfzeile `X-Secretary-Ticket`); Secretary T1c baut die
+  Annahme parallel. Andere `/api/rag/*`-Routen bekommen kein Ticket.
+- **Einbettungen per Ticket** (`einbettung-vom-geraet.ts`, Haken `senden` in
+  `embedTextRag`, `embedDocumentWithSecretary`, `embedQuestionWithSecretary`):
+  Der Ingest fragt `ausfuehrungsOrt`; auf dem Gerät gehen Abschnitte und
+  Dokument-Vektor über `transformerSenderVomGeraet` (gleicher Weg wie die
+  Vorlage: eigener Secretary von Hand oder Ticket; gesperrte Optionen werfen
+  vor dem Ticket; ohne Schlüssel und Kennungen). Aufteilen in Abschnitte wie
+  heute (der Secretary teilt nach `chunk_size`/`chunk_overlap` der Library).
+  Ohne Auftrag (kein `jobId`) gibt es kein Ticket: laut.
+- **Modell und Dimension** (Punkt 7): Das Gerät vergleicht Modell, gemeldete
+  Dimension und die Länge jedes Vektors mit der Library und bricht laut ab
+  (`pruefeEinbettungPasst`). Die Web-Instanz prüft dasselbe gegen IHRE
+  Library: `index.upsertVectors` und `index.upsertVectorMeta` verlangen
+  `modell` und `dimension` (`fern-index-pruefen.ts`); sonst 400.
+- **Kein zweiter Schreibweg:** Die Fern-Aufrufe `index.upsertVectors`,
+  `index.upsertVectorMeta`, `index.deleteVectorsByFileId` (H3) sind der
+  Schreibweg; der Ingest erreicht sie über die dritte Umsetzung des Index.
+  `vorberechnete-einbettung.ts` passt nicht: Es liest eine Embedding-Datei
+  aus dem Ordner (Aufbau ohne Sprachmodell), es transportiert nichts. Neu ist
+  nur `index.statusSpiegeln` (Mitgestalten, in `FERN_AUFRUFE`).
+- **Freigabe wie an der Web-Instanz** (Punkt 5): Dort gilt für „intern“: nur
+  Text, Metadaten und Vektoren; `docMetaJson.freigabe = intern`; Abschnitte
+  tragen `publicationStatus: draft`, Gäste sehen sie weder in der Galerie
+  noch im Chat. Das Gerät läuft denselben Ingest. Die Web-Instanz prüft beim
+  Meta-Dokument zusätzlich: Mindest-Freigabe der Library eingehalten, bei
+  „intern“ keine Adresse in `url`, `attachments_url`, `coverThumbnailUrl`.
+  Abschnitte vom Gerät legt sie immer als Entwurf ab; den Status setzt
+  `index.statusSpiegeln` aus dem GESPEICHERTEN Meta-Dokument (das Gerät nennt
+  nur die Datei und vergleicht). Bricht der Ingest dazwischen ab, bleiben die
+  Abschnitte für Gäste unsichtbar.
+- **Befund beim Bau, behoben:** Für eine verbundene Library warf
+  `setChunkPublicationStatus` auf dem Gerät (keine dritte Umsetzung), und der
+  Ingest verschluckte den Fehler; Abschnitte einer internen Datei wären ohne
+  Status geblieben, also sichtbar. Ebenso las `getMetaByFileId` nicht über die
+  Leitung: Ein Ingest vom Gerät hätte Entwurfs-Status, Übersetzungen und Cover
+  des bestehenden Meta-Dokuments verloren. Beides geht jetzt über die
+  Web-Instanz (`index.statusSpiegeln`, `index.getByFileIds`). Lehnt die
+  Web-Instanz das Meta-Dokument ab, scheitert der Ingest auf dem Gerät laut
+  (an der Web-Instanz bleibt er wie bisher eine Warnung).
+- **Medien im Ingest** (`ingest-medien-geraet.ts`): Bilder (Medienfelder,
+  Twin-Bilder, einzeln freigegebene Bilder interner Dateien) gehen über
+  `medien.bildHochladen` an die Web-Instanz, wie in H4b-2. Original-PDF,
+  PDF-Anhänge und Untertitel-Texte haben keinen Weg dorthin: Sie werden nicht
+  hochgeladen, der Wert bleibt ein Dateiname, und der Ingest meldet die Liste
+  in Protokoll und Trace (`geraet_medien_nicht_hochgeladen`).
+- **Prüfer** (`geraet-auftrag-pruefen.ts`): Index erlaubt, in jeder
+  Kombination, die etwas tut. „Cover-Bild erzeugen“ bleibt gesperrt. Der
+  Hinweis der Library nennt „in den Index der Web-Instanz stellen“.
+- **Online unverändert:** Ohne verbundene Library bettet der Ingest wie
+  vorher ein; Modell-Vergleich und Medien-Weiche greifen nur auf dem Gerät.
+
+**Nicht gebaut (H4b-4):**
+
+- Original und Anhänge (PDF, Text) einer öffentlichen Datei in die
+  Medienablage der Web-Instanz: `medien.bildHochladen` nimmt nur Bilder.
+  Braucht einen Fern-Aufruf für PDF und Text mit eigenen Grenzen (Größe über
+  die Leitung, 15 s).
+- Recht: Die Fern-Aufrufe verlangen Mitgestalten. Die Pipeline-Route der
+  Web-Instanz (`/api/pipeline/process`) prüft beim Ingest nur, ob die Person
+  die Library lesen darf; ein eigenes Recht „Veröffentlichen“ gibt es nicht.
+  Die Leitung bleibt bewusst strenger; ob die Web-Route nachzieht, ist eine
+  Frage an den Owner.
+- `ensureFacetIndexes` hat keine dritte Umsetzung: Auf dem Gerät steht eine
+  Warnung im Protokoll; die Indizes der Web-Instanz legt sie selbst an.
+- Auffrischung von Nachbarn und Teppich nach dem Ingest läuft auf dem Gerät
+  ins Leere (Fehler im Protokoll, „von Hand berechnen“).
+- Abgleich, dass Abschnitte und Kapitel vom Gerät zu einem Meta-Dokument der
+  gleichen Datei gehören, prüft die Web-Instanz nicht.
+
+**Nicht live geprüft (H4b-4):** Secretary T1c läuft noch nirgends. Gegen
+Attrappen geprüft: Ticket für die Route, Sendefunktion, Körper ohne gesperrte
+Optionen, Modell- und Dimensionsprüfung beidseits, Freigabe-Regeln,
+Entwurf-Zwang und Status-Spiegel, Prüfer mit echter PGlite. Im Büro zu
+prüfen: siehe Hand-off.
 
 ### F1–F4 — Freigabe einer Datei: intern oder öffentlich (E16, 08.12.2026)
 
@@ -1321,13 +1404,13 @@ Zwei Wellen daraus gehören hierher:
 | H3 Verbundene Library schreiben | H2 | 1 Welle (gebaut 07.12.2026) | Opus |
 | H3b Dateien bei den Helfern, Pfad je Rechner | H3 (Z2-Messung am Ende, E12) | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
 | H4 Aufträge über die Web-Instanz | H3 | 1 Welle (gebaut 08.12.2026) | Opus |
-| T1 Secretary nimmt Tickets an (Secretary-Repo) | E10 | 2 Wellen (T1 und T1b gemergt, Secretary #61, #62) | Opus |
+| T1 Secretary nimmt Tickets an (Secretary-Repo) | E10 | 3 Wellen (T1 und T1b gemergt, Secretary #61, #62; T1c `/api/rag/embed-text` in Arbeit, E17 a) | Opus |
 | T2 Tickets ausstellen, Secretary vom Gerät rufen | T1, H4 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
 | F1 Freigabe je Datei: Feld, Schalter, Mindest-Freigabe | E16 | 1 Welle (gebaut 08.12.2026, „intern“ bis F3 gesperrt) | Opus |
 | F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle (gebaut 08.12.2026) | Opus |
 | F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle (gebaut 08.12.2026, „intern“ wählbar) | Opus |
 | F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
-| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 3 Wellen (H4b-1 gemergt #607: Audio/Video; H4b-2 gemergt #609: PDF/Office, Bilder, Panel; H4b-3 gebaut 09.12.2026: Transformation, Audio/Video mit Ticket als Auftrag; Index gesperrt bis E17) | Opus |
+| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 4 Wellen (H4b-1 gemergt #607: Audio/Video; H4b-2 gemergt #609: PDF/Office, Bilder, Panel; H4b-3 gemergt #610: Transformation, Audio/Video mit Ticket als Auftrag; H4b-4 gebaut 09.12.2026: Index an der Web-Instanz nach E17 a, braucht Secretary T1c) | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
@@ -1356,7 +1439,7 @@ doppelte Pflege.
 | E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
 | E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Ort des Feldes: Transkript, dazu die Transformation (F1, F2 und F3 gebaut 08.12.2026; „intern“ wählbar seit F3). Nach Empfehlung entschieden mit F3: interne Dateien einer öffentlichen Library erscheinen nicht in der Galerie für Besucher (nur der Kreis der Library, wie Entwürfe); kein Bild in der Galerie bei „intern“ außer einem einzeln freigegebenen Cover |
-| E17 | (Befund H4b-3, 09.12.2026) Index einer Büro-Library: Wo entstehen die Einbettungen, und wohin gehört der Index? Der Secretary nimmt für `/api/rag/embed-text` kein Ticket an (T1b). Hängt an E11. Optionen siehe unter der Tabelle. | **Empfehlung (a)**, wenn E11 „Text in der gemeinsamen Datenbank“ lautet (so arbeiten Twins und Index-Schreiben seit H3); sonst (c). Bis dahin ist Index auf dem Gerät laut gesperrt |
+| E17 | (Befund H4b-3, 09.12.2026) Index einer Büro-Library: Wo entstehen die Einbettungen, und wohin gehört der Index? Der Secretary nahm für `/api/rag/embed-text` kein Ticket an (T1b). Optionen siehe unter der Tabelle. | **entschieden 09.12.2026: (a)** Der Index liegt an der Web-Instanz. Das Gerät rechnet die Einbettungen per Ticket (Secretary T1c, „sofort“) und schickt Abschnitte samt Vektoren über die Leitung; die Web-Instanz schreibt sie ohne Sprachmodell. Gebaut in H4b-4 (Abschnitt 6) |
 
 **Optionen zu E10 (aus Welle H4, 08.12.2026).** H4 hat gebaut, was nicht
 daran hängt: Für eine Library, deren Dateien die Web-Instanz selbst
@@ -1376,7 +1459,7 @@ Geräte sollen keinen Secretary-Zugang tragen, den niemand mehr überblickt.
 das baut T1 im Secretary-Repo. Fragen stellen (Chat) geht später über ein
 Ticket je Frage.
 
-**Optionen zu E17 (aus Welle H4b-3, 09.12.2026).** Transformation läuft
+**Optionen zu E17 (aus Welle H4b-3, 09.12.2026; entschieden: (a), 09.12.2026).** Transformation läuft
 auf dem Gerät. Für den Index fehlen die Einbettungen; das Schreiben in den
 Index der Web-Instanz über die Leitung gibt es seit H3
 (`fern-schreiben-index.ts`, Mitgestalten).
