@@ -10,13 +10,20 @@ import { pruefeKennungen, pruefungGibtFrei, waehleStichprobe, type OrdnerLesen }
 
 const k = kennungAusRelativemPfad
 
-/** Ordnerbaum im Speicher: Ordner sind Objekte, Dateien `true`. */
+/**
+ * Ordnerbaum im Speicher: Ordner sind Objekte, Dateien `true`. Der Produktivcode
+ * baut Pfade mit `path.join`; unter Windows kommen sie mit Backslashes
+ * (`\nas\Vortraege`). Die Attrappe trennt darum an beiden Trennern, wie `fs.readdir`.
+ */
 type Baum = { [name: string]: Baum | true }
 function leserAus(wurzel: string, baum: Baum): OrdnerLesen {
+  const teileVon = (pfad: string) => pfad.split(/[\\/]/).filter(Boolean)
+  const wurzelTeile = teileVon(wurzel)
   return async (ordner) => {
-    if (!ordner.startsWith(wurzel)) return null
+    const teile = teileVon(ordner)
+    if (wurzelTeile.some((t, i) => teile[i] !== t)) return null
     let knoten: Baum | true = baum
-    for (const teil of ordner.slice(wurzel.length).split('/').filter(Boolean)) {
+    for (const teil of teile.slice(wurzelTeile.length)) {
       if (knoten === true || !(teil in knoten)) return null
       knoten = knoten[teil]
     }
