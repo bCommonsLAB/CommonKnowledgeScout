@@ -135,14 +135,15 @@ describe('secretary.ticket', () => {
     expect(payloadAus(String(a.body.ticket)).nonce).not.toBe(payloadAus(String(b.body.ticket)).nonce)
   })
 
-  it('Text-Routen (Secretary T1b, H4b-3): Ticket fuer genau diese Route; Leserin 403', async () => {
+  it('Text-Routen (Secretary T1b, T1c; H4b-3, H4b-4): Ticket fuer genau diese Route; Leserin 403', async () => {
     const s = await schluessel()
-    for (const pfad of ['/api/transformer/template', '/api/transformer/chat', '/api/transformer/text']) {
+    for (const pfad of ['/api/transformer/template', '/api/transformer/chat', '/api/transformer/text', '/api/rag/embed-text']) {
       const r = await rufe(s, 'lib-ko', { ...GUELTIG, pfad })
       expect(r.status).toBe(200)
       expect(payloadAus(String(r.body.ticket))).toMatchObject({ lib: 'lib-ko', pfad, kein_cache: true, loeschen_nach_abholen: true })
     }
     expect(await rufe(s, 'lib-lesen', { ...GUELTIG, pfad: '/api/transformer/template' })).toMatchObject({ status: 403 })
+    expect(await rufe(s, 'lib-lesen', { ...GUELTIG, pfad: '/api/rag/embed-text' })).toMatchObject({ status: 403 })
   })
 
   it('Leserin und fremde Library: 403', async () => {
@@ -152,7 +153,7 @@ describe('secretary.ticket', () => {
   })
 
   it.each([
-    [{ ...GUELTIG, pfad: '/api/rag/embed-text' }, /kein Ticket/],
+    [{ ...GUELTIG, pfad: '/api/rag/embed-query' }, /kein Ticket/],
     [{ ...GUELTIG, pfad: '/api/text2image/generate' }, /kein Ticket/],
     [{ ...GUELTIG, pfad: '/api/transformer/xxl-text' }, /kein Ticket/],
     [{ ...GUELTIG, pfad: '/api/pdf/process?x=1' }, /kein Ticket/],

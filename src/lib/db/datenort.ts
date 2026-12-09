@@ -160,10 +160,10 @@ export function faehigkeitenAmDatenort(ort: Datenort, rolle?: FernRolle, dateien
           hinweis:
             `Diese Bibliothek liegt an der Web-Instanz ${ort.adresse}; ihre Dateien liegen im Ordner dieses Rechners. ` +
             'Hier kannst du lesen, Sterne setzen, im Archiv mit den Dateien arbeiten, Vorlagen pflegen und Audio, ' +
-            'Video, PDF und Office transkribieren und transformieren (dieses Gerät führt das aus, der Secretary kommt ' +
-            'über ein Ticket der Web-Instanz; Bilder öffentlicher Dateien gehen in ihre Medienablage). Einstellungen ' +
-            'ändern, Fragen stellen und andere neue Aufträge (Bilder, Index, Cover-Bild erzeugen) gehen von dieser ' +
-            'App aus noch nicht.',
+            'Video, PDF und Office transkribieren, transformieren und in den Index der Web-Instanz stellen (dieses ' +
+            'Gerät führt das aus, der Secretary kommt über ein Ticket der Web-Instanz; Bilder öffentlicher Dateien ' +
+            'gehen in ihre Medienablage, Original und Anhänge noch nicht). Einstellungen ändern, Fragen stellen und ' +
+            'andere neue Aufträge (Bilder, Cover-Bild erzeugen) gehen von dieser App aus noch nicht.',
         }
       }
       return {

@@ -825,7 +825,8 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   (Fern-Aufruf `secretary.ticket`, Mitgestalten), das Gerät ruft den
   Secretary damit und holt mit dem Abholschlüssel ab; eigener Secretary von
   Hand und Wiederaufnahme aus PR #598 übernommen; im Secretary-Repo T1
-  (#61) und T1b (#62, Text-Routen, Audio und Video als Auftrag) gemergt;
+  (#61) und T1b (#62, Text-Routen, Audio und Video als Auftrag) gemergt,
+  T1c (`/api/rag/embed-text` mit Ticket, E17 a) in Arbeit;
   nicht live geprüft (Plan §6 „Gebaut (T2)“).
   Welle F1 (08.12., gemergt #601): Freigabe je Datei — Feld `freigabe` im
   Frontmatter von Transkript und Transformation (fehlt = öffentlich),
@@ -877,17 +878,24 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   öffentlicher Dateien über `medien.bildHochladen` in die Medienablage der
   Web-Instanz (bei „intern“ nichts); Trace und Löschen im Panel für
   Aufträge des Geräts; nicht live geprüft (Plan §6 „H4b“, „Gebaut (H4b-2)“).
-  Welle H4b-3 (09.12., Zweig `claude/h4b3-transformation-geraet-d1e562`):
-  Transformation (Vorlage) auf dem Gerät — `/api/transformer/template` mit
-  Ticket der Web-Instanz, ohne gesperrte Optionen; Audio und Video mit
-  Ticket als Auftrag nach Secretary T1b; Twins wie bei H4b-1/2 an die
-  Web-Instanz. Index auf dem Gerät bleibt laut gesperrt: Einbettungen nehmen
-  kein Ticket an, Ort des Index ist Owner-Entscheid E17 (hängt an E11);
-  Cover-Bild erzeugen gesperrt; nicht live geprüft (Plan §6 „Gebaut
-  (H4b-3)“, §8 E17).
-  Geplant: Live-Prüfung der Wellen T2 bis H4b-3 durch den Owner (Secretary
-  mit T1b, Büro mit zwei Rechnern), E17 (Index einer Büro-Library) nach
-  E11, Messung Z2 auf dem NAS (E12, Owner am Ende im Büro), E15, H5;
+  Welle H4b-3 (09.12., gemergt #610): Transformation (Vorlage) auf dem
+  Gerät — `/api/transformer/template` mit Ticket der Web-Instanz, ohne
+  gesperrte Optionen; Audio und Video mit Ticket als Auftrag nach Secretary
+  T1b; Twins wie bei H4b-1/2 an die Web-Instanz; Cover-Bild erzeugen
+  gesperrt; nicht live geprüft (Plan §6 „Gebaut (H4b-3)“).
+  E17 entschieden (09.12.): (a), der Index einer Büro-Library liegt an der
+  Web-Instanz.
+  Welle H4b-4 (09.12., Zweig `claude/h4b4-index-geraet`): Index auf dem
+  Gerät — Einbettungen per Ticket an `/api/rag/embed-text` (braucht
+  Secretary T1c), Abschnitte und Vektoren über die Leitung in den Index der
+  Web-Instanz; Modell und Dimension auf beiden Seiten geprüft; „intern“ wie
+  an der Web-Instanz, Abschnitte erst als Entwurf, Status aus dem
+  gespeicherten Meta-Dokument; Bilder an die Web-Instanz, Original und
+  Anhänge noch nicht; nicht live geprüft (Plan §6 „Gebaut (H4b-4)“).
+  Geplant: Live-Prüfung der Wellen T2 bis H4b-4 durch den Owner (Secretary
+  mit T1c, Büro mit zwei Rechnern), Original und Anhänge einer Büro-Library
+  in die Medienablage der Web-Instanz, Messung Z2 auf dem NAS (E12, Owner
+  am Ende im Büro), E15, H5;
   Reste aus der Probe O3 im Plan
   (Bibliothek-Prüfung, Erfassungs-Assistent, Sprachmodell-Liste,
   angenäherter Vektorindex)

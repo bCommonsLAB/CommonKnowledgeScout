@@ -21,13 +21,14 @@ export const TICKET_KOPF = 'X-Secretary-Ticket'
 export const ABHOL_KOPF = 'X-Secretary-Job-Key'
 
 /**
- * Routen, die ein Ticket annehmen (alle POST), Stand Secretary T1b
+ * Routen, die ein Ticket annehmen (alle POST), Stand Secretary T1c
  * (`docs/tickets-web-instanz.md` §3, `src/api/ticket_auth.py`):
  * - `auftrag`: Antwort 202 mit `job.id` und `abholschluessel`, Ergebnis per Abholen;
  *   seit T1b auch Audio und Video (Ergebnis in `data.results`, keine Teile);
  * - `sofort`: das Ergebnis steht direkt in der Antwort; seit T1b auch die
- *   Text-Routen (JSON-Koerper statt Formular, `transformer-vom-geraet.ts`).
- * Weitere `/api/transformer/*`-Routen, `/api/rag/*` (Einbettungen) und
+ *   Text-Routen (JSON-Koerper statt Formular, `transformer-vom-geraet.ts`),
+ *   seit T1c die Einbettungen `/api/rag/embed-text` (Welle H4b-4, E17 a).
+ * Weitere `/api/transformer/*`- und `/api/rag/*`-Routen und
  * `/api/text2image/*` nehmen kein Ticket an.
  */
 export const TICKET_ROUTEN = {
@@ -41,6 +42,7 @@ export const TICKET_ROUTEN = {
   '/api/transformer/template': 'sofort',
   '/api/transformer/chat': 'sofort',
   '/api/transformer/text': 'sofort',
+  '/api/rag/embed-text': 'sofort',
 } as const
 
 export type TicketRoute = keyof typeof TICKET_ROUTEN
@@ -50,8 +52,8 @@ export function istTicketRoute(pfad: unknown): pfad is TicketRoute {
   return typeof pfad === 'string' && Object.prototype.hasOwnProperty.call(TICKET_ROUTEN, pfad)
 }
 
-/** Text-Routen (T1b): JSON-Koerper ohne Datei; das Geraet ruft sie ueber `transformer-vom-geraet.ts`. */
-export const TEXT_ROUTEN = ['/api/transformer/template', '/api/transformer/chat', '/api/transformer/text'] as const
+/** Text-Routen (T1b, T1c): JSON-Koerper ohne Datei; das Geraet ruft sie ueber `transformer-vom-geraet.ts`. */
+export const TEXT_ROUTEN = ['/api/transformer/template', '/api/transformer/chat', '/api/transformer/text', '/api/rag/embed-text'] as const
 export type TextRoute = (typeof TEXT_ROUTEN)[number]
 
 export function istTextRoute(pfad: unknown): pfad is TextRoute {

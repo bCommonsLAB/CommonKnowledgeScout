@@ -42,6 +42,7 @@ import { getCollection } from '@/lib/mongodb-service'
 import type { Library } from '@/types/library'
 import type { FacetDef } from '@/lib/chat/dynamic-facets'
 import { parseFacetDefs } from '@/lib/chat/dynamic-facets'
+import { getEmbeddingModelForLibrary } from '@/lib/chat/config'
 import { FileLogger } from '@/lib/debug/logger'
 import { convertMongoDocToDocCardMeta, type MongoDocForConversion } from './doc-meta-formatter'
 import type { DocCardMeta } from '@ks/contracts'
@@ -643,7 +644,7 @@ export async function upsertVectors(
   dimension: number,
   library: Library
 ): Promise<void> {
-  await indexSchreiben(ort, indexWebSchreiben.upsertVectors(vectors, dimension), () => waehleIndex(ort, {
+  await indexSchreiben(ort, indexWebSchreiben.upsertVectors(vectors, dimension, getEmbeddingModelForLibrary(library.config?.chat)), () => waehleIndex(ort, {
     mongodb: () => upsertVectorsMongo(mongoSammlung(ort), vectors, dimension, library),
     postgres: async (ix) => {
       validateDimension(dimension)
@@ -705,7 +706,7 @@ export async function upsertVectorMeta(
     kind: 'meta',
     ...metaDoc,
   } as VectorDocument
-  await indexSchreiben(ort, indexWebSchreiben.upsertVectorMeta(metaDoc, dimension), () => waehleIndex(ort, {
+  await indexSchreiben(ort, indexWebSchreiben.upsertVectorMeta(metaDoc, dimension, getEmbeddingModelForLibrary(library.config?.chat)), () => waehleIndex(ort, {
     mongodb: async () => {
       const col = await getVectorCollection(mongoSammlung(ort), dimension, library)
       await col.updateOne(
@@ -1729,16 +1730,26 @@ export async function getMetaByFileId(
   ort: IndexOrt,
   fileId: string
 ): Promise<VectorDocument | null> {
-  // Reine Lese-Operation - kein Index-Setup benötigt
-  const doc = await waehleIndex<Document | null>(ort, {
-    mongodb: (col) => col.findOne({
-      _id: `${fileId}-meta`,
-      kind: 'meta',
-    } as Partial<Document>),
-    postgres: (ix) => ix.eins([f.gleich('_id', `${fileId}-meta`), f.gleich('kind', 'meta')]),
-  })
-  
-  return doc as VectorDocument | null
+  // Reine Lese-Operation - kein Index-Setup benötigt.
+  // H4b-4: fuer eine verbundene Library ueber `index.getByFileIds` (sonst verloere ein Ingest
+  // auf dem Geraet Entwurfs-Status, Uebersetzungen und Cover des bestehenden Meta-Dokuments).
+  return indexLesen(
+    ort,
+    async (w) => {
+      const doc = (await indexWeb.getByFileIds([fileId])(w)).get(fileId)
+      return doc ? ({ ...doc, _id: `${fileId}-meta`, kind: 'meta' } as VectorDocument) : null
+    },
+    async () => {
+      const doc = await waehleIndex<Document | null>(ort, {
+        mongodb: (col) => col.findOne({
+          _id: `${fileId}-meta`,
+          kind: 'meta',
+        } as Partial<Document>),
+        postgres: (ix) => ix.eins([f.gleich('_id', `${fileId}-meta`), f.gleich('kind', 'meta')]),
+      })
+      return doc as VectorDocument | null
+    },
+  )
 }
 
 /**

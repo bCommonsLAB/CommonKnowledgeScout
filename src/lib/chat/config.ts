@@ -215,6 +215,14 @@ export function getDefaultEmbeddings(): {
 }
 
 /**
+ * Einbettungsmodell einer Library, wie der Ingest es nimmt (`getEmbeddingConfig`).
+ * Welle H4b-4: Geraet und Web-Instanz vergleichen es, bevor Vektoren in den Index gehen.
+ */
+export function getEmbeddingModelForLibrary(chatConfig?: LibraryChatConfig): string {
+  return chatConfig?.embeddings?.embeddingModel || getDefaultEmbeddings().embeddingModel
+}
+
+/**
  * Validiert und setzt Defaults für die Chat-Konfiguration.
  */
 export function normalizeChatConfig(config: unknown): NormalizedChatConfig {

@@ -1,5 +1,5 @@
 /**
- * Schreibende Fern-Aufrufe der Web-Instanz (Welle H3). Je Aufruf:
+ * Schreibende Fern-Aufrufe der Web-Instanz (Wellen H3, H4b-4). Je Aufruf:
  * erlaubte Stufe schreibt (mit Library und Person der Web-Instanz), zu
  * niedrige Stufe 403, fremde Library 403, widerrufenes Geraet 401. Dazu der
  * Waechter: Jeder schreibende Aufruf hat hier ein Beispiel; kommt einer dazu,
@@ -22,7 +22,7 @@ const h = vi.hoisted(() => {
 })
 
 vi.mock('@/lib/services/library-service', () => {
-  const lib = (id: string): TestLibrary => ({ id, label: id, type: 'local', path: '', isEnabled: true, config: { chat: { vectorStore: { collectionName: `vec_${id}` } } } })
+  const lib = (id: string): TestLibrary => ({ id, label: id, type: 'local', path: '', isEnabled: true, config: { chat: { vectorStore: { collectionName: `vec_${id}` }, embeddings: { embeddingModel: 'voyage-3-large', dimensions: 8 } } } })
   const alle = (email: string) => [...(h.eigene.get(email) ?? []), ...(h.geteilte.get(email) ?? [])]
   return {
     LibraryService: {
@@ -66,6 +66,11 @@ vi.mock('@/lib/repositories/shadow-twin-repo', async (orig) => ({
 vi.mock('@/lib/repositories/vector-repo', async (orig) => ({
   ...(await orig<object>()),
   upsertVectors: h.merke('index.upsertVectors'), upsertVectorMeta: h.merke('index.upsertVectorMeta'), deleteVectorsByFileId: h.merke('index.delete'),
+  getMetaByFileId: async (...args: unknown[]) => { h.aufrufe.push({ was: 'index.getMeta', args }); return { fileId: 'd', docMetaJson: { freigabe: 'intern' } } },
+}))
+vi.mock('@/lib/repositories/chunk-publication-status', async (orig) => ({
+  ...(await orig<object>()),
+  setChunkPublicationStatus: async (...args: unknown[]) => { h.aufrufe.push({ was: 'index.status', args }); return 3 },
 }))
 vi.mock('@/lib/repositories/auftraege-der-library', async (orig) => ({
   ...(await orig<object>()),
@@ -121,8 +126,9 @@ const BEISPIELE: Record<string, Record<string, unknown>> = {
   'twins.loesche': { sourceId: 's1' },
   'twins.setzeQuellkennung': { sourceId: 's1', quellkennung: { sourceContentHash: 'a'.repeat(64), sourceSize: 3, sourceHashedAt: JETZT }, jetzt: JETZT },
   'twins.ersetzeFragment': { sourceId: 's1', fragment: { name: 'img-0.jpeg', hash: 'x' }, jetzt: JETZT },
-  'index.upsertVectors': { dimension: 8, vectors: [{ _id: 'd-0', kind: 'chunk', fileId: 'd', embedding: [0, 1, 0, 0, 0, 0, 0, 0], upsertedAt: JETZT }] },
-  'index.upsertVectorMeta': { dimension: 8, metaDoc: { fileId: 'd', title: 'D', upsertedAt: JETZT } },
+  'index.upsertVectors': { dimension: 8, modell: 'voyage-3-large', vectors: [{ _id: 'd-0', kind: 'chunk', fileId: 'd', embedding: [0, 1, 0, 0, 0, 0, 0, 0], upsertedAt: JETZT, publicationStatus: 'published' }] },
+  'index.upsertVectorMeta': { dimension: 8, modell: 'voyage-3-large', metaDoc: { fileId: 'd', title: 'D', upsertedAt: JETZT, docMetaJson: { title: 'D' } } },
+  'index.statusSpiegeln': { fileId: 'd' },
   'index.deleteVectorsByFileId': { fileId: 'd' },
   'verbrauch.haengeAufrufAn': { jobId: 'j1', schritt: 'extraktion', sourceItemId: 'q', aufruf: AUFRUF },
   'auftraege.abbrechen': { jobId: 'j1' },
@@ -202,12 +208,30 @@ describe('Was die Web-Instanz selbst setzt', () => {
     expect(h.aufrufe[0].args[0]).toMatchObject({ libraryId: 'lib-ko', kopf: { userEmail: PERSON, sourceName: 'a.pdf' } })
   })
 
-  it('Vektor: libraryId und user von der Web-Instanz, falsche Laenge 400', async () => {
+  it('Vektor: libraryId und user von der Web-Instanz, erst Entwurf (H4b-4), falsche Laenge 400', async () => {
     const { schluessel } = await geraet()
     await rufe(schluessel, 'index.upsertVectors', 'lib-eigen')
-    expect((h.aufrufe[0].args[1] as Array<Record<string, unknown>>)[0]).toMatchObject({ libraryId: 'lib-eigen', user: PERSON })
-    BEISPIELE['index.upsertVectors'] = { dimension: 8, vectors: [{ _id: 'x', kind: 'chunk', fileId: 'd', embedding: [1, 2] }] }
+    expect((h.aufrufe[0].args[1] as Array<Record<string, unknown>>)[0]).toMatchObject({ libraryId: 'lib-eigen', user: PERSON, publicationStatus: 'draft' })
+    BEISPIELE['index.upsertVectors'] = { dimension: 8, modell: 'voyage-3-large', vectors: [{ _id: 'x', kind: 'chunk', fileId: 'd', embedding: [1, 2] }] }
     expect((await rufe(schluessel, 'index.upsertVectors', 'lib-eigen')).status).toBe(400)
+  })
+
+  it('Index (H4b-4): Modell und Dimension der Library, Freigabe, Status aus dem gespeicherten Meta-Dokument', async () => {
+    const { schluessel } = await geraet()
+    const vektoren = [{ _id: 'd-0', kind: 'chunk', fileId: 'd', embedding: [0, 1, 0, 0, 0, 0, 0, 0] }]
+    for (const [falsch, meldung] of [[{ modell: 'anderes' }, /Einbettungsmodell/], [{ modell: undefined }, /modell/], [{ dimension: 16 }, /Dimension 16/]] as const) {
+      BEISPIELE['index.upsertVectors'] = Object.assign({ dimension: 8, modell: 'voyage-3-large', vectors: vektoren }, falsch)
+      const r = await rufe(schluessel, 'index.upsertVectors', 'lib-eigen')
+      expect(r).toMatchObject({ status: 400, body: { fehler: 'anfrage-ungueltig' } })
+      expect(String((r.body as { meldung: string }).meldung)).toMatch(meldung)
+    }
+    BEISPIELE['index.upsertVectorMeta'] = { dimension: 8, modell: 'voyage-3-large', metaDoc: { fileId: 'd', docMetaJson: { freigabe: 'intern', url: 'https://blob.example.org/a.pdf' } } }
+    expect(await rufe(schluessel, 'index.upsertVectorMeta', 'lib-eigen')).toMatchObject({ status: 400 })
+    BEISPIELE['index.upsertVectorMeta'] = { dimension: 8, modell: 'voyage-3-large', metaDoc: { fileId: 'd', docMetaJson: { freigabe: 'intern', url: 'a.pdf' } } }
+    expect(await rufe(schluessel, 'index.upsertVectorMeta', 'lib-eigen')).toMatchObject({ status: 200, body: { ok: true, freigabe: 'intern' } })
+    expect(h.aufrufe.filter((a) => a.was !== 'index.upsertVectorMeta')).toHaveLength(0)
+    expect(await rufe(schluessel, 'index.statusSpiegeln', 'lib-eigen')).toMatchObject({ status: 200, body: { ok: true, status: 'draft', abschnitte: 3 } })
+    expect(h.aufrufe.at(-1)?.args.slice(1)).toEqual(['d', 'draft'])
   })
 
   it('Frage: Kennfelder lassen sich nicht aendern', async () => {

@@ -16,7 +16,9 @@
  *
  * Interne Dateien (E16) erreichen diesen Aufruf nicht: Das Geraet laesst ihre
  * Bilder im Twin-Ordner (F2), und vor jedem Upload steht der Waechter in
- * `uploadBinaryFragment`. Antwort: `{ ok, adresse, hash, vorhanden }`.
+ * `uploadBinaryFragment`. Ausnahme seit H4b-4: einzeln freigegebene Bilder
+ * einer internen Datei, die der Ingest veroeffentlicht (`interne-medien.ts`,
+ * `freigegebene_bilder`). Antwort: `{ ok, adresse, hash, vorhanden }`.
  */
 import 'server-only'
 import { resolveMediaConfig } from '@/lib/media/create-media-store'

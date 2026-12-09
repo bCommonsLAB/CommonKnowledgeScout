@@ -14,10 +14,17 @@
  * Index-Abfragen (Uebersetzungen, Veroeffentlichung, Meta-Felder) haben keine
  * dritte Umsetzung und werfen fuer verbundene Libraries in der Wahl
  * (`waehleIndex`).
+ *
+ * Welle H4b-4: Mit jedem Schreiben geht das Einbettungsmodell der Library;
+ * die Web-Instanz vergleicht Modell und Dimension mit ihrer Library. Den
+ * Veroeffentlichungs-Status der Abschnitte spiegelt sie selbst aus ihrem
+ * gespeicherten Meta-Dokument (`index.statusSpiegeln`); weicht er vom
+ * erwarteten ab, wirft das Geraet.
  */
 import 'server-only'
 import type { WebInstanzOrt } from '@/lib/db/umsetzung'
 import { alsErledigt, alsListe, alsObjektOderNull, alsZahl, fernLesen, fernSchreiben, WebInstanzFehler } from '@/lib/verbindung/fern-lesen'
+import type { PublicationStatus } from './chunk-publication-status'
 import type { IndexAuswahl, IndexFilter } from './index-filter'
 import type { IndexProjektion, IndexZeile } from './index-meta-lesen'
 import type { aggregateFacets, findDocs, findDocsGrouped, VectorDocument } from './vector-repo'
@@ -76,15 +83,29 @@ function ohneHerkunft(doc: object): Record<string, unknown> {
   return aus
 }
 
+/** Antwort auf `index.statusSpiegeln`: der Status, den die Web-Instanz aus ihrem Meta-Dokument las. */
+function gespiegelt(roh: unknown, erwartet: PublicationStatus): number {
+  const a = objekt<{ status?: unknown; abschnitte?: unknown }>(roh, 'index.statusSpiegeln')
+  if ((a.status !== 'draft' && a.status !== 'published') || typeof a.abschnitte !== 'number') {
+    throw new WebInstanzFehler('fehler', 'Antwort der Web-Instanz auf „index.statusSpiegeln“ hat eine unbekannte Form.')
+  }
+  if (a.status !== erwartet) {
+    throw new WebInstanzFehler('fehler', `Die Web-Instanz spiegelt „${a.status}“ an die Abschnitte, erwartet war „${erwartet}“.`)
+  }
+  return a.abschnitte
+}
+
 export const indexWebSchreiben = {
-  upsertVectors: (vectors: Array<Omit<VectorDocument, '_id'> & { _id: string }>, dimension: number) => async (w: WebInstanzOrt) => {
+  upsertVectors: (vectors: Array<Omit<VectorDocument, '_id'> & { _id: string }>, dimension: number, modell: string) => async (w: WebInstanzOrt) => {
     for (let i = 0; i < vectors.length; i += JE_AUFRUF) {
       const teil = vectors.slice(i, i + JE_AUFRUF).map(ohneHerkunft)
-      alsErledigt(await fernSchreiben(w, 'index.upsertVectors', { vectors: teil, dimension }), 'index.upsertVectors')
+      alsErledigt(await fernSchreiben(w, 'index.upsertVectors', { vectors: teil, dimension, modell }), 'index.upsertVectors')
     }
   },
-  upsertVectorMeta: (metaDoc: object, dimension: number) => async (w: WebInstanzOrt) =>
-    alsErledigt(await fernSchreiben(w, 'index.upsertVectorMeta', { metaDoc: ohneHerkunft(metaDoc), dimension }), 'index.upsertVectorMeta'),
+  upsertVectorMeta: (metaDoc: object, dimension: number, modell: string) => async (w: WebInstanzOrt) =>
+    alsErledigt(await fernSchreiben(w, 'index.upsertVectorMeta', { metaDoc: ohneHerkunft(metaDoc), dimension, modell }), 'index.upsertVectorMeta'),
+  statusSpiegeln: (fileId: string, erwartet: PublicationStatus) => async (w: WebInstanzOrt) =>
+    gespiegelt(await fernSchreiben(w, 'index.statusSpiegeln', { fileId }), erwartet),
   deleteVectorsByFileId: (fileId: string) => async (w: WebInstanzOrt) =>
     alsErledigt(await fernSchreiben(w, 'index.deleteVectorsByFileId', { fileId }), 'index.deleteVectorsByFileId'),
 }
