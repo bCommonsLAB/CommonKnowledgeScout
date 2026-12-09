@@ -3,7 +3,7 @@
  * entsteht in der Datenbank dieses Geraets (PGlite) und im Pool dieser
  * Installation — nur fuer Besitzerin/Co-Creator, Dateien bei den Helfern mit
  * bestandener Pruefung, Audio/Video/PDF/Office (H4b-2), Transkribieren und Transformation (H4b-3),
- * kein Index, kein erzeugtes Cover-Bild. Alles andere wirft
+ * Index (H4b-4, E17 a), kein erzeugtes Cover-Bild. Alles andere wirft
  * laut, ohne Netz. Die Liste fuehrt Auftraege beider Orte zusammen;
  * Neu-Einreihen eines Geraete-Auftrags bleibt auf dem Geraet.
  */
@@ -166,16 +166,22 @@ describe('Auftraege auf dem Geraet anlegen (H4b)', () => {
     expect(aufrufe).toHaveLength(0)
   })
 
-  it('Index bleibt laut gesperrt (E17), auch wenn die Phase nur fehlt; Cover-Bild erzeugen ebenso', async () => {
+  it('Index (H4b-4, E17 a): mit allen Phasen, ohne Angabe oder allein; ohne Netz', async () => {
     const repo = new ExternalJobsRepository()
-    await expect(repo.create(transkription('i1', { parameters: { phases: { extract: true, template: true, ingest: true } } }))).rejects.toThrow(/Index.*E17/)
-    await expect(repo.create(transkription('i2', { parameters: { phases: { extract: true, template: false } } }))).rejects.toThrow(/Index/)
-    await expect(repo.create(transkription('i3', { parameters: {} }))).rejects.toThrow(/Index/)
-    await expect(repo.create(transkription('i4', { parameters: { phases: { extract: false, template: false, ingest: false } } }))).rejects.toThrow(/tut nichts/)
+    await repo.create(transkription('i1', { parameters: { phases: { extract: true, template: true, ingest: true } } }))
+    await repo.create(transkription('i2', { parameters: {} }))
+    await repo.create(transkription('i3', { job_type: 'pdf', parameters: { phases: { extract: false, template: false, ingest: true }, freigabe: 'intern' } }))
+    for (const id of ['i1', 'i2', 'i3']) expect(await repo.get(id)).toMatchObject({ workerPoolId: POOL, status: 'queued' })
+    expect(aufrufe).toHaveLength(0)
+  })
+
+  it('Auftrag ohne Phase und Cover-Bild erzeugen bleiben laut gesperrt', async () => {
+    const repo = new ExternalJobsRepository()
+    await expect(repo.create(transkription('n1', { parameters: { phases: { extract: false, template: false, ingest: false } } }))).rejects.toThrow(/tut nichts/)
     await expect(
-      repo.create(transkription('c1', { parameters: { phases: { extract: true, template: true, ingest: false }, generateCoverImage: true } })),
+      repo.create(transkription('c1', { parameters: { phases: { extract: true, template: true, ingest: true }, generateCoverImage: true } })),
     ).rejects.toThrow(/Cover-Bild/)
-    for (const id of ['i1', 'i2', 'i3', 'i4', 'c1']) expect(await repo.get(id)).toBeNull()
+    for (const id of ['n1', 'c1']) expect(await repo.get(id)).toBeNull()
     expect(aufrufe).toHaveLength(0)
   })
 

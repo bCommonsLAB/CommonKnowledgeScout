@@ -21,6 +21,7 @@ import { resolveMediaConfig } from '@/lib/media/create-media-store'
 import { findShadowTwinImageFromAnchorContext } from '@/lib/storage/shadow-twin'
 import type { MedienFreigabe } from '@/lib/freigabe/freigegebene-bilder'
 import { bildnamenDerLesersicht, entferneAdressen, ersetzeFreigegebeneBilder } from '@/lib/freigabe/interne-veroeffentlichung'
+import { bildAblageDerLibrary, bildAnWebInstanzLaden } from '@/lib/media/bild-ablage-der-library'
 
 export interface InterneMedienErgebnis {
   docMeta: Record<string, unknown>
@@ -60,9 +61,21 @@ export async function publiziereInterneMedien(args: {
     return ergebnis
   }
   if (!args.provider) return ohne('kein Speicher-Provider im Ingest')
-  const mediaConfig = resolveMediaConfig(args.libraryConfig)
-  const ablage = new AzureStorageService(args.libraryConfig)
-  if (!mediaConfig || !ablage.isConfigured()) return ohne('Medienablage nicht eingerichtet')
+  // H4b-4: Auf dem Geraet (verbundene Library) gehen freigegebene Bilder in die Medienablage der Web-Instanz.
+  const weiche = await bildAblageDerLibrary(args.libraryId)
+  let laden: (inhalt: Buffer, endung: string, mimeType: string | undefined, name: string) => Promise<string>
+  if (weiche.art === 'web-instanz') {
+    const ort = weiche.ort
+    laden = (inhalt, endung, mimeType, name) =>
+      bildAnWebInstanzLaden(ort, { quelle: args.fileId, bereich: args.scope, endung, mimeType, inhalt, name })
+  } else {
+    const mediaConfig = resolveMediaConfig(args.libraryConfig)
+    const ablage = new AzureStorageService(args.libraryConfig)
+    if (!mediaConfig || !ablage.isConfigured()) return ohne('Medienablage nicht eingerichtet')
+    laden = (inhalt, endung, mimeType) => ablage.uploadImageToScope(
+      mediaConfig.containerName, args.libraryId, args.scope, args.fileId, calculateImageHash(inhalt), endung, inhalt, mimeType,
+    )
+  }
   const quelle = await args.provider.getItemById(args.fileId)
   if (!quelle) return ohne(`Quelle ${args.fileId} nicht gefunden`)
 
@@ -79,9 +92,7 @@ export async function publiziereInterneMedien(args: {
       ergebnis.fehler.push({ name, grund: 'Dateiname ohne Endung' })
       continue
     }
-    const adresse = await ablage.uploadImageToScope(
-      mediaConfig.containerName, args.libraryId, args.scope, args.fileId, calculateImageHash(buffer), endung, buffer, mimeType || undefined,
-    )
+    const adresse = await laden(buffer, endung, mimeType || undefined, name)
     ergebnis.hochgeladen.set(name, adresse)
   }
   const ersetzt = ersetzeFreigegebeneBilder(bereinigt.docMeta, args.markdown, ergebnis.hochgeladen)

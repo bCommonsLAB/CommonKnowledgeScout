@@ -8,7 +8,7 @@
  * (T2, E10). Ergebnisse (Twins, Verbrauch) gehen ueber die bestehenden
  * Fern-Aufrufe an die Web-Instanz (H3).
  *
- * Wellen H4b-1 bis H4b-3: Erlaubt ist genau ein Fall, alles andere wirft
+ * Wellen H4b-1 bis H4b-4: Erlaubt ist genau ein Fall, alles andere wirft
  * laut mit dem Grund:
  *
  * 1. Die Library ist aus der Verbindung dieses Geraets bekannt und die
@@ -20,12 +20,11 @@
  *    und eingebettet an die Rueckruf-Route, Bilder oeffentlicher Dateien
  *    ueber `medien.bildHochladen` in die Medienablage der Web-Instanz, bei
  *    „intern“ bleiben sie im Ordner).
- * 4. Phasen: Transkribieren und Transformation (Vorlage, H4b-3: Secretary
- *    `/api/transformer/template` mit Ticket, seit T1b), auch eine
- *    Transformation allein auf einem schon vorhandenen Transkript. Index
- *    (`ingest`) ausdruecklich aus: Einbettungen laufen ueber
- *    `/api/rag/embed-text`, das kein Ticket annimmt, und wohin der Index
- *    einer Buero-Library gehoert, ist ein offener Owner-Entscheid (E17).
+ * 4. Phasen: Transkribieren, Transformation (Vorlage, H4b-3: Secretary
+ *    `/api/transformer/template` mit Ticket, seit T1b) und Index (H4b-4,
+ *    E17 a: Einbettungen per Ticket `/api/rag/embed-text` seit T1c,
+ *    Abschnitte und Vektoren ueber die Leitung in den Index der Web-Instanz),
+ *    in jeder Kombination, die etwas tut.
  * 5. Kein erzeugtes Cover-Bild (`generateCoverImage`): `/api/text2image/*`
  *    nimmt kein Ticket an.
  *
@@ -56,20 +55,12 @@ function phasenDes(job: NeuerAuftrag): Phasen {
   return p !== null && typeof p === 'object' ? (p as Phasen) : {}
 }
 
-/** Offener Owner-Entscheid zum Index einer Buero-Library (Plan offline-desktop §8). */
-export const INDEX_ENTSCHEID = 'E17'
-
-/** Grund, warum die Phasen nicht auf dem Geraet gehen; `null` = Transkribieren und/oder Transformation. */
+/** Grund, warum die Phasen nicht auf dem Geraet gehen; `null` = mindestens eine Phase laeuft. */
 export function grundGegenPhasen(job: NeuerAuftrag): string | null {
   const p = phasenDes(job)
-  if (p.ingest !== false) {
-    return (
-      'Index (Veröffentlichen) läuft auf diesem Gerät noch nicht: Die Einbettungen des Secretary nehmen kein Ticket ' +
-      `an, und wohin der Index einer Büro-Library gehört, ist noch nicht entschieden (${INDEX_ENTSCHEID}). Hier gehen ` +
-      'Transkribieren und Transformation; den Index bitte danach in der Web-Instanz im Browser starten.'
-    )
+  if (p.extract === false && p.template === false && p.ingest === false) {
+    return 'Der Auftrag tut nichts (Transkribieren, Transformation und Index aus).'
   }
-  if (p.extract === false && p.template === false) return 'Der Auftrag tut nichts (Transkribieren und Transformation aus).'
   return null
 }
 

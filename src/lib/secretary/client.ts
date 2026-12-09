@@ -1096,11 +1096,20 @@ export async function embedTextRag(params: {
   metadata?: Record<string, unknown>;
   /** Kennungen fuer die Metrik des Secretary (`korrelationsHeader`). */
   correlationHeaders?: Record<string, string>;
+  /**
+   * Welle H4b-4: Auftrag einer verbundenen Library auf dem Geraet. Die
+   * Sendefunktion (`transformer-vom-geraet.ts`) setzt Adresse und Ticket;
+   * Schluessel und Kennungen gehen dann nicht mit.
+   */
+  senden?: (koerper: string, kopf: Record<string, string>) => Promise<Response>;
 }): Promise<SecretaryRagResponse> {
-  const { baseUrl, apiKey } = getSecretaryConfig();
+  // Mit `senden` setzt die Sendefunktion Adresse und Zugang; die Platzhalter erreichen keinen Kopf.
+  const konfig = params.senden ? { baseUrl: 'geraet:', apiKey: 'ticket' } : getSecretaryConfig();
+  const { baseUrl } = konfig;
   if (!baseUrl) {
     throw new SecretaryServiceError('SECRETARY_SERVICE_URL nicht konfiguriert');
   }
+  const apiKey = konfig.apiKey;
   if (!apiKey) {
     throw new SecretaryServiceError('SECRETARY_SERVICE_API_KEY nicht konfiguriert');
   }
@@ -1131,12 +1140,14 @@ export async function embedTextRag(params: {
   };
 
   try {
-    const res = await fetchWithTimeout(url, {
-      method: 'POST',
-      body: JSON.stringify(body),
-      headers,
-      timeoutMs: 60000, // 60 Sekunden Timeout
-    });
+    const res = params.senden
+      ? await params.senden(JSON.stringify(body), { 'Content-Type': 'application/json' })
+      : await fetchWithTimeout(url, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers,
+        timeoutMs: 60000, // 60 Sekunden Timeout
+      });
 
     if (!res.ok) {
       const errorText = await res.text();

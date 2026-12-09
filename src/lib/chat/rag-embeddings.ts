@@ -62,6 +62,9 @@ export function getEmbeddingConfig(ctx: LibraryChatContext): {
   return { model, chunkSize, chunkOverlap, dimensions }
 }
 
+/** Sendefunktion fuer den Secretary mit Ticket (Welle H4b-4); setzt Adresse und Zugang selbst. */
+export type SecretarySenden = (koerper: string, kopf: Record<string, string>) => Promise<Response>
+
 /**
  * Normalisierter Chunk aus Secretary RAG Response
  */
@@ -92,6 +95,8 @@ export async function embedDocumentWithSecretary(
     meta?: Record<string, unknown>
     /** Welle K1: Library, Job und Dokument fuer die Metrik des Secretary. */
     korrelation?: SecretaryKorrelation
+    /** Welle H4b-4: Auftrag auf dem Geraet, Secretary mit Ticket (`einbettung-vom-geraet.ts`). */
+    senden?: SecretarySenden
   }
 ): Promise<{
   chunks: NormalizedChunk[]
@@ -115,6 +120,7 @@ export async function embedDocumentWithSecretary(
     embedding_dimensions: config.dimensions,
     metadata: options?.meta || {},
     correlationHeaders: korrelationsHeader(options?.korrelation),
+    senden: options?.senden,
   })
   // Welle K4: Verbrauch der Einbettung je Job ablegen (nur mit Job-Kennung; Fragen tragen keine).
   await erfasseVerbrauch(kennungenAusKopfzeilen(korrelationsHeader(options?.korrelation)), response, 'einbettung')
@@ -152,7 +158,9 @@ export async function embedDocumentWithSecretary(
 export async function embedQuestionWithSecretary(
   question: string,
   ctx: LibraryChatContext,
-  korrelation?: SecretaryKorrelation
+  korrelation?: SecretaryKorrelation,
+  /** Welle H4b-4: Auftrag auf dem Geraet, Secretary mit Ticket. */
+  senden?: SecretarySenden
 ): Promise<number[]> {
   const config = getEmbeddingConfig(ctx)
   
@@ -174,6 +182,7 @@ export async function embedQuestionWithSecretary(
     embedding_dimensions: config.dimensions,
     metadata: { type: 'query' },
     correlationHeaders: korrelationsHeader(korrelation),
+    senden,
   })
   
   if (response.status !== 'success' || !response.data || response.data.chunks.length === 0) {

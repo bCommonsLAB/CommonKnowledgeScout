@@ -14,6 +14,8 @@ import type { StorageProvider } from '@/lib/storage/types'
 import { ImageProcessor } from '@/lib/ingestion/image-processor'
 import { medienFreigabeDerQuelle } from '@/lib/freigabe/freigabe-start'
 import { publiziereInterneMedien } from '@/lib/ingestion/interne-medien'
+import { bildUeberWeiche, ingestMedienWeiche, meldungNichtHochgeladen, nichtBildGesperrt } from '@/lib/ingestion/ingest-medien-geraet'
+import { einbettungsSenderFuer, pruefeEinbettungPasst } from '@/lib/external-jobs/einbettung-vom-geraet'
 import { resolveSlideImagesFromTwinFragments } from '@/lib/ingestion/slide-image-resolver'
 import { medienAusEigenenFragmenten, type MedienAusEigenenFragmenten } from '@/lib/ingestion/medien-aus-eigenen-fragmenten'
 import { parseJsonListFields, JSON_LIST_FIELDS } from '@/lib/ingestion/frontmatter-json-lists'
@@ -174,6 +176,8 @@ export class IngestionService {
       zusaetzlich: { wo: `Frontmatter von „${fileName}“`, frontmatter: metaEffective },
     })
     const medienOeffentlich = medienFreigabe.freigabe === 'oeffentlich'
+    // H4b-4: Auf dem Geraet (verbundene Library) gehen nur Bilder an die Web-Instanz; der Rest wird vermerkt.
+    const medienWeiche = await ingestMedienWeiche(libraryId)
     if (!medienOeffentlich && jobId) {
       bufferLog(jobId, { phase: 'freigabe_intern', message: `Interne Datei: nur Text, Metadaten und Vektoren; freigegebene Bilder: ${medienFreigabe.freigegebeneBilder.size}` })
     }
@@ -989,6 +993,8 @@ export class IngestionService {
                       const fileBuffer = Buffer.from(await fileBinary.blob.arrayBuffer())
                       const leaf = value.split('/').pop() || value
                       const ext = leaf.split('.').pop()?.toLowerCase() || 'jpg'
+                      const anWeb = await bildUeberWeiche(medienWeiche, { quelle: fileId, bereich: scope, endung: ext, inhalt: fileBuffer, name: value })
+                      if (anWeb) return anWeb
                       const hash = calculateImageHash(fileBuffer)
                       const azureUrl = await azureStorage.uploadImageToScope(
                         azureConfig.containerName,
@@ -1025,6 +1031,7 @@ export class IngestionService {
                 const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)
 
                 if (isPdf) {
+                  if (nichtBildGesperrt(medienWeiche, value)) return value
                   const pdfUrl = await azureStorage.uploadPdfToScope(
                     azureConfig.containerName,
                     libraryId,
@@ -1040,6 +1047,8 @@ export class IngestionService {
                 }
 
                 if (isImage) {
+                  const anWeb = await bildUeberWeiche(medienWeiche, { quelle: fileId, bereich: scope, endung: ext || 'jpg', inhalt: fileBuffer, name: value })
+                  if (anWeb) return anWeb
                   const hash = calculateImageHash(fileBuffer)
                   const imgUrl = await azureStorage.uploadImageToScope(
                     azureConfig.containerName,
@@ -1097,7 +1106,9 @@ export class IngestionService {
               const untertitel = await ladeUntertitelAnhaenge(libraryId, await ladeQuellenTwins())
               const azureConfigText = resolveMediaConfig(libraryConfig)
               const veroeffentlicht: Array<{ url: string; name: string }> = []
-              if (untertitel.length > 0) {
+              if (untertitel.length > 0 && nichtBildGesperrt(medienWeiche, `Untertitel-Anhänge (${untertitel.length})`)) {
+                // H4b-4: Text geht vom Geraet nicht in die Medienablage; vermerkt, Meldung am Ende.
+              } else if (untertitel.length > 0) {
                 if (!azureConfigText) throw new Error('Azure Storage nicht konfiguriert — Untertitel nicht veroeffentlicht')
                 const azureStorageText = new AzureStorageService(libraryConfig)
                 for (const u of untertitel) {
@@ -1278,7 +1289,10 @@ export class IngestionService {
           if (pdfItem && pdfItem.type === 'file') {
             const pdfMimeType = pdfItem.metadata?.mimeType || ''
             // Nur PDFs hochladen
-            if (pdfMimeType === 'application/pdf' || fileName.toLowerCase().endsWith('.pdf')) {
+            const istPdf = pdfMimeType === 'application/pdf' || fileName.toLowerCase().endsWith('.pdf')
+            if (istPdf && nichtBildGesperrt(medienWeiche, 'Original-PDF (url)')) {
+              // H4b-4: Das Original geht vom Geraet nicht in die Medienablage; vermerkt, Meldung am Ende.
+            } else if (istPdf) {
               FileLogger.info('ingestion', 'Lade Original-PDF für Azure-Upload', {
                 fileId,
                 fileName: pdfItem.metadata?.name || fileName,
@@ -1674,6 +1688,9 @@ export class IngestionService {
       if (vorberechnet && vorberechnet.dimension !== retrieverCtx.dimension) {
         throw new Error(`Embedding-Datei ${vorberechnet.herkunft} hat Dimension ${vorberechnet.dimension}, die Library ${retrieverCtx.dimension}`)
       }
+      // H4b-4 (E17 a): Auf dem Geraet rechnet der Secretary mit Ticket; Modell und Dimension muessen passen.
+      const geraetSenden = vorberechnet ? undefined : await einbettungsSenderFuer(libraryId, jobId)
+      const einbettungSoll = () => ({ modell: retrieverCtx.embeddingConfig.model, dimension: retrieverCtx.dimension })
       let ragResult
       try {
         ragResult = vorberechnet
@@ -1687,7 +1704,14 @@ export class IngestionService {
           },
           // Welle K1: auch ohne Job (Publizieren, Promotion) traegt die Metrik die Library.
           korrelation: { libraryId, jobId, sourceItemId: fileId },
+          senden: geraetSenden,
         })
+        if (geraetSenden) {
+          pruefeEinbettungPasst(
+            { modell: ragResult.model, dimension: ragResult.dimensions, vektoren: ragResult.chunks.map((c) => c.embedding) },
+            einbettungSoll(), `von „${fileName}“`,
+          )
+        }
         FileLogger.info('ingestion', 'RAG Embedding erfolgreich', { fileId, chunks: ragResult.chunks.length, dimensions: ragResult.dimensions, model: ragResult.model })
         if (jobId) bufferLog(jobId, { phase: 'ingest_rag_done', message: `RAG Embedding abgeschlossen: ${ragResult.chunks.length} Chunks, ${ragResult.dimensions} Dimensionen` })
       } catch (error) {
@@ -1753,7 +1777,7 @@ export class IngestionService {
           FileLogger.info('ingestion', 'Erstelle Dokument-Embedding für globale Suche', { fileId, textLength: documentText.length })
           if (jobId) bufferLog(jobId, { phase: 'doc_embedding_start', message: 'Erstelle Dokument-Embedding für globale Suche' })
           
-          documentEmbedding = await embedQuestionWithSecretary(documentText, retrieverCtx.ctx)
+          documentEmbedding = await embedQuestionWithSecretary(documentText, retrieverCtx.ctx, undefined, geraetSenden)
           FileLogger.info('ingestion', 'Dokument-Embedding erstellt', { fileId, dimensions: documentEmbedding.length })
           if (jobId) bufferLog(jobId, { phase: 'doc_embedding_done', message: `Dokument-Embedding erstellt: ${documentEmbedding.length} Dimensionen` })
         } else {
@@ -1764,6 +1788,11 @@ export class IngestionService {
         FileLogger.warn('ingestion', 'Fehler beim Erstellen des Dokument-Embeddings', { fileId, error: errorMessage })
         if (jobId) bufferLog(jobId, { phase: 'doc_embedding_failed', message: `Dokument-Embedding fehlgeschlagen: ${errorMessage}` })
         // Nicht werfen, da Hauptfunktionalität (Chunk-Embeddings) bereits erfüllt ist
+      }
+      // H4b-4: Ein Dokument-Vektor in falscher Laenge ginge an der Web-Instanz nicht durch — hier laut statt spaeter still.
+      if (geraetSenden && documentEmbedding) {
+        const soll = einbettungSoll()
+        pruefeEinbettungPasst({ ...soll, vektoren: [documentEmbedding] }, soll, `des Dokuments „${fileName}“`)
       }
       
       // Debug: Logge docMetaJsonObj-Inhalt vor buildMetaDocument
@@ -1913,7 +1942,17 @@ export class IngestionService {
         }
       } catch (e) {
         FileLogger.warn('ingestion', 'Fehler beim Speichern des Meta-Dokuments', { fileId, error: String(e) })
+        // H4b-4: Lehnt die Web-Instanz das Meta-Dokument ab (Freigabe, Modell, Rechte), ist der Index unvollstaendig — laut.
+        if (medienWeiche.ablage.art === 'web-instanz') throw e
         // Nicht werfen, da Hauptfunktionalität bereits erfüllt ist
+      }
+      const geraetMedien = meldungNichtHochgeladen(medienWeiche)
+      if (geraetMedien) {
+        FileLogger.warn('ingestion', 'Medien auf dem Gerät nicht hochgeladen', { fileId, nichtHochgeladen: medienWeiche.nichtHochgeladen })
+        if (jobId) {
+          bufferLog(jobId, { phase: 'geraet_medien_nicht_hochgeladen', message: geraetMedien })
+          await emitIngestTraceEvent(repo, jobId, 'geraet_medien_nicht_hochgeladen', { nichtHochgeladen: medienWeiche.nichtHochgeladen })
+        }
       }
       
       FileLogger.info('ingestion', 'Upsert abgeschlossen', { fileId, chunks: chunksUpserted, vectors: vectors.length, imageErrors: imageErrors?.length ?? 0 })
