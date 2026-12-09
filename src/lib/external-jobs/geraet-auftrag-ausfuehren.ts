@@ -17,8 +17,10 @@
  *    Ordner und die Twins und den Verbrauch ueber die Fern-Aufrufe der
  *    jeweiligen Domaene an die Web-Instanz (H3).
  *
- * Routen, die sofort antworten (Audio, Video, H4b-1): Ergebnis direkt als
- * Rueckruf. Routen mit Auftrag (PDF, Office, H4b-2): Nummer und
+ * Routen, die sofort antworten (Audio und Video beim eigenen Secretary):
+ * Ergebnis direkt als Rueckruf. Audio und Video mit Ticket (seit Secretary
+ * T1b ein Auftrag, H4b-3): abholen, Ergebnis aus `data.results`
+ * (`geraet-medien-ergebnis.ts`). Routen mit Auftrag (PDF, Office, H4b-2): Nummer und
  * Abholschluessel merken (Wiederaufnahme), abholen, die Teile als
  * eingebettete Daten in den Rueckruf (`geraet-teile-zuordnen.ts`), den Merker
  * nach angenommenem Rueckruf vergessen. Welche Teile wohin gingen und was
@@ -26,15 +28,15 @@
  */
 import 'server-only'
 import type { WebInstanzOrt } from '@/lib/db/umsetzung'
-import { TICKET_ROUTEN } from '@/lib/geraete/secretary-ticket-format'
 import type { ExternalJobsRepository } from '@/lib/repositories/external-jobs-repository'
 import { secretaryWegFuer } from '@/lib/verbindung/secretary-weg'
 import type { ExternalJob } from '@/types/external-job'
 import type { AudioJobContext } from './audio-context'
 import { geraetFormular } from './geraet-formular'
+import { medienErgebnisAlsRueckruf, MEDIEN_AUFTRAGSARTEN } from './geraet-medien-ergebnis'
 import { teileAlsRueckruf } from './geraet-teile-zuordnen'
 import { mapSyncResponseToCallbackBody, postToSelfCallback } from './offline-callback'
-import { secretaryVomGeraet, secretaryWegVermerk, type SecretaryVomGeraetErgebnis } from './secretary-vom-geraet'
+import { routenArtAufWeg, secretaryVomGeraet, secretaryWegVermerk, type SecretaryVomGeraetErgebnis } from './secretary-vom-geraet'
 import { WIEDERAUFNAHME_VERGESSEN } from './secretary-wiederaufnahme'
 
 export interface GeraetAuftragEingaben {
@@ -72,7 +74,7 @@ export async function geraetAuftragAusfuehren(e: GeraetAuftragEingaben): Promise
     spanId: 'preprocess',
     name: 'geraet_secretary_weg',
     message: weg.art === 'ticket-web-instanz' ? 'Secretary mit Ticket der Web-Instanz' : 'Eigener Secretary dieses Geräts',
-    attributes: { weg: weg.art, pfad: formular.pfad, art: TICKET_ROUTEN[formular.pfad], webInstanz: e.ort.adresse },
+    attributes: { weg: weg.art, pfad: formular.pfad, art: routenArtAufWeg(formular.pfad, weg), webInstanz: e.ort.adresse },
   })
   await e.repo.updateStep(jobId, e.extractStepName, { status: 'running', startedAt: new Date() })
 
@@ -100,12 +102,15 @@ export async function geraetAuftragAusfuehren(e: GeraetAuftragEingaben): Promise
   return { art: ergebnis.art, weg: ergebnis.weg.art }
 }
 
-/** Teile zuordnen und ins Protokoll; wirft bei unbekannten Teilen oder fehlendem Text. */
+/** Ergebnis bzw. Teile zuordnen und ins Protokoll; wirft bei unbekannten Teilen oder fehlendem Text. */
 async function teileProtokolliert(
   e: GeraetAuftragEingaben,
   ergebnis: Extract<SecretaryVomGeraetErgebnis, { art: 'auftrag' }>,
 ): Promise<Record<string, unknown>> {
-  const zuordnung = teileAlsRueckruf(ergebnis.abholung, ergebnis.secretaryJobId)
+  // Audio und Video (Ticket, T1b): keine Teile, das Ergebnis steht im Status.
+  const zuordnung = MEDIEN_AUFTRAGSARTEN.has(e.job.job_type)
+    ? { body: medienErgebnisAlsRueckruf(ergebnis.abholung, ergebnis.secretaryJobId, e.job.job_type), genutzt: [], ungenutzt: [] }
+    : teileAlsRueckruf(ergebnis.abholung, ergebnis.secretaryJobId)
   await e.repo.traceAddEvent(e.job.jobId, {
     spanId: 'preprocess',
     name: 'geraet_secretary_teile',
