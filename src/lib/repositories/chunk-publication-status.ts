@@ -17,7 +17,8 @@
 import 'server-only'
 import type { Document } from 'mongodb'
 import { f } from './index-filter'
-import { waehleIndex, type IndexOrt } from './index-ort'
+import { indexSchreiben, waehleIndex, type IndexOrt } from './index-ort'
+import { indexWebSchreiben } from './index-web'
 
 export type PublicationStatus = 'draft' | 'published'
 
@@ -48,9 +49,13 @@ export function chunkPublicationUpdate(fileId: string, status: PublicationStatus
   }
 }
 
-/** Setzt den Status an allen Chunks und Kapitel-Zusammenfassungen einer Quelle; liefert die Zahl der getroffenen Dokumente. */
+/**
+ * Setzt den Status an allen Chunks und Kapitel-Zusammenfassungen einer Quelle; liefert die Zahl der getroffenen Dokumente.
+ * Welle H4b-4: Fuer eine verbundene Library liest die Web-Instanz den Status aus IHREM Meta-Dokument
+ * (`index.statusSpiegeln`); weicht er von `status` ab, wirft das.
+ */
 export async function setChunkPublicationStatus(ort: IndexOrt, fileId: string, status: PublicationStatus): Promise<number> {
-  return waehleIndex(ort, {
+  return indexSchreiben(ort, indexWebSchreiben.statusSpiegeln(fileId, status), () => waehleIndex(ort, {
     mongodb: async (col) => {
       const { filter, update } = chunkPublicationUpdate(fileId, status)
       const res = await col.updateMany(filter, update)
@@ -58,5 +63,5 @@ export async function setChunkPublicationStatus(ort: IndexOrt, fileId: string, s
     },
     postgres: async (ix) =>
       (await ix.setze([f.gleich('fileId', fileId), f.einer('kind', [...CHUNK_KINDS])], { publicationStatus: status }, [], true)).getroffen,
-  })
+  }))
 }

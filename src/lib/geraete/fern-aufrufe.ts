@@ -14,6 +14,8 @@
  * Eintrag der Vorlage; die Datei schreibt der Helfer in seinen Ordner.
  * H4b-2 bringt `medien.bildHochladen` (Mitgestalten): ein Bild einer
  * oeffentlichen Datei in die Medienablage der Web-Instanz; den Pfad setzt sie.
+ * H4b-4 bringt `index.statusSpiegeln` (Mitgestalten): den Veroeffentlichungs-
+ * Status der Abschnitte aus dem gespeicherten Meta-Dokument (E17 a).
  */
 import 'server-only'
 import type { FernEintrag } from './fern-eintrag'
