@@ -682,8 +682,9 @@ Web-Instanz sieht die Datei nie.
   Erlaubt sind genau die Routen, die der Secretary seit T1 mit Ticket annimmt
   (`secretary-ticket-format.ts`): mit Auftrag PDF, Mistral-OCR, Office;
   sofort Audio, Video, Bild-OCR, Bildanalyse. Text (`/api/transformer/*`)
-  nicht, bis T1b. Falsche Angaben und eine Library ohne Secretary an der
-  Web-Instanz sind 400 mit Klartext, fehlendes Mitgestalten 403. Den
+  nicht, bis T1b. *(Seit H4b-3 nach T1b: Audio und Video mit Auftrag,
+  `/api/transformer/template|chat|text` sofort.)* Falsche Angaben und eine
+  Library ohne Secretary an der Web-Instanz sind 400 mit Klartext, fehlendes Mitgestalten 403. Den
   Schlüssel nimmt sie wie für eigene Aufträge (`resolveLibrarySecretaryConfig`,
   sonst Umgebung). `max_bytes` = Dateigröße + 64 KiB; `kein_cache` und
   `loeschen_nach_abholen` immer an. Zurück gehen Ticket, Adresse, Ablauf.
@@ -840,7 +841,8 @@ der Web-Instanz sind diese Aufträge nicht zu sehen, nur ihr Ergebnis.
 - **Punkt 3, Transformation und Index auf dem Gerät:** braucht
   `/api/transformer/*` und Einbettungen mit Ticket (T1b im Secretary-Repo);
   danach die Phasen im Prüfer freigeben und `secretary.ticket` um die
-  Text-Routen erweitern.
+  Text-Routen erweitern. *(Transformation mit H4b-3 gebaut; Index offen,
+  E17.)*
 - Verbrauch: Der Status des Secretary trägt keinen Block `usage`; bei PDF und
   Office auf dem Gerät kommt der Verbrauch der Extraktion wie im direkten
   Weg (SSE) nicht an.
@@ -866,6 +868,75 @@ Attrappe und Rückruf-Attrappe. Im Büro mit zwei Rechnern zu prüfen: siehe
 Hand-off der PR (Ticket holen, Transkript im Ordner, Twin und Verbrauch an
 der Web-Instanz, zweiter Rechner sieht das Transkript, „intern“ ohne
 Zwischenspeicher, Fehler bei verweigertem Ticket).
+
+**Gebaut (H4b-3, 09.12.2026).** Zweig `claude/h4b3-transformation-geraet-d1e562`;
+Transformation auf dem Gerät, Index bleibt gesperrt (E17).
+
+- **Routen nach Secretary T1b** (`secretary-ticket-format.ts`, geprüft gegen
+  `docs/tickets-web-instanz.md` §3 und `src/api/ticket_auth.py` des
+  Secretary): Audio und Video sind mit Ticket ein Auftrag (202,
+  Abholschlüssel); `/api/transformer/template`, `/chat`, `/text` kommen als
+  „sofort“ dazu. Die Web-Instanz stellt Tickets dafür mit derselben Prüfung
+  aus wie bisher (Library aus der Fern-Route, Recht Mitgestalten; der
+  Auftrag selbst liegt in der Datenbank des Geräts und ist für sie nicht
+  prüfbar, er steht nur im Ticket). `/api/rag/*`, `/api/text2image/*` und
+  die übrigen Text-Routen bekommen kein Ticket (400).
+- **Audio und Video mit Ticket als Auftrag** (`secretary-vom-geraet.ts`,
+  `routenArtAufWeg`; `geraet-medien-ergebnis.ts`): Nummer und
+  Abholschlüssel am Auftrag (Wiederaufnahme), Status abfragen, löschen. Das
+  Ergebnis steht ganz im Status (`results.structured_data` = Antwort der
+  synchronen Route) und geht wie im synchronen Weg an die eigene
+  Rückruf-Route. Teile, fehlendes Ergebnis oder ein Fehler darin: laut. Beim
+  eigenen Secretary (Dienst-Schlüssel) bleiben Audio und Video sofort.
+- **Transformation (Vorlage) auf dem Gerät** (`transformer-vom-geraet.ts`,
+  Weiche in `template-run.ts`, Haken `geraetSenden` in
+  `callTemplateTransform`): `runTemplateTransform` fragt `ausfuehrungsOrt`.
+  Bei „geraet“ geht der JSON-Körper an `/api/transformer/template` mit
+  Ticket der Web-Instanz (oder dem eigenen Secretary des Geräts), feste
+  `Content-Length`, ohne `callback_url`, `callback_token`, `wait_ms`, `url`
+  (auch nicht als `null`; steht eins im Körper, wirft es vor dem Ticket),
+  ohne Schlüssel dieser Instanz oder der Library und ohne
+  Korrelations-Kopfzeilen (die Kennung der Quelldatei ist oft ihr Pfad; das
+  Ticket trägt Library und Auftrag). Der Verbrauch wird wie im direkten Weg
+  erfasst (geht über H3 an die Web-Instanz). Trace
+  `geraet_secretary_weg` im Span `template`. Alles danach (Twin mit
+  Frontmatter-Stempel samt `freigabe`, Medien-Prüfung, Speichern) läuft
+  unverändert; die Twins gehen wie bei H4b-1/2 über die dritte Umsetzung an
+  die Web-Instanz. Gilt für die Transformation nach der Extraktion
+  (Rückruf-Route) und für eine Transformation allein auf einem vorhandenen
+  Transkript (Start-Route).
+- **Prüfer beim Anlegen** (`geraet-auftrag-pruefen.ts`): Transkribieren
+  und Transformation erlaubt, auch Transformation ohne Extraktion. Laut
+  gesperrt bleiben Index (`ingest` nicht ausdrücklich aus, Grund E17) und ein
+  erzeugtes Cover-Bild (`generateCoverImage`: `/api/text2image/*` nimmt kein
+  Ticket an). Bild-Aufträge bleiben gesperrt. Der Hinweis der Library nennt
+  „transkribieren und transformieren“.
+- **Freigabe:** Bei „intern“ geht nichts in die Medienablage; die
+  Transformation erzeugt kein Cover (F3, `cover-freigabe.ts`), und die
+  Freigabe der Datei steht im Stempel der Transformation wie online.
+- **Online-Verhalten unverändert:** Auf einer Web-Instanz nimmt die Vorlage
+  den direkten Weg mit Adresse und Schlüssel wie vorher
+  (`template-run-geraet.test.ts`, `transformer-vom-geraet.test.ts`).
+
+**Nicht gebaut (H4b-3):**
+
+- **Index auf dem Gerät** (Punkt 3 der Beschreibung, zweite Hälfte): laut
+  gesperrt. Die Einbettungen laufen über `/api/rag/embed-text`, das kein
+  Ticket annimmt (Secretary T1b, geprüft), und wohin der Index einer
+  Büro-Library gehört, ist ein Owner-Entscheid (E17, Abschnitt 8). Beim
+  Bau gefunden: Das Schreiben des Index über die Leitung gibt es schon (H3,
+  `fern-schreiben-index.ts`); es fehlen die Einbettungen und, bei
+  „öffentlich“, das Original für die Medienablage der Web-Instanz.
+- Cover-Bild erzeugen auf dem Gerät (`/api/text2image/*` ohne Ticket).
+- `/api/transformer/chat` und `/text` sind im Format und an der Web-Instanz
+  freigegeben, auf dem Gerät ruft sie noch nichts (Fragen stellen bleibt
+  gesperrt, H3; Übersetzungen nach dem Publizieren hängen am Index).
+- Verbrauch von Audio und Video mit Ticket: Der Status trägt keinen Block
+  `usage` (wie bei PDF und Office, siehe „Offen nach H4b-2“).
+
+**Nicht live geprüft (H4b-3):** Gegen Attrappen geprüft: Körper, Kopfzeilen
+und Ticket der Vorlage, Weiche je Ausführungsort, Audio als Auftrag mit
+Abholen, Prüfer mit echter PGlite. Im Büro zu prüfen: siehe Hand-off.
 
 ### F1–F4 — Freigabe einer Datei: intern oder öffentlich (E16, 08.12.2026)
 
@@ -1250,13 +1321,13 @@ Zwei Wellen daraus gehören hierher:
 | H3 Verbundene Library schreiben | H2 | 1 Welle (gebaut 07.12.2026) | Opus |
 | H3b Dateien bei den Helfern, Pfad je Rechner | H3 (Z2-Messung am Ende, E12) | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
 | H4 Aufträge über die Web-Instanz | H3 | 1 Welle (gebaut 08.12.2026) | Opus |
-| T1 Secretary nimmt Tickets an (Secretary-Repo) | E10 | 1 Welle | Opus |
+| T1 Secretary nimmt Tickets an (Secretary-Repo) | E10 | 2 Wellen (T1 und T1b gemergt, Secretary #61, #62) | Opus |
 | T2 Tickets ausstellen, Secretary vom Gerät rufen | T1, H4 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
 | F1 Freigabe je Datei: Feld, Schalter, Mindest-Freigabe | E16 | 1 Welle (gebaut 08.12.2026, „intern“ bis F3 gesperrt) | Opus |
 | F2 Extrahieren ohne Medienablage bei „intern“ | F1 | 1 Welle (gebaut 08.12.2026) | Opus |
 | F3 Transformation und Ingest lesen die Freigabe | F1, F2 | 1 Welle (gebaut 08.12.2026, „intern“ wählbar) | Opus |
 | F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
-| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 2 Wellen (H4b-1 gebaut 08.12.2026: Audio/Video; H4b-2 gebaut 08.12.2026: PDF/Office, Bilder, Panel; Transformation/Index offen nach T1b) | Opus |
+| H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 3 Wellen (H4b-1 gemergt #607: Audio/Video; H4b-2 gemergt #609: PDF/Office, Bilder, Panel; H4b-3 gebaut 09.12.2026: Transformation, Audio/Video mit Ticket als Auftrag; Index gesperrt bis E17) | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle (gebaut 08.12.2026) | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
@@ -1285,6 +1356,7 @@ doppelte Pflege.
 | E14 | (Befund H3, 07.12.2026) `isCoCreatorOrOwner` lässt jede Person durch, die die Library lesen darf; Routen der Web-Instanz für Sterne, Kommentare, Einreichungen und Medien (24 Stellen) stehen damit auch Leserinnen offen. Die Fern-Route prüft schon enger. Soll die Web-Instanz gleichziehen? | **geschlossen 07.12.2026** (Zweig `claude/e14-rechteluecke-8ddd0b`): `isCoCreatorOrOwner` = Besitz (`isOwner`) oder aktive Rolle `co-creator` über `geteilterZugang` (SQL: nur Besitz; verbundene Library: Web-Instanz prüft); `isLibraryOwner` = echter Besitz. Chat-Loader und `getServerProvider` meinten Lesen und prüfen jetzt ausdrücklich `getLibrary` (Verhalten unverändert). Aufrufer-Tabelle im Commit. |
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
 | E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Ort des Feldes: Transkript, dazu die Transformation (F1, F2 und F3 gebaut 08.12.2026; „intern“ wählbar seit F3). Nach Empfehlung entschieden mit F3: interne Dateien einer öffentlichen Library erscheinen nicht in der Galerie für Besucher (nur der Kreis der Library, wie Entwürfe); kein Bild in der Galerie bei „intern“ außer einem einzeln freigegebenen Cover |
+| E17 | (Befund H4b-3, 09.12.2026) Index einer Büro-Library: Wo entstehen die Einbettungen, und wohin gehört der Index? Der Secretary nimmt für `/api/rag/embed-text` kein Ticket an (T1b). Hängt an E11. Optionen siehe unter der Tabelle. | **Empfehlung (a)**, wenn E11 „Text in der gemeinsamen Datenbank“ lautet (so arbeiten Twins und Index-Schreiben seit H3); sonst (c). Bis dahin ist Index auf dem Gerät laut gesperrt |
 
 **Optionen zu E10 (aus Welle H4, 08.12.2026).** H4 hat gebaut, was nicht
 daran hängt: Für eine Library, deren Dateien die Web-Instanz selbst
@@ -1303,6 +1375,17 @@ Geräte sollen keinen Secretary-Zugang tragen, den niemand mehr überblickt.
 (a) entfällt, auch als Übergang. Der Secretary nimmt Tickets noch nicht an;
 das baut T1 im Secretary-Repo. Fragen stellen (Chat) geht später über ein
 Ticket je Frage.
+
+**Optionen zu E17 (aus Welle H4b-3, 09.12.2026).** Transformation läuft
+auf dem Gerät. Für den Index fehlen die Einbettungen; das Schreiben in den
+Index der Web-Instanz über die Leitung gibt es seit H3
+(`fern-schreiben-index.ts`, Mitgestalten).
+
+| Option | So geht es | Für | Gegen |
+|---|---|---|---|
+| (a) Index an der Web-Instanz, Einbettungen per Ticket | Secretary-Welle T1c: `/api/rag/embed-text` nimmt Tickets an (sofort, kein Cache). Das Gerät zerlegt, holt die Vektoren mit Ticket und schreibt über die `index.*`-Aufrufe aus H3 | Passt zu E10 (Zugang bleibt an der Web-Instanz); Index-Schreiben gibt es schon; Galerie, Suche und Chat der Web-Instanz funktionieren; ein Index für alle Rechner | Kleine Secretary-Welle T1c; der Text der Abschnitte liegt in der Datenbank der Web-Instanz (das entscheidet E11); bei „öffentlich“ braucht das Original einen Weg in ihre Medienablage (Fern-Aufruf wie `medien.bildHochladen`) oder bleibt aus |
+| (b) Index an der Web-Instanz, Einbettungen rechnet sie | Neuer Fern-Aufruf (Mitgestalten): Das Gerät schickt die Abschnitte, die Web-Instanz ruft den Secretary mit ihrem Schlüssel und schreibt den Index | Keine Secretary-Welle | Zweiter Weg neben den Tickets; große Aufrufe über die Leitung; die Web-Instanz verarbeitet den Text selbst |
+| (c) Index nur auf den Geräten | T1c wie (a), Index in PGlite je Rechner (P6); andere Rechner bauen ihn aus der Embedding-Datei im Library-Ordner (ADR 0015) | Text bleibt im Büro, wenn E11 das verlangt | Größter Umfang: Fragen stellen auf dem Gerät erst bauen (H3 gesperrt), Galerie der Web-Instanz leer, Twins und Index aus H3 müssten den Ort wechseln |
 
 ## 9. Risiken
 

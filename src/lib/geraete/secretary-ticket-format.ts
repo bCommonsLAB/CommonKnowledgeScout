@@ -21,19 +21,26 @@ export const TICKET_KOPF = 'X-Secretary-Ticket'
 export const ABHOL_KOPF = 'X-Secretary-Job-Key'
 
 /**
- * Routen, die ein Ticket annehmen (alle POST):
+ * Routen, die ein Ticket annehmen (alle POST), Stand Secretary T1b
+ * (`docs/tickets-web-instanz.md` §3, `src/api/ticket_auth.py`):
  * - `auftrag`: Antwort 202 mit `job.id` und `abholschluessel`, Ergebnis per Abholen;
- * - `sofort`: das Ergebnis steht direkt in der Antwort.
- * `/api/transformer/*` nimmt noch kein Ticket an (Secretary-Welle T1b).
+ *   seit T1b auch Audio und Video (Ergebnis in `data.results`, keine Teile);
+ * - `sofort`: das Ergebnis steht direkt in der Antwort; seit T1b auch die
+ *   Text-Routen (JSON-Koerper statt Formular, `transformer-vom-geraet.ts`).
+ * Weitere `/api/transformer/*`-Routen, `/api/rag/*` (Einbettungen) und
+ * `/api/text2image/*` nehmen kein Ticket an.
  */
 export const TICKET_ROUTEN = {
   '/api/pdf/process': 'auftrag',
   '/api/pdf/process-mistral-ocr': 'auftrag',
   '/api/office/process': 'auftrag',
-  '/api/audio/process': 'sofort',
-  '/api/video/process': 'sofort',
+  '/api/audio/process': 'auftrag',
+  '/api/video/process': 'auftrag',
   '/api/imageocr/process': 'sofort',
   '/api/image-analyzer/process': 'sofort',
+  '/api/transformer/template': 'sofort',
+  '/api/transformer/chat': 'sofort',
+  '/api/transformer/text': 'sofort',
 } as const
 
 export type TicketRoute = keyof typeof TICKET_ROUTEN
@@ -42,6 +49,23 @@ export type TicketRoutenArt = (typeof TICKET_ROUTEN)[TicketRoute]
 export function istTicketRoute(pfad: unknown): pfad is TicketRoute {
   return typeof pfad === 'string' && Object.prototype.hasOwnProperty.call(TICKET_ROUTEN, pfad)
 }
+
+/** Text-Routen (T1b): JSON-Koerper ohne Datei; das Geraet ruft sie ueber `transformer-vom-geraet.ts`. */
+export const TEXT_ROUTEN = ['/api/transformer/template', '/api/transformer/chat', '/api/transformer/text'] as const
+export type TextRoute = (typeof TEXT_ROUTEN)[number]
+
+export function istTextRoute(pfad: unknown): pfad is TextRoute {
+  return typeof pfad === 'string' && (TEXT_ROUTEN as readonly string[]).includes(pfad)
+}
+
+/**
+ * Optionen, die mit Ticket nie mitgehen: `callback_url`, `wait_ms` und `url`
+ * weist der Secretary mit 400 `TICKET_OPTION_NOT_ALLOWED` ab (kein Rueckruf,
+ * kein Warten, keine Adresse zum Abrufen); `callback_token` gehoert zum
+ * Rueckruf und geht ebenso wenig mit. `null`, leer und `0` gelten beim
+ * Secretary als „nicht gesetzt“; das Geraet laesst die Felder trotzdem ganz weg.
+ */
+export const GESPERRTE_OPTIONEN = ['callback_url', 'callback_token', 'wait_ms', 'url'] as const
 
 /** Kennung eines Auftrags in KnowledgeScout, wie der Secretary sie im Ticket annimmt. */
 export const TICKET_AUFTRAG_MUSTER = /^[A-Za-z0-9._:-]{1,200}$/

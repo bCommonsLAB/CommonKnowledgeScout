@@ -14,7 +14,9 @@
  *    `X-Secretary-Ticket`, beim eigenen mit dessen Schluessel.
  * 4. Routen ohne Auftrag: Ergebnis direkt aus der Antwort. Routen mit
  *    Auftrag: Nummer merken (`beiAuftragsnummer`), Status abfragen, Teile
- *    abholen, loeschen (`secretary-auftrag-abholen.ts`).
+ *    abholen, loeschen (`secretary-auftrag-abholen.ts`). Audio und Video
+ *    laufen seit T1b mit Ticket als Auftrag, beim eigenen Secretary sofort
+ *    (`routenArtAufWeg`). Text-Routen gehen ueber `transformer-vom-geraet.ts`.
  *
  * Ablehnungen des Secretary (401, 403, 409, 411, 413 …) kommen als
  * `SecretaryGeraetFehler` mit Klartext; die Web-Instanz verweigert ein
@@ -25,7 +27,7 @@
  */
 import 'server-only'
 import type { ExternalJob } from '@/types/external-job'
-import { ABHOL_KOPF, istTicketRoute, TICKET_FORMULAR_PUFFER, TICKET_KOPF, TICKET_ROUTEN, type TicketRoute } from '@/lib/geraete/secretary-ticket-format'
+import { ABHOL_KOPF, istTextRoute, istTicketRoute, TICKET_FORMULAR_PUFFER, TICKET_KOPF, TICKET_ROUTEN, type TicketRoute } from '@/lib/geraete/secretary-ticket-format'
 import { ticketUeberLeitung, type SecretaryWeg } from '@/lib/verbindung/secretary-weg'
 import { auftragAbholen, type AbholErgebnis, type WartenOptionen } from './secretary-auftrag-abholen'
 import { formularKoerper, secretaryAdresse, secretaryFehlerAus, type GeraetDatei } from './secretary-geraet-anfrage'
@@ -67,6 +69,19 @@ export type SecretaryVomGeraetErgebnis = { weg: WegVermerk; neuGesendetWeil?: Ne
 
 const JOB_KENNUNG = /^[A-Za-z0-9_-]{1,100}$/
 
+/**
+ * Ohne Ticket (Dienst-Schluessel des eigenen Secretary, ohne `callback_url`)
+ * antworten Audio und Video weiter sofort; nur mit Ticket laufen sie seit T1b
+ * als Auftrag (`docs/tickets-web-instanz.md` §3).
+ */
+const OHNE_TICKET_SOFORT: ReadonlySet<string> = new Set(['/api/audio/process', '/api/video/process'])
+
+/** Antwortet der Secretary auf diesem Weg mit Auftrag (202) oder sofort? */
+export function routenArtAufWeg(pfad: TicketRoute, weg: Pick<SecretaryWeg, 'art'>): 'auftrag' | 'sofort' {
+  if (weg.art === 'eigener-secretary' && OHNE_TICKET_SOFORT.has(pfad)) return 'sofort'
+  return TICKET_ROUTEN[pfad]
+}
+
 function abholZugang(weg: SecretaryWeg): GeraetAbholZugang {
   return weg.art === 'ticket-web-instanz'
     ? { art: 'ticket-web-instanz' }
@@ -82,7 +97,8 @@ async function sendeZugang(e: SecretaryVomGeraetEingaben, dateiGroesse: number):
 
 export async function secretaryVomGeraet(e: SecretaryVomGeraetEingaben): Promise<SecretaryVomGeraetErgebnis> {
   if (!istTicketRoute(e.pfad)) throw new Error(`Für ${JSON.stringify(e.pfad)} ruft das Gerät den Secretary nicht.`)
-  const mitAuftrag = TICKET_ROUTEN[e.pfad] === 'auftrag'
+  if (istTextRoute(e.pfad)) throw new Error(`${e.pfad} nimmt keine Datei; Text-Routen ruft das Gerät über transformerSenderVomGeraet.`)
+  const mitAuftrag = routenArtAufWeg(e.pfad, e.weg) === 'auftrag'
 
   let neuGesendetWeil: NeuGrund | undefined
   if (mitAuftrag && e.job) {

@@ -62,7 +62,7 @@ afterEach(() => {
 
 const datei = { name: 'bericht "1".docx', typ: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', inhalt: new Uint8Array(5000) }
 const mitTicket = (mehr: Partial<SecretaryVomGeraetEingaben> = {}): SecretaryVomGeraetEingaben => ({
-  weg: { art: 'ticket-web-instanz', ort: ORT }, auftrag: 'ks-job-1', pfad: '/api/audio/process', datei,
+  weg: { art: 'ticket-web-instanz', ort: ORT }, auftrag: 'ks-job-1', pfad: '/api/imageocr/process', datei,
   felder: { target_language: 'de' }, ticketHolen, warten: { intervallMs: 1, schlafen: async () => undefined }, ...mehr,
 })
 
@@ -70,9 +70,9 @@ describe('Route ohne Auftrag', () => {
   it('Ticket ueber die Leitung, feste Laenge, kein Dienst-Schluessel; Ergebnis direkt', async () => {
     const r = await secretaryVomGeraet(mitTicket())
     expect(r).toMatchObject({ art: 'sofort', weg: { art: 'ticket-web-instanz', adresse: SEC }, antwort: { data: { transcription: { text: 'Hallo' } } } })
-    expect(ticketHolen).toHaveBeenCalledWith(ORT, { auftrag: 'ks-job-1', pfad: '/api/audio/process', dateiGroesse: 5000 })
+    expect(ticketHolen).toHaveBeenCalledWith(ORT, { auftrag: 'ks-job-1', pfad: '/api/imageocr/process', dateiGroesse: 5000 })
     const [senden] = anfragen
-    expect(senden.url).toBe(`${SEC}/api/audio/process`)
+    expect(senden.url).toBe(`${SEC}/api/imageocr/process`)
     expect(senden.kopf['X-Secretary-Ticket']).toBe('cGF5bG9hZA.c2ln')
     expect(senden.kopf['Content-Length']).toBe(String(senden.laenge))
     expect(senden.laenge).toBeGreaterThan(5000)
@@ -157,6 +157,30 @@ describe('Route mit Auftrag', () => {
     const r = await secretaryVomGeraet(mitTicket({ pfad: '/api/pdf/process', job }))
     expect(r).toMatchObject({ wiederaufgenommen: false, neuGesendetWeil: 'anderer-zugang' })
     expect(ticketHolen).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Audio und Video seit Secretary T1b (H4b-3)', () => {
+  it('mit Ticket ein Auftrag: 202, Abholschluessel, Status abfragen, loeschen', async () => {
+    post = { status: 202, body: { status: 'accepted', job: { id: 'job-9' }, abholschluessel: ABHOL } }
+    for (const pfad of ['/api/audio/process', '/api/video/process'] as const) {
+      anfragen = []
+      staende = ['completed']
+      const r = await secretaryVomGeraet(mitTicket({ pfad }))
+      expect(r).toMatchObject({ art: 'auftrag', secretaryJobId: 'job-9', weg: { art: 'ticket-web-instanz' } })
+      expect(anfragen.map((a) => a.methode)).toContain('DELETE')
+    }
+  })
+
+  it('beim eigenen Secretary (Dienst-Schluessel) weiter sofort', async () => {
+    const r = await secretaryVomGeraet(mitTicket({ weg: { art: 'eigener-secretary', adresse: SEC, schluessel: 'sk' }, pfad: '/api/audio/process' }))
+    expect(r).toMatchObject({ art: 'sofort', antwort: { data: { transcription: { text: 'Hallo' } } } })
+    expect(anfragen).toHaveLength(1)
+  })
+
+  it('Text-Routen nehmen hier keine Datei an', async () => {
+    await expect(secretaryVomGeraet(mitTicket({ pfad: '/api/transformer/template' }))).rejects.toThrow(/transformerSenderVomGeraet/)
+    expect(ticketHolen).not.toHaveBeenCalled()
   })
 })
 
