@@ -30,6 +30,8 @@ import { modelFromTemplateResponse } from '@/lib/external-jobs/template-response
 import { getSecretaryConfig } from '@/lib/env'
 import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { validateCompositeContextWindow } from '@/lib/external-jobs/composite-context-window'
+import { ausfuehrungsOrt } from '@/lib/external-jobs/ausfuehrungs-ort'
+import { transformerSenderVomGeraet } from '@/lib/external-jobs/transformer-vom-geraet'
 
 /**
  * Beschreibt die FORM einer Transformer-Antwort fuer die Fehlermeldung.
@@ -178,11 +180,30 @@ export async function runTemplateTransform(args: TemplateRunArgs): Promise<Templ
   const { ctx, extractedText, templateContent, targetLanguage, llmModel, context, secretaryUrlConfig } = args
   const repo = new ExternalJobsRepository()
   const jobId = ctx.jobId
+  // Welle H4b-3: Auftrag einer verbundenen Library auf dem Geraet. Der Secretary
+  // kommt dann ueber ein Ticket der Web-Instanz (oder den eigenen des Geraets),
+  // nie ueber Adresse und Schluessel dieser Instanz oder der Library.
+  const ort = await ausfuehrungsOrt(ctx.job.libraryId)
+  const aufDemGeraet = ort.art === 'geraet'
   const envConfig = getSecretaryConfig()
   // Library-spezifische Overrides haben Vorrang vor ENV-Variablen (Desktop-Modus)
   const baseUrl = secretaryUrlConfig?.overrideBaseUrl || envConfig.baseUrl
-  const apiKey = secretaryUrlConfig?.overrideApiKey || envConfig.apiKey
-  const transformerUrl = `${baseUrl}/transformer/template`
+  const apiKey = aufDemGeraet ? undefined : secretaryUrlConfig?.overrideApiKey || envConfig.apiKey
+  const transformerUrl = aufDemGeraet ? 'geraet:/api/transformer/template' : `${baseUrl}/transformer/template`
+  const geraetSenden = ort.art === 'geraet'
+    ? transformerSenderVomGeraet({
+        ort: ort.ort,
+        auftrag: jobId,
+        pfad: '/api/transformer/template',
+        timeoutMs: Number(process.env.EXTERNAL_TEMPLATE_TIMEOUT_MS || process.env.EXTERNAL_REQUEST_TIMEOUT_MS || 600000),
+        beiWeg: (weg) => repo.traceAddEvent(jobId, {
+          spanId: 'template',
+          name: 'geraet_secretary_weg',
+          message: weg.art === 'ticket-web-instanz' ? 'Vorlage mit Ticket der Web-Instanz' : 'Vorlage beim eigenen Secretary dieses Geräts',
+          attributes: { weg: weg.art, pfad: '/api/transformer/template', webInstanz: ort.ort.adresse },
+        }),
+      })
+    : undefined
 
   // Berechne Content-Length des Requests (JSON: text + template_content + andere Felder)
   const textLength = (extractedText || '').length
@@ -291,6 +312,7 @@ export async function runTemplateTransform(args: TemplateRunArgs): Promise<Templ
       context: context || {},
       // Welle K1: Library, Job und Quelldatei an die Metrik des Secretary.
       correlationHeaders: jobKorrelationsHeader(ctx.job),
+      geraetSenden,
     })
     
     const data: unknown = await resp.json().catch((parseError) => {

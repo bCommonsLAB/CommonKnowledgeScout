@@ -74,6 +74,16 @@ export interface TemplateTransformParams {
   model?: string;
   /** Kennungen fuer die Metrik des Secretary (`korrelationsHeader`); nie Auth-Header. */
   correlationHeaders?: Record<string, string>;
+  /**
+   * Welle H4b-3: Auftrag einer verbundenen Library auf dem Geraet. Statt mit
+   * `url` und `apiKey` sendet diese Funktion (Ticket der Web-Instanz oder
+   * eigener Secretary, `transformer-vom-geraet.ts`). Der Koerper geht dann
+   * ohne `callback_url`, `callback_token`, `wait_ms` und `url`, und ohne
+   * Korrelations-Kopfzeilen (das Ticket traegt Library und Auftrag; die
+   * Kennung der Quelldatei ist oft ihr Pfad). Den Verbrauch erfasst der
+   * Adapter wie im direkten Weg mit `correlationHeaders`.
+   */
+  geraetSenden?: (koerper: string, kopf: Record<string, string>) => Promise<Response>;
 }
 
 /**
@@ -113,19 +123,25 @@ export async function callTemplateTransform(p: TemplateTransformParams): Promise
     body.model = p.model
   }
   
+  if (p.geraetSenden) {
+    // H4b-3: gesperrte Optionen nie mitschicken, auch nicht als null.
+    for (const name of ['callback_url', 'callback_token', 'wait_ms', 'url']) delete body[name]
+  }
   // Korrelation zuerst, Pflicht-Header danach: der Caller kann Auth nicht ueberschreiben.
   const headers: Record<string, string> = { 
-    ...(p.correlationHeaders ?? {}),
+    ...(p.geraetSenden ? {} : p.correlationHeaders ?? {}),
     'Accept': 'application/json',
     'Content-Type': 'application/json'
   }
-  if (p.apiKey) { 
+  if (p.apiKey && !p.geraetSenden) { 
     headers['Authorization'] = `Bearer ${p.apiKey}`
     headers['X-Secretary-Api-Key'] = p.apiKey
   }
   
   try {
-    const res = await fetchWithTimeout(
+    const res = p.geraetSenden
+      ? await p.geraetSenden(JSON.stringify(body), headers)
+      : await fetchWithTimeout(
       p.url, 
       { 
         method: 'POST', 

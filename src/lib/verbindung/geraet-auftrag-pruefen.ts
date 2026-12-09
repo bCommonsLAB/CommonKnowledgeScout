@@ -8,7 +8,7 @@
  * (T2, E10). Ergebnisse (Twins, Verbrauch) gehen ueber die bestehenden
  * Fern-Aufrufe an die Web-Instanz (H3).
  *
- * Wellen H4b-1 und H4b-2: Erlaubt ist genau ein Fall, alles andere wirft
+ * Wellen H4b-1 bis H4b-3: Erlaubt ist genau ein Fall, alles andere wirft
  * laut mit dem Grund:
  *
  * 1. Die Library ist aus der Verbindung dieses Geraets bekannt und die
@@ -16,16 +16,20 @@
  *    Web-Instanz prueft es beim Ticket noch einmal).
  * 2. Ihre Dateien liegen bei den Helfern, der Ordner dieses Rechners ist
  *    gewaehlt und die Kennungspruefung fuer genau diesen Ordner bestanden.
- * 3. Auftragsart Audio, Video (H4b-1, Secretary antwortet sofort), PDF oder
- *    Office (H4b-2: Teile abholen und eingebettet an die Rueckruf-Route,
- *    Bilder oeffentlicher Dateien ueber `medien.bildHochladen` in die
- *    Medienablage der Web-Instanz, bei „intern“ bleiben sie im Ordner).
- * 4. Nur Transkribieren: Phasen `template` und `ingest` ausdruecklich aus.
- *    Transformation und Index brauchen Text-Routen und Einbettungen des
- *    Secretary, die noch kein Ticket annehmen (T1b).
+ * 3. Auftragsart Audio, Video (H4b-1), PDF oder Office (H4b-2: Teile abholen
+ *    und eingebettet an die Rueckruf-Route, Bilder oeffentlicher Dateien
+ *    ueber `medien.bildHochladen` in die Medienablage der Web-Instanz, bei
+ *    „intern“ bleiben sie im Ordner).
+ * 4. Phasen: Transkribieren und Transformation (Vorlage, H4b-3: Secretary
+ *    `/api/transformer/template` mit Ticket, seit T1b), auch eine
+ *    Transformation allein auf einem schon vorhandenen Transkript. Index
+ *    (`ingest`) ausdruecklich aus: Einbettungen laufen ueber
+ *    `/api/rag/embed-text`, das kein Ticket annimmt, und wohin der Index
+ *    einer Buero-Library gehoert, ist ein offener Owner-Entscheid (E17).
+ * 5. Kein erzeugtes Cover-Bild (`generateCoverImage`): `/api/text2image/*`
+ *    nimmt kein Ticket an.
  *
- * Bild-Auftraege (Bild-OCR, Bildanalyse) und Transformation und Index (T1b)
- * bleiben gesperrt.
+ * Bild-Auftraege (Bild-OCR, Bildanalyse) bleiben gesperrt.
  */
 import 'server-only'
 import type { WebInstanzOrt } from '@/lib/db/umsetzung'
@@ -52,18 +56,29 @@ function phasenDes(job: NeuerAuftrag): Phasen {
   return p !== null && typeof p === 'object' ? (p as Phasen) : {}
 }
 
-/** Grund, warum die Phasen nicht auf dem Geraet gehen; `null` = nur Transkribieren. */
+/** Offener Owner-Entscheid zum Index einer Buero-Library (Plan offline-desktop §8). */
+export const INDEX_ENTSCHEID = 'E17'
+
+/** Grund, warum die Phasen nicht auf dem Geraet gehen; `null` = Transkribieren und/oder Transformation. */
 export function grundGegenPhasen(job: NeuerAuftrag): string | null {
   const p = phasenDes(job)
-  if (p.extract === false) return 'Der Auftrag transkribiert nichts (Phase „extract“ aus).'
-  const weitere: string[] = []
-  if (p.template !== false) weitere.push('Transformation')
-  if (p.ingest !== false) weitere.push('Index (Veröffentlichen)')
-  if (weitere.length === 0) return null
+  if (p.ingest !== false) {
+    return (
+      'Index (Veröffentlichen) läuft auf diesem Gerät noch nicht: Die Einbettungen des Secretary nehmen kein Ticket ' +
+      `an, und wohin der Index einer Büro-Library gehört, ist noch nicht entschieden (${INDEX_ENTSCHEID}). Hier gehen ` +
+      'Transkribieren und Transformation; den Index bitte danach in der Web-Instanz im Browser starten.'
+    )
+  }
+  if (p.extract === false && p.template === false) return 'Der Auftrag tut nichts (Transkribieren und Transformation aus).'
+  return null
+}
+
+/** Grund gegen ein erzeugtes Cover-Bild; `null` = keins verlangt. */
+export function grundGegenCoverBild(job: NeuerAuftrag): string | null {
+  if ((job.parameters as { generateCoverImage?: unknown } | undefined)?.generateCoverImage !== true) return null
   return (
-    `${weitere.join(' und ')} läuft auf diesem Gerät noch nicht: Der Secretary nimmt für Text und Einbettungen noch ` +
-    'kein Ticket an (T1b). Hier geht nur Transkribieren; Transformation und Index bitte danach in der ' +
-    'Web-Instanz im Browser starten.'
+    'Ein Cover-Bild erzeugt dieses Gerät nicht: Die Bilderzeugung des Secretary nimmt kein Ticket an. Bitte ohne ' +
+    '„Cover-Bild erzeugen“ starten oder in der Web-Instanz im Browser.'
   )
 }
 
@@ -105,4 +120,6 @@ export async function pruefeAuftragAufDemGeraet(ort: WebInstanzOrt, job: NeuerAu
   if (gegenArt) throw new Error(`${vorne}: ${gegenArt}`)
   const gegenPhasen = grundGegenPhasen(job)
   if (gegenPhasen) throw new Error(`${vorne}: ${gegenPhasen}`)
+  const gegenCover = grundGegenCoverBild(job)
+  if (gegenCover) throw new Error(`${vorne}: ${gegenCover}`)
 }
