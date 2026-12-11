@@ -1,27 +1,24 @@
 /**
- * Welle H6, B4/B5: Jedes Werkzeug auf GERAETE_WERKZEUGE traegt auf dem
- * Geraet. Ausgefuehrt wird wie im Abholer: In-Memory-MCP mit den echten
+ * Welle H6, B4/B5: Die LESENDEN Werkzeuge auf GERAETE_WERKZEUGE tragen auf
+ * dem Geraet. Ausgefuehrt wie im Abholer: In-Memory-MCP mit den echten
  * Werkzeugen, als lokaler Besitzer, gegen einen echten Ordner einer
- * Buero-Library mit bestandener Kennungspruefung (Verbindungsdatei wie in
- * `helfer-ordner.test.ts`). Gestummelt: der Library-Dienst (Steckbrief wie
- * von der Web-Instanz) und das Netz.
+ * Buero-Library mit bestandener Kennungspruefung (`geraet-aufbau.ts`).
+ * Gestummelt: der Library-Dienst (Steckbrief wie von der Web-Instanz) und das Netz.
+ * Dazu: Die Liste ist genau die Summe der belegten Werkzeuge (Lesen, Schreiben, Auftraege).
  */
-import { mkdtemp, mkdir, rm, writeFile } from 'fs/promises'
-import { tmpdir } from 'os'
 import * as path from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const STECKBRIEF = { id: 'buero', label: 'Büro', type: 'helfer', path: '', isEnabled: true, config: {} }
 const gefragtAls = vi.hoisted(() => [] as string[])
 
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: {
     getInstance: () => ({
       getUserLibraries: async () => [],
-      getLibraryById: async (id: string) => (id === 'buero' ? STECKBRIEF : null),
+      getLibraryById: async (id: string) => (id === 'buero' ? (await import('./geraet-aufbau')).STECKBRIEF : null),
       getLibrary: async (email: string, id: string) => {
         gefragtAls.push(email)
-        return id === 'buero' ? STECKBRIEF : null
+        return id === 'buero' ? (await import('./geraet-aufbau')).STECKBRIEF : null
       },
     }),
   },
@@ -29,68 +26,21 @@ vi.mock('@/lib/services/library-service', () => ({
 
 import { LOCAL_OWNER_EMAIL } from '@/lib/auth/local-owner'
 import { GERAETE_WERKZEUGE } from '@/lib/mcp/geraete-werkzeuge'
-import { fuehreAuftragAus, werkzeugClientVergessen } from '@/lib/verbindung/bruecken-ausfuehrung'
-import { datenortWieNachNeustart } from '@/lib/verbindung/datenort-merken'
-import { BRUECKE_SCHLUESSEL, type GeraeteBruecke } from '@/lib/verbindung/geraete-bruecke'
-import { schreibeVerbindung, type GemerkteLibrary } from '@/lib/verbindung/verbindung-ablage'
+import { fuehreAuftragAus } from '@/lib/verbindung/bruecken-ausfuehrung'
+import { GEPRUEFT, ausfuehren, gemerkt, ordnerAbbauen, ordnerAufbauen, text, verbinden } from './geraet-aufbau'
 
 let ordner: string
-
-function gemerkt(pruefung: 'gleich' | 'abweichend', pfad: string): GemerkteLibrary {
-  return {
-    id: 'buero', label: 'Büro', rolle: 'co-creator', auchAufDiesemGeraet: false, steckbrief: STECKBRIEF,
-    dateien: {
-      pfad, gewaehltAm: '2026-12-11T09:00:00.000Z',
-      pruefung: {
-        pfad, am: '2026-12-11T09:01:00.000Z', ergebnis: pruefung, meldung: pruefung,
-        zahlen: { stichprobe: 1, gleich: pruefung === 'gleich' ? 1 : 0, abweichend: pruefung === 'gleich' ? 0 : 1, fehlend: 0, ohnePfad: 0 },
-      },
-    },
-  }
-}
-
-async function verbinden(libraries: GemerkteLibrary[]): Promise<void> {
-  let inhalt: string | null = null
-  const bruecke: GeraeteBruecke = {
-    ablageSicher: () => true,
-    ablageLesen: async () => inhalt,
-    ablageSchreiben: async (s: string) => { inhalt = s },
-    ablageLoeschen: async () => { inhalt = null },
-    anmeldeFenster: async () => { throw new Error('nicht gebraucht') },
-  }
-  ;(globalThis as Record<string, unknown>)[BRUECKE_SCHLUESSEL] = bruecke
-  await schreibeVerbindung(bruecke, {
-    fassung: 1, adresse: 'https://web.example.org', kennung: 'geraet-1', geraetName: 'Rechner',
-    schluessel: `ksg_${'a'.repeat(64)}`, verbundenAm: '2026-12-08T10:00:00.000Z', libraries,
-  })
-  datenortWieNachNeustart()
-}
-
-function text(ergebnis: { content: Array<{ text?: string }> }): string {
-  return ergebnis.content[0]?.text ?? ''
-}
-
-async function ausfuehren(werkzeug: string, argumente: Record<string, unknown>) {
-  return fuehreAuftragAus({ auftragId: 'a1', libraryId: 'buero', werkzeug, argumente: { libraryId: 'buero', ...argumente } })
-}
 
 beforeEach(async () => {
   vi.stubEnv('KS_DB_MODE', 'postgres')
   vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('kein Netz im Test') }))
-  ordner = await mkdtemp(path.join(tmpdir(), 'geraet-werkzeuge-'))
-  await mkdir(path.join(ordner, 'Vortraege'))
-  await writeFile(path.join(ordner, 'Vortraege', 'notiz.md'), '# Titel\n\nInhalt der Notiz.\n')
-  await writeFile(path.join(ordner, 'Vortraege', 'bild.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
-  await verbinden([gemerkt('gleich', ordner)])
-  werkzeugClientVergessen()
+  ordner = await ordnerAufbauen()
 })
 
 afterEach(async () => {
-  datenortWieNachNeustart()
-  delete (globalThis as Record<string, unknown>)[BRUECKE_SCHLUESSEL]
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
-  await rm(ordner, { recursive: true, force: true })
+  await ordnerAbbauen(ordner)
 })
 
 /** Je Werkzeug der Liste: Argumente und was in der Antwort stehen muss. */
@@ -104,8 +54,10 @@ const FAELLE: Record<string, { argumente: Record<string, unknown>; erwartet: Reg
 }
 
 describe('jedes Werkzeug auf GERAETE_WERKZEUGE traegt auf dem Geraet', () => {
-  it('jedes Werkzeug der Liste hat einen Fall', () => {
-    expect([...GERAETE_WERKZEUGE].sort()).toEqual(Object.keys(FAELLE).sort())
+  it('die Liste ist genau die Summe der belegten Werkzeuge; die lesenden haben hier je einen Fall', () => {
+    expect([...GERAETE_WERKZEUGE.keys()].sort()).toEqual([...GEPRUEFT.lesen, ...GEPRUEFT.schreiben, ...GEPRUEFT.auftraege].sort())
+    expect(Object.keys(FAELLE).sort()).toEqual([...GEPRUEFT.lesen].sort())
+    for (const name of GEPRUEFT.lesen) expect(GERAETE_WERKZEUGE.get(name)).toBe('lesen')
   })
 
   for (const [werkzeug, fall] of Object.entries(FAELLE)) {

@@ -82,10 +82,15 @@ export function registerStorageVerschiebenTool(server: McpServer): void {
             // koennte der neue Name im ALTEN Ordner kollidieren.
             const zielEltern = eltern ? zielOrdnerId : 'root'
             const quellEltern = (await provider.getItemById(quelle.id)).parentId
-            if (quellEltern !== zielEltern) await provider.moveItem(quelle.id, zielEltern)
-            if (quelle.name !== name) await provider.renameItem(quelle.id, name)
-
-            const danach = await provider.getItemById(quelle.id)
+            // Pfadbasierte Kennungen (Dateisystem, auch Buero-Library auf dem
+            // Geraet, H6b) aendern sich bei Umzug und Umbenennen: nach dem
+            // Umzug neu aufloesen, nach dem Umbenennen dessen Ergebnis nehmen.
+            let id = quelle.id
+            if (quellEltern !== zielEltern) {
+              await provider.moveItem(id, zielEltern)
+              id = (await loeseAdresse({ provider, pfad: eltern ? `${eltern}/${quelle.name}` : quelle.name, erwartet: quelle.typ })).id
+            }
+            const danach = quelle.name !== name ? await provider.renameItem(id, name) : await provider.getItemById(id)
             return jsonResult({
               von: quelle.pfad, nach: normalisiere(nach),
               id: danach.id,
