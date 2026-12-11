@@ -256,6 +256,10 @@ Detail (warum, Symptome, Ausnahmen):
   nur Pruefwert auf dem Server, einzeln widerrufbar, erreicht nur
   `POST /api/geraete/fern`, Rechte der Person bei jedem Aufruf neu geprueft.
   Offene Kante: gilt fuer alle Libraries der Person; Beschraenkung spaeter
+  **Nachtrag 2026-12-11 (E22, bindend)**: Der Geraete-Schluessel erreicht
+  zusaetzlich Abholen und Antworten der Bruecke ueber das Geraet
+  (`/api/geraete/bruecke/*`), nur fuer Auftraege an genau dieses Geraet und
+  nur an Geraete der Person des MCP-Schluessels
 - Vorgeschlagen (geplant, M8): `docs/adr/0009-library-foederation.md` — mehrere Libraries
   pro Site (primary + federated); Frage- und Inhalts-Bruecken auf Basis des
   Perspektiven-Bruecken-Zielbilds; Inhalts-Bruecken vorberechnet

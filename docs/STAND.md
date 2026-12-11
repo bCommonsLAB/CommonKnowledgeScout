@@ -892,10 +892,15 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   an der Web-Instanz, Abschnitte erst als Entwurf, Status aus dem
   gespeicherten Meta-Dokument; Bilder an die Web-Instanz, Original und
   Anhänge noch nicht; nicht live geprüft (Plan §6 „Gebaut (H4b-4)“).
-  Geplant: H6 Brücke über das Gerät (11.12., E22, Plan
-  [`bruecke-ueber-das-geraet`](plans/geplant/bruecke-ueber-das-geraet.plan.md)):
-  Aufrufe der Brücke für eine Büro-Library laufen auf dem verbundenen Gerät,
-  damit die Live-Prüfung über die Brücke geht;
+  Welle H6a (11.12., Zweig `claude/h6-bruecke-ueber-das-geraet`, E22,
+  Nachtrag ADR 0008): Brücke über das Gerät — Aufrufe der Brücke für eine
+  Büro-Library gehen über eine Warteschlange an ein verbundenes Gerät der
+  Person (Long-Poll, kein Ausweichen, `ausgefuehrtAuf`); auf dem Gerät laufen
+  die lesenden Speicher-Werkzeuge; nicht live geprüft (Plan
+  [`bruecke-ueber-das-geraet`](plans/geplant/bruecke-ueber-das-geraet.plan.md) §9).
+  Geplant: H6b, schreibende Werkzeuge und Aufträge über das Gerät
+  (`quelle_erschliessen`, `job_status` …), damit die Live-Prüfung der
+  Wellen H3b bis F4 ganz über die Brücke geht;
   Live-Prüfung der Wellen T2 bis H4b-4 durch den Owner (Secretary
   mit T1c, Büro mit zwei Rechnern), Original und Anhänge einer Büro-Library
   in die Medienablage der Web-Instanz, Messung Z2 auf dem NAS (E12, Owner

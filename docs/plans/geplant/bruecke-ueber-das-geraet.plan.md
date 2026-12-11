@@ -1,10 +1,13 @@
 ---
 name: bruecke-ueber-das-geraet
 overview: "H6 — Die MCP-Brücke der Web-Instanz leitet Werkzeug-Aufrufe für eine Büro-Library (Speichertyp helfer) an ein verbundenes Gerät derselben Person weiter; das Gerät führt sie im eigenen Prozess aus. Ein Connector, die Weiche folgt aus der Library. Zweck: die Offline-Wellen H3b, H4b, T2 und F1–F4 über die Brücke prüfbar machen."
-status: geplant
+status: in-arbeit
 todos:
-  - id: h6-bruecke-ueber-das-geraet
-    content: "H6 — Warteschlange an der Web-Instanz, Abholen und Antworten für Geräte (Geräte-Schlüssel, E22), Weiche nach Library in der Brücke, Abholer in der App mit In-Memory-MCP, Liste der Geräte-Werkzeuge mit Tests, ausgefuehrtAuf in jeder Antwort."
+  - id: h6a-bruecke-ueber-das-geraet
+    content: "H6a — Warteschlange an der Web-Instanz, Abholen und Antworten für Geräte (Geräte-Schlüssel, E22), Weiche nach Library in der Brücke, Abholer in der App mit In-Memory-MCP, lesende Geräte-Werkzeuge mit Tests, ausgefuehrtAuf in jeder Antwort."
+    status: completed
+  - id: h6b-bruecke-ueber-das-geraet
+    content: "H6b — schreibende Werkzeuge und Aufträge über das Gerät (quelle_erschliessen, transformation_starten, job_status …), Protokoll auf dem Gerät, Weg für job_status ohne libraryId."
     status: pending
 ---
 
@@ -146,3 +149,69 @@ H6a (B1–B4, B6, lesende Werkzeuge) und H6b (schreibende Werkzeuge und
 Aufträge). Betroffene Pfade: `src/lib/mcp/**`, `src/lib/geraete/**`,
 `src/app/api/geraete/**`, `src/lib/verbindung/**`, `src/lib/repositories/**`,
 `src/instrumentation.ts`, `docs/adr/0008-deployment-ziele.md`.
+
+## 9. Gebaut (H6a, 11.12.2026)
+
+Zweig `claude/h6-bruecke-ueber-das-geraet`. Geschnitten nach §8: H6a bringt
+B1–B4, B6, B7, den Nachtrag zu ADR 0008 und die **lesenden** Werkzeuge;
+schreibende Werkzeuge und Aufträge folgen mit H6b (Gründe unten).
+
+- **B1 Warteschlange:** `src/lib/repositories/bruecken-auftraege-*.ts`
+  (Schnittstelle ohne Treiber-Formen, MongoDB; unter PostgreSQL wirft die
+  Wahl mit Klartext). Sammlungen `bruecken_auftraege` (TTL auf `loeschenAm`,
+  eine Stunde) und `geraete_herzschlag`. Argumente und Ergebnis als JSON-Text.
+  Abholen setzt `abgeholt` mit `findOneAndUpdate` atomar. Auftrag gilt 60 s;
+  Ergebnis höchstens 10 MB, darüber ein Fehler mit Größe (413), keine Kürzung.
+  Dienst: `src/lib/geraete/bruecke-auftrag.ts`.
+- **B2 Routen:** `POST /api/geraete/bruecke/abholen` (Long-Poll 25 s,
+  Herzschlag mit den gemeldeten Büro-Libraries) und
+  `POST /api/geraete/bruecke/antwort` (`src/lib/geraete/bruecke-routen.ts`).
+  Nur Geräte-Schlüssel; fremder Auftrag 403, abgelaufen 410, unbekannt 404,
+  nicht abgeholt 409. Beide in `routen-ohne-sitzung.ts`.
+- **B3 Weiche:** `src/lib/mcp/geraete-weiche.ts`, ein Umschlag um
+  `server.registerTool`, nur an der Web-Instanz
+  (`src/app/api/mcp/[transport]/route.ts`). `helfer` + Liste → Recht
+  (`requireLibrary`), Gerätewahl (`geraete-wahl.ts`), Auftrag, Warten
+  (50 s), sonst wie bisher. Neuer optionaler Parameter `geraet` an den
+  weitergeleiteten Werkzeugen; bei anderen Libraries ein Fehler.
+  `ausgefuehrtAuf` (`ausgefuehrt-auf.ts`) in jeder JSON-Objekt-Antwort und in
+  `_meta` jeder Antwort; Fehler eines Geräts nennen es im Text. Ein Werkzeug
+  außerhalb der Liste, das an einer Büro-Library scheitert, bekommt den
+  Zusatz „läuft bei einer Büro-Library nicht über das Gerät“.
+- **B4 Abholer:** `src/lib/verbindung/bruecken-abholer.ts` (zwei Schleifen,
+  Start in `src/instrumentation.ts` nur in der Node-Laufzeit und nur mit
+  Geräte-Brücke) und `bruecken-ausfuehrung.ts` (`McpServer` +
+  `InMemoryTransport` des SDK, `registerKnowledgeScoutTools`,
+  `runWithMcpUser`). **Befund zur Person:** Die App handelt bei verbundenen
+  Libraries als `LOCAL_OWNER_EMAIL` (wie `fern-lesen.ts`); die Web-Instanz
+  setzt bei jedem Fern-Aufruf die Person des Geräte-Schlüssels ein.
+  `person-der-sitzung.ts` ist die Clerk-Anmeldung der Web-Instanz und hier
+  nicht der Weg. Der In-Memory-Transport trägt den Kontext von
+  `runWithMcpUser` bis in die Werkzeuge (Test).
+- **B5 Liste:** `src/lib/mcp/geraete-werkzeuge.ts` — `ordner_listen`,
+  `pfad_aufloesen`, `stat`, `datei_lesen`, `datei_binaer_lesen`,
+  `speicher_info`; jedes einzeln geprüft gegen einen echten Ordner mit
+  bestandener Kennungsprüfung
+  (`tests/unit/mcp/geraete-werkzeuge-auf-dem-geraet.test.ts`).
+- **B6:** `bruecke_info` → `geraete` (Name, Kennung, online, letzter
+  Kontakt, bediente Libraries, `werkzeugeAufDemGeraet`);
+  `bibliotheken_auflisten` → `dateienLiegen` (`web` | `helfer`). Werkzeugsatz
+  2.119.0.
+- **B7:** Weitergeleitete Aufrufe mit `begruendung` schreibt die Web-Instanz
+  ins Aktions-Protokoll, neues Feld `ausgefuehrtAuf` (Test mit Stummel; in
+  H6a trägt kein Werkzeug der Liste eine Begründung).
+
+**Warum H6b getrennt:** (1) `job_status` hat nur `jobId`; die Weiche kennt die
+Library nicht und braucht einen Weg (Auftrag → Gerät merken oder `libraryId`
+als Parameter). (2) Schreibende Werkzeuge protokollieren auf dem Gerät über
+`mitProtokoll` in eine MongoDB-Sammlung, die es dort nicht gibt; der Eintrag
+gehört an die Web-Instanz (B7 ist dafür vorbereitet). (3) Die Rechte zum
+Schreiben (Eigenes/Mitgestalten) prüft heute das Werkzeug selbst; vor der
+Weiterleitung braucht die Weiche dafür eine Stufe je Werkzeug. (4)
+`quelle_erschliessen` legt Aufträge über `geraet-auftrag-pruefen.ts` an; ob
+der Weg aus dem MCP-Werkzeug dorthin führt, ist je Werkzeug zu prüfen.
+
+**Offen:** Nicht live geprüft (App, zwei Rechner). `pnpm build` nicht
+gelaufen; der Abholer zieht über `instrumentation.ts` die Werkzeuge in den
+Server-Teil der App (Schicht `instrument` gehört zu `serverOnly`, also geht
+`server-only`). Warteschlange nur mit MongoDB.

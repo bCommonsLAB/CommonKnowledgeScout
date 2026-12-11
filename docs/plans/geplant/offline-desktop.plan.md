@@ -1325,6 +1325,12 @@ Ein Connector, die Weiche folgt aus der Library. Zweck: H3b, H4b, T2 und
 F1–F4 über die Brücke prüfbar machen. Eigener Plan:
 [`bruecke-ueber-das-geraet`](bruecke-ueber-das-geraet.plan.md).
 
+**Gebaut (H6a, 11.12.2026).** Zweig `claude/h6-bruecke-ueber-das-geraet`.
+Warteschlange, Abholen und Antworten (E22, Nachtrag ADR 0008), Weiche in der
+Brücke, Abholer mit In-Memory-MCP, `ausgefuehrtAuf`, Geräte in `bruecke_info`;
+auf dem Gerät laufen die lesenden Speicher-Werkzeuge. Schreibende Werkzeuge
+und Aufträge folgen mit H6b. Einzelheiten im Plan, §9. Nicht live geprüft.
+
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
 Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt
