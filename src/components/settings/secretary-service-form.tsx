@@ -35,6 +35,7 @@ export function SecretaryServiceForm() {
     isLoading,
     libraryViewType,
     onSubmit,
+    onInvalid,
   } = useSecretaryServiceForm()
 
   if (!activeLibrary) {
@@ -47,7 +48,7 @@ export function SecretaryServiceForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8" autoComplete="off">
+      <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-8" autoComplete="off">
         <div className="space-y-4">
           {/* Wirksame Vorlage (F11): Die Auswahl ist Experten-Sache und liegt
               unter Erweitert — hier nur die verstaendliche Anzeige. */}

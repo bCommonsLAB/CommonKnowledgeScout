@@ -14,13 +14,14 @@
  */
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, type FieldErrors } from "react-hook-form"
 import { useState, useEffect } from "react"
 import { useActiveLibraryId, useLibraries, useSetLibraries } from '@ks/shell/react'
 import { toast } from '@ks/ui'
 import { mergeTemplateNames } from "@/lib/templates/template-options"
 import {
   buildSecretaryServiceConfig,
+  meldungUngueltigeFelder,
   readSecretaryServiceForm,
   secretaryServiceFormSchema,
   type SecretaryServiceFormValues,
@@ -258,6 +259,12 @@ export function useSecretaryServiceForm() {
     }
   }
 
+  // Prüfung gescheitert: laut melden, welches Feld — auch wenn die Seite es nicht zeigt
+  function onInvalid(fehler: FieldErrors<SecretaryServiceFormValues>) {
+    console.error('[SecretaryServiceForm] Speichern durch Prüfung verhindert:', fehler)
+    toast({ title: 'Fehler', description: meldungUngueltigeFelder(fehler), variant: 'destructive' })
+  }
+
   return {
     form,
     activeLibrary,
@@ -273,5 +280,6 @@ export function useSecretaryServiceForm() {
     isCustomConfig,
     hasCustomApiUrl,
     onSubmit,
+    onInvalid,
   }
 }

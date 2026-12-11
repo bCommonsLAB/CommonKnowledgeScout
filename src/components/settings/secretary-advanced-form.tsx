@@ -46,6 +46,7 @@ export function SecretaryAdvancedForm() {
     isCustomConfig,
     hasCustomApiUrl,
     onSubmit,
+    onInvalid,
   } = useSecretaryServiceForm()
 
   // Live-Konsistenz der gewaehlten Vorlage (F11)
@@ -71,7 +72,7 @@ export function SecretaryAdvancedForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8" autoComplete="off">
+      <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-8" autoComplete="off">
         {/* ===== Vorlage (Experten-Auswahl, F11) ===== */}
         <div className="space-y-4">
           <div className="border-b pb-2">
