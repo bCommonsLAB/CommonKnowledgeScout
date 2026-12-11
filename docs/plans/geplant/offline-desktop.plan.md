@@ -1337,6 +1337,12 @@ Schreibende Speicher-Werkzeuge, `quelle_erschliessen`, `job_status` (mit
 vor dem Weiterleiten; Protokoll an der Web-Instanz. Plan §10. Nicht live
 geprüft.
 
+**Gebaut (H6c, 11.12.2026).** Zweig `claude/h6c-transformation-geraet`.
+`transformation_starten` über den Auftragsbauer des Dialogs (aus der Route
+nach `src/lib/pipeline/pipeline-auftrag.ts`), dazu `artefakt_lesen`,
+`twins_pruefen`, `index_aktualisieren` über das Gerät. Plan §11. Nicht live
+geprüft.
+
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
 Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt

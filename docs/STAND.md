@@ -903,9 +903,13 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Auftrags-Werkzeuge über das Gerät, Recht je Werkzeug vor dem Weiterleiten,
   Protokoll an der Web-Instanz, `job_status` mit `libraryId`; nicht live
   geprüft (Plan §10).
-  Geplant: Live-Prüfung H6 über die Brücke (Plan §7), Transformation einer
-  vorhandenen Datei auf dem Gerät (`transformation_starten`, Auftragsart
-  `text`) und die übrigen Werkzeuge (Sammeldatei, Index, Twins, Freigabe);
+  Welle H6c (11.12., Zweig `claude/h6c-transformation-geraet`):
+  `transformation_starten` über den Auftragsbauer des Dialogs, dazu
+  `artefakt_lesen`, `twins_pruefen`, `index_aktualisieren` über das Gerät;
+  nicht live geprüft (Plan §11).
+  Geplant: Live-Prüfung H6 über die Brücke (Plan §7), Markdown- und
+  Sammeldatei-Transformation auf dem Gerät (Auftragsart `text`),
+  `bestand_pruefen` und `freigabe_wechseln` über das Gerät;
   Live-Prüfung der Wellen T2 bis H4b-4 durch den Owner (Secretary
   mit T1c, Büro mit zwei Rechnern), Original und Anhänge einer Büro-Library
   in die Medienablage der Web-Instanz, Messung Z2 auf dem NAS (E12, Owner

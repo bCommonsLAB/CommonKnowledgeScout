@@ -9,6 +9,9 @@ todos:
   - id: h6b-bruecke-ueber-das-geraet
     content: "H6b — schreibende Werkzeuge und Aufträge über das Gerät (quelle_erschliessen, job_status …), Protokoll an der Web-Instanz, job_status mit libraryId."
     status: completed
+  - id: h6c-transformation-geraet
+    content: "H6c — transformation_starten über den Auftragsbauer des Dialogs (H4b-3), artefakt_lesen, twins_pruefen, index_aktualisieren; übrige Werkzeuge mit Begründung draußen."
+    status: completed
 ---
 
 # H6 — Brücke über das Gerät
@@ -262,3 +265,34 @@ dort laut, wo sie die Dateien bräuchten.
 `libraryId` → Twins und Index an der Web-Instanz); `pnpm build`; die Liste
 der nicht geprüften Werkzeuge; Transformation einer vorhandenen Datei auf dem
 Gerät (Auftragsart `text`, H4b).
+
+## 11. Gebaut (H6c, 11.12.2026)
+
+Zweig `claude/h6c-transformation-geraet` (setzt auf H6b auf).
+
+- **Transformation ohne Doppelweg:** Der Auftragsbauer des
+  Transformations-Dialogs (`createJobForItem`) lag unexportiert in der Route
+  `/api/pipeline/process`. Er steht jetzt unverändert in
+  `src/lib/pipeline/pipeline-auftrag.ts` (+ `-hilfen.ts`); Route und Brücke
+  nutzen ihn. `transformation_starten` fragt `ausfuehrungsOrt` (dieselbe Naht
+  wie die Start-Route): auf dem Gerät `transformation-geraet.ts` mit
+  Auftragsart der Quelle, Phasen `extract: false, template: true`, Policy
+  `metadata` `do`/`force` nach der bestehenden Erzwingen-Regel, optional
+  Index. Das ist der Weg aus H4b-3 (Vorlage mit Ticket der Web-Instanz). An
+  der Web-Instanz bleibt der Text-Auftrag unverändert.
+- **Fehler statt Ausweichen:** Markdown/Sammeldatei (Auftragsart `text`) →
+  Klartext; ohne Transkript kein Auftrag; ein Cover-Bild lehnt
+  `pruefeAuftragAufDemGeraet` ab (der Bauer verlangt keins).
+- **Neu auf der Liste**, je mit Gerätetest
+  (`tests/unit/mcp/geraete-werkzeuge-auftraege.test.ts`):
+  `transformation_starten`, `index_aktualisieren` (Mitgestalten),
+  `artefakt_lesen`, `twins_pruefen` (Lesen). Werkzeugsatz 2.121.0.
+- **Draußen mit Grund:** `sammeldatei_anlegen` (transformiert als Auftrag der
+  Art `text`), `bestand_pruefen` (auf dem Gerät eine Domäne ohne Weg über die
+  Web-Instanz; bräuchte einen Fern-Aufruf), `freigabe_wechseln` (löscht in
+  der Medienablage der Web-Instanz; auf dem Gerät träfe es die eigene
+  Ablage).
+
+**Offen:** Live-Prüfung (Transformation einer erschlossenen Audiodatei auf
+„Test Büro“, danach Index); Markdown-Transformation auf dem Gerät
+(Auftragsart `text` in H4b); die drei Werkzeuge oben; `pnpm build`.
