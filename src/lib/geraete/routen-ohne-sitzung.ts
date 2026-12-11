@@ -9,6 +9,9 @@ const OHNE_SITZUNG: ReadonlyArray<{ methode: string; pfad: string }> = [
   { methode: 'GET', pfad: '/api/geraete/info' },
   { methode: 'POST', pfad: '/api/geraete/einloesen' },
   { methode: 'POST', pfad: '/api/geraete/fern' },
+  // Welle H6 (E22): Abholen und Antworten der Bruecke ueber das Geraet.
+  { methode: 'POST', pfad: '/api/geraete/bruecke/abholen' },
+  { methode: 'POST', pfad: '/api/geraete/bruecke/antwort' },
 ]
 
 export function isGeraeteRouteOhneSitzung(methode: string, pfad: string): boolean {

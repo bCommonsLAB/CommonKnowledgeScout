@@ -244,6 +244,7 @@ export default clerkMiddleware(async (auth, req) => {
     // Welle O4: Geraete verbinden. Diese drei Routen pruefen selbst — `info` ist
     // ein offenes Kennzeichen, `einloesen` verlangt Einmal-Code und Pruefwort,
     // `fern` verlangt bei jedem Aufruf einen Geraete-Schluessel (keine Clerk-Sitzung).
+    // Welle H6 (E22): `bruecke/abholen` und `bruecke/antwort` ebenso.
     if (isGeraeteRouteOhneSitzung(req.method, path)) {
       isPublic = true;
     }

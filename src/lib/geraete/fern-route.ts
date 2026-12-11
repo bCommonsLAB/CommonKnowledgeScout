@@ -34,7 +34,8 @@ function ablehnen(grund: FernAblehnung, status: number, meldung: string): NextRe
   return NextResponse.json({ fehler: grund, meldung }, { status })
 }
 
-function bearer(request: Request): string | null {
+/** Bearer-Token aus dem Kopf (auch fuer die Bruecken-Routen, Welle H6). */
+export function bearer(request: Request): string | null {
   const kopf = request.headers.get('authorization')
   const treffer = typeof kopf === 'string' ? kopf.match(/^\s*Bearer\s+(\S+)\s*$/i) : null
   return treffer ? treffer[1] : null
