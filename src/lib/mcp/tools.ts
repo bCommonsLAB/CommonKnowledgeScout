@@ -19,6 +19,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { scanneUndSpeichere } from '@/lib/agent-view/scan-speichern'
 import { getCoverageReport } from '@/lib/repositories/agent-view-coverage-repo'
 import { archivpflegeAktiv } from './archivpflege'
+import { BUERO_SPEICHERTYP } from './geraete-werkzeuge'
 import { LibraryService } from '@/lib/services/library-service'
 import { runLibrarySync } from '@/lib/shadow-twin/sync-engine/run-library-sync'
 import { findeKnoten } from '@/lib/agent-view/teilbaum'
@@ -179,7 +180,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
         'erschliessung_block_schreiben, sitzungen_block_schreiben und sichten_regenerieren sind dort gesperrt. slug ist der Teil von ' +
         '[[@<slug>/<pfad>]], mit dem Dokumente auf diese Library verweisen; slugHerkunft gesetzt | ' +
         'veroeffentlicht | abgeleitet (abgeleitet = aus dem Namen, aendert sich mit ihm — stabil machen mit ' +
-        'adresse_setzen); slug null = Konflikt, Grund in slugKonflikt. Liest nur.',
+        'adresse_setzen); slug null = Konflikt, Grund in slugKonflikt. dateienLiegen web | helfer: bei helfer (Buero-Library) ' +
+        'liegen die Dateien auf den Rechnern der Helfer; Speicher-Werkzeuge laufen dann ueber ein verbundenes Geraet (bruecke_info). Liest nur.',
       annotations: { readOnlyHint: true },
     },
     async () => {
@@ -196,6 +198,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
             archivpflege: archivpflegeAktiv(library),
             slug: eintrag?.slug ?? null,
             slugHerkunft: eintrag?.herkunft ?? null,
+            // Welle H6: helfer = Dateien bei den Helfern (Buero-Library); manche Werkzeuge laufen dann auf einem Geraet.
+            dateienLiegen: library.type === BUERO_SPEICHERTYP ? 'helfer' : 'web',
             ...(eintrag?.konflikt ? { slugKonflikt: eintrag.konflikt } : {}),
             ...(eintrag && eintrag.frueher.length > 0 ? { frueherSlugs: eintrag.frueher } : {}),
           }
