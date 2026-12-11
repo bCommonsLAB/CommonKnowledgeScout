@@ -6,7 +6,8 @@
  * `handlungsfeld`), sonst das Feld oben (sonst in `docMetaJson`). Leere
  * Schluessel heissen „Ohne Jahrgang" / „Ohne Zuordnung" und stehen am Ende;
  * Jahre absteigend, alles andere aufsteigend. Die Mitglieder einer Gruppe
- * waehlt derselbe Filter wie in MongoDB (`gruppenFilter`).
+ * waehlt `gruppenFilter` nach derselben Regel wie der Schluessel, damit jedes
+ * Dokument in genau einer Gruppe liegt (MongoDB: `$expr` auf den Schluessel).
  *
  * Abweichung (Plan §11.10): Ein Gruppenschluessel, der eine Liste oder ein
  * Objekt ist, laesst sich nicht als Filter-Wert beschreiben — Fehler statt
@@ -28,19 +29,28 @@ export function gruppenFelder(groupBy: string): [string, string] {
   return [groupBy, `docMetaJson.${groupBy}`]
 }
 
-function leer(feld: string): IndexFilter {
-  return [f.oder([f.gleich(feld, null)], [f.vorhanden(feld, false)], [f.gleich(feld, '')])]
+/** Feld fehlt oder ist null — dann zaehlt das zweite Feld (wie `wennNull`). */
+function ohneWert(feld: string): IndexFilter {
+  return [f.oder([f.gleich(feld, null)], [f.vorhanden(feld, false)])]
 }
 
-/** Mitglieder einer Gruppe (wie der Gruppen-Filter in `findDocsGrouped`). */
+/**
+ * Mitglieder einer Gruppe — dieselbe Regel wie der Schluessel in
+ * `gruppenSchluesselSql`: das erste Feld, wenn es einen Wert hat, sonst das
+ * zweite; leer heisst „ohne Gruppe". Vorher galt „erstes ODER zweites Feld
+ * passt", und ein Dokument konnte in zwei Gruppen landen (Befund 09.12.2026).
+ */
 export function gruppenFilter(groupBy: string, key: unknown, ohneGruppe: string): IndexFilter {
   const [a, b] = gruppenFelder(groupBy)
-  if (key === ohneGruppe) return [f.und(leer(a), leer(b))]
+  if (key === ohneGruppe) {
+    const zweitesLeer: IndexFilter = [f.oder(ohneWert(b), [f.gleich(b, '')])]
+    return [f.oder([f.gleich(a, '')], [f.und(ohneWert(a), zweitesLeer)])]
+  }
   if (!istIndexWert(key)) {
     throw new Error(`Galerie-Gruppe nach "${groupBy}": Schluessel ${JSON.stringify(key)} ist kein Einzelwert (unter postgres nicht unterstuetzt)`)
   }
   const wert: IndexWert = key
-  return [f.oder([f.gleich(a, wert)], [f.gleich(b, wert)])]
+  return [f.oder([f.gleich(a, wert)], [f.und(ohneWert(a), [f.gleich(b, wert)])])]
 }
 
 export interface GruppenSeite {

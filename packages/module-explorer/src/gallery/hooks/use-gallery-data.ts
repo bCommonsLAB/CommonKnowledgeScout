@@ -297,14 +297,13 @@ export function useGalleryData(
     const grouped = new Map<number | string, DocCardMeta[]>()
     const noGroupLabel = groupByField === 'year' ? 'Ohne Jahrgang' : 'Ohne Zuordnung'
     for (const doc of finalFilteredDocs) {
+      // Dieselbe Regel wie der Server (findDocsGrouped): fehlend, null und ''
+      // heissen „ohne Gruppe" — auch beim Jahr, das der Index als null oder ''
+      // liefern kann, obwohl der Typ eine Zahl verspricht.
       let groupValue: string | number | undefined
-      if (groupByField === 'year') {
-        groupValue = doc.year
-      } else {
-        const rawValue = (doc as unknown as Record<string, unknown>)[groupByField]
-        if (typeof rawValue === 'string' && rawValue.length > 0) groupValue = rawValue
-        else if (typeof rawValue === 'number') groupValue = rawValue
-      }
+      const rawValue = (doc as unknown as Record<string, unknown>)[groupByField]
+      if (typeof rawValue === 'string' && rawValue.length > 0) groupValue = rawValue
+      else if (typeof rawValue === 'number') groupValue = rawValue
       const key = groupValue ?? noGroupLabel
       if (!grouped.has(key)) grouped.set(key, [])
       grouped.get(key)!.push(doc)

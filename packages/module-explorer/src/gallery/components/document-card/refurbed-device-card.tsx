@@ -86,16 +86,42 @@ export function RefurbedDeviceCard({
 
       {/* Content Container */}
       <div className='relative h-full flex flex-col justify-between p-4'>
-        {/* OBEN: Geraetetyp + Modell/Titel */}
-        <div className='pr-8'>
-          {geraetetypLabel && (
-            <span className='block text-[10px] font-semibold uppercase tracking-widest text-white/90 drop-shadow-lg mb-1'>
-              {geraetetypLabel}
-            </span>
-          )}
-          <h3 className='text-lg font-semibold leading-tight text-white drop-shadow-lg line-clamp-2 text-balance'>
-            {primaryTitle}
-          </h3>
+        {/* OBEN: Sterne/Kommentare + Jahr in eigener Zeile (wie SessionCard, Befund
+            09.12.2026: absolut gesetzt verdeckten sie den Titel), darunter
+            Geraetetyp + Modell/Titel. */}
+        <div className='flex flex-col gap-2'>
+          <div className='flex items-center gap-1.5 empty:hidden'>
+            <SourceStarsBadge
+              libraryId={libraryId}
+              fileId={doc.fileId}
+              isFavorite={doc.isFavorite === true}
+              favoriteCount={doc.favoriteCount}
+              favoriteVoters={doc.favoriteVoters}
+              onToggleFavorite={onToggleFavorite}
+              variant='light'
+            />
+            <SourceCommentsBadge
+              libraryId={libraryId}
+              fileId={doc.fileId}
+              commentCount={doc.commentCount}
+              variant='light'
+            />
+            {doc.year ? (
+              <div className='ml-auto rounded-full px-2 py-0.5 text-xs font-semibold backdrop-blur-sm bg-black/30 text-white'>
+                {String(doc.year)}
+              </div>
+            ) : null}
+          </div>
+          <div>
+            {geraetetypLabel && (
+              <span className='block text-[10px] font-semibold uppercase tracking-widest text-white/90 drop-shadow-lg mb-1'>
+                {geraetetypLabel}
+              </span>
+            )}
+            <h3 className='text-lg font-semibold leading-tight text-white drop-shadow-lg line-clamp-2 text-balance'>
+              {primaryTitle}
+            </h3>
+          </div>
         </div>
 
         {/* UNTEN: Schnellinfo-Zeile (Prozessor, RAM, Festplatte) */}
@@ -112,31 +138,6 @@ export function RefurbedDeviceCard({
             ))}
           </div>
         )}
-      </div>
-
-      {/* Jahr-Badge oben rechts (analog Session) */}
-      {doc.year && (
-        <div className='absolute top-3 right-3 rounded-full px-2 py-0.5 text-xs font-semibold backdrop-blur-sm bg-black/30 text-white'>
-          {String(doc.year)}
-        </div>
-      )}
-
-      <div className='absolute top-3 left-3 z-10 flex items-center gap-1.5'>
-        <SourceStarsBadge
-          libraryId={libraryId}
-          fileId={doc.fileId}
-          isFavorite={doc.isFavorite === true}
-          favoriteCount={doc.favoriteCount}
-          favoriteVoters={doc.favoriteVoters}
-          onToggleFavorite={onToggleFavorite}
-          variant='light'
-        />
-        <SourceCommentsBadge
-          libraryId={libraryId}
-          fileId={doc.fileId}
-          commentCount={doc.commentCount}
-          variant='light'
-        />
       </div>
 
       {/* Hover-Linie unten */}
