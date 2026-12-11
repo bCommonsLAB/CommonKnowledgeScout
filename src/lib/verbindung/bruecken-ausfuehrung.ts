@@ -15,6 +15,10 @@
  * Nur Libraries, die diese App aus der Verbindung kennt, mit Speichertyp
  * `helfer` und gepruefem Ordner; sonst ein Fehler mit dem Klartext von
  * `helfer-ordner.ts`. Nur Werkzeuge auf `GERAETE_WERKZEUGE` dieser App.
+ *
+ * Aktions-Protokoll (H6b): Schreibende Werkzeuge protokollieren hier nicht
+ * (`protokollBeiDerWebInstanz`); den Eintrag mit Begruendung und
+ * `ausgefuehrtAuf` schreibt die Web-Instanz, die den Aufruf weitergeleitet hat.
  */
 import 'server-only'
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -22,6 +26,7 @@ import { LOCAL_OWNER_EMAIL } from '@/lib/auth/local-owner'
 import type { AbgeholterAuftrag } from '@/lib/geraete/bruecke-auftrag'
 import { istWerkzeugErgebnis, type WerkzeugErgebnis } from '@/lib/mcp/ausgefuehrt-auf'
 import { GERAETE_WERKZEUGE } from '@/lib/mcp/geraete-werkzeuge'
+import { protokollBeiDerWebInstanz } from '@/lib/mcp/protokoll'
 import { runWithMcpUser } from '@/lib/mcp/request-context'
 import { errorResult } from '@/lib/mcp/tool-shared'
 import { gemerkteLibraries, stelleDatenortBereit } from './datenort-merken'
@@ -73,8 +78,9 @@ export async function fuehreAuftragAus(auftrag: AbgeholterAuftrag): Promise<Werk
   try {
     await pruefeAuftrag(auftrag)
     const c = await werkzeugClient()
+    // Als lokaler Besitzer; das Aktions-Protokoll schreibt die Web-Instanz (H6b).
     const ergebnis: unknown = await runWithMcpUser(LOCAL_OWNER_EMAIL, () =>
-      c.callTool({ name: auftrag.werkzeug, arguments: auftrag.argumente }),
+      protokollBeiDerWebInstanz(() => c.callTool({ name: auftrag.werkzeug, arguments: auftrag.argumente })),
     )
     if (!istWerkzeugErgebnis(ergebnis)) throw new Error(`Das Werkzeug ${auftrag.werkzeug} lieferte eine Antwort in unbekannter Form.`)
     return ergebnis

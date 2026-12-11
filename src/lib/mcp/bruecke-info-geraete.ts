@@ -26,7 +26,7 @@ export interface GeraeteInfo {
 
 export async function geraeteFuerInfo(userEmail: string): Promise<GeraeteInfo> {
   const basis = {
-    werkzeugeAufDemGeraet: [...GERAETE_WERKZEUGE],
+    werkzeugeAufDemGeraet: [...GERAETE_WERKZEUGE.keys()],
     hinweis:
       'Bei Büro-Libraries (Dateien bei den Helfern) laufen diese Werkzeuge auf einem verbundenen Gerät; ' +
       'die Antwort nennt es in ausgefuehrtAuf. Sind mehrere Geräte online, mit dem Parameter geraet wählen.',

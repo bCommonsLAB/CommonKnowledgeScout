@@ -19,6 +19,7 @@
  * @module mcp
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { z } from 'zod'
 import { MAX_BEGRUENDUNG, protokolliereAktion } from '@/lib/repositories/aktions-protokoll-repo'
 
@@ -46,11 +47,31 @@ export interface ProtokollKopf {
 }
 
 /**
+ * Welle H6b: Laeuft ein Werkzeug auf einem Geraet, weil die Web-Instanz den
+ * Aufruf fuer eine Buero-Library weitergeleitet hat, schreibt die
+ * Web-Instanz den Eintrag (mit `ausgefuehrtAuf`, `geraete-weiche.ts`). Das
+ * Geraet hat keine Protokoll-Sammlung; es schreibt darum bewusst nicht.
+ */
+const protokollOrt = new AsyncLocalStorage<'web-instanz'>()
+
+/** Der Abholer des Geraets fuehrt Auftraege hierin aus: Das Protokoll schreibt die Web-Instanz. */
+export function protokollBeiDerWebInstanz<T>(fn: () => T): T {
+  return protokollOrt.run('web-instanz', fn)
+}
+
+/** Schreibt die Web-Instanz das Protokoll fuer diesen Aufruf (Geraet, H6b)? */
+export function protokollSchreibtWebInstanz(): boolean {
+  return protokollOrt.getStore() === 'web-instanz'
+}
+
+/**
  * Fuehrt die Aktion aus und schreibt sie mit ihrer Begruendung ins Protokoll —
  * Erfolg wie Fehlschlag. Der Fehler wird unveraendert weitergereicht, damit
  * die Werkzeuge ihre bestehende Fehlerbehandlung behalten.
  */
 export async function mitProtokoll<T>(kopf: ProtokollKopf, ausfuehren: () => Promise<T>): Promise<T> {
+  // Auf dem Geraet: Die Web-Instanz protokolliert den weitergeleiteten Aufruf.
+  if (protokollSchreibtWebInstanz()) return ausfuehren()
   try {
     const ergebnis = await ausfuehren()
     await protokolliereAktion({

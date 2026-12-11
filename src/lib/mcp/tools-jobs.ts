@@ -21,6 +21,7 @@ import { zaehleKuerzlichGescheitert } from './job-liste-ehrlich'
 import { beschreibeSchritte, uebersprungenHinweis } from './job-schritte'
 import { holePoolSicht } from './job-pool-sicht'
 import { audioKontextVonJob } from './job-audio-kontext'
+import { JOB_LIBRARY_ID, UNBEKANNT_HINWEIS, pruefeJobDerLibrary } from './job-der-library'
 
 /** Registriert job_status + job_liste (siehe Datei-Kommentar). */
 export function registerJobTools(server: McpServer): void {
@@ -30,6 +31,7 @@ export function registerJobTools(server: McpServer): void {
       title: 'Job-Status',
       description:
         'Status eines mit quelle_erschliessen/transformation_starten gestarteten Jobs: ' +
+        '(Buero-Library, dateienLiegen helfer: libraryId mitgeben — der Job liegt auf dem Geraet, die Antwort nennt es in ausgefuehrtAuf) ' +
         'queued/running/completed/failed plus letzte Meldung. Bei einem GESCHEITERTEN Job ' +
         'kommen die Fehlerdetails aus dem Job-Trace automatisch mit (fehlerDetails): welcher ' +
         'Schritt, welcher Code, die eigentliche Meldung des Dienstes, HTTP-Status und ein ' +
@@ -43,14 +45,17 @@ export function registerJobTools(server: McpServer): void {
         'Klartext, was dem Leser fehlt (Folien ohne Adresse, Cover ohne Quelle, keine PDF-Anhaenge, ' +
         'Transformation uebersprungen) — leere Liste heisst: nichts zu melden, auch bei completed. Damit ' +
         'ist ein Fehlschlag OHNE Blick in die Datenbank zu analysieren. Liest nur.',
-      inputSchema: { jobId: z.string().min(1).describe('jobId aus der Start-Antwort') },
+      inputSchema: { jobId: z.string().min(1).describe('jobId aus der Start-Antwort'), libraryId: JOB_LIBRARY_ID },
       annotations: { readOnlyHint: true },
     },
-    async ({ jobId }) => {
+    async ({ jobId, libraryId }) => {
       try {
-        mcpUserEmail()
+        const userEmail = mcpUserEmail()
+        // H6b: mit libraryId Zugriff pruefen; bei einer Buero-Library leitet die Weiche ans Geraet.
+        if (libraryId !== undefined) await requireLibrary(userEmail, libraryId)
         const job = await new ExternalJobsRepository().get(jobId)
-        if (!job) return jsonResult({ jobId, status: 'unbekannt', hinweis: 'Kein Job mit dieser Id gefunden' })
+        if (!job) return jsonResult({ jobId, status: 'unbekannt', hinweis: UNBEKANNT_HINWEIS })
+        pruefeJobDerLibrary(jobId, job.libraryId, libraryId)
         // Pilot-Wunschliste C2: Fortschritt/Meldung leben in job.logs (der
         // Worker schreibt phase/progress/message nach Mongo) und in job.steps
         // — die frueheren Flat-Felder gab es nie (durchgaengig null).
