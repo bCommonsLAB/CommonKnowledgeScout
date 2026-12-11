@@ -74,5 +74,6 @@ export async function ausfuehren(werkzeug: string, argumente: Record<string, unk
 export const GEPRUEFT = {
   lesen: ['ordner_listen', 'pfad_aufloesen', 'stat', 'datei_lesen', 'datei_binaer_lesen', 'speicher_info'],
   schreiben: ['datei_anlegen', 'datei_schreiben', 'datei_patchen', 'datei_binaer_anlegen', 'ordner_anlegen', 'verschieben', 'kopieren'],
-  auftraege: ['quelle_erschliessen', 'job_status', 'job_liste', 'job_abbrechen'],
+  auftraege: ['quelle_erschliessen', 'job_status', 'job_liste', 'job_abbrechen', 'transformation_starten'],
+  twinsUndIndex: ['artefakt_lesen', 'twins_pruefen', 'index_aktualisieren'],
 } as const

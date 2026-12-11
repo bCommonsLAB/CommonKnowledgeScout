@@ -2,6 +2,7 @@
  * @fileoverview Start EINER Transformation fuer `transformation_starten`.
  *
  * @description
+ * Auf einem Geraet (H6c, `ausfuehrungsOrt` = geraet): `transformation-geraet.ts`.
  * Je Quelle: erst entscheiden, ob das Template-Gate uebergangen werden muss
  * (`transformation-erzwingen.ts` — wirft, wenn die Transformation aktuell ist),
  * dann den passenden Job anlegen: Markdown/Sammeldatei ueber
@@ -11,6 +12,7 @@
  * @module mcp
  */
 
+import { ausfuehrungsOrt } from '@/lib/external-jobs/ausfuehrungs-ort'
 import { enqueueTemplateOnTextJob } from '@/lib/external-jobs/enqueue-secretary-job'
 import type { TransformOptionen } from '@/lib/external-jobs/transform-optionen'
 import type { Freigabe } from '@/lib/freigabe/freigabe'
@@ -21,6 +23,7 @@ import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import type { ResolvedSource } from './tools-erschliessen-shared'
 import { entscheideTransformationErzwingen } from './transformation-erzwingen'
+import { starteTransformationAufDemGeraet } from './transformation-geraet'
 import { istMarkdownQuelle, starteMarkdownTransformation } from './transformation-markdown'
 
 export async function starteTransformation(args: {
@@ -54,6 +57,14 @@ export async function starteTransformation(args: {
     quellenAktualisiertAm: await juengstesQuellenTranskript(libraryId, doc),
   })
   const hinweis = andereVorlagenHinweis(doc, template)
+
+  // H6c: Auf einem Geraet (Buero-Library ueber die Weiche) derselbe Bauer wie der Dialog der App.
+  if ((await ausfuehrungsOrt(libraryId)).art === 'geraet') {
+    const { jobId } = await starteTransformationAufDemGeraet({
+      libraryId, userEmail, source, template, llmModel, zielsprache, optionen, ingest, freigabe, erzwingen: entscheidung.erzwingen, doc,
+    })
+    return { jobId, erzwungen: entscheidung.grund, freigabe, ...(hinweis ? { hinweis } : {}) }
+  }
 
   // Markdown/Sammeldatei: die Quelle IST der Text — kein Transkript noetig.
   if (istMarkdownQuelle(source.name)) {
