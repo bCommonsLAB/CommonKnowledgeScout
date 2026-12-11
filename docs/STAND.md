@@ -898,9 +898,14 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   Person (Long-Poll, kein Ausweichen, `ausgefuehrtAuf`); auf dem Gerät laufen
   die lesenden Speicher-Werkzeuge; nicht live geprüft (Plan
   [`bruecke-ueber-das-geraet`](plans/geplant/bruecke-ueber-das-geraet.plan.md) §9).
-  Geplant: H6b, schreibende Werkzeuge und Aufträge über das Gerät
-  (`quelle_erschliessen`, `job_status` …), damit die Live-Prüfung der
-  Wellen H3b bis F4 ganz über die Brücke geht;
+  Welle H6b (11.12., Zweig `claude/h6b-bruecke-schreiben-auftraege`):
+  schreibende Speicher-Werkzeuge, `quelle_erschliessen` und die
+  Auftrags-Werkzeuge über das Gerät, Recht je Werkzeug vor dem Weiterleiten,
+  Protokoll an der Web-Instanz, `job_status` mit `libraryId`; nicht live
+  geprüft (Plan §10).
+  Geplant: Live-Prüfung H6 über die Brücke (Plan §7), Transformation einer
+  vorhandenen Datei auf dem Gerät (`transformation_starten`, Auftragsart
+  `text`) und die übrigen Werkzeuge (Sammeldatei, Index, Twins, Freigabe);
   Live-Prüfung der Wellen T2 bis H4b-4 durch den Owner (Secretary
   mit T1c, Büro mit zwei Rechnern), Original und Anhänge einer Büro-Library
   in die Medienablage der Web-Instanz, Messung Z2 auf dem NAS (E12, Owner

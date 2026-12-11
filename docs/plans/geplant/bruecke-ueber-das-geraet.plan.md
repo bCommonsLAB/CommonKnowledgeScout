@@ -1,14 +1,14 @@
 ---
 name: bruecke-ueber-das-geraet
 overview: "H6 — Die MCP-Brücke der Web-Instanz leitet Werkzeug-Aufrufe für eine Büro-Library (Speichertyp helfer) an ein verbundenes Gerät derselben Person weiter; das Gerät führt sie im eigenen Prozess aus. Ein Connector, die Weiche folgt aus der Library. Zweck: die Offline-Wellen H3b, H4b, T2 und F1–F4 über die Brücke prüfbar machen."
-status: in-arbeit
+status: gebaut
 todos:
   - id: h6a-bruecke-ueber-das-geraet
     content: "H6a — Warteschlange an der Web-Instanz, Abholen und Antworten für Geräte (Geräte-Schlüssel, E22), Weiche nach Library in der Brücke, Abholer in der App mit In-Memory-MCP, lesende Geräte-Werkzeuge mit Tests, ausgefuehrtAuf in jeder Antwort."
     status: completed
   - id: h6b-bruecke-ueber-das-geraet
-    content: "H6b — schreibende Werkzeuge und Aufträge über das Gerät (quelle_erschliessen, transformation_starten, job_status …), Protokoll auf dem Gerät, Weg für job_status ohne libraryId."
-    status: pending
+    content: "H6b — schreibende Werkzeuge und Aufträge über das Gerät (quelle_erschliessen, job_status …), Protokoll an der Web-Instanz, job_status mit libraryId."
+    status: completed
 ---
 
 # H6 — Brücke über das Gerät
@@ -215,3 +215,50 @@ der Weg aus dem MCP-Werkzeug dorthin führt, ist je Werkzeug zu prüfen.
 gelaufen; der Abholer zieht über `instrumentation.ts` die Werkzeuge in den
 Server-Teil der App (Schicht `instrument` gehört zu `serverOnly`, also geht
 `server-only`). Warteschlange nur mit MongoDB.
+
+## 10. Gebaut (H6b, 11.12.2026)
+
+Zweig `claude/h6b-bruecke-schreiben-auftraege` (setzt auf H6a auf). Löst die
+vier Gründe aus §9:
+
+- **Recht vor der Weiterleitung:** `GERAETE_WERKZEUGE` ist eine Liste mit
+  Rechtestufe je Werkzeug (`lesen` | `mitgestalten`). Die Weiche prüft sie mit
+  `libraryMitRecht` aus `fern-rechte.ts` (dieselbe Prüfung wie die
+  Fern-Route), bevor sie einstellt; ohne Recht ein Fehler, kein Auftrag.
+- **Protokoll an der Web-Instanz:** Auf dem Gerät führt der Abholer jeden
+  Auftrag in `protokollBeiDerWebInstanz` aus; `mitProtokoll` schreibt dann
+  ausdrücklich nicht. Den Eintrag schreibt die Web-Instanz (B7) mit
+  `ausgefuehrtAuf`, `pfad`, `sourceId`, `folderId`.
+- **`job_status` ohne Library:** neuer optionaler Parameter `libraryId`. Mit
+  ihm leitet die Weiche bei einer Büro-Library ans Gerät weiter, und der
+  Auftrag muss zu dieser Library gehören. Ohne ihn sucht die Web-Instanz nur
+  bei sich; ein unbekannter Auftrag nennt den Weg („Büro-Library: mit
+  libraryId erneut“). Kein Merken von `jobId`s, kein Raten.
+- **Auftragsweg:** `quelle_erschliessen` legt den Auftrag auf dem Gerät über
+  `ExternalJobsRepository.create` → `verlangeAnlegenHier` →
+  `pruefeAuftragAufDemGeraet` an, denselben Weg wie die App (Audio, Video, PDF,
+  Office). Getestet mit PGlite: Auftrag in der Datenbank des Geräts, im Pool
+  der Installation; `job_status`, `job_liste`, `job_abbrechen` finden ihn.
+
+**Neu auf der Liste** (je ein Test gegen echten Ordner bzw. PGlite,
+`tests/unit/mcp/geraete-werkzeuge-schreiben.test.ts`,
+`geraete-werkzeuge-auftraege.test.ts`): `datei_anlegen`, `datei_schreiben`,
+`datei_patchen`, `datei_binaer_anlegen`, `ordner_anlegen`, `verschieben`,
+`kopieren` (Mitgestalten); `quelle_erschliessen`, `job_abbrechen`
+(Mitgestalten); `job_status`, `job_liste` (Lesen). Werkzeugsatz 2.120.0.
+
+**Befund nebenbei:** `verschieben` las nach Umzug und Umbenennen die alte
+Kennung und meldete bei pfadbasierten Kennungen (Ordner auf dem Gerät, auch
+lokale Libraries) „Datei nicht gefunden“, obwohl verschoben war. Jetzt nach
+dem Umzug neu aufgelöst, nach dem Umbenennen dessen Ergebnis.
+
+**Nicht auf der Liste:** `transformation_starten` (Auftrag der Art `text`,
+den das Gerät nach H4b ablehnt); `sammeldatei_anlegen`, `index_aktualisieren`,
+`twins_pruefen`, `bestand_pruefen`, `freigabe_wechseln`, `artefakt_lesen`
+(auf dem Gerät nicht geprüft). Sie laufen an der Web-Instanz und scheitern
+dort laut, wo sie die Dateien bräuchten.
+
+**Offen:** Live-Prüfung (§7: `quelle_erschliessen` → `job_status` mit
+`libraryId` → Twins und Index an der Web-Instanz); `pnpm build`; die Liste
+der nicht geprüften Werkzeuge; Transformation einer vorhandenen Datei auf dem
+Gerät (Auftragsart `text`, H4b).

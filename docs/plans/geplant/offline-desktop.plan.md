@@ -1331,6 +1331,12 @@ Brücke, Abholer mit In-Memory-MCP, `ausgefuehrtAuf`, Geräte in `bruecke_info`;
 auf dem Gerät laufen die lesenden Speicher-Werkzeuge. Schreibende Werkzeuge
 und Aufträge folgen mit H6b. Einzelheiten im Plan, §9. Nicht live geprüft.
 
+**Gebaut (H6b, 11.12.2026).** Zweig `claude/h6b-bruecke-schreiben-auftraege`.
+Schreibende Speicher-Werkzeuge, `quelle_erschliessen`, `job_status` (mit
+`libraryId`), `job_liste`, `job_abbrechen` über das Gerät; Recht je Werkzeug
+vor dem Weiterleiten; Protokoll an der Web-Instanz. Plan §10. Nicht live
+geprüft.
+
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
 Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt
