@@ -892,7 +892,11 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   an der Web-Instanz, Abschnitte erst als Entwurf, Status aus dem
   gespeicherten Meta-Dokument; Bilder an die Web-Instanz, Original und
   Anhänge noch nicht; nicht live geprüft (Plan §6 „Gebaut (H4b-4)“).
-  Geplant: Live-Prüfung der Wellen T2 bis H4b-4 durch den Owner (Secretary
+  Geplant: H6 Brücke über das Gerät (11.12., E22, Plan
+  [`bruecke-ueber-das-geraet`](plans/geplant/bruecke-ueber-das-geraet.plan.md)):
+  Aufrufe der Brücke für eine Büro-Library laufen auf dem verbundenen Gerät,
+  damit die Live-Prüfung über die Brücke geht;
+  Live-Prüfung der Wellen T2 bis H4b-4 durch den Owner (Secretary
   mit T1c, Büro mit zwei Rechnern), Original und Anhänge einer Büro-Library
   in die Medienablage der Web-Instanz, Messung Z2 auf dem NAS (E12, Owner
   am Ende im Büro), E15, H5;
