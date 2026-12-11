@@ -19,6 +19,7 @@
 
 import { createMcpHandler } from 'mcp-handler'
 import { checkMcpRequestAuthWithAccountKeys, mcpAuthFailureResponse } from '@/lib/mcp/auth'
+import { mitGeraeteWeiche } from '@/lib/mcp/geraete-weiche'
 import { runWithMcpUser } from '@/lib/mcp/request-context'
 import { registerKnowledgeScoutTools } from '@/lib/mcp/tools'
 import { TOOLSET_VERSION } from '@/lib/mcp/tools-info'
@@ -28,7 +29,8 @@ export const maxDuration = 600
 
 const handler = createMcpHandler(
   (server) => {
-    registerKnowledgeScoutTools(server)
+    // Welle H6: Die Weiche leitet Aufrufe fuer Buero-Libraries an ein Geraet weiter.
+    registerKnowledgeScoutTools(mitGeraeteWeiche(server))
   },
   // A2: Version = Werkzeugsatz-Version — macht veraltete Client-Toollisten im Handshake sichtbar.
   { serverInfo: { name: 'knowledgescout', version: TOOLSET_VERSION } },

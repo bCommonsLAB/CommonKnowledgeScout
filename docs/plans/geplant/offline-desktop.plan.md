@@ -30,6 +30,9 @@ todos:
   - id: l6-server-code-aus-browser
     content: "L6 — Server-Code aus dem Browser-Bündel: Speicher-Fabrik in Browser- und Server-Teil (getServerStorageFactory), server-only an Treibern, Repositories, db und Verbindung, Sonderregeln für MongoDB/PostgreSQL/PGlite in next.config.js gestrichen, Gewichts-Test des Grundstocks (Regel 4). Gebaut 07.12.2026."
     status: completed
+  - id: h6-bruecke-ueber-das-geraet
+    content: "H6 — Brücke über das Gerät: MCP-Aufrufe einer Büro-Library an ein verbundenes Gerät weiterleiten und dort ausführen (E22). Plan bruecke-ueber-das-geraet."
+    status: pending
   - id: p7-uebernahme
     content: "P7 — Datenübernahme des Servers, Cutover, Mongo-Skripte archivieren, Docs und Contracts umschreiben (aus der Analyse)."
     status: pending
@@ -1313,6 +1316,21 @@ darf Kopien interner Dateien nicht hochladen.
 - Sammeldateien: Der Wechsel gilt der Sammeldatei, nicht ihren Quellen.
 - Nicht live geprüft (Azure, echte Library, Ingest-Auftrag).
 
+### H6 — Brücke über das Gerät (E22, geplant 11.12.2026)
+
+Die MCP-Brücke der Web-Instanz leitet Werkzeug-Aufrufe für eine Büro-Library
+(Speichertyp `helfer`) an ein verbundenes Gerät derselben Person weiter; das
+Gerät führt sie im eigenen Prozess aus und antwortet mit `ausgefuehrtAuf`.
+Ein Connector, die Weiche folgt aus der Library. Zweck: H3b, H4b, T2 und
+F1–F4 über die Brücke prüfbar machen. Eigener Plan:
+[`bruecke-ueber-das-geraet`](bruecke-ueber-das-geraet.plan.md).
+
+**Gebaut (H6a, 11.12.2026).** Zweig `claude/h6-bruecke-ueber-das-geraet`.
+Warteschlange, Abholen und Antworten (E22, Nachtrag ADR 0008), Weiche in der
+Brücke, Abholer mit In-Memory-MCP, `ausgefuehrtAuf`, Geräte in `bruecke_info`;
+auf dem Gerät laufen die lesenden Speicher-Werkzeuge. Schreibende Werkzeuge
+und Aufträge folgen mit H6b. Einzelheiten im Plan, §9. Nicht live geprüft.
+
 ### Leicht bleiben (aus der Ladezeiten-Analyse, 07.12.2026)
 
 Owner-Ziel: Auch mit fünf Betriebsarten bleibt die Anwendung leicht und lädt
@@ -1412,6 +1430,7 @@ Zwei Wellen daraus gehören hierher:
 | F4 Wechsel der Freigabe (Löschen in der Medienablage) | F3 | 1 Welle (gebaut 08.12.2026, nicht live geprüft) | Opus |
 | H4b Aufträge auf dem Gerät (Pool je Rechner, Secretary) | H4, T2, F1, H3b | 4 Wellen (H4b-1 gemergt #607: Audio/Video; H4b-2 gemergt #609: PDF/Office, Bilder, Panel; H4b-3 gemergt #610: Transformation, Audio/Video mit Ticket als Auftrag; H4b-4 gebaut 09.12.2026: Index an der Web-Instanz nach E17 a, braucht Secretary T1c) | Opus |
 | L7 Desktop-Start ohne Warten | O3 | 1 Welle (gebaut 08.12.2026) | Opus |
+| H6 Brücke über das Gerät (Plan `bruecke-ueber-das-geraet`) | H3b, H4b, E22 | 1 Welle, notfalls H6a/H6b (geplant 11.12.2026) | Opus |
 | P7 Übernahme Server | P6 | 1 Welle plus Umstellungsfenster | Opus |
 
 O0, O1 und O2 können parallel laufen. Insgesamt rund 11 bis 16 Wellen. Ohne
@@ -1440,6 +1459,7 @@ doppelte Pflege.
 | E15 | (Befund E14, 07.12.2026) `isModeratorOrOwner` hat denselben Fehler: Der Owner-Teil fragt `getLibrary`, also darf jede lesende Person z. B. Dokumente aus dem Index löschen und publizieren (`docs/delete`, `docs/publish`, ~23 Stellen). Co-Creators kommen heute nur über diesen Fehler durch. Welche Rollen je Stelle (Moderation: Zugriffsanfragen; Mitgestalten: Publizieren, Löschen)? | eigene Welle wie E14: je Stelle Moderation oder Mitgestalten, dann `getLibrary` als Owner-Prüfung entfernen |
 | E16 | (08.12.2026) Wozu wird eine Datei verarbeitet? Bisher gilt alles als „wird veröffentlicht“, Bilder und Original gehen in die öffentliche Medienablage. | **entschieden 08.12.2026:** Freigabe je Datei `intern` oder `oeffentlich` (Vorgabe), Schalter im Dialog des ersten Twins, Mindest-Freigabe je Library; der Kreis (Me, We, Us) kommt von der Library. Wellen F1–F4 (Abschnitt 6). Ort des Feldes: Transkript, dazu die Transformation (F1, F2 und F3 gebaut 08.12.2026; „intern“ wählbar seit F3). Nach Empfehlung entschieden mit F3: interne Dateien einer öffentlichen Library erscheinen nicht in der Galerie für Besucher (nur der Kreis der Library, wie Entwürfe); kein Bild in der Galerie bei „intern“ außer einem einzeln freigegebenen Cover |
 | E17 | (Befund H4b-3, 09.12.2026) Index einer Büro-Library: Wo entstehen die Einbettungen, und wohin gehört der Index? Der Secretary nahm für `/api/rag/embed-text` kein Ticket an (T1b). Optionen siehe unter der Tabelle. | **entschieden 09.12.2026: (a)** Der Index liegt an der Web-Instanz. Das Gerät rechnet die Einbettungen per Ticket (Secretary T1c, „sofort“) und schickt Abschnitte samt Vektoren über die Leitung; die Web-Instanz schreibt sie ohne Sprachmodell. Gebaut in H4b-4 (Abschnitt 6) |
+| E22 | (11.12.2026) Darf die Web-Instanz Aufrufe der MCP-Brücke an ein Gerät weiterleiten? Dafür müsste der Geräte-Schlüssel neben `/api/geraete/fern` zwei Routen der Gegenrichtung erreichen (Abholen, Antworten). | **entschieden 11.12.2026** mit dem Auftrag zu H6: ja, nur für Aufträge an genau dieses Gerät und nur an Geräte der Person des MCP-Schlüssels; Nachtrag zu ADR 0008 in H6. Plan [`bruecke-ueber-das-geraet`](bruecke-ueber-das-geraet.plan.md) |
 
 **Optionen zu E10 (aus Welle H4, 08.12.2026).** H4 hat gebaut, was nicht
 daran hängt: Für eine Library, deren Dateien die Web-Instanz selbst

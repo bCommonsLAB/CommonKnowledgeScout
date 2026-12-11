@@ -257,3 +257,39 @@ nicht auf jedes verbundene Gerät übergehen.
 Die Beschränkung auf einzelne Libraries kommt später (Frage 4 in
 `analysis/helfer-schnittstelle-pruefung.md`). Die offene Kante des
 MCP-Schlüssels bleibt unverändert und wird nicht vererbt.
+
+## Nachtrag 2026-12-11 (Owner-Entscheidung E22, bindend): Brücke über das Gerät
+
+Die MCP-Brücke der Web-Instanz darf Werkzeug-Aufrufe für eine Büro-Library
+(Speichertyp `helfer`, die Web-Instanz liest die Dateien nicht selbst) an ein
+verbundenes Gerät weiterleiten (Plan `bruecke-ueber-das-geraet`, Welle H6).
+Dafür erreicht der Geräte-Schlüssel **zusätzlich** zu `POST /api/geraete/fern`
+zwei Routen der Gegenrichtung:
+
+- `POST /api/geraete/bruecke/abholen`: ausgehende Abfrage des Geräts
+  (Long-Poll, rund 25 s), liefert höchstens einen Auftrag **an genau dieses
+  Gerät** und vermerkt den Herzschlag.
+- `POST /api/geraete/bruecke/antwort`: Ergebnis zu einem Auftrag **genau
+  dieses Geräts**; ein fremder Auftrag wird mit 403 abgelehnt.
+
+Regeln:
+
+- **Nur Geräte der Person des MCP-Schlüssels.** Die Weiche wählt unter den
+  Geräten der Person, deren MCP-Kontoschlüssel den Aufruf stellt; Geräte
+  anderer Personen bekommen nie einen Auftrag.
+- **Recht vor der Weiterleitung.** Die Web-Instanz prüft das Recht des
+  Werkzeugs wie bisher (mindestens Lesen der Library), bevor sie den Auftrag
+  einstellt. Auf dem Gerät gelten danach seine eigenen Wege (Fern-Aufrufe
+  mit Rechteprüfung je Aufruf). Der Schlüssel bringt weiterhin keine eigenen
+  Rechte mit.
+- **Kein Ausweichen.** Ist kein passendes Gerät online, kommt ein Fehler mit
+  Klartext, nie eine Ausführung an der Web-Instanz.
+- **Keine Route auf dem Gerät.** Das Gerät öffnet nichts; `/api/mcp` bleibt in
+  der App (Modus `lokal`) gesperrt. Es führt den Auftrag im eigenen Prozess
+  aus (In-Memory-MCP).
+- **Protokoll:** Kennungen und Werkzeugname, nie Schlüssel, Argumente oder
+  Dateiinhalte. Die MCP-Brücke nimmt den Geräte-Schlüssel weiterhin nicht an.
+
+Die offene Kante oben bleibt: Der Geräte-Schlüssel gilt für alle Libraries
+der Person; die Weiche schränkt die Aufträge auf Libraries ein, für die das
+Gerät beim Abholen einen geprüften Ordner meldet.

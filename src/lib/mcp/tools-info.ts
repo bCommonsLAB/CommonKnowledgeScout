@@ -18,10 +18,11 @@
 
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { jsonResult } from './tool-shared'
+import { geraeteFuerInfo } from './bruecke-info-geraete'
+import { jsonResult, mcpUserEmail } from './tool-shared'
 
 /** Version des Werkzeugsatzes — bei jeder Werkzeug-/Schema-Aenderung erhoehen. */
-export const TOOLSET_VERSION = '2.118.0'
+export const TOOLSET_VERSION = '2.119.0'
 
 /** Soll-Liste der Werkzeuge (Reihenfolge = Registrierung in tools.ts). */
 export const TOOL_NAMES = [
@@ -175,6 +176,7 @@ export const TOOL_NAMES = [
  * Werkzeug, aber vier Schema-Aenderungen).
  */
 export const NEU_IN_VERSION: readonly string[] = [
+  '2.119.0: BRUECKE UEBER DAS GERAET (Welle H6a, 11.12.2026). Kein neues Werkzeug. Bei einer Buero-Library (Dateien bei den Helfern, bibliotheken_auflisten → dateienLiegen: helfer) laufen ordner_listen, pfad_aufloesen, stat, datei_lesen, datei_binaer_lesen und speicher_info auf einem verbundenen Geraet der Person (Desktop-App mit gewaehltem und geprueftem Ordner); die Web-Instanz stellt den Auftrag ein und wartet hoechstens 50 s. NEUER OPTIONALER PARAMETER geraet (Kennung oder Name) an diesen sechs Werkzeugen, nur noetig, wenn mehrere Geraete online sind; bei einer anderen Library ist er ein Fehler. Kein Ausweichen: kein Geraet online → Fehler mit letztem Kontakt, mehrere → Fehler mit Liste. NEUES ANTWORTFELD ausgefuehrtAuf in jeder Antwort, die ein JSON-Objekt ist ("web" oder { geraet, kennung }), immer auch in _meta; Fehler eines Geraets nennen es im Text. NEUES FELD geraete in bruecke_info (Name, Kennung, online, letzterKontakt, bediente Libraries, werkzeugeAufDemGeraet), NEUES FELD dateienLiegen (web | helfer) in bibliotheken_auflisten. Schreibende Werkzeuge und Auftraege (quelle_erschliessen, job_status …) laufen bei Buero-Libraries noch NICHT ueber das Geraet (H6b); sie scheitern dort laut mit dem Zusatz, dass das Werkzeug nicht ueber das Geraet laeuft.',
   '2.118.0: NEUES WERKZEUG freigabe_wechseln (E16, Welle F4, 08.12.2026). Wechselt die Freigabe einer Datei mit Twin. oeffentlich → intern LOESCHT in der Medienablage alles zur Datei ausser einzeln freigegebenen Bildern, schreibt freigabe in alle Twins, nimmt die geloeschten Adressen aus Twins und Lesersicht und startet einen Ingest-Auftrag; ohne bestaetigt: true kommt nur die Rueckfrage (ergebnis rueckfrage, text) — dem Menschen vorlegen. intern → oeffentlich nur, wenn die Mindest-Freigabe der Library es erlaubt; der Ingest-Auftrag laedt nach (lesersicht.ingestJobId). intern → intern raeumt Reste auf. Recht: Besitzerin und Co-Creators. Geaenderter Text: ein abweichender Wunsch freigabe an quelle_erschliessen und transformation_starten verweist jetzt auf freigabe_wechseln; dokument_felder_setzen sperrt das Feld freigabe weiter.',
   '2.117.0: FREIGABE INTERN IST WAEHLBAR (E16, Welle F3, 08.12.2026). Kein neues Werkzeug. freigabe: intern an quelle_erschliessen und transformation_starten wird jetzt ANGENOMMEN (vorher bis F3 abgewiesen). Bei intern: die Transformation erzeugt kein Cover (Trace cover_image_freigabe_gesperrt), index_aktualisieren und dokument_publizieren publizieren nur Text, Metadaten und Vektoren (kein Original, keine Anhaenge, keine Bilder in der Medienablage), der Secretary laeuft ohne Zwischenspeicher. Ausnahme: einzeln freigegebene Bilder, NEUES FLACHES FELD freigegebene_bilder (Liste von Dateinamen aus dem Twin-Ordner) am Twin, zu setzen mit dokument_felder_setzen listen: { freigegebene_bilder: ["img-0.jpeg"] }, wirksam mit dem naechsten index_aktualisieren. Interne Dateien sieht in Galerie, Chat und doc-meta nur der Kreis der Library (wer Entwuerfe sieht: Owner, Mitglieder, freigegebene Leser). dokument_felder_setzen: Feld freigabe ist GESPERRT (der Wechsel der Freigabe ist Welle F4).',
   '2.116.0: FREIGABE BEIM ERSCHLIESSEN (E16, Welle F2, 08.12.2026). Kein neues Werkzeug. NEUER OPTIONALER PARAMETER freigabe (oeffentlich | intern) an quelle_erschliessen und transformation_starten; WEGLASSEN ist der Normalfall: Hat die Datei schon einen Twin, gilt dessen Wert (ein anderer Wunsch wird abgewiesen, der Wechsel kommt mit F4), sonst die Mindest-Freigabe der Library. intern weist der Server bis Welle F3 ab. NEUES ANTWORTFELD jobs[].freigabe. Auftraege ohne Wert (auch sammeldatei_anlegen, Wizard, Secretary-Routen) entscheidet die Start-Route mit derselben Regel und speichert den Wert am Auftrag (Trace freigabe_entschieden); ein neues Transkript uebernimmt so den Wert des alten. Bei intern geht beim Extrahieren nichts in die Medienablage: Bilder und Seitenbilder bleiben im Twin-Ordner (Fragmente mit fileId, ohne url; im Text relative Pfade _Quelle.pdf/img-0.jpeg). bibliothek_aus_verzeichnis medien: NEUER ZEILENSTAND nicht-freigegeben (Kopie einer internen Datei bleibt im Ordner) und NEUES FELD ohneBekannteFreigabe (Kopien, zu denen diese Instanz noch keinen Twin kennt; nach der Bestandsregel geladen).',
@@ -305,7 +307,8 @@ export function registerInfoTool(server: McpServer): void {
       description:
         'Nennt Werkzeugsatz-Version und Soll-Toolliste des Servers. Weicht die eigene Sicht ab ' +
         '(fehlende/andere Werkzeuge), ist die Toolliste der Desktop-App veraltet — den Menschen ' +
-        'bitten, die Erweiterung aus- und wieder einzuschalten. neuInDieserVersion nennt die letzten ' +
+        'bitten, die Erweiterung aus- und wieder einzuschalten. geraete nennt die verbundenen Geraete der Person ' +
+        '(online, letzter Kontakt, bediente Buero-Libraries). neuInDieserVersion nennt die letzten ' +
         `${NEU_IN_VERSION_KURZ} Versionen; die ganze Geschichte nur mit alleVersionen=true (gross). Liest nur.`,
       inputSchema: {
         alleVersionen: z.boolean().optional().describe('true = ganze Versionsgeschichte (rund 50 kB); weglassen = die letzten Versionen'),
@@ -316,6 +319,8 @@ export function registerInfoTool(server: McpServer): void {
       const alle = alleVersionen === true
       return jsonResult({
         toolsetVersion: TOOLSET_VERSION,
+        // Welle H6: verbundene Geraete der Person und was auf ihnen laeuft.
+        geraete: await geraeteFuerInfo(mcpUserEmail()),
         werkzeuge: TOOL_NAMES,
         neuInDieserVersion: alle ? NEU_IN_VERSION : NEU_IN_VERSION.slice(0, NEU_IN_VERSION_KURZ),
         aeltereVersionen: alle ? 0 : Math.max(0, NEU_IN_VERSION.length - NEU_IN_VERSION_KURZ),

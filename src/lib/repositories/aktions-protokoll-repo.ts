@@ -61,6 +61,11 @@ export interface AktionsProtokollEintrag {
   pfad?: string
   /** Betroffene Quelle, soweit die Aktion eine meint. */
   sourceId?: string
+  /**
+   * Wo die Aktion lief, wenn nicht an der Web-Instanz (Welle H6, B7): Geraet
+   * mit Name und Kennung bei einer Buero-Library, die ueber die Weiche ging.
+   */
+  ausgefuehrtAuf?: string
   /** WARUM — der eigentliche Zweck dieses Protokolls. */
   begruendung: string
   status: 'ok' | 'fehler'
