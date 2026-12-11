@@ -11,16 +11,22 @@
  * H6a (11.12.2026): lesende Speicher-Werkzeuge. H6b (11.12.2026): schreibende
  * Speicher-Werkzeuge, `quelle_erschliessen` (Auftrag in der Datenbank des
  * Geraets, H4b) und die Sicht darauf (`job_status` mit `libraryId`,
- * `job_liste`, `job_abbrechen`). Das Aktions-Protokoll schreibt die
- * Web-Instanz (`protokollBeiDerWebInstanz`).
+ * `job_liste`, `job_abbrechen`). H6c (11.12.2026): `transformation_starten`
+ * mit dem Auftragsbauer des Dialogs (`transformation-geraet.ts`),
+ * `artefakt_lesen`, `twins_pruefen` (nur pruefen), `index_aktualisieren`
+ * (Index-Auftrag, H4b-4). Das Aktions-Protokoll schreibt die Web-Instanz
+ * (`protokollBeiDerWebInstanz`).
  *
- * Bewusst NICHT auf der Liste: `transformation_starten` legt einen Auftrag
- * der Art `text` an, den das Geraet nach H4b nicht annimmt;
- * `sammeldatei_anlegen`, `index_aktualisieren`, `twins_pruefen`,
- * `bestand_pruefen`, `freigabe_wechseln` und `artefakt_lesen` sind auf dem
- * Geraet noch nicht geprueft. Sie laufen an der Web-Instanz; brauchen sie
- * dort die Dateien einer Buero-Library, scheitern sie laut, und die Weiche
- * sagt dazu, dass das Werkzeug nicht ueber das Geraet laeuft.
+ * Bewusst NICHT auf der Liste (Begruendung je Werkzeug):
+ * - `sammeldatei_anlegen`: transformiert die Sammeldatei als Auftrag der Art
+ *   `text` (Markdown), den das Geraet nach H4b nicht annimmt.
+ * - `bestand_pruefen`: liest auf dem Geraet eine Domaene ohne Weg ueber die
+ *   Web-Instanz (wirft dort laut); braeuchte einen neuen Fern-Aufruf.
+ * - `freigabe_wechseln`: loescht in der Medienablage der Web-Instanz; auf dem
+ *   Geraet traefe es die eigene Ablage, ein Weg ueber die Leitung fehlt.
+ * Sie laufen an der Web-Instanz; brauchen sie dort die Dateien einer
+ * Buero-Library, scheitern sie laut, und die Weiche sagt dazu, dass das
+ * Werkzeug nicht ueber das Geraet laeuft.
  */
 
 /**
@@ -53,6 +59,12 @@ export const GERAETE_WERKZEUGE: ReadonlyMap<string, GeraeteRecht> = new Map<stri
   ['job_status', 'lesen'],
   ['job_liste', 'lesen'],
   ['job_abbrechen', 'mitgestalten'],
+  // H6c: Transformation mit dem Auftragsbauer des Dialogs (Art der Quelle, nur Vorlage).
+  ['transformation_starten', 'mitgestalten'],
+  // H6c: Twins lesen und pruefen (Twins ueber die Leitung, Ordner dieses Rechners), Index-Auftrag (H4b-4).
+  ['artefakt_lesen', 'lesen'],
+  ['twins_pruefen', 'lesen'],
+  ['index_aktualisieren', 'mitgestalten'],
 ])
 
 /** Speichertyp „Dateien bei den Helfern“: Die Web-Instanz liest die Dateien nicht selbst. */

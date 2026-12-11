@@ -55,7 +55,7 @@ const FAELLE: Record<string, { argumente: Record<string, unknown>; erwartet: Reg
 
 describe('jedes Werkzeug auf GERAETE_WERKZEUGE traegt auf dem Geraet', () => {
   it('die Liste ist genau die Summe der belegten Werkzeuge; die lesenden haben hier je einen Fall', () => {
-    expect([...GERAETE_WERKZEUGE.keys()].sort()).toEqual([...GEPRUEFT.lesen, ...GEPRUEFT.schreiben, ...GEPRUEFT.auftraege].sort())
+    expect([...GERAETE_WERKZEUGE.keys()].sort()).toEqual([...GEPRUEFT.lesen, ...GEPRUEFT.schreiben, ...GEPRUEFT.auftraege, ...GEPRUEFT.twinsUndIndex].sort())
     expect(Object.keys(FAELLE).sort()).toEqual([...GEPRUEFT.lesen].sort())
     for (const name of GEPRUEFT.lesen) expect(GERAETE_WERKZEUGE.get(name)).toBe('lesen')
   })
