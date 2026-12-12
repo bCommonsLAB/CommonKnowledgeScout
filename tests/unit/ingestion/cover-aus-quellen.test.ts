@@ -21,7 +21,7 @@ const eigener: QuellenTwin = { sourceId: 'sammel', sourceName: 'Vortrag.md', fra
 const audio: QuellenTwin = { sourceId: 'audio', sourceName: 'Vortrag.mp3', fragments: [], eigener: false }
 
 describe('waehleCover', () => {
-  it('nimmt die zweite Seite der Folien-PDF, page-render als Cover, thumbnail als Vorschau', () => {
+  it('nimmt die erste Seite der Folien-PDF (Titelfolie), page-render als Cover, thumbnail als Vorschau', () => {
     const folien: QuellenTwin = {
       sourceId: 'folien', sourceName: 'Folien.pdf', eigener: false,
       fragments: [...seiten('thumbnail', 5, 'https://b/f'), ...seiten('page-render', 5, 'https://b/f')],
@@ -29,13 +29,13 @@ describe('waehleCover', () => {
     const flyer: QuellenTwin = { sourceId: 'flyer', sourceName: 'Einladung.pdf', eigener: false, fragments: seiten('thumbnail', 1, 'https://b/e') }
     const cover = waehleCover(ordneQuellen(eigener, [audio, flyer, folien]))
     expect(cover).toEqual({
-      coverImageUrl: 'https://b/f/page_002.jpeg',
-      coverThumbnailUrl: 'https://b/f/preview_002.jpeg',
-      quelle: 'slides', sourceId: 'folien', sourceName: 'Folien.pdf', page: 2,
+      coverImageUrl: 'https://b/f/page_001.jpeg',
+      coverThumbnailUrl: 'https://b/f/preview_001.jpeg',
+      quelle: 'slides', sourceId: 'folien', sourceName: 'Folien.pdf', page: 1,
     })
   })
 
-  it('faellt bei einseitiger Folien-PDF auf Seite 1 zurueck und nimmt thumbnail, wenn page-render fehlt', () => {
+  it('nimmt thumbnail, wenn page-render fehlt', () => {
     const folien: QuellenTwin = { sourceId: 'folien', sourceName: 'Folien.pdf', eigener: false, fragments: seiten('thumbnail', 1, 'https://b/f') }
     const cover = waehleCover(ordneQuellen(eigener, [folien]))
     expect(cover?.coverImageUrl).toBe('https://b/f/preview_001.jpeg')
@@ -50,7 +50,23 @@ describe('waehleCover', () => {
     expect(cover).toMatchObject({ coverImageUrl: 'https://b/e/page_001.jpeg', quelle: 'flyer', page: 1 })
   })
 
-  it('liefert null ohne PDF-Quelle mit Seitenbildern und ignoriert den eigenen Twin', () => {
+  it('nimmt beim einzelnen PDF die erste Seite des Dokuments selbst (Befund 12.12.: Buch bekam das Lizenz-Logo)', () => {
+    const buch: QuellenTwin = {
+      sourceId: 'buch', sourceName: 'Die Welt der Commons.pdf', eigener: true,
+      fragments: [{ name: 'img-0.jpeg', url: 'https://b/logo.jpeg' }, ...seiten('page-render', 3, 'https://b/b'), ...seiten('thumbnail', 3, 'https://b/b')],
+    }
+    expect(waehleCover(ordneQuellen(buch, []))).toEqual({
+      coverImageUrl: 'https://b/b/page_001.jpeg', coverThumbnailUrl: 'https://b/b/preview_001.jpeg',
+      quelle: 'own_pdf', sourceId: 'buch', sourceName: 'Die Welt der Commons.pdf', page: 1,
+    })
+  })
+
+  it('ein PDF ohne Seitenbilder liefert kein eigenes Cover', () => {
+    const buch: QuellenTwin = { sourceId: 'buch', sourceName: 'Text.pdf', eigener: true, fragments: [{ name: 'img-0.jpeg', url: 'https://b/logo.jpeg' }] }
+    expect(waehleCover(ordneQuellen(buch, []))).toBeNull()
+  })
+
+  it('liefert null ohne PDF mit Seitenbildern und ignoriert eine eigene Sammeldatei (kein PDF)', () => {
     const eigenerMitBildern: QuellenTwin = { ...eigener, fragments: seiten('thumbnail', 3, 'https://b/s') }
     const pdfOhneBilder: QuellenTwin = { sourceId: 'p', sourceName: 'Unterlagen.pdf', eigener: false, fragments: [] }
     expect(waehleCover(ordneQuellen(eigenerMitBildern, [audio, pdfOhneBilder]))).toBeNull()
