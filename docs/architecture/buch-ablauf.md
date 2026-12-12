@@ -72,8 +72,8 @@ Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
 
 ## Ergebnis im Frontmatter
 
-- `chapters`: je Eintrag `title, level, order, startPage, endPage, pageCount,
-  startEvidence, summary, keywords, author?, startPageQuelle`
+- `chapters`: je Eintrag `title, level, order, overview, startPage, endPage,
+  pageCount, startEvidence, summary, keywords, author?, startPageQuelle`
 - `toc`: `title, page` (gedruckte Seite, sonst PDF-Seite), `level`
 - `pages`: letzte Seite laut Marker
 - `coverImageUrl`: nie vom Modell. Ein Bild auf PDF-Seite 1 (Scan) ist der
@@ -81,10 +81,41 @@ Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
   Fließtext des Transkripts steht (z. B. ein Lizenz-Logo im Impressum), wird
   nicht weitergetragen.
 
+## Überblicksebene (`overview`)
+
+Das Gerüst bleibt vollständig (alle Ebenen des Verzeichnisses). Für den
+Überblick markiert der Code einen Schnitt durch die echte Gliederung
+(`buch-ueberblick.ts`), ohne Sprachmodell und ohne erfundene Gruppen:
+
+1. Kandidat ist die oberste Inhaltsebene — Apparat (Register, Dank,
+   Verzeichnisse) zählt nicht mit, bleibt aber in `chapters`.
+2. Hat sie höchstens 3 Einträge (zu grob, z. B. „Teil I / Teil II") und die
+   nächste Ebene höchstens 12, geht der Schnitt eine Ebene tiefer. Ein Eintrag
+   ohne Kinder bleibt dabei selbst im Schnitt.
+3. Mehr als 12 Einträge auf der gewählten Ebene: Befund, kein Zusammenlegen.
+
+Ziel sind etwa 7 Einträge, höchstens 12 (`UEBERBLICK_HOECHSTENS`). Wer
+`overview` liest:
+
+- **Dokumentvektor** (`document-text-builder.ts`) und **Library-Übersicht**
+  (Retriever `summaries`, Modus Kapitel) nehmen nur die Überblicks-Einträge.
+  Vorher kappte der Retriever bei 8 Einträgen und sah bei einem Buch mit 72
+  Einträgen nur den Anfang.
+- **Buchansicht** zeigt die Überblicks-Einträge als Hauptpunkte; die
+  Unterkapitel mit ihren Zusammenfassungen klappen darunter auf.
+- **RAG-Antworten** bleiben unberührt: Die Chunks tragen den Volltext (der
+  Anhang mit dem ganzen Transkript, `ingest-source-appendix.ts`).
+
+Ältere Dokumente ohne `overview` verhalten sich wie bisher: Jeder Eintrag
+zählt (`ueberblicksKapitel` in `@ks/contracts`). Der Ingest trägt `level`,
+Seiten, `keywords` und `overview` in die `chapters` des Meta-Dokuments
+(`kapitel-gliederung.ts`); falsche Typen werden gemeldet, nicht ersetzt.
+
 ## Trace-Ereignisse (Span `template`)
 
 `buch_ablauf_entscheidung`, `buch_geruest`, `buch_aufruf` (je Block, hält den Job
-frisch), `buch_aufruf_wiederholt`, `buch_zusammenfassungen`, `buch_befunde`,
+frisch), `buch_aufruf_wiederholt`, `buch_zusammenfassungen`, `buch_ueberblick`
+(`tiefe`, `eintraege`, `kapitel`), `buch_befunde`,
 `buch_ganzes_start`, `buch_angewendet`, außerdem `chapters_source`.
 
 ## Kapitel-Vorrang (gilt für alle Vorlagen)

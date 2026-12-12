@@ -8,7 +8,7 @@
  * @module ingestion
  */
 
-import type { DocMeta } from '@ks/contracts'
+import { ueberblicksKapitel, type DocMeta } from '@ks/contracts'
 import { ingestKontextPaare, type IngestFacette } from './ingest-kontext'
 
 /** Felder, die der Embedding-Text selbst schreibt — nicht doppelt aus den Facetten. */
@@ -100,10 +100,12 @@ export function buildDocumentTextForEmbedding(
     parts.push(`${p.label}: ${p.text}`)
   }
 
-  // Chapter Summaries (wenn vorhanden)
-  const chapters = docMetaJsonObj.chapters as Array<{ title?: string; summary?: string }> | undefined
+  // Chapter Summaries (wenn vorhanden) — nur der Ueberblick (Buch-Ablauf: 7–12 Eintraege der
+  // obersten Gliederungsebene); 72 Detail-Eintraege verwaessern den Dokumentvektor. Der volle
+  // Text steht ohnehin in den Chunks.
+  const chapters = docMetaJsonObj.chapters as Array<{ title?: string; summary?: string; overview?: unknown }> | undefined
   if (chapters && Array.isArray(chapters) && chapters.length > 0) {
-    const chapterSummaries = chapters
+    const chapterSummaries = ueberblicksKapitel(chapters)
       .filter(ch => ch.summary && typeof ch.summary === 'string' && ch.summary.trim().length > 0)
       .map(ch => {
         const chapterTitle = ch.title && typeof ch.title === 'string' ? ch.title.trim() : ''

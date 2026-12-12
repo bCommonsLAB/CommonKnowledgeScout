@@ -11,6 +11,23 @@ export interface ChapterMetaEntry {
   endPage?: number;
   pageCount?: number;
   keywords?: string[];
+  /**
+   * Gehoert zur Ueberblicksebene (Buch-Ablauf, Owner 12.12.2026): etwa 7,
+   * hoechstens 12 Eintraege einer Schnittebene der echten Gliederung. Fehlt
+   * die Markierung an allen Eintraegen (aeltere Dokumente), gilt jeder als
+   * Ueberblick — siehe `ueberblicksKapitel`.
+   */
+  overview?: boolean;
+}
+
+/**
+ * Kapitel des Ueberblicks: die mit `overview: true`. Traegt kein Eintrag die
+ * Markierung (vor dem Buch-Ablauf entstanden), sind es alle — wie bisher.
+ * Genutzt von Dokumentvektor, Library-Uebersicht und Buchansicht.
+ */
+export function ueberblicksKapitel<T extends { overview?: unknown }>(kapitel: readonly T[]): T[] {
+  const markiert = kapitel.some((k) => typeof k.overview === 'boolean')
+  return markiert ? kapitel.filter((k) => k.overview === true) : [...kapitel]
 }
 
 /**

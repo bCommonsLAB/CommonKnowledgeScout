@@ -51,6 +51,13 @@ describe('fuehreBuchAblaufAus', () => {
     expect(ohne).toEqual(['Sachregister'])
     expect(e.chapters.find((c) => c.title === 'KAPITEL II – GESTALTEN')?.summary).toMatch(/t6/)
     expect(e.toc[0]).toEqual({ title: 'Vorwort', page: 3, level: 1 })
+    // Überblick: Einträge der obersten Ebene ohne Apparat, jeder mit Zusammenfassung.
+    expect(meldungen).toContain('buch_ueberblick')
+    const ueberblick = e.chapters.filter((c) => c.overview === true)
+    expect(ueberblick.length).toBeGreaterThan(0)
+    expect(ueberblick.every((c) => c.level === 1 && typeof c.summary === 'string' && c.summary.length > 0)).toBe(true)
+    expect(e.chapters.find((c) => c.title === 'Sachregister')?.overview).toBe(false)
+    expect(e.chapters.every((c) => typeof c.overview === 'boolean')).toBe(true)
   })
 
   it('schneidet bei kleinem Fenster in mehrere Aufrufe, keiner bekommt das ganze Buch', async () => {

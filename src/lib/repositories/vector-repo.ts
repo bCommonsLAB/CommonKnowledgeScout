@@ -1901,7 +1901,7 @@ export async function findDocSummaries(
   fileId: string
   fileName?: string
   chaptersCount?: number
-  chapters?: Array<{ title?: string; summary?: string }>
+  chapters?: Array<{ title?: string; summary?: string; overview?: boolean }>
   docSummary?: string  // Für Rückwärtskompatibilität
   summary?: string      // Neues Feld
   teaser?: string       // Neues Feld

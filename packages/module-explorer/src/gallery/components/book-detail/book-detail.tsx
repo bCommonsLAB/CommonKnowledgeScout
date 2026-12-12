@@ -26,6 +26,7 @@ import type { BookDetailData } from "../../../doc-meta/book-detail-mapper";
 import type { GalleryImageProps } from "../../contexts/gallery-host-context";
 import { classifyReference } from "../../lib/reference-format";
 import { ChapterAccordion } from "./chapter-accordion";
+import { kapitelGruppen } from "./kapitel-gruppen";
 import { AttachmentList } from "./attachment-list";
 import { BookMedia } from "./book-media";
 
@@ -194,7 +195,7 @@ export function BookDetail({ data, Bild, Markdown, kiHinweis, backLink }: BookDe
       {/* Kapitelübersicht VOR Markdown-Body */}
       {Array.isArray(data.chapters) && data.chapters.length > 0 && (
         <section className="bg-card border border-border rounded-lg p-5 mb-6">
-          <h2 className="text-sm font-semibold text-foreground mb-4 uppercase tracking-wide flex items-center gap-2"><BookOpen className="w-4 h-4" />Kapitelübersicht ({data.chapters.length})</h2>
+          <h2 className="text-sm font-semibold text-foreground mb-4 uppercase tracking-wide flex items-center gap-2"><BookOpen className="w-4 h-4" />Kapitelübersicht ({kapitelGruppen(data.chapters).length})</h2>
           <ChapterAccordion chapters={data.chapters} />
         </section>
       )}

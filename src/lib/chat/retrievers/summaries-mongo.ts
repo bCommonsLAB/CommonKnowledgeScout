@@ -26,6 +26,7 @@
  * - @/lib/chat/loader: Library context loading
  */
 
+import { ueberblicksKapitel } from '@ks/contracts'
 import type { ChatRetriever, RetrieverInput, RetrieverOutput, RetrievedSource } from '@/types/retriever'
 import { appendRetrievalStep as logAppend, markStepStart, markStepEnd } from '@/lib/logging/query-logger'
 import { getBaseBudget, canAccumulate, getTokenBudget, estimateTokensFromText, canAccumulateTokens } from '@/lib/chat/common/budget'
@@ -170,7 +171,9 @@ export const summariesMongoRetriever: ChatRetriever = {
       const hasMetadata = Object.keys(facetMetadata).length > 0
       
       if (mode === 'chapters') {
-        const ch = Array.isArray(d.chapters) ? d.chapters.slice(0, env.perDocChapterCap) : []
+        // Ueberblick vor dem Deckel: sonst naehme ein Buch mit voller Gliederung nur seine
+        // ersten Kapitel (Prueffall 12.12.: Vorwort bis Kapitel I von 72 Eintraegen).
+        const ch = Array.isArray(d.chapters) ? ueberblicksKapitel(d.chapters).slice(0, env.perDocChapterCap) : []
         
         for (const c of ch) {
           const title = typeof c?.title === 'string' ? c.title : undefined

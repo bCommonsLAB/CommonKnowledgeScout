@@ -21,6 +21,7 @@
 
 import { seitenAusTranskript } from './buch-seiten'
 import { findeInhaltsverzeichnis } from './buch-inhaltsverzeichnis'
+import { waehleUeberblick } from './buch-ueberblick'
 import { bildeGeruest, type GeruestEintrag } from './buch-geruest'
 import { leseVerzeichnisEintraege } from './buch-antworten'
 import { planeFenster } from './buch-fenster'
@@ -48,10 +49,11 @@ export function umschlagAusSeiteEins(seiten: Array<{ nr: number; text: string }>
   return m ? m[1] : null
 }
 
-function kapitelEintrag(e: GeruestEintrag, z: Zusammenfassung | undefined): Record<string, unknown> {
+function kapitelEintrag(e: GeruestEintrag, z: Zusammenfassung | undefined, overview: boolean): Record<string, unknown> {
   return {
     title: e.title,
     level: e.level,
+    overview,
     order: e.order,
     startPage: e.startPage,
     endPage: e.endPage,
@@ -106,9 +108,12 @@ export async function fuehreBuchAblaufAus(r: BuchRahmen, transkript: string, fen
   const zusammenfassung = (e: GeruestEintrag) => ergebnisse.get(`k${e.order}`) ?? ergebnisse.get(`t${e.order}`)
   const vorspannBis = bereich.bisSeite
   await r.melde('buch_zusammenfassungen', { aufrufe, kapitel: eintraege.length, mitZusammenfassung: eintraege.filter((e) => zusammenfassung(e)).length, befunde: befunde.length })
+  const ueberblick = waehleUeberblick(eintraege)
+  if (ueberblick.befund) befunde.push(ueberblick.befund)
+  await r.melde('buch_ueberblick', { tiefe: ueberblick.tiefe, eintraege: ueberblick.orders.size, kapitel: eintraege.length })
   return {
     eingabeGanzes: ganzesEingabe(eintraege, zusammenfassung, seiten, vorspannBis),
-    chapters: eintraege.map((e) => kapitelEintrag(e, zusammenfassung(e))),
+    chapters: eintraege.map((e) => kapitelEintrag(e, zusammenfassung(e), ueberblick.orders.has(e.order))),
     toc: eintraege.map((e) => ({ title: e.title, page: e.tocPage ?? e.startPage, level: e.level })),
     pages: geruest.seiten,
     befunde,
