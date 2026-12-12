@@ -50,7 +50,7 @@ export function isStampedTranscript(markdown: string): boolean {
 }
 
 /** Frontmatter, das eine Legacy-Transformation/Kombi-Datei markiert. */
-function hasTransformationFrontmatter(markdown: string): boolean {
+export function hasTransformationFrontmatter(markdown: string): boolean {
   return hasLeadingFrontmatter(markdown) && !isStampedTranscript(markdown)
 }
 
