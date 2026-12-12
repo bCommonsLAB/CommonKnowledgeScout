@@ -79,7 +79,8 @@ export function normalisiere(text: string): string {
 
 /** Zaehlt Saetze grob (Satzzeichen gefolgt von Leerraum oder Ende). */
 export function zaehleSaetze(text: string): number {
-  const ohneAbkuerzungen = text.replace(/\b(z|d|u|bzw|ca|vgl|S|Nr|Hg|hg|etc|usw|e\.g|i\.e)\.\s/g, '$1 ')
+  // Einzelbuchstaben („z. B.", „d. h.", Initialen) und gaengige Kuerzel beenden keinen Satz.
+  const ohneAbkuerzungen = text.replace(/(^|[\s(])(\p{L}|bzw|ca|vgl|Nr|Hg|hg|etc|usw|ebd|Abb|Kap)\.(?=\s)/gu, '$1$2')
   const treffer = ohneAbkuerzungen.match(/[.!?…](?=["“”»«')\]]*(\s|$))/g)
   return treffer ? treffer.length : 0
 }

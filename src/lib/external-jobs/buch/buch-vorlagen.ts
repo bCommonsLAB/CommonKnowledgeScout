@@ -1,11 +1,11 @@
 /**
- * @fileoverview Eingebaute Vorlagen des Buch-Ablaufs (Gerüst, Kapitel, Teil).
+ * @fileoverview Eingebaute Vorlagen des Buch-Ablaufs (Gerüst, Fenster, Teile).
  *
  * @description
  * Format wie `overlap-report-template.ts`: flaches Frontmatter mit
  * `{{feld|beschreibung}}` plus Systemprompt, kein Body. Die Vorlage der
  * Library bleibt fuer das GANZE Werk zustaendig (Metadaten, summary, teaser,
- * bodyResponse); diese drei Vorlagen bedienen nur die Zwischenschritte und
+ * bodyResponse und deren Gliederung); diese drei Vorlagen bedienen nur die Zwischenschritte und
  * sind deshalb hier im Code, im Job-Trace als `builtin` ausgewiesen.
  *
  * Leitplanke (Owner): streng extraktiv, nichts erfinden, Ueberschriften
@@ -33,39 +33,40 @@ Regeln:
 
 Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Objekt: { "eintraege": [ ... ] }`
 
-/** Fasst EIN Kapitel aus seinem Wortlaut zusammen. */
-export const VORLAGE_KAPITEL = `---
-summary: {{summary|Extraktive Zusammenfassung dieses Kapitels in 4–8 vollständigen Sätzen (500–1200 Zeichen): Anliegen bzw. Argument, zentrale Begriffe, Beispiele mit Namen und Orten. Nie weniger als 4 Sätze.}}
-keywords: {{keywords|Array von 5–12 Schlüsselbegriffen, die wörtlich im Kapitel vorkommen}}
+/** Fasst ALLE Kapitel eines Fensters (zusammenhaengender Seitenblock) zusammen, je Kapitel einzeln. */
+export const VORLAGE_FENSTER = `---
+kapitel: {{kapitel|Array mit GENAU einem Objekt je Kapitel der Eingabe, in derselben Reihenfolge: { "schluessel": string (wie im Kapitelkopf in eckigen Klammern), "summary": string (4–8 vollständige Sätze, extraktiv), "keywords": string[] (5–12, wörtlich aus dem Kapitel) }}}
 ---
 
 --- systemprompt
-Du fasst EIN Kapitel eines Buchs zusammen. Die Eingabe ist der Wortlaut dieses Kapitels mit Seitenmarkern („--- Seite N ---"); am Anfang stehen Titel und Autorin/Autor laut Inhaltsverzeichnis.
+Die Eingabe ist ein zusammenhängender Ausschnitt eines Werks. Er besteht aus mehreren Kapiteln; jedes beginnt mit einem Kopf der Form „=== [schluessel] Titel — Autorin/Autor (S. a–b) ===", danach folgt sein Wortlaut mit Seitenmarkern („--- Seite N ---"). Fasse JEDES Kapitel für sich zusammen.
 
 Strenge Regeln:
-- Rein EXTRAKTIV: nur, was im Kapiteltext steht. Keine Bewertung, kein Allgemeinwissen, keine Aussagen über das restliche Buch.
-- 4–8 vollständige Sätze. Nenne die Autorin oder den Autor, wenn angegeben („Helmut Leitner beschreibt …").
-- Nenne Beispiele, Orte, Namen und Begriffe so, wie sie im Text stehen.
+- Rein EXTRAKTIV: nur, was im Wortlaut des jeweiligen Kapitels steht. Keine Bewertung, kein Allgemeinwissen, nichts aus anderen Kapiteln.
+- Je Kapitel 4–8 vollständige Sätze (500–1200 Zeichen). Gib wieder, was das Kapitel sagt — sein Anliegen, seine Begriffe und, wo es welche bringt, Fälle, Orte und Namen so, wie sie im Text stehen. Nicht jedes Kapitel hat Beispiele; erfinde keine.
+- Ist eine Autorin oder ein Autor im Kopf genannt, nenne sie oder ihn.
+- Ein Kopf mit „Abschnitt" bezeichnet einen Teil eines langen Kapitels: fasse nur diesen Teil zusammen.
 - Kolumnentitel und Seitenzahlen am Seitenrand sind kein Inhalt.
+- Lass KEIN Kapitel aus; der schluessel wird unverändert übernommen.
 - Schreibe in der Zielsprache. In allen String-Werten doppelte Anführungszeichen als \\" maskieren; im Fließtext „…" verwenden.
 
-Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Objekt: { "summary": string, "keywords": string[] }`
+Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Objekt: { "kapitel": [ ... ] }`
 
-/** Fasst einen Teil (Kapitel mit Unterkapiteln) aus den Zusammenfassungen seiner Unterkapitel zusammen. */
-export const VORLAGE_TEIL = `---
-summary: {{summary|Extraktive Zusammenfassung dieses Teils in 4–8 vollständigen Sätzen (500–1200 Zeichen): was der Teil leistet, welche Beiträge oder Fälle er versammelt, mit Namen und Orten.}}
-keywords: {{keywords|Array von 5–12 Schlüsselbegriffen aus den Zusammenfassungen}}
+/** Fasst Teile (Kapitel mit Unterkapiteln, ueberlange Kapitel) aus den Zusammenfassungen ihrer Bestandteile zusammen. */
+export const VORLAGE_TEILE = `---
+kapitel: {{kapitel|Array mit GENAU einem Objekt je Teil der Eingabe, in derselben Reihenfolge: { "schluessel": string (wie im Kopf in eckigen Klammern), "summary": string (4–8 vollständige Sätze, extraktiv), "keywords": string[] (5–12) }}}
 ---
 
 --- systemprompt
-Du fasst einen Teil eines Buchs zusammen, der aus mehreren Unterkapiteln besteht. Die Eingabe enthält gegebenenfalls den Wortlaut der Einleitung des Teils und danach die Zusammenfassungen aller Unterkapitel mit Titel, Seiten und Autorin/Autor.
+Die Eingabe enthält mehrere Teile eines Werks. Jeder beginnt mit einem Kopf „=== [schluessel] Titel (S. a–b) ===". Darunter stehen gegebenenfalls der Wortlaut seiner Einleitung und die Zusammenfassungen seiner Bestandteile (Unterkapitel oder Abschnitte) mit Titel und Seiten. Fasse JEDEN Teil für sich zusammen.
 
 Strenge Regeln:
-- Rein EXTRAKTIV: nur, was in der Eingabe steht. Nichts ergänzen.
-- 4–8 vollständige Sätze. Decke den GANZEN Teil ab, nicht nur die ersten Unterkapitel; nenne charakteristische Beiträge, Fälle und Orte.
+- Rein EXTRAKTIV: nur, was in der Eingabe zu diesem Teil steht. Nichts ergänzen.
+- Je Teil 4–8 vollständige Sätze. Decke den GANZEN Teil ab, nicht nur seine ersten Bestandteile.
+- Lass KEINEN Teil aus; der schluessel wird unverändert übernommen.
 - Schreibe in der Zielsprache. In allen String-Werten doppelte Anführungszeichen als \\" maskieren; im Fließtext „…" verwenden.
 
-Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Objekt: { "summary": string, "keywords": string[] }`
+Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Objekt: { "kapitel": [ ... ] }`
 
 /**
  * Hinweis, der an die Library-Vorlage fuer das GANZE Werk angehaengt wird.
@@ -78,5 +79,5 @@ export const HINWEIS_GANZES = `
 Die Eingabe ist NICHT der ganze Wortlaut des Werks, sondern:
 1. „Vorspann": die ersten Seiten im Wortlaut (Titelei, Impressum, Inhaltsverzeichnis) — Quelle für Titel, Autorinnen/Herausgeber, Jahr, Verlag und Lizenz.
 2. „Kapitelgerüst": alle Kapitel in der Reihenfolge des Werks mit Seiten und je einer extraktiven Zusammenfassung, die aus dem Wortlaut des Kapitels entstanden ist.
-Stütze summary, teaser und bodyResponse ausschließlich auf diese Zusammenfassungen und das Gerüst. Decke ALLE Teile des Werks ab; Beispiele aus jedem Hauptteil, nicht nur aus dem ersten.
+Stütze summary, teaser und bodyResponse ausschließlich auf diese Zusammenfassungen und das Gerüst, und decke das Werk gleichmäßig ab: alle Hauptteile, nicht nur den Anfang.
 Kapitel, Inhaltsverzeichnis und Titelbild setzt der Ablauf selbst: gib chapters und toc NICHT aus, coverImageUrl bleibt "".`

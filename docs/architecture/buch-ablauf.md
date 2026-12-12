@@ -1,0 +1,78 @@
+# Buch-Ablauf: Kapitelgerüst aus der Quelle, Zusammenfassungen in Fenstern
+
+Stand 12.12.2026 · Code: `src/lib/external-jobs/buch/` · Tests: `tests/unit/external-jobs/buch/`
+
+## Wozu
+
+Lange Werke (Bücher, Sammelbände, Berichte mit Inhaltsverzeichnis) in **einem**
+Modellaufruf zu transformieren, liefert ein lückenhaftes Kapitelgerüst mit
+falschen Seiten, Zusammenfassungen, die am Anfang des Werks kleben („Lost in the
+Middle“), und ab etwa 700 Seiten einen Kontextüberlauf. Der Buch-Ablauf teilt
+die Arbeit so auf, dass kein Aufruf das ganze Werk sieht.
+
+## Einschalten
+
+Festes Feld in der Vorlage der Library:
+
+```yaml
+chapters_from_source: true        # Pflicht für den Ablauf; nur true/false, sonst Fehler
+chapters_window_chars: 200000     # optional, Fenstergröße in Zeichen (Vorgabe 200000 ≈ 50.000 Tokens)
+```
+
+Ohne das Feld läuft die Template-Phase wie bisher (ein Aufruf).
+
+## Schritte
+
+1. **Gerüst.** Der Code findet das Inhaltsverzeichnis in den vorderen Seiten
+   (sonst die Markdown-Überschriften des Texts, ausgewiesen als
+   `quelle: ueberschriften`). Ein kleiner Aufruf liest die Einträge (Titel
+   wörtlich, Ebene, gedruckte Seite, Autorin/Autor, `inhalt`/`apparat`).
+   Der Code prüft danach:
+   - Titel, die nicht wörtlich im Verzeichnis stehen, werden verworfen (Befund).
+   - Gedruckte Seiten werden über den häufigsten Versatz zu PDF-Seiten
+     (`--- Seite N ---`), die Startseite ist die Fundstelle der Überschrift im
+     Text (`startPageQuelle: ueberschrift`), ohne Fundstelle die gerechnete Seite
+     (`inhaltsverzeichnis`, Befund).
+   - Endseite = Start des nächsten Eintrags gleicher oder höherer Ebene − 1.
+2. **Fenster.** Kapitel ohne Unterkapitel (kein Apparat) werden der Reihe nach
+   zu Blöcken bis `chapters_window_chars` gebündelt; ein Aufruf je Block fasst
+   jedes Kapitel einzeln zusammen (4–8 Sätze, extraktiv). Kapitel über der
+   Grenze werden an Seitengrenzen in Abschnitte geteilt.
+3. **Nachfrage.** Fehlt eine Zusammenfassung oder hat sie weniger als vier
+   Sätze, folgt EIN gezielter Aufruf nur für diese Einträge. Was danach fehlt,
+   ist ein Befund.
+4. **Teile.** Überlange Kapitel (aus ihren Abschnitten) und Kapitel mit
+   Unterkapiteln (aus Einleitung + Zusammenfassungen der Nachfahren).
+5. **Ganzes.** Die Vorlage der Library bekommt den Vorspann (Seiten bis zum
+   Ende des Verzeichnisses, wörtlich: Titelei, Impressum) und das Gerüst mit
+   allen Zusammenfassungen. Aus der Vorlage werden für diesen Aufruf
+   `chapters`, `toc` und `coverImageUrl` entfernt; ein Hinweis erklärt die
+   Eingabe. **Gliederung und Länge von `bodyResponse` bestimmt allein die
+   Vorlage** — der Code gibt keine Gliederung vor.
+
+Für einen Sammelband mit 385 Seiten ergibt das rund 1 + 5–6 + 1–2 + 1 Aufrufe.
+Alle laufen über `runTemplateTransform` mit der Korrelation des Jobs; Tokens und
+Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
+
+## Ergebnis im Frontmatter
+
+- `chapters`: je Eintrag `title, level, order, startPage, endPage, pageCount,
+  startEvidence, summary, keywords, author?, startPageQuelle`
+- `toc`: `title, page` (gedruckte Seite, sonst PDF-Seite), `level`
+- `pages`: letzte Seite laut Marker
+- `coverImageUrl`: nie vom Modell. Ein Bild auf PDF-Seite 1 (Scan) ist der
+  Umschlag; sonst entscheidet die Pipeline. Ein bisheriges Cover, das im
+  Fließtext des Transkripts steht (z. B. ein Lizenz-Logo im Impressum), wird
+  nicht weitergetragen.
+
+## Trace-Ereignisse (Span `template`)
+
+`buch_ablauf_start`, `buch_geruest`, `buch_aufruf` (je Block, hält den Job
+frisch), `buch_aufruf_wiederholt`, `buch_zusammenfassungen`, `buch_befunde`,
+`buch_ganzes_start`, `buch_angewendet`, außerdem `chapters_source`.
+
+## Kapitel-Vorrang (gilt für alle Vorlagen)
+
+Seit 12.12.2026 gelten die `chapters` des aktuellen Laufs vor denen der
+bestehenden Transformation (`kapitel-vorrang.ts`). Vorher schrieb ein neuer
+Lauf die alten Kapitel zeichengleich zurück.

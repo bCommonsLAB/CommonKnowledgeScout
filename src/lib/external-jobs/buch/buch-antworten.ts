@@ -10,6 +10,7 @@
  */
 
 import type { EintragArt, VerzeichnisEintrag } from './buch-geruest'
+import type { Zusammenfassung } from './buch-eingaben'
 
 /** Vorlagen-Schalter (festes Frontmatter-Feld der Library-Vorlage). */
 export const BUCH_SCHALTER = 'chapters_from_source'
@@ -79,20 +80,61 @@ export function leseVerzeichnisEintraege(meta: Record<string, unknown>): Gelesen
   return { eintraege, befunde }
 }
 
-export interface KapitelAntwort {
-  summary: string
-  keywords: string[]
+export interface GeleseneListe {
+  ergebnisse: Map<string, Zusammenfassung>
+  /** Erwartete Schluessel ohne brauchbare Zusammenfassung. */
+  fehlend: string[]
+  befunde: string[]
 }
 
-/** Liest summary und keywords aus der Antwort eines Kapitel- oder Teil-Aufrufs. */
-export function leseKapitelAntwort(meta: Record<string, unknown>, titel: string): KapitelAntwort {
-  const summary = typeof meta.summary === 'string' ? meta.summary.trim() : ''
-  if (!summary) throw new Error(`Buch-Ablauf: Kapitel „${titel}" — die Antwort enthält keine summary.`)
-  const liste = alsListe(meta.keywords) ?? (typeof meta.keywords === 'string' ? meta.keywords.split(',') : [])
-  const keywords = liste
+function leseKeywords(wert: unknown): string[] {
+  const liste = alsListe(wert) ?? (typeof wert === 'string' ? wert.split(',') : [])
+  return liste
     .filter((k): k is string => typeof k === 'string')
     .map((k) => k.trim())
     .filter(Boolean)
     .slice(0, 12)
-  return { summary, keywords }
+}
+
+/**
+ * Liest `kapitel` aus der Antwort eines Fenster- oder Teile-Aufrufs und
+ * gleicht sie mit den erwarteten Schluesseln ab. Unbekannte Schluessel
+ * werden gemeldet und verworfen; fehlende stehen in `fehlend`.
+ *
+ * @throws wenn die Antwort gar kein Array `kapitel` traegt.
+ */
+export function leseKapitelListe(meta: Record<string, unknown>, erwartet: string[]): GeleseneListe {
+  const liste = alsListe(meta['kapitel'])
+  if (!liste) throw new Error('Buch-Ablauf: Die Antwort enthält kein Array „kapitel".')
+  const offen = new Set(erwartet)
+  const ergebnisse = new Map<string, Zusammenfassung>()
+  const befunde: string[] = []
+  for (const roh of liste) {
+    if (!roh || typeof roh !== 'object' || Array.isArray(roh)) continue
+    const r = roh as Record<string, unknown>
+    const schluessel = typeof r.schluessel === 'string' ? r.schluessel.trim().replace(/^\[|\]$/g, '') : ''
+    const summary = typeof r.summary === 'string' ? r.summary.trim() : ''
+    if (!offen.has(schluessel)) {
+      befunde.push(`Antwort nennt unerwarteten Schlüssel „${schluessel}" — verworfen.`)
+      continue
+    }
+    if (!summary) continue
+    ergebnisse.set(schluessel, { summary, keywords: leseKeywords(r.keywords) })
+    offen.delete(schluessel)
+  }
+  return { ergebnisse, fehlend: [...offen], befunde }
+}
+
+/** Vorlagen-Feld fuer die Fenstergroesse in Zeichen (optional). */
+export const FENSTER_FELD = 'chapters_window_chars'
+
+/** Fenstergroesse aus der Vorlage; null, wenn das Feld fehlt. Ein ungueltiger Wert ist ein Fehler. */
+export function fensterZeichenAusVorlage(festeFelder: Record<string, unknown>): number | null {
+  const wert = festeFelder[FENSTER_FELD]
+  if (wert === undefined || wert === null || wert === '') return null
+  const zahl = typeof wert === 'number' ? wert : Number(String(wert).replace(/[_.\s]/g, ''))
+  if (!Number.isInteger(zahl) || zahl < 10_000) {
+    throw new Error(`${FENSTER_FELD}: "${String(wert)}" ist keine ganze Zahl ab 10000`)
+  }
+  return zahl
 }

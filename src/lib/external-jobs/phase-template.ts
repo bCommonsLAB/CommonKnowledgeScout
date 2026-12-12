@@ -58,6 +58,9 @@ import { applySlidesOption } from '@/lib/external-jobs/template-slides-option'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { coverGesperrtProtokolliert } from '@/lib/external-jobs/cover-freigabe'
 import { waehleKapitel } from '@/lib/external-jobs/kapitel-vorrang'
+import { bereiteBuchAufrufVor } from '@/lib/external-jobs/buch/buch-vorbereiten'
+import { istBildAusDemText, wendeBuchErgebnisAn } from '@/lib/external-jobs/buch/buch-ganzes'
+import type { BuchErgebnis } from '@/lib/external-jobs/buch/buch-ablauf'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
 export interface TemplatePhaseArgs {
@@ -723,6 +726,8 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
   } catch {}
 
   let metadataFromTemplate: Record<string, unknown> | null = null
+  // Buch-Ablauf (Vorlagen-Schalter chapters_from_source): Kapitel, toc und pages kommen aus dem Ablauf.
+  let buchErgebnis: BuchErgebnis | null = null
   // Modell der Transformation laut Secretary: undefined = in diesem Job lief keine, null = lief, nennt keines.
   let transformLlmModel: string | null | undefined = undefined
   let picked: { templateContent: string; templateName: string; isPreferred: boolean } | null = null
@@ -980,7 +985,17 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
       }
     }
 
-    const tr = await runTemplateTransform({ ctx, extractedText: extractedText || '', templateContent: templateContentFinal, targetLanguage: lang, llmModel, context: sourceContext, secretaryUrlConfig })
+    const buch = await bereiteBuchAufrufVor({ ctx, repo, vorlage: templateContentFinal, transkript: extractedText || '', lang, llmModel, secretaryUrlConfig, kontext: sourceContext })
+    buchErgebnis = buch.an ? buch.ergebnis : null
+    const tr = await runTemplateTransform({
+      ctx,
+      extractedText: buch.an ? buch.eingabe : extractedText || '',
+      templateContent: buch.an ? buch.vorlage : templateContentFinal,
+      targetLanguage: lang,
+      llmModel,
+      context: sourceContext,
+      secretaryUrlConfig,
+    })
     const rawMetaFromLlm = tr.meta as unknown as Record<string, unknown> | null
     if (rawMetaFromLlm) transformLlmModel = tr.llmModel ?? null
 
@@ -1056,6 +1071,21 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
           await repo.traceAddEvent(jobId, { spanId: 'template', name: 'field_bindings_applied', attributes: details })
         } catch (traceError) {
           FileLogger.warn('phase-template', 'Trace-Event field_bindings_applied konnte nicht geschrieben werden', {
+            jobId, error: traceError instanceof Error ? traceError.message : String(traceError),
+          })
+        }
+      }
+      if (buchErgebnis && metadataFromTemplate) {
+        const angewendet = wendeBuchErgebnisAn(metadataFromTemplate, buchErgebnis)
+        metadataFromTemplate = angewendet.meta
+        try {
+          await repo.traceAddEvent(jobId, {
+            spanId: 'template',
+            name: 'buch_angewendet',
+            attributes: { kapitel: buchErgebnis.chapters.length, pages: buchErgebnis.pages, umschlag: buchErgebnis.umschlag, verworfenesCover: angewendet.verworfenesCover },
+          })
+        } catch (traceError) {
+          FileLogger.warn('phase-template', 'Trace-Event buch_angewendet konnte nicht geschrieben werden', {
             jobId, error: traceError instanceof Error ? traceError.message : String(traceError),
           })
         }
@@ -1516,7 +1546,11 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
       const prevCover = existingDocMeta?.coverImageUrl
       coverDiag.existingHadCover = typeof prevCover === 'string' && prevCover.trim().length > 0
       coverDiag.existingCoverPreview = typeof prevCover === 'string' ? prevCover.slice(0, 120) : null
-      if (typeof prevCover === 'string' && prevCover.trim().length > 0) {
+      // Buch-Ablauf: ein Bild aus dem Fliesstext (Testfall: CC-Logo im Impressum) ist kein Umschlag
+      // und wird nicht weitergetragen — gemeldet in coverDiag (Trace).
+      const prevAusDemText = !!buchErgebnis && typeof prevCover === 'string' && istBildAusDemText(prevCover, extractedText || '')
+      if (prevAusDemText) coverDiag.verworfen = 'buch_bild_aus_dem_text'
+      if (typeof prevCover === 'string' && prevCover.trim().length > 0 && !prevAusDemText) {
         mergedMeta.coverImageUrl = prevCover
         coverDiag.applied = true
         const prevThumb = existingDocMeta?.coverThumbnailUrl

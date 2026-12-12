@@ -99,7 +99,8 @@ export function startbeleg(seite: BuchSeite | undefined, titel: string): string 
   if (!muster) return ''
   const zeilen = seite.text.split('\n')
   for (let i = 0; i < zeilen.length; i++) {
-    const ab = zeilen.slice(i, i + 6).join(' ')
+    if (!zeilen[i].trim()) continue
+    const ab = zeilen.slice(i, i + 6).join(' ').trim()
     if (` ${normalisiere(ab)} `.startsWith(muster)) {
       return ab.replace(/^#+\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 160)
     }
