@@ -54,6 +54,7 @@ vi.mock('@/lib/ingestion/image-processor', () => ({
     processSlideImages: vi.fn(async (slides: unknown[]) => ({ slides, errors: [] })),
     processMarkdownImages: vi.fn(async (body: string) => ({ markdown: body, imageErrors: [], imageMapping: [] })),
     processCoverImage: vi.fn(async () => undefined),
+    ladeCoverAusTwinOrdner: vi.fn(async () => null),
   },
 }))
 vi.mock('@/lib/ingestion/slide-image-resolver', () => ({

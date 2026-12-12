@@ -12,6 +12,10 @@
  * Namenssuche im Ordner an die Datei kommt — eine Streaming-URL kaeme nicht
  * in Frage, weil sie Anmeldung verlangt und die Galerie oeffentlich ist.
  *
+ * Ist das Dokument selbst ein PDF (Buch, Bericht; Owner 12.12.2026), steht das
+ * Original als erster Anhang — vorher blieb der eigene Twin draussen und ein
+ * Buch hatte gar keinen Anhang („keine PDF-Quelle").
+ *
  * Markdown-Links im Body, die auf den Dateinamen zeigen (`[Flyer](Einladung.pdf)`),
  * werden auf dieselbe Adresse umgeschrieben; alles andere bleibt unangetastet.
  *
@@ -54,10 +58,18 @@ export function quelldateienAusMeta(meta: Record<string, unknown>): string[] {
 }
 
 /**
- * PDF-Quellen in Anzeige-Reihenfolge. Vorgabe: Folien (meiste Seitenbilder), Unterlagen, Flyer zuletzt.
+ * PDF-Anhaenge in Anzeige-Reihenfolge: das Dokument selbst, wenn es ein PDF ist, dann die
+ * PDF-Quellen der Sammeldatei. Vorgabe fuer die Quellen: Folien (meiste Seitenbilder), Unterlagen, Flyer zuletzt.
  * Mit `quelldateien`: in der Reihenfolge der Sammeldatei; eine PDF-Quelle, die dort nicht steht, kommt ans Ende.
  */
 export function anhaengeAusQuellen(quellen: QuellenTwin[], quelldateien?: ReadonlyArray<string>): AnhangQuelle[] {
+  const original = quellen
+    .filter((q) => q.eigener && istPdf(q) && q.sourceName.trim() !== '')
+    .map((q) => ({ sourceId: q.sourceId, name: q.sourceName }))
+  return [...original, ...anhaengeDerQuellen(quellen, quelldateien)]
+}
+
+function anhaengeDerQuellen(quellen: QuellenTwin[], quelldateien?: ReadonlyArray<string>): AnhangQuelle[] {
   const pdfs = quellen.filter((q) => !q.eigener && istPdf(q) && q.sourceName.trim() !== '')
   if (quelldateien) {
     const platz = (q: QuellenTwin): number => {

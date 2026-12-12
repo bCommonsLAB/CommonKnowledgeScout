@@ -87,6 +87,13 @@ describe('befundeFuerJob', () => {
     expect(befunde).toEqual(['Cover: unbekannte Herkunft "generated"'])
   })
 
+  it('nimmt Seite 1 als Cover ohne Befund, als Vorschau wie als Seitenrendering (Vorschau ist so gewollt)', () => {
+    for (const aufloesung of ['vorschau', 'hoch']) {
+      const befunde = befundeFuerJob({ status: 'completed', steps: [], ereignisse: ereignisse([{ name: 'cover_source', attributes: { source: 'own_pdf', page: 1, aufloesung } }]) })
+      expect(befunde).toEqual([])
+    }
+  })
+
   it('kennt das Cover aus einem eigenen Fragment (Webseite als Quelle, 2.51.0) als gueltige Herkunft', () => {
     const befunde = befundeFuerJob({ status: 'completed', steps: [], ereignisse: ereignisse([{ name: 'cover_source', attributes: { source: 'own_fragment', sourceName: 'x - Cover.jpg' } }]) })
     expect(befunde).toEqual([])

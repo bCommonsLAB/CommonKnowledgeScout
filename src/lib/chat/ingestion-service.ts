@@ -20,7 +20,7 @@ import { resolveSlideImagesFromTwinFragments } from '@/lib/ingestion/slide-image
 import { medienAusEigenenFragmenten, type MedienAusEigenenFragmenten } from '@/lib/ingestion/medien-aus-eigenen-fragmenten'
 import { parseJsonListFields, JSON_LIST_FIELDS } from '@/lib/ingestion/frontmatter-json-lists'
 import { ladeGeordneteQuellen, type QuellenTwin } from '@/lib/ingestion/quellen-fragmente'
-import { COVER_QUELLE_TEXT, coverAusQuellenErlaubt, istCoverAusQuellen, waehleCover } from '@/lib/ingestion/cover-aus-quellen'
+import { COVER_QUELLE_TEXT, coverAufloesung, coverAusQuellenErlaubt, istCoverAusQuellen, waehleCover } from '@/lib/ingestion/cover-aus-quellen'
 import { coverKandidatAusMedienliste } from '@/lib/ingestion/cover-aus-medienliste'
 import { medienVerzeichnisAusFragmenten } from '@/lib/ingestion/medien-verzeichnis'
 import { anhaengeAusQuellen, anhangReihenfolge, ersetzePdfLinks, quelldateienAusMeta } from '@/lib/ingestion/anhaenge-aus-quellen'
@@ -461,6 +461,7 @@ export class IngestionService {
                 docMetaJsonObj.coverThumbnailUrl = frontmatterCoverThumbnailUrl
               }
               
+              docMetaJsonObj.cover_source = 'frontmatter'
               FileLogger.info('ingestion', 'Cover-Bild URL bereits vollständig im Frontmatter (direkt übernommen)', {
                 fileId,
                 coverImageUrl,
@@ -471,6 +472,8 @@ export class IngestionService {
                   phase: 'cover_image_processed',
                   message: `Cover-Bild URL bereits vollständig im Frontmatter: ${coverImageUrl}`,
                 })
+                // Erzeugt, von Hand gesetzt oder (vor 2.123.0) aus einem frueheren Lauf weitergetragen
+                await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'frontmatter' })
               }
             } else {
               // FALL B: coverImageUrl ist Dateiname oder `_Quelle.pdf/fragment.jpeg` — binaryFragments (Anker + ggf. Quell-PDF)
@@ -617,6 +620,7 @@ export class IngestionService {
               if (eigenesCover) {
                 coverImageUrl = eigenesCover.url
                 docMetaJsonObj.coverImageUrl = eigenesCover.url
+                docMetaJsonObj.cover_source = 'own_fragment'
                 FileLogger.info('ingestion', 'Cover aus eigenem Fragment', { fileId, name: eigenesCover.name })
                 if (jobId) {
                   bufferLog(jobId, { phase: 'cover_image_processed', message: `Cover aus eigenem Fragment (${eigenesCover.name})` })
@@ -636,22 +640,23 @@ export class IngestionService {
           // (die Template-Phase reicht das Feld in den Twin durch). Das Ereignis
           // „none" faellt erst, wenn auch dieser Weg nichts findet.
           const coverKandidatMedienliste = coverKandidatAusMedienliste(metaEffective)
+          // Grund fuer `cover_source: none` — gemeldet erst, wenn auch der Twin-Ordner
+          // (PRIORITAET 2 unten) kein Cover hat. Vorher stand „none" im Trace, obwohl die
+          // Vorschau der ersten Seite danach doch Cover wurde (Befund 12.12.2026).
+          let coverOhneQuelleGrund: string | null = null
           // Schalter cover_from_sources: false — kein Cover aus den Seitenbildern der Quellen, gemeldet.
           let coverAusQuellenAus = false
           try {
             coverAusQuellenAus = !coverAusQuellenErlaubt(metaEffective)
-            if (coverAusQuellenAus && !coverImageUrl && frontmatterCoverLeer && jobId && !coverKandidatMedienliste) {
-              await emitIngestTraceEvent(repo, jobId, 'cover_source', {
-                source: 'none',
-                grund: altesQuellenCoverEntfernt
-                  ? 'cover_from_sources: false — das Cover aus einem frueheren Lauf (Seitenbild einer Quelle) wurde entfernt'
-                  : 'cover_from_sources: false — Cover aus den Quellen ist abgeschaltet',
-              })
+            if (coverAusQuellenAus && !coverImageUrl && frontmatterCoverLeer && !coverKandidatMedienliste) {
+              coverOhneQuelleGrund = altesQuellenCoverEntfernt
+                ? 'cover_from_sources: false — das Cover aus einem frueheren Lauf (Seitenbild einer Quelle) wurde entfernt'
+                : 'cover_from_sources: false — Cover aus den Quellen ist abgeschaltet'
             }
           } catch (error) {
             const grund = error instanceof Error ? error.message : String(error)
             FileLogger.warn('ingestion', 'Schalter cover_from_sources nicht lesbar', { fileId, error: grund })
-            if (jobId) await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'none', grund })
+            coverOhneQuelleGrund = grund
             coverAusQuellenAus = true
           }
           if (!coverImageUrl && frontmatterCoverLeer && !coverAusQuellenAus) {
@@ -660,14 +665,15 @@ export class IngestionService {
               if (cover) {
                 coverImageUrl = cover.coverImageUrl
                 docMetaJsonObj.coverImageUrl = cover.coverImageUrl
+                docMetaJsonObj.cover_source = cover.quelle
                 if (cover.coverThumbnailUrl) docMetaJsonObj.coverThumbnailUrl = cover.coverThumbnailUrl
                 FileLogger.info('ingestion', 'Cover aus Quellen-Twin gerechnet', { fileId, ...cover })
                 if (jobId) {
                   bufferLog(jobId, { phase: 'cover_image_processed', message: `Cover aus ${COVER_QUELLE_TEXT[cover.quelle]} (${cover.sourceName}, Seite ${cover.page})` })
                   await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: cover.quelle, sourceId: cover.sourceId, sourceName: cover.sourceName, page: cover.page })
                 }
-              } else if (jobId && !coverKandidatMedienliste) {
-                await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'none', grund: 'kein PDF mit Seitenbildern (weder das Dokument selbst noch eine Quelle)' })
+              } else if (!coverKandidatMedienliste) {
+                coverOhneQuelleGrund = 'kein PDF mit registrierten Seitenbildern und keine Seite 1 im Twin-Ordner'
               }
             } catch (error) {
               FileLogger.warn('ingestion', 'Cover aus Quellen-Twins nicht rechenbar', { fileId, error: error instanceof Error ? error.message : String(error) })
@@ -683,22 +689,24 @@ export class IngestionService {
               if (coverAusListe) {
                 coverImageUrl = coverAusListe
                 docMetaJsonObj.coverImageUrl = coverAusListe
+                docMetaJsonObj.cover_source = 'media_files'
                 FileLogger.info('ingestion', 'Cover aus _media_files der Quelle', { fileId, name: coverKandidatMedienliste })
                 if (jobId) {
                   bufferLog(jobId, { phase: 'cover_image_processed', message: `Cover aus _media_files (${coverKandidatMedienliste})` })
                   await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'media_files', sourceId: fileId, sourceName: coverKandidatMedienliste })
                 }
-              } else if (jobId) {
-                await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'none', grund: `_media_files nennt "${coverKandidatMedienliste}", aber die Datei liegt weder im Twin-Ordner noch neben der Quelle` })
+              } else {
+                coverOhneQuelleGrund = `_media_files nennt "${coverKandidatMedienliste}", aber die Datei liegt weder im Twin-Ordner noch neben der Quelle`
               }
             } catch (error) {
               FileLogger.warn('ingestion', 'Cover aus _media_files nicht ladbar', { fileId, name: coverKandidatMedienliste, error: error instanceof Error ? error.message : String(error) })
             }
           }
 
-          // PRIORITÄT 2: Fallback auf automatische Cover-Bild-Erkennung (nur wenn kein explizites coverImageUrl vorhanden)
+          // PRIORITÄT 2: Erste PDF-Seite aus dem Twin-Ordner (page_001 vor preview_001),
+          // nur wenn noch kein Cover feststeht. Herkunft und Aufloesung gehen in den Trace.
           if (!coverImageUrl) {
-            coverImageUrl = await ImageProcessor.processCoverImage(
+            const ausOrdner = await ImageProcessor.ladeCoverAusTwinOrdner(
               storageProvider,
               shadowTwinFolderId,
               libraryId,
@@ -708,15 +716,18 @@ export class IngestionService {
               undefined,
               libraryConfig
             )
-            if (coverImageUrl) {
-              docMetaJsonObj.coverImageUrl = coverImageUrl
-              FileLogger.info('ingestion', 'Cover-Bild automatisch erkannt', { fileId, coverImageUrl, isSessionMode })
+            if (ausOrdner) {
+              coverImageUrl = ausOrdner.url
+              docMetaJsonObj.coverImageUrl = ausOrdner.url
+              docMetaJsonObj.cover_source = 'own_pdf'
+              const aufloesung = coverAufloesung(ausOrdner.name)
+              FileLogger.info('ingestion', 'Cover aus Seite 1 im Twin-Ordner', { fileId, coverImageUrl, datei: ausOrdner.name, aufloesung })
               if (jobId) {
-                bufferLog(jobId, {
-                  phase: 'cover_image_processed',
-                  message: `Cover-Bild automatisch erkannt: ${coverImageUrl}`,
-                })
+                bufferLog(jobId, { phase: 'cover_image_processed', message: `Cover aus Seite 1 des PDFs (${ausOrdner.name}, ${aufloesung})` })
+                await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'own_pdf', sourceId: fileId, datei: ausOrdner.name, page: 1, aufloesung })
               }
+            } else if (jobId && coverOhneQuelleGrund && frontmatterCoverLeer) {
+              await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'none', grund: coverOhneQuelleGrund })
             }
           }
           

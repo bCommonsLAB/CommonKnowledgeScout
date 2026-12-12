@@ -60,6 +60,7 @@ import { coverGesperrtProtokolliert } from '@/lib/external-jobs/cover-freigabe'
 import { waehleKapitel } from '@/lib/external-jobs/kapitel-vorrang'
 import { bereiteBuchAufrufVor } from '@/lib/external-jobs/buch/buch-vorbereiten'
 import { entferneTextbildAlsCover, istBildAusDemText, wendeBuchErgebnisAn } from '@/lib/external-jobs/buch/buch-ganzes'
+import { istGerechnetesCover } from '@/lib/ingestion/cover-herkunft'
 import type { BuchErgebnis } from '@/lib/external-jobs/buch/buch-ablauf'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
@@ -1563,7 +1564,10 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
       // und wird nicht weitergetragen — gemeldet in coverDiag (Trace).
       const prevAusDemText = !!buchErgebnis && typeof prevCover === 'string' && istBildAusDemText(prevCover, extractedText || '')
       if (prevAusDemText) coverDiag.verworfen = 'buch_bild_aus_dem_text'
-      if (typeof prevCover === 'string' && prevCover.trim().length > 0 && !prevAusDemText) {
+      // Vom Ingest gerechnete Covers (Seite 1, Folien, Flyer …) rechnet der naechste Ingest neu.
+      const prevGerechnet = istGerechnetesCover(existingDocMeta)
+      if (prevGerechnet) coverDiag.verworfen = `vom_ingest_gerechnet:${String(existingDocMeta?.cover_source)}`
+      if (typeof prevCover === 'string' && prevCover.trim().length > 0 && !prevAusDemText && !prevGerechnet) {
         mergedMeta.coverImageUrl = prevCover
         coverDiag.applied = true
         const prevThumb = existingDocMeta?.coverThumbnailUrl

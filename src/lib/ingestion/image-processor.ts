@@ -36,6 +36,14 @@ export interface SlideImageProcessingResult {
  * Konsolidierter Image Processor für alle Bild-Verarbeitungs-Typen während der Ingestion.
  * Eliminiert Redundanz zwischen Markdown-Bilder, Cover-Bilder und Slide-Bilder.
  */
+/**
+ * Dateinamen der ersten PDF-Seite im Twin-Ordner, beste zuerst: das Seitenbild aus
+ * `pages.zip` (200 DPI, `page_001.*`), dann die kleine Vorschau.
+ */
+export const COVER_KANDIDATEN_SEITE_1: readonly string[] = [
+  'page_001.png', 'page_001.jpg', 'page_001.jpeg', 'preview_001.jpg', 'preview001.jpg',
+]
+
 export class ImageProcessor {
   // Performance: Cache für bereits geprüfte Bilder (Hash -> Azure URL)
   // Verhindert wiederholte Azure API-Calls für dieselben Bilder
@@ -412,17 +420,37 @@ export class ImageProcessor {
     explicitImageFileName?: string,
     libraryConfig?: StorageConfig | null
   ): Promise<string | null> {
+    const cover = await this.ladeCoverAusTwinOrdner(provider, shadowTwinFolderId, libraryId, fileId, jobId, isSessionMode, explicitImageFileName, libraryConfig)
+    return cover ? cover.url : null
+  }
+
+  /**
+   * Wie `processCoverImage`, nennt aber die Datei, aus der das Cover kam — fuer
+   * `cover_source` im Trace. Ohne expliziten Namen sucht es die erste Seite des
+   * PDFs: zuerst das hochaufloesende Seitenbild (`page_001.*`), dann die
+   * Vorschau (`preview_001.jpg`, `preview001.jpg`).
+   */
+  static async ladeCoverAusTwinOrdner(
+    provider: StorageProvider,
+    shadowTwinFolderId: string | undefined,
+    libraryId: string,
+    fileId: string,
+    jobId?: string,
+    isSessionMode: boolean = false,
+    explicitImageFileName?: string,
+    libraryConfig?: StorageConfig | null
+  ): Promise<{ url: string; name: string } | null> {
     const azureStorage = await this.ensureAzureStorage(fileId, jobId, libraryConfig)
     if (!azureStorage) {
       return null
     }
 
     // PRIORITÄT 1: Wenn expliziter Dateiname übergeben wurde, verwende nur diesen
-    // PRIORITÄT 2: Sonst unterstütze beide Varianten: preview_001.jpg (mit Unterstrich) und preview001.jpg (ohne Unterstrich)
-    // preview_001.jpg hat Priorität, da es der Standard ist
-    const coverCandidates = explicitImageFileName 
+    // PRIORITÄT 2: Sonst die erste Seite: hochaufloesend (page_001, aus pages.zip), dann
+    // die Vorschau in beiden Schreibweisen (preview_001.jpg, preview001.jpg)
+    const coverCandidates = explicitImageFileName
       ? [explicitImageFileName]
-      : ['preview_001.jpg', 'preview001.jpg']
+      : COVER_KANDIDATEN_SEITE_1
     const baseItem = await provider.getItemById(fileId)
     if (!baseItem) {
       FileLogger.warn('ingestion', 'Base-Item nicht gefunden für Cover-Bild', { fileId })
@@ -466,7 +494,7 @@ export class ImageProcessor {
           'cover_image'
         )
 
-        return azureUrl
+        return { url: azureUrl, name: candidate }
       } catch (error) {
         FileLogger.debug('ingestion', 'Fehler beim Laden des Cover-Bild-Kandidaten (Fallback)', {
           candidate,
