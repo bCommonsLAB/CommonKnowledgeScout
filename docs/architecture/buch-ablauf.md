@@ -83,7 +83,10 @@ Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
   aus dem Twin-Ordner: das Seitenrendering `page_001.*` vor der Vorschau
   `preview_001.jpg`. `cover_source` nennt `own_pdf` mit `datei`, `page` und
   `aufloesung` (`hoch` | `vorschau`); bei der Vorschau meldet `job_status`
-  einen Befund.
+  einen Befund. Die Herkunft steht auch im Meta-Dokument (`cover_source`);
+  ein so gerechnetes Cover trägt die Template-Phase beim nächsten Lauf nicht
+  ins Frontmatter weiter, der Ingest rechnet es neu
+  (`src/lib/ingestion/cover-herkunft.ts`).
 - Anhang: Ist das Dokument selbst ein PDF, steht das Original als erster
   Eintrag in `attachments_url` (Ingest, Ereignis `attachments_source`), solange
   das Frontmatter keine Anhänge nennt.

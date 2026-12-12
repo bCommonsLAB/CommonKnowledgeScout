@@ -461,6 +461,7 @@ export class IngestionService {
                 docMetaJsonObj.coverThumbnailUrl = frontmatterCoverThumbnailUrl
               }
               
+              docMetaJsonObj.cover_source = 'frontmatter'
               FileLogger.info('ingestion', 'Cover-Bild URL bereits vollständig im Frontmatter (direkt übernommen)', {
                 fileId,
                 coverImageUrl,
@@ -471,6 +472,8 @@ export class IngestionService {
                   phase: 'cover_image_processed',
                   message: `Cover-Bild URL bereits vollständig im Frontmatter: ${coverImageUrl}`,
                 })
+                // Erzeugt, von Hand gesetzt oder (vor 2.123.0) aus einem frueheren Lauf weitergetragen
+                await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'frontmatter' })
               }
             } else {
               // FALL B: coverImageUrl ist Dateiname oder `_Quelle.pdf/fragment.jpeg` — binaryFragments (Anker + ggf. Quell-PDF)
@@ -617,6 +620,7 @@ export class IngestionService {
               if (eigenesCover) {
                 coverImageUrl = eigenesCover.url
                 docMetaJsonObj.coverImageUrl = eigenesCover.url
+                docMetaJsonObj.cover_source = 'own_fragment'
                 FileLogger.info('ingestion', 'Cover aus eigenem Fragment', { fileId, name: eigenesCover.name })
                 if (jobId) {
                   bufferLog(jobId, { phase: 'cover_image_processed', message: `Cover aus eigenem Fragment (${eigenesCover.name})` })
@@ -661,6 +665,7 @@ export class IngestionService {
               if (cover) {
                 coverImageUrl = cover.coverImageUrl
                 docMetaJsonObj.coverImageUrl = cover.coverImageUrl
+                docMetaJsonObj.cover_source = cover.quelle
                 if (cover.coverThumbnailUrl) docMetaJsonObj.coverThumbnailUrl = cover.coverThumbnailUrl
                 FileLogger.info('ingestion', 'Cover aus Quellen-Twin gerechnet', { fileId, ...cover })
                 if (jobId) {
@@ -684,6 +689,7 @@ export class IngestionService {
               if (coverAusListe) {
                 coverImageUrl = coverAusListe
                 docMetaJsonObj.coverImageUrl = coverAusListe
+                docMetaJsonObj.cover_source = 'media_files'
                 FileLogger.info('ingestion', 'Cover aus _media_files der Quelle', { fileId, name: coverKandidatMedienliste })
                 if (jobId) {
                   bufferLog(jobId, { phase: 'cover_image_processed', message: `Cover aus _media_files (${coverKandidatMedienliste})` })
@@ -713,6 +719,7 @@ export class IngestionService {
             if (ausOrdner) {
               coverImageUrl = ausOrdner.url
               docMetaJsonObj.coverImageUrl = ausOrdner.url
+              docMetaJsonObj.cover_source = 'own_pdf'
               const aufloesung = coverAufloesung(ausOrdner.name)
               FileLogger.info('ingestion', 'Cover aus Seite 1 im Twin-Ordner', { fileId, coverImageUrl, datei: ausOrdner.name, aufloesung })
               if (jobId) {
