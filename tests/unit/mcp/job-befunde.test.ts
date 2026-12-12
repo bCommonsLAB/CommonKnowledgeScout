@@ -87,12 +87,11 @@ describe('befundeFuerJob', () => {
     expect(befunde).toEqual(['Cover: unbekannte Herkunft "generated"'])
   })
 
-  it('sagt, wenn das Cover nur die kleine Vorschau von Seite 1 ist; das Seitenrendering ist still gueltig', () => {
-    const vorschau = befundeFuerJob({ status: 'completed', steps: [], ereignisse: ereignisse([{ name: 'cover_source', attributes: { source: 'own_pdf', datei: 'preview_001.jpg', page: 1, aufloesung: 'vorschau' } }]) })
-    expect(vorschau).toHaveLength(1)
-    expect(vorschau[0]).toMatch(/^Cover: nur die Vorschau von Seite 1/)
-    const hoch = befundeFuerJob({ status: 'completed', steps: [], ereignisse: ereignisse([{ name: 'cover_source', attributes: { source: 'own_pdf', datei: 'page_001.png', page: 1, aufloesung: 'hoch' } }]) })
-    expect(hoch).toEqual([])
+  it('nimmt Seite 1 als Cover ohne Befund, als Vorschau wie als Seitenrendering (Vorschau ist so gewollt)', () => {
+    for (const aufloesung of ['vorschau', 'hoch']) {
+      const befunde = befundeFuerJob({ status: 'completed', steps: [], ereignisse: ereignisse([{ name: 'cover_source', attributes: { source: 'own_pdf', page: 1, aufloesung } }]) })
+      expect(befunde).toEqual([])
+    }
   })
 
   it('kennt das Cover aus einem eigenen Fragment (Webseite als Quelle, 2.51.0) als gueltige Herkunft', () => {

@@ -82,8 +82,9 @@ Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
   nicht weitergetragen. Ohne Bild auf Seite 1 nimmt der Ingest die erste Seite
   aus dem Twin-Ordner: das Seitenrendering `page_001.*` vor der Vorschau
   `preview_001.jpg`. `cover_source` nennt `own_pdf` mit `datei`, `page` und
-  `aufloesung` (`hoch` | `vorschau`); bei der Vorschau meldet `job_status`
-  einen Befund. Die Herkunft steht auch im Meta-Dokument (`cover_source`);
+  `aufloesung` (`hoch` | `vorschau`). Die Vorschau reicht für Karte und
+  Detailseite; hochaufgelöste Seitenbilder werden bewusst nicht erzeugt
+  (Speicherplatz), ihr Fehlen ist kein Befund. Die Herkunft steht auch im Meta-Dokument (`cover_source`);
   ein so gerechnetes Cover trägt die Template-Phase beim nächsten Lauf nicht
   ins Frontmatter weiter, der Ingest rechnet es neu
   (`src/lib/ingestion/cover-herkunft.ts`).
