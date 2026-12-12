@@ -17,7 +17,7 @@
  */
 
 import { letzteSeite, normalisiere, type BuchSeite } from './buch-seiten'
-import type { Verzeichnisbereich } from './buch-inhaltsverzeichnis'
+import { istVerzeichnisKopf, type Verzeichnisbereich } from './buch-inhaltsverzeichnis'
 import { baueSeitenIndex, fundseiten, haeufigsterVersatz, naechsteFundstelle, startbeleg } from './buch-seitenabgleich'
 
 export type EintragArt = 'inhalt' | 'apparat'
@@ -62,6 +62,10 @@ export function bildeGeruest(roh: VerzeichnisEintrag[], bereich: Verzeichnisbere
   const befunde: string[] = []
   const quelltext = ` ${normalisiere(bereich.text)} `
   const gueltig = roh.filter((e) => {
+    if (istVerzeichnisKopf(e.title)) {
+      befunde.push(`Überschrift des Inhaltsverzeichnisses übergangen: „${e.title}"`)
+      return false
+    }
     const n = normalisiere(e.title)
     if (n && quelltext.includes(` ${n} `)) return true
     befunde.push(`Eintrag verworfen, Titel steht nicht wörtlich im Inhaltsverzeichnis: „${e.title}"`)
