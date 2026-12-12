@@ -20,7 +20,7 @@ import { resolveSlideImagesFromTwinFragments } from '@/lib/ingestion/slide-image
 import { medienAusEigenenFragmenten, type MedienAusEigenenFragmenten } from '@/lib/ingestion/medien-aus-eigenen-fragmenten'
 import { parseJsonListFields, JSON_LIST_FIELDS } from '@/lib/ingestion/frontmatter-json-lists'
 import { ladeGeordneteQuellen, type QuellenTwin } from '@/lib/ingestion/quellen-fragmente'
-import { coverAusQuellenErlaubt, istCoverAusQuellen, waehleCover } from '@/lib/ingestion/cover-aus-quellen'
+import { COVER_QUELLE_TEXT, coverAusQuellenErlaubt, istCoverAusQuellen, waehleCover } from '@/lib/ingestion/cover-aus-quellen'
 import { coverKandidatAusMedienliste } from '@/lib/ingestion/cover-aus-medienliste'
 import { medienVerzeichnisAusFragmenten } from '@/lib/ingestion/medien-verzeichnis'
 import { anhaengeAusQuellen, anhangReihenfolge, ersetzePdfLinks, quelldateienAusMeta } from '@/lib/ingestion/anhaenge-aus-quellen'
@@ -660,11 +660,11 @@ export class IngestionService {
                 if (cover.coverThumbnailUrl) docMetaJsonObj.coverThumbnailUrl = cover.coverThumbnailUrl
                 FileLogger.info('ingestion', 'Cover aus Quellen-Twin gerechnet', { fileId, ...cover })
                 if (jobId) {
-                  bufferLog(jobId, { phase: 'cover_image_processed', message: `Cover aus ${cover.quelle === 'slides' ? 'Folien' : 'Flyer'} (${cover.sourceName}, Seite ${cover.page})` })
+                  bufferLog(jobId, { phase: 'cover_image_processed', message: `Cover aus ${COVER_QUELLE_TEXT[cover.quelle]} (${cover.sourceName}, Seite ${cover.page})` })
                   await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: cover.quelle, sourceId: cover.sourceId, sourceName: cover.sourceName, page: cover.page })
                 }
               } else if (jobId && !coverKandidatMedienliste) {
-                await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'none', grund: 'keine PDF-Quelle mit Seitenbildern' })
+                await emitIngestTraceEvent(repo, jobId, 'cover_source', { source: 'none', grund: 'kein PDF mit Seitenbildern (weder das Dokument selbst noch eine Quelle)' })
               }
             } catch (error) {
               FileLogger.warn('ingestion', 'Cover aus Quellen-Twins nicht rechenbar', { fileId, error: error instanceof Error ? error.message : String(error) })

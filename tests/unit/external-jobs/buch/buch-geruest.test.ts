@@ -49,6 +49,14 @@ describe('bildeGeruest', () => {
   const g = bildeGeruest(VERZEICHNIS_ANTWORT, bereich, seiten)
   const nach = (titel: string) => g.eintraege.find((e) => e.title.startsWith(titel))!
 
+  it('uebergeht die Ueberschrift des Verzeichnisses selbst (Prueflauf 12.12.: „Inhalt" landete auf der Impressumsseite)', () => {
+    const mitKopf = [{ title: 'Inhalt', level: 1, page: null, author: '', art: 'apparat' as const }, ...VERZEICHNIS_ANTWORT]
+    const h = bildeGeruest(mitKopf, bereich, seiten)
+    expect(h.eintraege.map((e) => e.title)).not.toContain('Inhalt')
+    expect(h.eintraege).toHaveLength(g.eintraege.length)
+    expect(h.befunde.some((b) => b.includes('Überschrift des Inhaltsverzeichnisses'))).toBe(true)
+  })
+
   it('bestimmt den Versatz gedruckt → PDF', () => {
     expect(g.versatz).toBe(2)
     expect(g.seiten).toBe(13)

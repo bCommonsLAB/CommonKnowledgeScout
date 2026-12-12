@@ -26,6 +26,15 @@ export interface Verzeichnisbereich {
 
 const VERZEICHNIS_KOPF = /^\s*#{0,6}\s*(inhalt|inhaltsverzeichnis|contents|table of contents|sommario|indice|índice|table des matières|sumario|sumário)\s*:?\s*$/im
 
+/**
+ * true, wenn der Titel die Ueberschrift des Verzeichnisses selbst ist
+ * („Inhalt"). Sie ist kein Kapitel; ein Titel aus einem Wort findet sich
+ * sonst irgendwo im Vorspann und landet auf einer falschen Seite.
+ */
+export function istVerzeichnisKopf(titel: string): boolean {
+  return new RegExp(VERZEICHNIS_KOPF.source, 'i').test(titel.trim())
+}
+
 /** Zeile, die auf eine Seitenzahl endet: „Titel | 55", „Titel ..... 55", „Titel … 55", „Titel   55". */
 const ZEILE_MIT_SEITENZAHL = /(\||\.{2,}|…|\s)\s*\d{1,4}\s*$/
 

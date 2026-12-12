@@ -42,7 +42,8 @@ function folienBefund(steps: readonly ExternalJobStep[], ereignisse: readonly Jo
 function coverBefund(ereignisse: readonly JobEreignis[]): string | null {
   const cover = coverQuelleAus(ereignisse)
   // own_fragment (2.51.0): Cover aus einem Bild-Fragment am eigenen Twin (Webseite als Quelle) — gueltige Herkunft.
-  if (!cover || cover.quelle === 'slides' || cover.quelle === 'flyer' || cover.quelle === 'own_fragment') return null
+  // own_pdf (2.122.0): erste Seite des PDFs selbst; media_files: Cover-Name aus _media_files — gueltige Herkuenfte.
+  if (!cover || ['slides', 'flyer', 'own_fragment', 'own_pdf', 'media_files'].includes(cover.quelle)) return null
   if (cover.quelle === 'none') return `Cover: keine Quelle${cover.grund ? ` (${cover.grund})` : ''}`
   return `Cover: unbekannte Herkunft "${cover.quelle}"`
 }
