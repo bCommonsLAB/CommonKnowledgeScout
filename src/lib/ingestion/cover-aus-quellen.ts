@@ -1,15 +1,20 @@
 /**
- * @fileoverview Cover einer Sammeldatei aus den Seitenbildern ihrer Quellen
- * rechnen (Welle J3).
+ * @fileoverview Cover aus den Seitenbildern rechnen: eines PDFs selbst oder
+ * der Quellen einer Sammeldatei (Welle J3, erweitert 12.12.2026).
  *
  * @description
  * Owner 11.10.2026: Bilder sind Sache der Pipeline, nicht des Modells. Fehlt
- * `coverImageUrl` im Frontmatter, nimmt der Ingest
- * 1. die zweite Seite der Folien-PDF (die erste ist meist nur die Titelfolie),
- *    sonst ihre erste Seite — Folien-PDF ist die erste PDF-Quelle in der
- *    Ordnung aus `quellen-fragmente.ts`, die nicht als Flyer erkannt wird;
- * 2. sonst die erste Seite des Flyers (Name mit flyer/einladung), sonst die
- *    erste Seite der ersten PDF-Quelle ueberhaupt.
+ * `coverImageUrl` im Frontmatter, nimmt der Ingest immer die ERSTE Seite
+ * (Owner 12.12.2026: die Titelfolie bzw. der Umschlag ist das Cover; frueher
+ * nahm die Folien-PDF Seite 2):
+ * 1. das Dokument selbst, wenn es ein PDF mit Seitenbildern ist (Buch,
+ *    Bericht, einzelnes PDF; `own_pdf`) — vorher blieb es aussen vor und der
+ *    Ingest griff auf ein Bild aus dem Text (etwa ein Lizenz-Logo);
+ * 2. sonst die Folien-PDF unter den Quellen der Sammeldatei — die erste
+ *    PDF-Quelle in der Ordnung aus `quellen-fragmente.ts`, die nicht als
+ *    Flyer erkannt wird;
+ * 3. sonst den Flyer (Name mit flyer/einladung), sonst die erste PDF-Quelle
+ *    ueberhaupt.
  * Ein erzeugtes Cover (Library-Einstellung `generateCoverImage`) entsteht in
  * der Template-Phase und steht dann schon im Frontmatter; es kommt hier nicht
  * vor. Ergebnis: `coverImageUrl` aus der page-render-Variante (hochaufloesend
@@ -22,11 +27,20 @@
 
 import { istFlyer, istPdf, ladeGeordneteQuellen, nachSeite, seitenbilder, type QuellenTwin } from '@/lib/ingestion/quellen-fragmente'
 
+export type CoverQuelle = 'own_pdf' | 'slides' | 'flyer'
+
+/** Klartext der Herkunft fuer das Job-Log. */
+export const COVER_QUELLE_TEXT: Readonly<Record<CoverQuelle, string>> = {
+  own_pdf: 'dem Dokument selbst',
+  slides: 'den Folien',
+  flyer: 'dem Flyer',
+}
+
 export interface CoverAusQuellen {
   coverImageUrl: string
   coverThumbnailUrl?: string
   /** Herkunft fuer Trace und Log. */
-  quelle: 'slides' | 'flyer'
+  quelle: CoverQuelle
   sourceId: string
   sourceName: string
   page: number
@@ -72,10 +86,15 @@ export function istCoverAusQuellen(url: string, quellen: QuellenTwin[]): boolean
 
 /** Reine Auswahl auf einer bereits geordneten Quellenliste (testbar ohne Mongo). */
 export function waehleCover(quellen: QuellenTwin[]): CoverAusQuellen | null {
+  const eigenesPdf = quellen.find((q) => q.eigener && istPdf(q) && seitenbilder(q) > 0)
+  if (eigenesPdf) {
+    const cover = coverVonTwin(eigenesPdf, 1, 'own_pdf')
+    if (cover) return cover
+  }
   const pdfs = quellen.filter((q) => !q.eigener && istPdf(q) && seitenbilder(q) > 0)
   const folien = pdfs.find((q) => !istFlyer(q))
   if (folien) {
-    const cover = coverVonTwin(folien, 2, 'slides') ?? coverVonTwin(folien, 1, 'slides')
+    const cover = coverVonTwin(folien, 1, 'slides')
     if (cover) return cover
   }
   const flyer = pdfs.find((q) => istFlyer(q)) ?? pdfs.find((q) => q !== folien)
@@ -86,7 +105,7 @@ export function waehleCover(quellen: QuellenTwin[]): CoverAusQuellen | null {
   return null
 }
 
-/** Cover aus den Quellen-Twins der Sammeldatei; null, wenn keine PDF-Quelle Seitenbilder hat. */
+/** Cover aus dem eigenen PDF oder den Quellen-Twins der Sammeldatei; null, wenn kein PDF Seitenbilder hat. */
 export async function coverAusQuellen(libraryId: string, fileId: string): Promise<CoverAusQuellen | null> {
   return waehleCover(await ladeGeordneteQuellen(libraryId, fileId))
 }
