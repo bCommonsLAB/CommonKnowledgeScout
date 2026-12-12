@@ -57,6 +57,7 @@ import { erfasseVerbrauchAusAntwort } from '@/lib/verbrauch/erschliessung-erfass
 import { applySlidesOption } from '@/lib/external-jobs/template-slides-option'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { coverGesperrtProtokolliert } from '@/lib/external-jobs/cover-freigabe'
+import { waehleKapitel } from '@/lib/external-jobs/kapitel-vorrang'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
 export interface TemplatePhaseArgs {
@@ -1372,13 +1373,24 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
       error: error instanceof Error ? error.message : String(error)
     })
   }
-  // Basis-Merge: bevorzugt Template-Felder, aber Kapitel stammen standardmäßig aus bestehendem Frontmatter
+  // Basis-Merge: Kapitel des aktuellen Laufs gehen vor (Befund 12.12.2026, kapitel-vorrang.ts);
+  // nur ohne frische Kapitel bleiben die der bestehenden Transformation stehen.
   const existingChaptersPref: unknown = existingMeta && typeof existingMeta === 'object' ? (existingMeta as Record<string, unknown>)['chapters'] : undefined
   const templateChaptersPref: unknown = finalMeta && typeof finalMeta === 'object' ? (finalMeta as Record<string, unknown>)['chapters'] : undefined
-  const initialChapters: Array<Record<string, unknown>> | undefined = Array.isArray(existingChaptersPref)
-    ? existingChaptersPref as Array<Record<string, unknown>>
-    : (Array.isArray(templateChaptersPref) ? templateChaptersPref as Array<Record<string, unknown>> : undefined)
-  
+  const kapitelWahl = waehleKapitel(templateChaptersPref, existingChaptersPref)
+  const initialChapters = kapitelWahl.kapitel
+  try {
+    await repo.traceAddEvent(jobId, {
+      spanId: 'template',
+      name: 'chapters_source',
+      attributes: { herkunft: kapitelWahl.herkunft, anzahl: initialChapters?.length ?? 0, ersetztBestehende: kapitelWahl.ersetztBestehende },
+    })
+  } catch (traceError) {
+    FileLogger.warn('phase-template', 'Trace-Event chapters_source konnte nicht geschrieben werden', {
+      jobId, error: traceError instanceof Error ? traceError.message : String(traceError),
+    })
+  }
+
   // Feste Felder aus dem Template extrahieren (z.B. coverImagePrompt, sprache, docType, detailViewType)
   // Diese werden nicht vom LLM generiert, sondern 1:1 aus dem Template übernommen.
   // Merge-Reihenfolge: existingMeta < fixedFields < finalMeta < ssotFlat
