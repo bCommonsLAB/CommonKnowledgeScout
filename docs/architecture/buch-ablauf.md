@@ -79,7 +79,14 @@ Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
 - `coverImageUrl`: nie vom Modell. Ein Bild auf PDF-Seite 1 (Scan) ist der
   Umschlag; sonst entscheidet die Pipeline. Ein bisheriges Cover, das im
   Fließtext des Transkripts steht (z. B. ein Lizenz-Logo im Impressum), wird
-  nicht weitergetragen.
+  nicht weitergetragen. Ohne Bild auf Seite 1 nimmt der Ingest die erste Seite
+  aus dem Twin-Ordner: das Seitenrendering `page_001.*` vor der Vorschau
+  `preview_001.jpg`. `cover_source` nennt `own_pdf` mit `datei`, `page` und
+  `aufloesung` (`hoch` | `vorschau`); bei der Vorschau meldet `job_status`
+  einen Befund.
+- Anhang: Ist das Dokument selbst ein PDF, steht das Original als erster
+  Eintrag in `attachments_url` (Ingest, Ereignis `attachments_source`), solange
+  das Frontmatter keine Anhänge nennt.
 
 ## Überblicksebene (`overview`)
 

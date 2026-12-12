@@ -84,6 +84,17 @@ export function istCoverAusQuellen(url: string, quellen: QuellenTwin[]): boolean
   return quellen.some((q) => !q.eigener && q.fragments.some((f) => f.url === gesucht))
 }
 
+/**
+ * Aufloesung eines Seitenbilds aus dem Twin-Ordner am Namen: `page_NNN.*` ist das
+ * Seitenrendering (hoch), `preview_NNN.*` die kleine Vorschau. Anderes ist unbekannt —
+ * gemeldet als solches, nicht geraten.
+ */
+export function coverAufloesung(name: string): 'hoch' | 'vorschau' | 'unbekannt' {
+  if (/^page[_-]?\d+\./i.test(name)) return 'hoch'
+  if (/^preview[_-]?\d+\./i.test(name)) return 'vorschau'
+  return 'unbekannt'
+}
+
 /** Reine Auswahl auf einer bereits geordneten Quellenliste (testbar ohne Mongo). */
 export function waehleCover(quellen: QuellenTwin[]): CoverAusQuellen | null {
   const eigenesPdf = quellen.find((q) => q.eigener && istPdf(q) && seitenbilder(q) > 0)

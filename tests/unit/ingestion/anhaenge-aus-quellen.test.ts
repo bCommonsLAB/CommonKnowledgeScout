@@ -28,6 +28,14 @@ describe('anhaengeAusQuellen', () => {
     ])
   })
 
+  it('setzt das Original an die erste Stelle, wenn das Dokument selbst ein PDF ist', () => {
+    const buch: QuellenTwin = { sourceId: 'buch', sourceName: 'Buch.pdf', fragments: seiten(3), eigener: true }
+    expect(anhaengeAusQuellen(ordneQuellen(buch, []))).toEqual([{ sourceId: 'buch', name: 'Buch.pdf' }])
+    expect(anhaengeAusQuellen(ordneQuellen(buch, [
+      { sourceId: 'folien', sourceName: 'Folien.pdf', fragments: seiten(5), eigener: false },
+    ])).map((a) => a.sourceId)).toEqual(['buch', 'folien'])
+  })
+
   it('liefert eine leere Liste ohne PDF-Quellen', () => {
     expect(anhaengeAusQuellen(ordneQuellen(eigener, [{ sourceId: 'a', sourceName: 'x.mp3', fragments: [], eigener: false }]))).toEqual([])
   })

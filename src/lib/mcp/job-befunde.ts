@@ -43,6 +43,10 @@ function coverBefund(ereignisse: readonly JobEreignis[]): string | null {
   const cover = coverQuelleAus(ereignisse)
   // own_fragment (2.51.0): Cover aus einem Bild-Fragment am eigenen Twin (Webseite als Quelle) — gueltige Herkunft.
   // own_pdf (2.122.0): erste Seite des PDFs selbst; media_files: Cover-Name aus _media_files — gueltige Herkuenfte.
+  // Seite 1 nur als kleine Vorschau (Twin-Ordner ohne page_001): gueltig, aber unscharf — gesagt, nicht verschwiegen.
+  if (cover?.quelle === 'own_pdf' && cover.aufloesung === 'vorschau') {
+    return 'Cover: nur die Vorschau von Seite 1 (niedrige Aufloesung) — ein hochaufloesendes Seitenbild (page_001) fehlt im Twin-Ordner'
+  }
   if (!cover || ['slides', 'flyer', 'own_fragment', 'own_pdf', 'media_files'].includes(cover.quelle)) return null
   if (cover.quelle === 'none') return `Cover: keine Quelle${cover.grund ? ` (${cover.grund})` : ''}`
   return `Cover: unbekannte Herkunft "${cover.quelle}"`
@@ -54,7 +58,7 @@ function anhaengeBefund(ereignisse: readonly JobEreignis[]): string | null {
   if (letzte.attribute['anzahl'] !== 0) return null
   return typeof letzte.attribute['grund'] === 'string'
     ? `Anhaenge: nicht gerechnet (${letzte.attribute['grund']})`
-    : 'Anhaenge: keine PDF-Quelle unter den compositeSources der Sammeldatei gefunden'
+    : 'Anhaenge: keine PDF-Quelle gefunden (weder das Dokument selbst noch die compositeSources einer Sammeldatei)'
 }
 
 function seitenbilderBefunde(ereignisse: readonly JobEreignis[]): string[] {

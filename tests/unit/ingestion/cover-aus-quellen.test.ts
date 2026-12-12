@@ -5,7 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { waehleCover } from '@/lib/ingestion/cover-aus-quellen'
+import { coverAufloesung, waehleCover } from '@/lib/ingestion/cover-aus-quellen'
+import { COVER_KANDIDATEN_SEITE_1 } from '@/lib/ingestion/image-processor'
 import { ordneQuellen, type Fragment, type QuellenTwin } from '@/lib/ingestion/quellen-fragmente'
 
 function seiten(variant: 'thumbnail' | 'page-render', n: number, base: string): Fragment[] {
@@ -95,5 +96,21 @@ describe('istCoverAusQuellen', () => {
     expect(istCoverAusQuellen('https://b/eigen.jpg', quellen)).toBe(false)
     expect(istCoverAusQuellen('https://woanders/cover.png', quellen)).toBe(false)
     expect(istCoverAusQuellen('', quellen)).toBe(false)
+  })
+})
+
+describe('Cover aus dem Twin-Ordner (Seite 1)', () => {
+  it('sucht das Seitenrendering vor der Vorschau', () => {
+    const erste = COVER_KANDIDATEN_SEITE_1.findIndex((n) => n.startsWith('page_'))
+    const vorschau = COVER_KANDIDATEN_SEITE_1.findIndex((n) => n.startsWith('preview'))
+    expect(erste).toBe(0)
+    expect(vorschau).toBeGreaterThan(erste)
+  })
+
+  it('nennt die Aufloesung am Namen, Unbekanntes als unbekannt', () => {
+    expect(coverAufloesung('page_001.png')).toBe('hoch')
+    expect(coverAufloesung('preview_001.jpg')).toBe('vorschau')
+    expect(coverAufloesung('preview001.jpg')).toBe('vorschau')
+    expect(coverAufloesung('umschlag.jpg')).toBe('unbekannt')
   })
 })

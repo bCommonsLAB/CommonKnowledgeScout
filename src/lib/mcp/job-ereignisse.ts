@@ -97,16 +97,18 @@ export function ereignisseAusTrace(job: unknown): JobEreignis[] {
 }
 
 /** `cover_source.source` des juengsten Cover-Ereignisses — `own_pdf | slides | flyer | own_fragment | media_files | none`, oder null ohne Ereignis. */
-export function coverQuelleAus(ereignisse: readonly JobEreignis[]): { quelle: string; grund: string | null; seite: number | null } | null {
+export function coverQuelleAus(ereignisse: readonly JobEreignis[]): { quelle: string; grund: string | null; seite: number | null; aufloesung: string | null } | null {
   const letzte = [...ereignisse].reverse().find((e) => e.name === 'cover_source')
   if (!letzte) return null
   const source = letzte.attribute['source']
   const grund = letzte.attribute['grund']
   const page = letzte.attribute['page']
+  const aufloesung = letzte.attribute['aufloesung']
   return {
     quelle: typeof source === 'string' ? source : 'unbekannt',
     grund: typeof grund === 'string' ? grund : null,
     seite: typeof page === 'number' ? page : null,
+    aufloesung: typeof aufloesung === 'string' ? aufloesung : null,
   }
 }
 

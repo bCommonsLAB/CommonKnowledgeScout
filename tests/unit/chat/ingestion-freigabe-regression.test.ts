@@ -47,7 +47,16 @@ vi.mock('@/lib/repositories/shadow-twin-repo', async (original) => ({
   getShadowTwinBinaryFragments: vi.fn(async () => []),
 }))
 vi.mock('@/lib/ingestion/image-processor', () => ({
-  ImageProcessor: { processSlideImages: stub.slides, processMarkdownImages: stub.markdownBilder, processCoverImage: stub.cover },
+  ImageProcessor: {
+    processSlideImages: stub.slides,
+    processMarkdownImages: stub.markdownBilder,
+    processCoverImage: stub.cover,
+    // Seite 1 aus dem Twin-Ordner: derselbe Upload-Zaehler wie processCoverImage
+    ladeCoverAusTwinOrdner: async (...args: unknown[]) => {
+      const url = await stub.cover(...args)
+      return typeof url === 'string' ? { url, name: 'preview_001.jpg' } : null
+    },
+  },
 }))
 vi.mock('@/lib/ingestion/slide-image-resolver', () => ({
   resolveSlideImagesFromTwinFragments: vi.fn(async (_l: string, _f: string, slides: unknown[]) => ({ slides, resolved: 0, unresolved: [], sources: [] })),

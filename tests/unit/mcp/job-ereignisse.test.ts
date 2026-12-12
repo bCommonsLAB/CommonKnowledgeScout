@@ -55,7 +55,7 @@ describe('ereignisseAusTrace', () => {
 describe('coverQuelleAus / folienAus', () => {
   it('liest Cover-Herkunft mit Seite und die Folien-Bilanz mit Namen', () => {
     const ereignisse = ereignisseAusTrace(INDEX_JOB)
-    expect(coverQuelleAus(ereignisse)).toEqual({ quelle: 'slides', grund: null, seite: 2 })
+    expect(coverQuelleAus(ereignisse)).toEqual({ quelle: 'slides', grund: null, seite: 2, aufloesung: null })
     expect(folienAus(ereignisse)).toEqual({ aufgeloest: 56, unaufgeloest: 2, namen: ['preview_057.jpg', 'preview_058.jpg'] })
   })
 
@@ -63,6 +63,6 @@ describe('coverQuelleAus / folienAus', () => {
     expect(coverQuelleAus([])).toBeNull()
     expect(folienAus([])).toBeNull()
     const ohne = ereignisseAusTrace({ trace: { events: [{ name: 'cover_source', attributes: { source: 'none', grund: 'keine PDF-Quelle mit Seitenbildern' } }] } })
-    expect(coverQuelleAus(ohne)).toEqual({ quelle: 'none', grund: 'keine PDF-Quelle mit Seitenbildern', seite: null })
+    expect(coverQuelleAus(ohne)).toEqual({ quelle: 'none', grund: 'keine PDF-Quelle mit Seitenbildern', seite: null, aufloesung: null })
   })
 })
