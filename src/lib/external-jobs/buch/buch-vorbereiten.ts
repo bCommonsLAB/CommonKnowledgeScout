@@ -3,9 +3,11 @@
  *
  * @description
  * Haelt den Eingriff in `phase-template.ts` klein: liest den Schalter
- * `chapters_from_source` der Vorlage, fuehrt bei `true` den Buch-Ablauf aus
+ * `chapters_from_source` der Vorlage, laesst bei `true` die Weiche
+ * (buch-weiche.ts) entscheiden, fuehrt gegebenenfalls den Buch-Ablauf aus
  * und liefert Vorlage und Eingabe fuer den Aufruf mit der Library-Vorlage.
- * Ohne Schalter bleibt alles beim bisherigen Ein-Aufruf-Weg.
+ * Ohne Schalter oder bei negativer Weiche bleibt alles beim bisherigen
+ * Ein-Aufruf-Weg.
  *
  * @module external-jobs/buch
  */
@@ -19,6 +21,7 @@ import { buchAblaufAn, fensterZeichenAusVorlage } from './buch-antworten'
 import { STANDARD_FENSTER_ZEICHEN } from './buch-fenster'
 import { fuehreBuchAblaufAus, type BuchErgebnis } from './buch-ablauf'
 import { vorlageFuerGanzes } from './buch-ganzes'
+import { entscheideBuchAblauf, WEICHEN_TEXT } from './buch-weiche'
 
 export interface BuchVorbereitungArgs {
   ctx: RequestContext
@@ -48,10 +51,14 @@ export async function bereiteBuchAufrufVor(a: BuchVorbereitungArgs): Promise<Buc
       FileLogger.warn('buch-ablauf', `Trace-Ereignis ${name} nicht geschrieben`, { jobId, error: fehler instanceof Error ? fehler.message : String(fehler) })
     }
   }
+  const weiche = entscheideBuchAblauf(a.transkript, fensterZeichen)
+  await melde('buch_ablauf_entscheidung', { ...weiche, fensterAusVorlage: fensterZeichenAusVorlage(feste) !== null })
+  bufferLog(jobId, { phase: 'buch_ablauf_entscheidung', message: `${WEICHEN_TEXT[weiche.grund]} (${weiche.zeichen} Zeichen, Fenster ${fensterZeichen})` })
+  if (!weiche.buchAblauf) return { an: false }
+
   const { availableMedia: _medien, availableMediaTruncated: _gekappt, ...kontext } = a.kontext
   void _medien
   void _gekappt
-  await melde('buch_ablauf_start', { fensterZeichen, fensterAusVorlage: fensterZeichenAusVorlage(feste) !== null, transkriptZeichen: a.transkript.length })
   bufferLog(jobId, { phase: 'buch_ablauf', message: `Buch-Ablauf: Gerüst aus der Quelle, Fenster zu ${fensterZeichen} Zeichen` })
 
   const ergebnis = await fuehreBuchAblaufAus(

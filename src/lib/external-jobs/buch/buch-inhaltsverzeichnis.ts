@@ -1,5 +1,5 @@
 /**
- * @fileoverview Inhaltsverzeichnis und Ueberschriften eines Buch-Transkripts finden.
+ * @fileoverview Inhaltsverzeichnis eines Buch-Transkripts finden.
  *
  * @description
  * Quelle des Kapitelgerüsts ist das Inhaltsverzeichnis im Transkript (Befund
@@ -8,9 +8,8 @@
  * Verzeichnis traegt; das Lesen der Eintraege macht ein kleiner Modellaufruf,
  * dessen Antwort danach deterministisch gegen diesen Text geprueft wird.
  *
- * Hat das Werk kein erkennbares Verzeichnis, dienen die Ueberschriften im
- * Text (Markdown-`#`-Zeilen) mit ihrer Seite als Ersatzquelle — ausgewiesen,
- * nicht still.
+ * Ohne erkennbares Verzeichnis laeuft der Buch-Ablauf nicht (Weiche in
+ * buch-weiche.ts): Ueberschriften allein sind als Gerüst zu unzuverlaessig.
  *
  * @module external-jobs/buch
  */
@@ -18,8 +17,7 @@
 import type { BuchSeite } from './buch-seiten'
 
 export interface Verzeichnisbereich {
-  art: 'inhaltsverzeichnis' | 'ueberschriften'
-  /** Erste und letzte PDF-Seite des Verzeichnisses (bei `ueberschriften`: ganzes Werk). */
+  /** Erste und letzte PDF-Seite des Verzeichnisses. */
   vonSeite: number
   bisSeite: number
   /** Text, den der Gerüst-Aufruf liest und gegen den Titel geprueft werden. */
@@ -53,31 +51,8 @@ export function findeInhaltsverzeichnis(seiten: BuchSeite[]): Verzeichnisbereich
     teil.push(seiten[i])
   }
   return {
-    art: 'inhaltsverzeichnis',
     vonSeite: teil[0].nr,
     bisSeite: teil[teil.length - 1].nr,
     text: teil.map((s) => `--- Seite ${s.nr} ---\n${s.text}`).join('\n\n'),
-  }
-}
-
-/**
- * Ersatzquelle ohne Verzeichnis: alle Markdown-Ueberschriften des Texts mit
- * ihrer PDF-Seite, eine je Zeile („S. 12 | ## Vorwort"). null, wenn das
- * Transkript keine einzige Ueberschrift hat.
- */
-export function ueberschriftenListe(seiten: BuchSeite[]): Verzeichnisbereich | null {
-  const zeilen: string[] = []
-  for (const s of seiten) {
-    for (const z of s.text.split('\n')) {
-      const m = /^(#{1,6})\s+(.+?)\s*$/.exec(z)
-      if (m) zeilen.push(`S. ${s.nr} | ${m[1]} ${m[2]}`)
-    }
-  }
-  if (zeilen.length === 0) return null
-  return {
-    art: 'ueberschriften',
-    vonSeite: seiten[0].nr,
-    bisSeite: seiten[seiten.length - 1].nr,
-    text: zeilen.join('\n'),
   }
 }

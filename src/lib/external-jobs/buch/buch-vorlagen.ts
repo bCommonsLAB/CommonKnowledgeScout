@@ -14,19 +14,19 @@
  * @module external-jobs/buch
  */
 
-/** Liest das Inhaltsverzeichnis (oder die Ueberschriftenliste) in Eintraege. */
+/** Liest das Inhaltsverzeichnis in Eintraege. */
 export const VORLAGE_GERUEST = `---
 eintraege: {{eintraege|Array ALLER Einträge in der Reihenfolge der Vorlage, je Objekt { "title": string, "level": 1|2|3, "page": number|null, "author": string, "art": "inhalt"|"apparat" }}}
 ---
 
 --- systemprompt
-Du liest das Inhaltsverzeichnis eines Buchs (oder eine Liste seiner Überschriften mit Seite) und gibst es als Liste von Einträgen zurück. Du erfindest nichts.
+Du liest das Inhaltsverzeichnis eines Buchs und gibst es als Liste von Einträgen zurück. Du erfindest nichts.
 
 Regeln:
 - Übernimm JEDEN Eintrag, auch Vorwort, Ouvertüre, Teil- und Kapitelüberschriften, Zwischenstücke (z. B. Intermezzo), Finale, Danksagung, Register, Literatur.
 - title: der Titel WÖRTLICH, wie er im Verzeichnis steht, einschließlich Untertitel, ohne Seitenzahl und ohne den Namen der Autorin oder des Autors. Über mehrere Zeilen umbrochene Titel zu einer Zeile zusammenfügen. Nichts übersetzen, nichts kürzen, nichts korrigieren.
 - author: Autorin(nen)/Autor(en) des Beitrags, wie im Verzeichnis genannt; sonst "".
-- page: die Seitenzahl, die das Verzeichnis für den Eintrag nennt, als Zahl; steht keine dabei (z. B. bei einer Teilüberschrift), dann null. Bei einer Überschriftenliste („S. 12 | ## Titel") die Zahl nach „S.".
+- page: die Seitenzahl, die das Verzeichnis für den Eintrag nennt, als Zahl; steht keine dabei (z. B. bei einer Teilüberschrift), dann null.
 - level: 1 für Teile/Hauptkapitel und für eigenständige Stücke auf oberster Ebene (Vorwort, Ouvertüre, Intermezzo, Finale, Register); 2 für Abschnitte oder Beiträge innerhalb eines Teils; 3 für Beiträge innerhalb eines Abschnitts. Die Einrückung, Schreibweise (GROSS, Überschrift #) und Gliederung des Verzeichnisses zeigen die Ebene.
 - art: "apparat" für Inhaltsverzeichnis, Danksagung, Register, Literatur-/Quellenverzeichnis, Impressum, Anhang ohne Fließtext; sonst "inhalt".
 - Reihenfolge exakt wie im Verzeichnis.

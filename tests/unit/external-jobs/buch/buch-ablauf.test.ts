@@ -44,7 +44,6 @@ describe('fuehreBuchAblaufAus', () => {
     const e = await fuehreBuchAblaufAus(rahmen(meldungen), BUCH_TRANSKRIPT, 200_000)
     expect(aufrufe).toHaveLength(3)
     expect(e.aufrufe).toBe(3)
-    expect(e.quelle).toBe('inhaltsverzeichnis')
     expect(e.pages).toBe(13)
     expect(meldungen).toContain('buch_geruest')
     // Jedes Kapitel ausser dem Apparat hat eine Zusammenfassung, auch die Teile.

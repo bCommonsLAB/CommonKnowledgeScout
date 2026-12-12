@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { normalisiere, seitenAusTranskript, seitenText, zaehleSaetze } from '@/lib/external-jobs/buch/buch-seiten'
-import { findeInhaltsverzeichnis, ueberschriftenListe } from '@/lib/external-jobs/buch/buch-inhaltsverzeichnis'
+import { findeInhaltsverzeichnis } from '@/lib/external-jobs/buch/buch-inhaltsverzeichnis'
 import { bildeGeruest } from '@/lib/external-jobs/buch/buch-geruest'
 import { haeufigsterVersatz } from '@/lib/external-jobs/buch/buch-seitenabgleich'
 import { BUCH_TRANSKRIPT, VERZEICHNIS_ANTWORT } from './buch-fixture'
@@ -36,15 +36,11 @@ describe('buch-seiten', () => {
 describe('Inhaltsverzeichnis finden', () => {
   it('findet die Verzeichnisseiten 3–4 und nicht den Text danach', () => {
     const b = findeInhaltsverzeichnis(seiten)
-    expect(b).toMatchObject({ art: 'inhaltsverzeichnis', vonSeite: 3, bisSeite: 4 })
+    expect(b).toMatchObject({ vonSeite: 3, bisSeite: 4 })
   })
 
-  it('faellt ohne Verzeichnis auf die Ueberschriftenliste zurueck (ausgewiesen)', () => {
-    const ohne = seiten.filter((s) => s.nr !== 3 && s.nr !== 4)
-    expect(findeInhaltsverzeichnis(ohne)).toBeNull()
-    const u = ueberschriftenListe(ohne)
-    expect(u?.art).toBe('ueberschriften')
-    expect(u?.text).toContain('S. 12 | # Wasser in eigener Verantwortung')
+  it('findet ohne Verzeichnisseiten keines', () => {
+    expect(findeInhaltsverzeichnis(seiten.filter((s) => s.nr !== 3 && s.nr !== 4))).toBeNull()
   })
 })
 

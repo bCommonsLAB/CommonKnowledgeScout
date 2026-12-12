@@ -21,11 +21,27 @@ chapters_window_chars: 200000     # optional, Fenstergröße in Zeichen (Vorgabe
 
 Ohne das Feld läuft die Template-Phase wie bisher (ein Aufruf).
 
+## Weiche: wann der Ablauf wirklich läuft
+
+Der Schalter **erlaubt** den Buch-Ablauf; ob er läuft, entscheidet das
+Dokument (`buch-weiche.ts`). Geprüft wird in dieser Reihenfolge:
+
+| Bedingung | Sonst (ein Aufruf wie bisher) |
+|---|---|
+| Seitenmarker `--- Seite N ---` vorhanden (PDF-Extraktion) | `keine_seitenmarker` — Audio, Video, Webseite, Markdown |
+| Seitentext länger als ein Fenster | `passt_in_ein_fenster` — Broschüre, Artikel, kurzes PDF |
+| Inhaltsverzeichnis in den vorderen Seiten gefunden | `kein_inhaltsverzeichnis` — langes Werk ohne Verzeichnis |
+
+Die Entscheidung steht mit Grund, Zeichen, Seiten und Fenstergröße als
+Ereignis `buch_ablauf_entscheidung` im Job — auch dann, wenn der bisherige
+Weg genommen wird. Ein Ausweichen auf die Markdown-Überschriften gibt es nicht:
+ohne Verzeichnis kein verlässliches Gerüst, also der bisherige Weg, sichtbar
+begründet.
+
 ## Schritte
 
 1. **Gerüst.** Der Code findet das Inhaltsverzeichnis in den vorderen Seiten
-   (sonst die Markdown-Überschriften des Texts, ausgewiesen als
-   `quelle: ueberschriften`). Ein kleiner Aufruf liest die Einträge (Titel
+   (die Weiche hat es schon gefunden). Ein kleiner Aufruf liest die Einträge (Titel
    wörtlich, Ebene, gedruckte Seite, Autorin/Autor, `inhalt`/`apparat`).
    Der Code prüft danach:
    - Titel, die nicht wörtlich im Verzeichnis stehen, werden verworfen (Befund).
@@ -67,7 +83,7 @@ Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
 
 ## Trace-Ereignisse (Span `template`)
 
-`buch_ablauf_start`, `buch_geruest`, `buch_aufruf` (je Block, hält den Job
+`buch_ablauf_entscheidung`, `buch_geruest`, `buch_aufruf` (je Block, hält den Job
 frisch), `buch_aufruf_wiederholt`, `buch_zusammenfassungen`, `buch_befunde`,
 `buch_ganzes_start`, `buch_angewendet`, außerdem `chapters_source`.
 

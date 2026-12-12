@@ -19,8 +19,8 @@
  * @module external-jobs/buch
  */
 
-import { letzteSeite, seitenAusTranskript } from './buch-seiten'
-import { findeInhaltsverzeichnis, ueberschriftenListe } from './buch-inhaltsverzeichnis'
+import { seitenAusTranskript } from './buch-seiten'
+import { findeInhaltsverzeichnis } from './buch-inhaltsverzeichnis'
 import { bildeGeruest, type GeruestEintrag } from './buch-geruest'
 import { leseVerzeichnisEintraege } from './buch-antworten'
 import { planeFenster } from './buch-fenster'
@@ -34,7 +34,6 @@ export interface BuchErgebnis {
   chapters: Array<Record<string, unknown>>
   toc: Array<{ title: string; page: number; level: number }>
   pages: number
-  quelle: 'inhaltsverzeichnis' | 'ueberschriften'
   befunde: string[]
   /** Zahl der Modellaufrufe vor dem Ganzes-Aufruf. */
   aufrufe: number
@@ -67,16 +66,17 @@ function kapitelEintrag(e: GeruestEintrag, z: Zusammenfassung | undefined): Reco
 
 export async function fuehreBuchAblaufAus(r: BuchRahmen, transkript: string, fensterZeichen: number): Promise<BuchErgebnis> {
   const seiten = seitenAusTranskript(transkript)
-  const bereich = findeInhaltsverzeichnis(seiten) ?? ueberschriftenListe(seiten)
-  if (!bereich) throw new Error('Buch-Ablauf: weder ein Inhaltsverzeichnis noch Überschriften im Transkript gefunden; ohne Gerüst kein kapitelweiser Ablauf.')
+  const bereich = findeInhaltsverzeichnis(seiten)
+  // Die Weiche (buch-weiche.ts) laesst den Ablauf nur mit Verzeichnis zu; hier ist das eine Zusicherung.
+  if (!bereich) throw new Error('Buch-Ablauf: kein Inhaltsverzeichnis im Transkript; ohne Gerüst kein kapitelweiser Ablauf.')
 
   // 1. Gerüst
   const gelesen = leseVerzeichnisEintraege(await rufeVorlage(r, VORLAGE_GERUEST, bereich.text))
   const geruest = bildeGeruest(gelesen.eintraege, bereich, seiten)
   const eintraege = geruest.eintraege
-  if (eintraege.length === 0) throw new Error(`Buch-Ablauf: Aus dem ${bereich.art === 'inhaltsverzeichnis' ? 'Inhaltsverzeichnis' : 'Überschriftenverzeichnis'} ließ sich kein Eintrag belegen.`)
+  if (eintraege.length === 0) throw new Error('Buch-Ablauf: Aus dem Inhaltsverzeichnis ließ sich kein Eintrag belegen.')
   const befunde = [...gelesen.befunde, ...geruest.befunde]
-  await r.melde('buch_geruest', { quelle: bereich.art, vonSeite: bereich.vonSeite, bisSeite: bereich.bisSeite, eintraege: eintraege.length, versatz: geruest.versatz, seiten: geruest.seiten, befunde: befunde.length })
+  await r.melde('buch_geruest', { vonSeite: bereich.vonSeite, bisSeite: bereich.bisSeite, eintraege: eintraege.length, versatz: geruest.versatz, seiten: geruest.seiten, befunde: befunde.length })
 
   // 2. Fenster
   const nachOrder = new Map(eintraege.map((e) => [e.order, e]))
@@ -104,14 +104,13 @@ export async function fuehreBuchAblaufAus(r: BuchRahmen, transkript: string, fen
 
   // 4. Eingabe fuer das Ganze
   const zusammenfassung = (e: GeruestEintrag) => ergebnisse.get(`k${e.order}`) ?? ergebnisse.get(`t${e.order}`)
-  const vorspannBis = bereich.art === 'inhaltsverzeichnis' ? bereich.bisSeite : Math.min(5, letzteSeite(seiten))
+  const vorspannBis = bereich.bisSeite
   await r.melde('buch_zusammenfassungen', { aufrufe, kapitel: eintraege.length, mitZusammenfassung: eintraege.filter((e) => zusammenfassung(e)).length, befunde: befunde.length })
   return {
     eingabeGanzes: ganzesEingabe(eintraege, zusammenfassung, seiten, vorspannBis),
     chapters: eintraege.map((e) => kapitelEintrag(e, zusammenfassung(e))),
     toc: eintraege.map((e) => ({ title: e.title, page: e.tocPage ?? e.startPage, level: e.level })),
     pages: geruest.seiten,
-    quelle: bereich.art,
     befunde,
     aufrufe,
     umschlag: umschlagAusSeiteEins(seiten),

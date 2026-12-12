@@ -26,7 +26,7 @@ export type EintragArt = 'inhalt' | 'apparat'
 export interface VerzeichnisEintrag {
   title: string
   level: number
-  /** Gedruckte Seite laut Verzeichnis; bei der Ueberschriften-Quelle die PDF-Seite. */
+  /** Gedruckte Seite laut Verzeichnis. */
   page: number | null
   author: string
   art: EintragArt
@@ -64,19 +64,16 @@ export function bildeGeruest(roh: VerzeichnisEintrag[], bereich: Verzeichnisbere
   const gueltig = roh.filter((e) => {
     const n = normalisiere(e.title)
     if (n && quelltext.includes(` ${n} `)) return true
-    befunde.push(`Eintrag verworfen, Titel steht nicht wörtlich im ${bereich.art === 'inhaltsverzeichnis' ? 'Inhaltsverzeichnis' : 'Überschriftenverzeichnis'}: „${e.title}"`)
+    befunde.push(`Eintrag verworfen, Titel steht nicht wörtlich im Inhaltsverzeichnis: „${e.title}"`)
     return false
   })
   const gesamt = letzteSeite(seiten)
   const index = baueSeitenIndex(seiten)
   const ausgenommen = new Set<number>()
-  if (bereich.art === 'inhaltsverzeichnis') for (let p = bereich.vonSeite; p <= bereich.bisSeite; p++) ausgenommen.add(p)
+  for (let p = bereich.vonSeite; p <= bereich.bisSeite; p++) ausgenommen.add(p)
   const funde = gueltig.map((e) => fundseiten(index, e.title, ausgenommen))
 
-  // Bei der Ueberschriften-Quelle sind die Seiten schon PDF-Seiten.
-  const versatz = bereich.art === 'ueberschriften'
-    ? 0
-    : haeufigsterVersatz(gueltig.flatMap((e, i) => (e.page !== null ? [{ gedruckt: e.page, funde: funde[i] }] : [])))
+  const versatz = haeufigsterVersatz(gueltig.flatMap((e, i) => (e.page !== null ? [{ gedruckt: e.page, funde: funde[i] }] : [])))
   if (versatz === null) befunde.push('Seitenversatz zwischen Verzeichnis und PDF nicht bestimmbar (keine Überschrift im Text gefunden); Seiten = Verzeichnisseiten.')
   const v = versatz ?? 0
 
@@ -118,7 +115,7 @@ export function bildeGeruest(roh: VerzeichnisEintrag[], bereich: Verzeichnisbere
       level: e.level,
       author: e.author.trim(),
       art: e.art,
-      tocPage: bereich.art === 'inhaltsverzeichnis' ? e.page : null,
+      tocPage: e.page,
       startPage: s,
       endPage: ende,
       pageCount: ende - s + 1,
