@@ -101,6 +101,7 @@ export type {
   DocMeta,
   DocMetaFilters,
 } from './doc-meta'
+export { ueberblicksKapitel } from './doc-meta'
 
 export type { DocCardMeta, DetailDoc, ChapterInfo, FavoriteVoter } from './doc-card-meta'
 

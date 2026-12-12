@@ -269,7 +269,7 @@ export async function findDocSummaries(
   filter: Record<string, unknown>,
   options: FindDocSummariesOptions = {},
   skipChapters: boolean = false
-): Promise<Array<{ fileId: string; fileName?: string; chaptersCount?: number; chapters?: Array<{ title?: string; summary?: string }>; docSummary?: string }>> {
+): Promise<Array<{ fileId: string; fileName?: string; chaptersCount?: number; chapters?: Array<{ title?: string; summary?: string; overview?: boolean }>; docSummary?: string }>> {
   const col = await getDocMetaCollection(libraryKey)
   // PERFORMANCE: libraryId wird NICHT gefiltert, da die Collection bereits nur Dokumente dieser Library enthält
   const q: Record<string, unknown> = { ...(filter || {}) }

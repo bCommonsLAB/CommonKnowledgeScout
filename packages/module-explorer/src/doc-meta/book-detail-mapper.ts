@@ -17,6 +17,8 @@ export interface Chapter {
   endPage?: number;
   summary?: string;
   keywords?: string[];
+  /** Überblicksebene des Buch-Ablaufs; fehlt bei älteren Dokumenten. */
+  overview?: boolean;
 }
 
 export interface BookDetailData {
@@ -137,7 +139,8 @@ export function mapToBookDetail(input: unknown): BookDetailData {
       const summary = toStr((ch as Record<string, unknown>).summary ?? (ch as Record<string, unknown>).text);
       const kSrc = (ch as Record<string, unknown>).keywords
       const keywords = Array.isArray(kSrc) ? (kSrc as Array<unknown>).map(x => toStr(x) || '').filter(Boolean) : [];
-      return { order, level, title, startPage, endPage, summary, keywords };
+      const overview = typeof ch.overview === 'boolean' ? ch.overview : undefined;
+      return { order, level, title, startPage, endPage, summary, keywords, overview };
     }),
   };
 

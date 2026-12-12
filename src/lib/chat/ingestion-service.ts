@@ -27,6 +27,7 @@ import { anhaengeAusQuellen, anhangReihenfolge, ersetzePdfLinks, quelldateienAus
 import { haengeAnhaengeAn, ladeUntertitelAnhaenge, untertitelAnhangErlaubt } from '@/lib/ingestion/untertitel-anhang'
 import { entscheideSlug, ladeBestehendenSlug } from '@/lib/ingestion/adresse-bewahren'
 import { anhangPageSpans, markiereAnhangChunks } from '@/lib/ingestion/source-appendix-chunks'
+import { kapitelGliederung } from '@/lib/ingestion/kapitel-gliederung'
 import type { SourceAppendix } from '@/types/external-jobs'
 import { buildMetadataPrefix, DOKUMENT_BODY_MARKER } from '@/lib/ingestion/metadata-formatter'
 import { extractFacetValues, buildVectorDocuments } from '@/lib/ingestion/vector-builder'
@@ -258,6 +259,8 @@ export class IngestionService {
         title,
         summary: summary || undefined,
         chunkCount: 0, // Wird später aus RAG-Response aktualisiert
+        // Gliederung und Ueberblick (Buch-Ablauf) fuer Buchansicht und Library-Uebersicht.
+        ...kapitelGliederung(ch),
       })
     }
     // Doc‑Meta finalisieren: counts + ingest_status + upsertedAt (ein finales Upsert)
