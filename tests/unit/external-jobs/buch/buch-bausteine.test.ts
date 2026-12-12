@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { packe, planeFenster } from '@/lib/external-jobs/buch/buch-fenster'
 import { buchAblaufAn, fensterZeichenAusVorlage, leseKapitelListe, leseVerzeichnisEintraege } from '@/lib/external-jobs/buch/buch-antworten'
-import { istBildAusDemText, vorlageFuerGanzes, wendeBuchErgebnisAn } from '@/lib/external-jobs/buch/buch-ganzes'
+import { entferneTextbildAlsCover, istBildAusDemText, vorlageFuerGanzes, wendeBuchErgebnisAn } from '@/lib/external-jobs/buch/buch-ganzes'
 import type { BuchErgebnis } from '@/lib/external-jobs/buch/buch-ablauf'
 import type { GeruestEintrag } from '@/lib/external-jobs/buch/buch-geruest'
 import { waehleKapitel } from '@/lib/external-jobs/kapitel-vorrang'
@@ -93,6 +93,16 @@ describe('Aufruf fuer das Ganze', () => {
     // Prueflauf 12.12.: altes Cover stand als Bildname im Frontmatter, der Text traegt ihn im Alternativtext
     expect(istBildAusDemText('img-0.jpeg', 'Lizenz ![img-0.jpeg](https://b/a1b2.jpeg) Sie dürfen')).toBe(true)
     expect(istBildAusDemText('img-0.jpeg', 'Text ohne Bild')).toBe(false)
+  })
+
+  it('entfernt ein Textbild als Cover aus dem alten Frontmatter, ein echtes Cover bleibt (Prueflauf 12.12.)', () => {
+    const text = 'Lizenz ![img-0.jpeg](https://b/a1b2.jpeg) Sie dürfen'
+    const alt: Record<string, unknown> = { title: 'T', coverImageUrl: 'img-0.jpeg', coverThumbnailUrl: 'x.jpg' }
+    expect(entferneTextbildAlsCover(alt, text)).toBe('img-0.jpeg')
+    expect(alt).toEqual({ title: 'T' })
+    const echt: Record<string, unknown> = { coverImageUrl: 'https://b/page_001.jpeg' }
+    expect(entferneTextbildAlsCover(echt, text)).toBeNull()
+    expect(echt.coverImageUrl).toBe('https://b/page_001.jpeg')
   })
 })
 

@@ -43,6 +43,21 @@ export function istBildAusDemText(adresse: string, transkript: string): boolean 
   return a.length > 0 && (transkript.includes(`(${a})`) || transkript.includes(`![${a}]`))
 }
 
+/**
+ * Entfernt ein Cover, das nur ein Bild aus dem Fliesstext ist (etwa ein
+ * Lizenz-Logo im Impressum), samt Vorschaubild. Noetig, weil die
+ * Template-Phase das Frontmatter der alten Transformation einmischt: ein
+ * frueher falsch gesetztes Cover kaeme sonst immer wieder (Prueflauf
+ * 12.12.2026). Liefert das entfernte Cover, sonst null.
+ */
+export function entferneTextbildAlsCover(meta: Record<string, unknown>, transkript: string): string | null {
+  const cover = meta.coverImageUrl
+  if (typeof cover !== 'string' || !istBildAusDemText(cover, transkript)) return null
+  delete meta.coverImageUrl
+  delete meta.coverThumbnailUrl
+  return cover
+}
+
 export interface BuchAnwendung {
   meta: Record<string, unknown>
   /** Vom Modell gesetztes, verworfenes Titelbild (null: keines). */
