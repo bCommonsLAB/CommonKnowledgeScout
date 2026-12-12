@@ -59,7 +59,7 @@ import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { coverGesperrtProtokolliert } from '@/lib/external-jobs/cover-freigabe'
 import { waehleKapitel } from '@/lib/external-jobs/kapitel-vorrang'
 import { bereiteBuchAufrufVor } from '@/lib/external-jobs/buch/buch-vorbereiten'
-import { istBildAusDemText, wendeBuchErgebnisAn } from '@/lib/external-jobs/buch/buch-ganzes'
+import { entferneTextbildAlsCover, istBildAusDemText, wendeBuchErgebnisAn } from '@/lib/external-jobs/buch/buch-ganzes'
 import type { BuchErgebnis } from '@/lib/external-jobs/buch/buch-ablauf'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
@@ -1442,6 +1442,19 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
     { ...(existingMeta || {}), ...fixedFieldsFromTemplate, ...finalMeta, ...ssotFlat } as Record<string, unknown>,
   )
   if (initialChapters) (mergedMeta as { chapters: Array<Record<string, unknown>> }).chapters = initialChapters
+  // Buch-Ablauf: Das alte Frontmatter (existingMeta) kann ein Bild aus dem Text als Cover tragen
+  // (Prueflauf 12.12.: Lizenz-Logo). Es geht nicht in die neue Fassung; der Ingest nimmt dann Seite 1.
+  if (buchErgebnis) {
+    const entfernt = entferneTextbildAlsCover(mergedMeta, extractedText || '')
+    if (entfernt) {
+      bufferLog(jobId, { phase: 'buch_cover_verworfen', message: `Cover aus dem alten Frontmatter verworfen (Bild aus dem Text): ${entfernt}` })
+      try {
+        await repo.traceAddEvent(jobId, { spanId: 'template', name: 'buch_cover_verworfen', attributes: { cover: entfernt, herkunft: 'bestehendes_frontmatter' } })
+      } catch (error) {
+        FileLogger.warn('phase-template', 'Trace-Event buch_cover_verworfen konnte nicht geschrieben werden', { jobId, error: error instanceof Error ? error.message : String(error) })
+      }
+    }
+  }
 
   // Welle W10: Faellt `date` aus, steht es fast immer im Ablagepfad
   // (`2025-07-16 Besprechung mit Jonas`) — gemessen rund 360 von 1.440
