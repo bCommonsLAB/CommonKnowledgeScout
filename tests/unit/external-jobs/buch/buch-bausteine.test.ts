@@ -90,6 +90,9 @@ describe('Aufruf fuer das Ganze', () => {
   it('erkennt ein Bild aus dem Fliesstext', () => {
     expect(istBildAusDemText('https://b/logo.jpeg', 'Text ![img-0.jpeg](https://b/logo.jpeg) mehr')).toBe(true)
     expect(istBildAusDemText('https://b/cover.jpg', 'Text ohne Bild')).toBe(false)
+    // Prueflauf 12.12.: altes Cover stand als Bildname im Frontmatter, der Text traegt ihn im Alternativtext
+    expect(istBildAusDemText('img-0.jpeg', 'Lizenz ![img-0.jpeg](https://b/a1b2.jpeg) Sie dürfen')).toBe(true)
+    expect(istBildAusDemText('img-0.jpeg', 'Text ohne Bild')).toBe(false)
   })
 })
 

@@ -37,7 +37,10 @@ export function vorlageFuerGanzes(vorlage: string): { content: string; entfernt:
 /** true, wenn die Bildadresse im Fliesstext des Transkripts steht (eingebettetes Seitenbild, kein Umschlag). */
 export function istBildAusDemText(adresse: string, transkript: string): boolean {
   const a = adresse.trim()
-  return a.length > 0 && transkript.includes(`(${a})`)
+  // Adresse im Link-Teil „(…)" oder Bildname im Alternativtext „![…]":
+  // Die Extraktion schreibt „![img-0.jpeg](https://…/a1b2.jpeg)"; ein altes
+  // Cover kann unter beiden Formen im Frontmatter stehen.
+  return a.length > 0 && (transkript.includes(`(${a})`) || transkript.includes(`![${a}]`))
 }
 
 export interface BuchAnwendung {
