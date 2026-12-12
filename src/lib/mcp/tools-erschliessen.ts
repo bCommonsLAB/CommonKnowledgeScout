@@ -23,7 +23,8 @@
 
 import { z } from 'zod'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
-import { entscheideErzwingen } from './alt-format-erkennung'
+import { entscheideErzwingen, hatTranskript } from './alt-format-erkennung'
+import { altFormatImSpeicher } from './alt-format-speicher'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { SEITENBILDER, documentMediaKindFromName, enqueueSourceDocumentJob } from '@/lib/external-jobs/enqueue-document-job'
@@ -113,7 +114,14 @@ export function registerErschliessenTools(server: McpServer): void {
               // sie hier zu pruefen kostet eine indizierte Abfrage und
               // erspart dem Agenten eine Entscheidung, die er nur raten kann.
               const twins = await getShadowTwinsBySourceIds({ libraryId, sourceIds: [source.itemId] })
-              const entscheidung = entscheideErzwingen({ angefordert: erzwingen, doc: twins.get(source.itemId) ?? null })
+              const doc = twins.get(source.itemId) ?? null
+              // Ohne Transkript in MongoDB auch den Speicher ansehen: Quellen der alten Pipeline
+              // haben nur `{base}.{lang}.md` mit Frontmatter — eine Transformation, die das Gate
+              // als Transkript liest (Befund 12.12.2026). Nur bei offener Angabe, hoechstens eine Datei.
+              const imSpeicher = erzwingen === undefined && !hatTranskript(doc)
+                ? await altFormatImSpeicher({ provider, source, targetLanguage: zielsprache ?? 'de' })
+                : false
+              const entscheidung = entscheideErzwingen({ angefordert: erzwingen, doc, altFormatImSpeicher: imSpeicher })
               if (seitenbilder !== undefined && documentMediaKindFromName(source.name) !== 'pdf') {
                 throw new Error(`seitenbilder gilt nur fuer PDF — "${source.name}" ist keines; ohne seitenbilder erneut aufrufen`)
               }

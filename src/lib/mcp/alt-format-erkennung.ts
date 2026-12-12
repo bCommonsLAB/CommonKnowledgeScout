@@ -74,9 +74,17 @@ export function istAltFormatFamilie(doc: ShadowTwinDocument | null | undefined):
 export function entscheideErzwingen(args: {
   angefordert: boolean | undefined
   doc: ShadowTwinDocument | null | undefined
+  /** Alte Transformation unter dem Transkript-Namen im Speicher (`alt-format-speicher.ts`). */
+  altFormatImSpeicher?: boolean
 }): ErzwingenEntscheidung {
   if (args.angefordert === true) return { erzwingen: true, grund: 'angefordert' }
   if (args.angefordert === false) return { erzwingen: false, grund: 'abgelehnt' }
   if (istAltFormatFamilie(args.doc)) return { erzwingen: true, grund: 'alt_format_erkannt' }
+  if (args.altFormatImSpeicher === true && !hatTranskript(args.doc)) return { erzwingen: true, grund: 'alt_format_erkannt' }
   return { erzwingen: false, grund: 'nicht_noetig' }
+}
+
+/** Hat das Twin-Dokument in MongoDB ein Transkript? Ohne Dokument: nein. */
+export function hatTranskript(doc: ShadowTwinDocument | null | undefined): boolean {
+  return !!doc && readTranscriptRecord(doc) !== null
 }
