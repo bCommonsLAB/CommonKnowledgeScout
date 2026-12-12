@@ -34,11 +34,22 @@ export const secretaryServiceFormSchema = z.object({
 
 export type SecretaryServiceFormValues = z.infer<typeof secretaryServiceFormSchema>
 
+const TRANSFORMATIONS_SPRACHEN = new Set(['de', 'en'])
+
+/** Sprache des Story-Modus, wenn sie auch für die Transformation gilt; sonst undefined. */
+function transformationsSprache(wert: string | undefined): 'de' | 'en' | undefined {
+  return wert !== undefined && TRANSFORMATIONS_SPRACHEN.has(wert) ? (wert as 'de' | 'en') : undefined
+}
+
 /** Liest ALLE secretaryService-Felder einer Library in die Formularwerte. */
 export function readSecretaryServiceForm(config: ClientLibrary["config"] | undefined): SecretaryServiceFormValues {
   const s = config?.secretaryService
-  // targetLanguage: aus secretaryService oder chat (Rückwärtskompatibilität)
-  const targetLanguage = s?.targetLanguage || config?.chat?.targetLanguage || 'de'
+  // targetLanguage: aus secretaryService oder chat (Rückwärtskompatibilität).
+  // Die Sprache des Story-Modus kennt mehr Werte (u. a. 'global' = Sprache der
+  // Oberfläche) als die Transformation ('de' | 'en'). Nur ein gültiger Wert
+  // wird übernommen; sonst schlug das Speichern an einem Feld fehl, das die
+  // Seite „Erweitert" gar nicht zeigt (Funktionstest Desktop 11.12.2026, D3d).
+  const targetLanguage = s?.targetLanguage || transformationsSprache(config?.chat?.targetLanguage) || 'de'
   return {
     useCustomConfig: s?.useCustomConfig ?? false,
     apiUrl: s?.apiUrl || undefined,
@@ -73,4 +84,31 @@ export function buildSecretaryServiceConfig(data: SecretaryServiceFormValues) {
     ...(data.coverImagePrompt?.trim() ? { coverImagePrompt: data.coverImagePrompt.trim() } : {}),
     useDirectConnection: data.useDirectConnection ?? false,
   }
+}
+
+/** Anzeigenamen der Felder, für die Meldung bei gescheitertem Speichern. */
+const FELD_NAMEN: Record<keyof SecretaryServiceFormValues, string> = {
+  useCustomConfig: 'Benutzerdefinierte Verbindung',
+  apiUrl: 'API-URL',
+  apiKey: 'API-Key',
+  pdfExtractionMethod: 'PDF-Extraktionsmethode',
+  pdfTemplate: 'Vorlage',
+  templateLlmModel: 'Sprachmodell der Transformation',
+  targetLanguage: 'Zielsprache der Transformation',
+  generateCoverImage: 'Titelbild erzeugen',
+  coverImagePrompt: 'Anweisung für das Titelbild',
+  useDirectConnection: 'Desktop-Modus',
+}
+
+/**
+ * Meldung, wenn die Prüfung das Speichern verhindert. Beide Seiten teilen das
+ * Formular und prüfen ALLE Felder, auch die, die eine Seite nicht zeigt — ohne
+ * diese Meldung bliebe ein Klick auf „Speichern" ohne jede Rückmeldung.
+ */
+export function meldungUngueltigeFelder(fehler: Partial<Record<string, { message?: string }>>): string {
+  const teile = Object.entries(fehler).map(([feld, f]) => {
+    const name = feld in FELD_NAMEN ? FELD_NAMEN[feld as keyof SecretaryServiceFormValues] : feld
+    return f?.message ? `${name}: ${f.message}` : name
+  })
+  return `Nicht gespeichert. Bitte prüfen: ${teile.join('; ')}`
 }
