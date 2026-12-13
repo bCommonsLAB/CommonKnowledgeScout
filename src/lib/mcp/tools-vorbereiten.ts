@@ -37,10 +37,13 @@ export function registerVorbereitenTool(server: McpServer): void {
         'ERSTER AUFRUF (ohne verzeichnis, ohne seiten): weg (ein_aufruf | buch, vom Server entschieden wie beim Job), ' +
         'vorlageInhalt (die Vorlage, gegen die zu antworten ist), felder, korrekturhinweis (vom Anwender hinterlegt, verbindlich; sonst null), ' +
         'transkript { zeichen, seiten, fingerabdruck, datei { vorhanden, pfad, stand (gleich | weicht_ab), hinweis } }; ' +
-        'beim Buch zusätzlich verzeichnis { vonSeite, bisSeite, text } und anweisungen (geruest, fenster, teile). ' +
+        'beim Buch zusätzlich verzeichnis { vonSeite, bisSeite, text } und anweisungen (geruest, fenster, teile, pruefung); ' +
+        'bei einer Buch-Vorlage mit weg ein_aufruf anweisungen { pruefung } für die Durchsicht der chapters. ' +
         'ZWEITER AUFRUF beim Buch (verzeichnis: die gelesenen Einträge): geruest (Seiten je Eintrag, schluessel), ' +
         'plan { stuecke (Wortlaut-Seiten je Schlüssel), teile (aus welchen Schlüsseln), vorspann, erwartet }, befunde ' +
         '(z. B. verworfene Einträge, deren Titel nicht wörtlich im Verzeichnis steht). ' +
+        'GLIEDERUNG: Je Stück eine Zusammenfassung ODER { "inhalt": false } (reine Liste: Register, Literatur, Anmerkungen) — ' +
+        'am Wortlaut entschieden. In der Gliederung des Dokuments stehen nur Einträge mit Zusammenfassung. ' +
         'WORTLAUT: Gearbeitet wird mit dem TRANSKRIPT, nicht mit dem Original. Zuerst die Datei unter transkript.datei.pfad ' +
         'im lokalen Library-Ordner lesen (Seitenmarker „--- Seite N ---"), nur bei stand „gleich". Fehlt sie, weicht sie ab oder ' +
         'ist der Ordner lokal nicht erreichbar: den Anwender fragen, nicht still ausweichen. Mögliche Antworten: Datei erzeugen ' +
@@ -54,10 +57,10 @@ export function registerVorbereitenTool(server: McpServer): void {
           level: z.number().int().min(1).max(3),
           page: z.number().int().positive().nullable(),
           author: z.string().optional(),
-          art: z.enum(['inhalt', 'apparat']),
         })).min(1).max(600).optional().describe(
           'Buch, zweiter Aufruf: die Einträge des Inhaltsverzeichnisses nach der Anweisung „geruest" ' +
-          '(title wörtlich, level 1–3, page laut Verzeichnis oder null, author, art).'),
+          '(title wörtlich, level 1–3, page laut Verzeichnis oder null, author). Ein Feld „art" aus älteren Fassungen wird ignoriert: ' +
+          'Ob ein Eintrag Inhalt hat, entscheidet sich am Wortlaut, nicht am Titel.'),
         seiten: z.object({ von: z.number().int().positive(), bis: z.number().int().positive() }).optional()
           .describe('Wortlaut eines Seitenbereichs des Transkripts holen (statt lokal zu lesen).'),
       },

@@ -20,6 +20,7 @@ import { bildeGeruest, type Geruest, type GeruestEintrag } from './buch-geruest'
 import { leseVerzeichnisEintraege } from './buch-antworten'
 import { planeFenster, type FensterPlan } from './buch-fenster'
 import { MAX_EINLEITUNG_ZEICHEN, MAX_VORSPANN_ZEICHEN, nachfahren } from './buch-eingaben'
+import { schluesselVon } from './buch-inhalt'
 
 /** Ein Stueck Wortlaut, das der Agent zusammenfasst. */
 export interface PlanStueck {
@@ -39,7 +40,7 @@ export interface PlanTeil {
   vonSeite: number
   bisSeite: number
   grund: 'unterkapitel' | 'ueberlang'
-  /** Schluessel der Bestandteile, in Reihenfolge. */
+  /** Schluessel der Bestandteile, in Reihenfolge. Zusammengefasst wird aus denen MIT Zusammenfassung. */
   aus: string[]
   /** Seiten vor dem ersten Unterkapitel (Wortlaut, gekappt); null: keine. */
   einleitung: { vonSeite: number; bisSeite: number; maxZeichen: number } | null
@@ -51,7 +52,10 @@ export interface BuchPlan {
   vorspann: { bisSeite: number; maxZeichen: number }
   stuecke: PlanStueck[]
   teile: PlanTeil[]
-  /** Alle Schluessel, zu denen eine Zusammenfassung vorgelegt werden muss. */
+  /**
+   * Alle Schluessel des Plans. Je Stueck: Zusammenfassung ODER `"inhalt": false`.
+   * Je Teil: Zusammenfassung, sobald ein Bestandteil eine hat; sonst keine.
+   */
   erwartet: string[]
 }
 
@@ -63,12 +67,6 @@ export interface GeplantesBuch {
   plan: BuchPlan
   /** Befunde aus Lesen und Pruefen des Verzeichnisses. */
   befunde: string[]
-}
-
-/** Schluessel, unter dem die Zusammenfassung eines Eintrags liegt; null: Eintrag bekommt keine (Apparat). */
-export function schluesselVon(e: GeruestEintrag, fenster: FensterPlan): string | null {
-  if (e.hatUnterkapitel || fenster.abschnitteJeKapitel.has(e.order)) return `t${e.order}`
-  return e.art === 'inhalt' ? `k${e.order}` : null
 }
 
 function baueTeile(eintraege: GeruestEintrag[], fenster: FensterPlan): PlanTeil[] {
@@ -84,8 +82,7 @@ function baueTeile(eintraege: GeruestEintrag[], fenster: FensterPlan): PlanTeil[
     const ersterStart = nach.length > 0 ? eintraege[nach[0]].startPage : e.endPage + 1
     const aus = nach
       .filter((j) => !eintraege[j].hatUnterkapitel)
-      .map((j) => schluesselVon(eintraege[j], fenster))
-      .filter((s): s is string => s !== null)
+      .map((j) => schluesselVon(eintraege[j], fenster.abschnitteJeKapitel))
     teile.push({
       schluessel: `t${e.order}`, titel: e.title, vonSeite: e.startPage, bisSeite: e.endPage, grund: 'unterkapitel', aus,
       einleitung: ersterStart > e.startPage ? { vonSeite: e.startPage, bisSeite: ersterStart - 1, maxZeichen: MAX_EINLEITUNG_ZEICHEN } : null,

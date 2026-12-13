@@ -39,13 +39,15 @@ export function registerVorlegenTool(server: McpServer): void {
         '(vorher transformation_vorbereiten). Der Server ruft KEIN Sprachmodell; er prüft die Antwort und verarbeitet sie ' +
         'wie die Antwort des Secretary (Facetten- und Feld-Bindungen, Kapitel und Verzeichnis aus dem Gerüst, Titelbild-Regeln, ' +
         'Frontmatter, Speichern am Twin, optional Ingest). ANTWORT: { "felder": { … }, "buch"?: { "verzeichnis": [ … ], ' +
-        '"zusammenfassungen": { "<schluessel>": { "summary", "keywords" } } } } — inline (antwort) oder als JSON-Datei in der ' +
+        '"zusammenfassungen": { "<schluessel>": { "summary", "keywords" } | { "inhalt": false } } } } — inline (antwort) oder als JSON-Datei in der ' +
         'Library (antwortPfad; spart bei Büchern das Ausschreiben über die Brücke). ABGELEHNT VOR DEM JOB (mit Liste): Felder, ' +
         'nach denen die Vorlage nicht fragt; fehlender oder unzulässiger Block buch (den Weg entscheidet der Server); ' +
-        'unbekannte, fehlende oder zu kurze Zusammenfassungen; ein Transkript, das sich seit transformation_vorbereiten geändert hat ' +
+        'unbekannte, fehlende oder zu kurze Zusammenfassungen (je Stück eine Zusammenfassung ODER { "inhalt": false } für reine Listen; ' +
+        'ein Teil bekommt nur dann eine, wenn ein Bestandteil eine hat); ein Transkript, das sich seit transformation_vorbereiten geändert hat ' +
         '(transkriptFingerabdruck). Eine vorhandene Transformation derselben Vorlage wird ERSETZT. Im Twin steht llm_model: <modell> ' +
         'und generated_by: claude/<name> (Anthropic) bzw. agent/<anbieter>/<name>. Antwortet sofort mit jobId — Status mit job_status ' +
-        '(Ereignis vorgelegt_angenommen | vorgelegt_abgelehnt). SCHREIBT; nur nach Bestätigung.',
+        '(Ereignis vorgelegt_angenommen | vorgelegt_abgelehnt; befunde nennt, was nicht in der Gliederung steht). ' +
+        'In der Gliederung (chapters) stehen nur Einträge mit Zusammenfassung; toc bleibt vollständig. SCHREIBT; nur nach Bestätigung.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         ...VORLEGE_QUELLE,

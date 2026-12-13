@@ -44,11 +44,30 @@ export function nachfahren(eintraege: GeruestEintrag[], i: number): number[] {
   return out
 }
 
+function zusammenfassungVon(e: GeruestEintrag, ergebnisse: Map<string, Zusammenfassung>): Zusammenfassung | undefined {
+  return ergebnisse.get(`k${e.order}`) ?? ergebnisse.get(`t${e.order}`)
+}
+
+/**
+ * Hat ein Teil etwas zusammenzufassen? Ueberlanges Kapitel: mindestens ein
+ * Abschnitt mit Zusammenfassung. Kapitel mit Unterkapiteln: mindestens ein
+ * Nachfahre ohne eigene Unterkapitel mit Zusammenfassung. Sonst entfaellt
+ * der Teile-Aufruf — ein Teil aus lauter Listen (Anhaenge I–IV) bekaeme nur
+ * die Titel seiner Unterkapitel nacherzaehlt (Befund 13.12.2026).
+ */
+export function teilHatInhalt(
+  eintraege: GeruestEintrag[], i: number, ergebnisse: Map<string, Zusammenfassung>, abschnitte: string[] | undefined,
+): boolean {
+  if (abschnitte) return abschnitte.some((s) => ergebnisse.has(s))
+  return nachfahren(eintraege, i).some((j) => !eintraege[j].hatUnterkapitel && !!zusammenfassungVon(eintraege[j], ergebnisse))
+}
+
 /**
  * Block eines Teils fuer den Teile-Aufruf. Kapitel mit Unterkapiteln:
- * Einleitung (Seiten vor dem ersten Unterkapitel) im Wortlaut, danach alle
+ * Einleitung (Seiten vor dem ersten Unterkapitel) im Wortlaut, danach die
  * Nachfahren in Reihenfolge — Zwischenueberschriften als Ueberschrift,
  * Kapitel mit ihrer Zusammenfassung. Ueberlanges Kapitel: seine Abschnitte.
+ * Bestandteile ohne Zusammenfassung stehen nicht im Block.
  */
 export function teilBlock(
   eintraege: GeruestEintrag[],
@@ -60,7 +79,7 @@ export function teilBlock(
   const e = eintraege[i]
   const kopf = `=== [t${e.order}] ${e.title}${wer(e)} (S. ${e.startPage}–${e.endPage}) ===`
   if (abschnitte) {
-    const teile = abschnitte.map((s) => `#### Abschnitt ${s}\n${ergebnisse.get(s)?.summary ?? '(ohne Zusammenfassung)'}`)
+    const teile = abschnitte.filter((s) => ergebnisse.has(s)).map((s) => `#### Abschnitt ${s}\n${ergebnisse.get(s)?.summary}`)
     return `${kopf}\n\n${teile.join('\n\n')}`
   }
   const nach = nachfahren(eintraege, i)
@@ -70,11 +89,13 @@ export function teilBlock(
     const roh = seitenText(seiten, e.startPage, ersterStart - 1)
     einleitung = `\n\nEinleitung (Wortlaut):\n${roh.length > MAX_EINLEITUNG_ZEICHEN ? `${roh.slice(0, MAX_EINLEITUNG_ZEICHEN)} […]` : roh}`
   }
-  const liste = nach.map((j) => {
+  const mitInhalt = nach.filter((j) => eintraege[j].hatUnterkapitel
+    ? teilHatInhalt(eintraege, j, ergebnisse, undefined)
+    : !!zusammenfassungVon(eintraege[j], ergebnisse))
+  const liste = mitInhalt.map((j) => {
     const n = eintraege[j]
     const marke = '#'.repeat(Math.min(6, 3 + n.level - e.level))
-    const z = ergebnisse.get(`k${n.order}`) ?? ergebnisse.get(`t${n.order}`)
-    const rumpf = n.hatUnterkapitel ? '' : `\n${z ? z.summary : '(ohne Zusammenfassung)'}`
+    const rumpf = n.hatUnterkapitel ? '' : `\n${zusammenfassungVon(n, ergebnisse)?.summary}`
     return `${marke} ${n.title}${wer(n)} (S. ${n.startPage}–${n.endPage})${rumpf}`
   })
   return `${kopf}${einleitung}\n\n${liste.join('\n\n')}`
@@ -82,7 +103,8 @@ export function teilBlock(
 
 /**
  * Eingabe des Aufrufs fuer das GANZE Werk: woertlicher Vorspann (gekappt)
- * und das Gerüst mit allen Zusammenfassungen.
+ * und das Gerüst mit allen Zusammenfassungen. `eintraege`: die Eintraege der
+ * Gliederung (buch-inhalt.ts), nicht das ganze Verzeichnis.
  */
 export function ganzesEingabe(
   eintraege: GeruestEintrag[],

@@ -43,7 +43,12 @@ export function registerJobTools(server: McpServer): void {
         '(slide_images_resolved/unresolved, cover_source, attachments_source, attachments_links_rewritten, ' +
         'extract_only_page_images_*, frontmatter_json_list_invalid) mit Attributen, und `befunde` sagt in ' +
         'Klartext, was dem Leser fehlt (Folien ohne Adresse, Cover ohne Quelle, keine PDF-Anhaenge, ' +
-        'Transformation uebersprungen) — leere Liste heisst: nichts zu melden, auch bei completed. Damit ' +
+        'Transformation uebersprungen) — leere Liste heisst: nichts zu melden, auch bei completed. ' +
+        'BUCH-ABLAUF: `befunde` nennt zusaetzlich, was der Ablauf selbst gemeldet hat („Buch: …"), welche Eintraege des ' +
+        'Inhaltsverzeichnisses ohne Fliesstext NICHT in der Gliederung stehen („Gliederung: …", gewollt, zum Gegenlesen) und was der ' +
+        'Pruefschritt an der fertigen Gliederung auffaellig fand („Gliederung prüfen: …" — er meldet nur, er korrigiert nichts); ' +
+        'Ereignisse buch_befunde, buch_ohne_inhalt, buch_pruefung. Die Durchsicht laeuft bei jeder Buch-Vorlage ' +
+        '(chapters_from_source: true), sobald die Antwort chapters traegt — auch wenn das Werk in EINEN Aufruf passte. Damit ' +
         'ist ein Fehlschlag OHNE Blick in die Datenbank zu analysieren. Liest nur.',
       inputSchema: { jobId: z.string().min(1).describe('jobId aus der Start-Antwort'), libraryId: JOB_LIBRARY_ID },
       annotations: { readOnlyHint: true },

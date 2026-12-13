@@ -59,6 +59,7 @@ import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { coverGesperrtProtokolliert } from '@/lib/external-jobs/cover-freigabe'
 import { waehleKapitel } from '@/lib/external-jobs/kapitel-vorrang'
 import { bereiteBuchAufrufVor } from '@/lib/external-jobs/buch/buch-vorbereiten'
+import { pruefeKapitelEinAufruf } from '@/lib/external-jobs/buch/buch-ein-aufruf'
 import { entferneTextbildAlsCover, istBildAusDemText, wendeBuchErgebnisAn } from '@/lib/external-jobs/buch/buch-ganzes'
 import { istGerechnetesCover } from '@/lib/ingestion/cover-herkunft'
 import type { BuchErgebnis } from '@/lib/external-jobs/buch/buch-ablauf'
@@ -1105,6 +1106,12 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
             jobId, error: traceError instanceof Error ? traceError.message : String(traceError),
           })
         }
+      } else if (buchVorlage && metadataFromTemplate) {
+        // Buch-Vorlage ohne Buch-Ablauf (passt in ein Fenster, kein Verzeichnis): Die Nachkontrolle
+        // haengt an der Kapiteluebersicht, nicht an der Zahl der Fenster (Owner 13.12.2026).
+        metadataFromTemplate = await pruefeKapitelEinAufruf(
+          { ctx, repo, lang, llmModel, secretaryUrlConfig, kontext: sourceContext, mitModell: !angenommen }, metadataFromTemplate,
+        )
       }
       bufferLog(jobId, { phase: 'transform_meta', message: 'Metadaten via Template berechnet' })
     } else {

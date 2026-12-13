@@ -6,7 +6,8 @@
  * (buch-ablauf.ts) und der vorgelegten Zusammenfassungen eines Agenten
  * (buch-vorgelegt.ts). Reine Funktionen, kein Modellaufruf — Kapitel,
  * Verzeichnis, Ueberblick und die Eingabe fuer das Ganze entstehen fuer
- * beide Wege im selben Code.
+ * beide Wege im selben Code. In `chapters` stehen nur Eintraege mit Inhalt
+ * (buch-inhalt.ts); `toc` behaelt das ganze Verzeichnis.
  *
  * @module external-jobs/buch
  */
@@ -15,11 +16,16 @@ import type { BuchSeite } from './buch-seiten'
 import { waehleUeberblick } from './buch-ueberblick'
 import type { GeruestEintrag } from './buch-geruest'
 import { ganzesEingabe, type Zusammenfassung } from './buch-eingaben'
+import { waehleGliederung, type Gliederung, type Weggelassen } from './buch-inhalt'
 
 export interface BuchErgebnis {
   /** Eingabe fuer den Aufruf mit der Library-Vorlage (Vorspann + Gerüst). */
   eingabeGanzes: string
+  /** Gliederung: nur Eintraege mit Inhalt (buch-inhalt.ts). */
   chapters: Array<Record<string, unknown>>
+  /** Eintraege des Verzeichnisses, die nicht in `chapters` stehen, mit Grund. */
+  weggelassen: Weggelassen[]
+  /** Alle Eintraege des Verzeichnisses, auch die weggelassenen. */
   toc: Array<{ title: string; page: number; level: number }>
   pages: number
   befunde: string[]
@@ -57,6 +63,8 @@ export interface BuchBausteine {
   eintraege: GeruestEintrag[]
   /** Zusammenfassungen je Schluessel (`k<order>`, `k<order>-<n>`, `t<order>`). */
   ergebnisse: Map<string, Zusammenfassung>
+  /** order der Eintraege, die als „ohne Inhalt" gemeldet sind (`kapitelOhneInhalt`). */
+  ohneInhalt: ReadonlySet<number>
   seiten: BuchSeite[]
   /** Letzte Seite des Vorspanns (Ende des Inhaltsverzeichnisses). */
   vorspannBis: number
@@ -67,6 +75,8 @@ export interface BuchBausteine {
 
 export interface BuchAbschluss {
   ergebnis: BuchErgebnis
+  gliederung: Gliederung
+  zusammenfassung: (e: GeruestEintrag) => Zusammenfassung | undefined
   mitZusammenfassung: number
   ueberblickTiefe: number
   ueberblickEintraege: number
@@ -79,18 +89,22 @@ export interface BuchAbschluss {
  */
 export function baueBuchErgebnis(b: BuchBausteine): BuchAbschluss {
   const zusammenfassung = (e: GeruestEintrag) => b.ergebnisse.get(`k${e.order}`) ?? b.ergebnisse.get(`t${e.order}`)
-  const ueberblick = waehleUeberblick(b.eintraege)
-  const befunde = ueberblick.befund ? [...b.befunde, ueberblick.befund] : [...b.befunde]
+  const gliederung = waehleGliederung(b.eintraege, zusammenfassung, b.ohneInhalt)
+  const ueberblick = waehleUeberblick(gliederung.behalten)
+  const befunde = [...b.befunde, ...gliederung.befunde, ...(ueberblick.befund ? [ueberblick.befund] : [])]
   return {
     ergebnis: {
-      eingabeGanzes: ganzesEingabe(b.eintraege, zusammenfassung, b.seiten, b.vorspannBis),
-      chapters: b.eintraege.map((e) => kapitelEintrag(e, zusammenfassung(e), ueberblick.orders.has(e.order))),
+      eingabeGanzes: ganzesEingabe(gliederung.behalten, zusammenfassung, b.seiten, b.vorspannBis),
+      chapters: gliederung.behalten.map((e) => kapitelEintrag(e, zusammenfassung(e), ueberblick.orders.has(e.order))),
+      weggelassen: gliederung.weggelassen,
       toc: b.eintraege.map((e) => ({ title: e.title, page: e.tocPage ?? e.startPage, level: e.level })),
       pages: b.geruestSeiten,
       befunde,
       aufrufe: b.aufrufe,
       umschlag: umschlagAusSeiteEins(b.seiten),
     },
+    gliederung,
+    zusammenfassung,
     mitZusammenfassung: b.eintraege.filter((e) => zusammenfassung(e)).length,
     ueberblickTiefe: ueberblick.tiefe,
     ueberblickEintraege: ueberblick.orders.size,

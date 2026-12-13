@@ -18,6 +18,16 @@ describe('leseVorgelegteAntwort', () => {
     })
     expect(a.buch?.zusammenfassungen).toEqual({ k1: { summary: 'Text.', keywords: ['a', 'b'] }, t2: { summary: 'T.', keywords: [] } })
     expect(a.buch?.verzeichnis).toEqual([{ title: 'Vorwort' }])
+    expect(a.buch?.ohneInhalt).toEqual([])
+  })
+
+  it('liest "inhalt": false als Meldung „ohne Inhalt", nicht als Zusammenfassung', () => {
+    const a = leseVorgelegteAntwort({
+      felder: { title: 'A' },
+      buch: { verzeichnis: [], zusammenfassungen: { k1: { summary: 'Text.' }, '[k9]': { inhalt: false }, k10: { inhalt: false, summary: ' ' } } },
+    })
+    expect(a.buch?.zusammenfassungen).toEqual({ k1: { summary: 'Text.', keywords: [] } })
+    expect(a.buch?.ohneInhalt).toEqual(['k9', 'k10'])
   })
 
   it.each([
@@ -28,6 +38,7 @@ describe('leseVorgelegteAntwort', () => {
     ['verzeichnis kein Array', { felder: {}, buch: { verzeichnis: 'x', zusammenfassungen: {} } }, /buch\.verzeichnis/],
     ['zusammenfassungen fehlt', { felder: {}, buch: { verzeichnis: [] } }, /buch\.zusammenfassungen/],
     ['summary fehlt', { felder: {}, buch: { verzeichnis: [], zusammenfassungen: { k1: { keywords: [] } } } }, /\["k1"\] braucht "summary"/],
+    ['ohne Inhalt und Zusammenfassung zugleich', { felder: {}, buch: { verzeichnis: [], zusammenfassungen: { k1: { inhalt: false, summary: 'Text.' } } } }, /\["k1"\] trägt "inhalt": false UND/],
   ])('wirft bei falscher Form: %s', (_name, roh, muster) => {
     expect(() => leseVorgelegteAntwort(roh)).toThrow(muster)
   })

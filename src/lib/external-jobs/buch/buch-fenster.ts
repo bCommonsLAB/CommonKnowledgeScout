@@ -67,9 +67,14 @@ export function seitenabschnitte(e: GeruestEintrag, seiten: BuchSeite[], maxZeic
   return abschnitte.length > 0 ? abschnitte : [[e.startPage, e.endPage]]
 }
 
-/** Kapitel, die ihren Wortlaut zusammengefasst bekommen: ohne Unterkapitel, kein Apparat. */
+/**
+ * Kapitel, deren Wortlaut an den Fenster-Aufruf geht: alle ohne Unterkapitel.
+ * Ob ein Eintrag Inhalt hat (Vorwort, Danksagung) oder nur eine Liste ist
+ * (Register, Literatur), entscheidet der Aufruf am Text — nicht mehr der
+ * Titel im Verzeichnis (Befund 13.12.2026).
+ */
 export function zusammenzufassendeKapitel(eintraege: GeruestEintrag[]): GeruestEintrag[] {
-  return eintraege.filter((e) => !e.hatUnterkapitel && e.art === 'inhalt')
+  return eintraege.filter((e) => !e.hatUnterkapitel)
 }
 
 /**

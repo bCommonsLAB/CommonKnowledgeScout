@@ -112,4 +112,39 @@ describe('befundeFuerJob — Playlist-Lesejob (2.61.1)', () => {
     const ok: ExternalJobStep[] = [{ name: 'web_source', status: 'completed', details: { eintraege: 32, lesbar: 32, ohneDatum: 0, fehlgeschlagen: 0, ersterFehler: null } }]
     expect(befundeFuerJob({ status: 'completed', steps: ok, ereignisse: [] })).toEqual([])
   })
+
+  it('Buch-Ablauf: eigene Befunde, weggelassene Listen und die Durchsicht der Gliederung in Klartext', () => {
+    const befunde = befundeFuerJob({
+      status: 'completed', steps: [],
+      ereignisse: ereignisse([
+        { name: 'buch_befunde', attributes: { anzahl: 2, befunde: ['„5.4 Fazit": Startseite 166 liegt hinter dem folgenden Eintrag (164).', 'Prüfschritt nicht gelaufen: Zeitüberschreitung'] } },
+        { name: 'buch_ohne_inhalt', attributes: { anzahl: 3, eintraege: [
+          { title: 'Literatur', vonSeite: 310, bisSeite: 338, grund: 'ohne_inhalt' },
+          { title: 'Register', vonSeite: 339, bisSeite: 339, grund: 'ohne_inhalt' },
+          { title: '2.1 Erste These', vonSeite: 31, bisSeite: 45, grund: 'zusammenfassung_fehlt' },
+        ] } },
+        { name: 'buch_pruefung', attributes: { geprueft: 79, anzahl: 1, fehler: null, auffaelligkeiten: [{ order: 75, title: 'Anhänge', hinweis: 'Die Zusammenfassung gibt nur die Titel der Unterkapitel wieder.' }] } },
+      ]),
+    })
+    expect(befunde).toEqual([
+      'Buch: „5.4 Fazit": Startseite 166 liegt hinter dem folgenden Eintrag (164).',
+      'Buch: Prüfschritt nicht gelaufen: Zeitüberschreitung',
+      'Gliederung: 2 Eintrag/Einträge des Verzeichnisses ohne Fließtext nicht aufgenommen (Literatur S. 310–338; Register S. 339)',
+      'Gliederung prüfen: „Anhänge" — Die Zusammenfassung gibt nur die Titel der Unterkapitel wieder.',
+    ])
+  })
+
+  it('Buch-Vorlage mit einem Aufruf: Kapitel ohne Zusammenfassung stehen als eigene Zeile', () => {
+    expect(befundeFuerJob({
+      status: 'completed', steps: [],
+      ereignisse: ereignisse([{ name: 'buch_ohne_inhalt', attributes: { anzahl: 1, eintraege: [{ title: 'Literatur', vonSeite: null, bisSeite: null, grund: 'ohne_zusammenfassung' }] } }]),
+    })).toEqual(['Gliederung: 1 Eintrag/Einträge ohne Zusammenfassung nicht aufgenommen (Literatur)'])
+  })
+
+  it('Buch-Ablauf ohne Auffälligkeit: keine Zeile', () => {
+    expect(befundeFuerJob({
+      status: 'completed', steps: [],
+      ereignisse: ereignisse([{ name: 'buch_pruefung', attributes: { geprueft: 20, anzahl: 0, fehler: null, auffaelligkeiten: [] } }]),
+    })).toEqual([])
+  })
 })

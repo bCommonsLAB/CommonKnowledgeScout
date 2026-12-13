@@ -30,14 +30,14 @@ export const BUCH_TRANSKRIPT = [
 
 /** Antwort, wie sie der Gerüst-Aufruf fuer dieses Verzeichnis liefern soll. */
 export const VERZEICHNIS_ANTWORT: VerzeichnisEintrag[] = [
-  { title: 'Vorwort', level: 1, page: 3, author: 'Berta Vorne', art: 'inhalt' },
-  { title: 'OUVERTÜRE', level: 1, page: 4, author: '', art: 'inhalt' },
-  { title: 'KAPITEL I – BEGRÜNDEN', level: 1, page: null, author: '', art: 'inhalt' },
-  { title: 'Mit Mustern arbeiten. Eine Einführung', level: 2, page: 5, author: 'Carl Muster', art: 'inhalt' },
-  { title: '»Doras Gesetz« – Prinzipien für gemeinsame Institutionen', level: 2, page: 7, author: '', art: 'inhalt' },
-  { title: 'KAPITEL II – GESTALTEN', level: 1, page: null, author: '', art: 'inhalt' },
-  { title: 'Langlebige Commons', level: 2, page: null, author: '', art: 'inhalt' },
-  { title: 'Die Wälder im Tal. Über Erinnerung', level: 3, page: 8, author: 'Emil Wald', art: 'inhalt' },
-  { title: 'Wasser in eigener Verantwortung', level: 3, page: 10, author: 'Frida Fluss', art: 'inhalt' },
-  { title: 'Sachregister', level: 1, page: 12, author: '', art: 'apparat' },
+  { title: 'Vorwort', level: 1, page: 3, author: 'Berta Vorne' },
+  { title: 'OUVERTÜRE', level: 1, page: 4, author: '' },
+  { title: 'KAPITEL I – BEGRÜNDEN', level: 1, page: null, author: '' },
+  { title: 'Mit Mustern arbeiten. Eine Einführung', level: 2, page: 5, author: 'Carl Muster' },
+  { title: '»Doras Gesetz« – Prinzipien für gemeinsame Institutionen', level: 2, page: 7, author: '' },
+  { title: 'KAPITEL II – GESTALTEN', level: 1, page: null, author: '' },
+  { title: 'Langlebige Commons', level: 2, page: null, author: '' },
+  { title: 'Die Wälder im Tal. Über Erinnerung', level: 3, page: 8, author: 'Emil Wald' },
+  { title: 'Wasser in eigener Verantwortung', level: 3, page: 10, author: 'Frida Fluss' },
+  { title: 'Sachregister', level: 1, page: 12, author: '' },
 ]

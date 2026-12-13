@@ -5,7 +5,7 @@ description: ENTWURF — Ein einzelnes langes Werk (Buch, Sammelband, Bericht) i
 
 # Ein Buch im Agenten transformieren (Entwurf)
 
-Stand 13.12.2026, Werkzeugsatz 2.126.0. **Entwurf zur Erprobung** — noch an
+Stand 13.12.2026, Werkzeugsatz 2.127.0. **Entwurf zur Erprobung** — noch an
 keinem echten Werk abgenommen. Der Weg ist freiwillig: Der Anwender
 entscheidet je Werk, ob der Server rechnet (`transformation_starten`, auch im
 Stapel) oder ein Agent die Denkarbeit leistet.
@@ -23,8 +23,9 @@ Ordner) und die Twins dort als Dateien stehen, nicht nur in der Datenbank.
 Fehlt die Datei, fragt der Agent den Anwender — er wechselt nie von sich aus
 auf das PDF oder auf einen anderen Weg (Schritt 2).
 
-- Der Agent liefert: die Einträge des Inhaltsverzeichnisses, je Schlüssel eine
-  Zusammenfassung, die Felder der Vorlage für das ganze Werk.
+- Der Agent liefert: die Einträge des Inhaltsverzeichnisses, je Stück eine
+  Zusammenfassung oder die Meldung „ohne Inhalt", die Felder der Vorlage für
+  das ganze Werk.
 - Der Server macht daraus: Gerüst mit Seiten, `chapters`, `toc`, `pages`,
   Überblicksebene, Titelbild, Frontmatter, Twin, optional Galerie-Eintrag.
 - Der Agent baut **nie** selbst `chapters`, `toc`, Seitenzahlen, ein Titelbild
@@ -56,7 +57,12 @@ Den Fingerabdruck merken; `transkript.datei` braucht Schritt 2. Ein `korrekturhi
 verbindlich: Er geht den Regeln der Vorlage vor (Schritt 6 bzw. die Felder
 beim Weg `ein_aufruf`).
 
-- `weg: "ein_aufruf"` → Schritt 2, dann direkt Schritt 7.
+- `weg: "ein_aufruf"` → Schritt 2, dann direkt Schritt 7. Trägt die Antwort
+  `anweisungen.pruefung` (Buch-Vorlage mit Feld `chapters`), vor dem Vorlegen
+  die eigenen `chapters` danach durchsehen: Der Server ruft dafür beim
+  Vorlegen kein Modell. Kapitel ohne Zusammenfassung nimmt er nicht in die
+  Gliederung auf — also nur Kapitel liefern, zu denen der Wortlaut etwas
+  hergibt.
 - `weg: "buch"` → Schritte 2 bis 6. Den Weg wählt der Server (`wegGrund`),
   nicht der Agent.
 
@@ -98,19 +104,22 @@ Text tragen; stimmt das nicht, abbrechen und es dem Anwender sagen. In der
 ### 3. Verzeichnis lesen, Plan holen (nur Buch)
 
 `verzeichnis.text` nach `anweisungen.geruest` in Einträge lesen
-(`title` wörtlich, `level` 1–3, `page` laut Verzeichnis oder `null`, `author`,
-`art`). Das macht der Hauptagent selbst; es ist ein kurzer Text.
+(`title` wörtlich, `level` 1–3, `page` laut Verzeichnis oder `null`, `author`).
+Das macht der Hauptagent selbst; es ist ein kurzer Text. Alle Einträge
+übernehmen, auch Register und Literatur — ob ein Eintrag Inhalt hat,
+entscheidet sich in Schritt 4 am Wortlaut, nicht hier am Titel.
 
 Dann `transformation_vorbereiten` erneut, mit `verzeichnis: [Einträge]`. Die
 Antwort ist der Plan:
 
-- `geruest` — je Eintrag `vonSeite`, `bisSeite`, `schluessel`
-  (`null` = Apparat, bekommt keine Zusammenfassung).
+- `geruest` — je Eintrag `vonSeite`, `bisSeite`, `schluessel`.
 - `plan.stuecke` — Schlüssel `k<n>` (ganzes Kapitel) oder `k<n>-<m>`
   (Abschnitt eines überlangen Kapitels), je mit Seitenbereich.
 - `plan.teile` — Schlüssel `t<n>`, je mit `aus` (Schlüssel der Bestandteile)
   und gegebenenfalls `einleitung` (Seiten im Wortlaut).
-- `plan.erwartet` — alle Schlüssel, die eine Zusammenfassung brauchen.
+- `plan.erwartet` — alle Schlüssel des Plans. Je Stück ist eine
+  Zusammenfassung oder `{ "inhalt": false }` fällig; je Teil eine
+  Zusammenfassung, sobald ein Schlüssel unter `aus` eine hat (Schritt 5).
 - `befunde` — etwa verworfene Einträge, deren Titel nicht wörtlich im
   Verzeichnis steht. Dann den Titel wörtlich übernehmen und den Plan neu
   holen. Befunde zu Startseiten dem Anwender nennen.
@@ -126,11 +135,20 @@ Jeder Subagent bekommt:
 - den lokalen Pfad der Transkript-Datei aus Schritt 2 (er liest nur seine
   Seiten; nicht das PDF),
 - eine Zieldatei in einem lokalen Arbeitsordner **außerhalb der Library**:
-  `{ "k3": { "summary": "…", "keywords": ["…"] }, … }`.
+  `{ "k3": { "summary": "…", "keywords": ["…"] }, "k9": { "inhalt": false }, … }`.
 
 Subagenten brauchen keine Brücke. Regeln wie auf dem Server: rein extraktiv,
 je Stück 4–8 vollständige Sätze, 5–12 Schlagwörter wörtlich aus dem Stück,
 nichts aus anderen Kapiteln, in der Zielsprache.
+
+**Ohne Inhalt.** Besteht der Wortlaut eines Stücks nur aus Listen oder
+Verweisen (Register, Literatur- oder Quellenverzeichnis, Anmerkungsapparat,
+Abbildungs- oder Tabellenverzeichnis, leere Seiten), schreibt der Subagent
+`{ "inhalt": false }` statt einer Zusammenfassung. Entschieden wird am
+Wortlaut, nicht am Titel: Ein Vorwort, eine Danksagung oder ein Anhang mit
+Fließtext wird zusammengefasst. Im Zweifel zusammenfassen. Ein so gemeldetes
+Stück steht nachher nicht in der Gliederung des Dokuments (im Verzeichnis
+`toc` bleibt es).
 
 ### 5. Teile zusammenfassen
 
@@ -140,12 +158,36 @@ in Reihenfolge, davor — wenn genannt — der Wortlaut der `einleitung`
 (gekappt auf `maxZeichen`). Auftrag: `anweisungen.teile`. Auch das kann ein
 Subagent; die Eingabe ist klein.
 
+Nur aus Schlüsseln mit Zusammenfassung zusammenfassen. Hat **kein** Schlüssel
+unter `aus` eine (alle „ohne Inhalt"), bekommt der Teil keine — weglassen.
+Eine Zusammenfassung könnte dann nur Titel nacherzählen; der Server lehnt sie
+ab. Bei einem überlangen Kapitel, dessen Abschnitte alle „ohne Inhalt" sind,
+ebenso.
+
 ### 6. Das Ganze (Hauptagent)
 
 Eingabe: der Vorspann (Seiten 1 bis `plan.vorspann.bisSeite` im Wortlaut,
 gekappt) und das Gerüst mit allen Zusammenfassungen. Daraus die `felder` von
 `vorlageInhalt` beantworten — Metadaten aus dem Vorspann, `summary`, `teaser`
 und Fließtext nur aus den Zusammenfassungen, gleichmäßig über alle Hauptteile.
+
+### 6a. Gliederung durchsehen (Hauptagent)
+
+Der Server prüft die Gliederung beim Vorlegen nicht auf Sinn — das leistet
+der Agent. Die Liste aller Einträge mit Seiten und Zusammenfassung und die
+Liste der Stücke „ohne Inhalt" nach `anweisungen.pruefung` durchsehen:
+
+- Zusammenfassung handelt von etwas anderem als der Titel, oder beginnt im
+  Nachbarkapitel → Seitenbereich im Plan gegen das Transkript prüfen.
+- Zusammenfassung gibt nur Titel wieder → am Wortlaut neu fassen.
+- „Ohne Inhalt" gemeldet, obwohl der Titel Fließtext erwarten lässt
+  (nummeriertes Kapitel, Beitrag mit Autorin oder Autor) → Wortlaut ansehen.
+- Seitenumfang passt nicht (Hauptkapitel mit einer Seite) → dem Anwender
+  nennen; die Seiten rechnet der Server aus dem Verzeichnis, der Agent
+  ändert sie nicht.
+
+Was sich am Wortlaut klären lässt, nacharbeiten. Was bleibt, dem Anwender
+vor dem Vorlegen nennen und in die `begruendung` schreiben.
 
 ### 7. Antwort bauen und vorlegen
 
@@ -155,15 +197,21 @@ Die Antwort als Datei zusammensetzen (Skript, nicht abtippen):
 {
   "felder": { "title": "…", "summary": "…" },
   "buch": {
-    "verzeichnis": [ { "title": "…", "level": 1, "page": 5, "author": "", "art": "inhalt" } ],
-    "zusammenfassungen": { "k1": { "summary": "…", "keywords": ["…"] }, "t3": { "summary": "…", "keywords": [] } }
+    "verzeichnis": [ { "title": "…", "level": 1, "page": 5, "author": "" } ],
+    "zusammenfassungen": {
+      "k1": { "summary": "…", "keywords": ["…"] },
+      "k9": { "inhalt": false },
+      "t3": { "summary": "…", "keywords": [] }
+    }
   }
 }
 ```
 
 `buch` nur beim Weg `buch`; `verzeichnis` genau das aus Schritt 3. Vor dem
-Vorlegen selbst prüfen: jeder Schlüssel aus `plan.erwartet` vorhanden, keine
-weiteren, jede Zusammenfassung mindestens vier Sätze.
+Vorlegen selbst prüfen: jedes Stück aus `plan.stuecke` mit Zusammenfassung
+oder `{ "inhalt": false }`, jeder Teil nach der Regel aus Schritt 5, keine
+Schlüssel außerhalb von `plan.erwartet`, jede Zusammenfassung mindestens vier
+Sätze.
 
 `transformation_vorlegen` mit `transkriptFingerabdruck`, `modell`
 (`<anbieter>/<name>` des Modells, das die Zusammenfassungen schrieb — ehrlich,
@@ -183,7 +231,9 @@ Wortlaut eines Stücks keine vier Sätze her: nicht auffüllen, sondern
 `job_status`: Ereignis `vorgelegt_angenommen`, danach die üblichen Befunde
 (Titelbild, Anhänge bei Ingest). Ergebnis mit `artefakt_lesen` oder
 `dokument_lesen` ansehen: Kapitelzahl, Überblicksebene, `llm_model`,
-`generated_by`. Die Antwort-Datei aus dem Library-Ordner und den lokalen
+`generated_by`. `job_status` nennt unter `befunde`, welche Einträge des
+Verzeichnisses nicht in der Gliederung stehen („Gliederung: …") — dem
+Anwender zeigen. Die Antwort-Datei aus dem Library-Ordner und den lokalen
 Arbeitsordner löschen.
 
 ## Was der Anwender wissen muss
