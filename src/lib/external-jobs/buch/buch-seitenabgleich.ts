@@ -8,8 +8,11 @@
  * 1. sucht je Titel die PDF-Seiten, auf denen der Titel im Text steht,
  * 2. bestimmt daraus den haeufigsten Versatz gedruckt → PDF,
  * 3. waehlt je Eintrag die Fundstelle nahe der erwarteten Seite.
- * Kolumnentitel (der Titel steht auf jeder Seite des Beitrags oben) stoeren
- * nicht: gezaehlt wird die ERSTE Fundstelle ab der erwarteten Seite.
+ * Kolumnentitel (der Titel steht auf jeder Seite des Beitrags oben) zaehlen
+ * nicht als Fundstelle: Kopfzeilen mit Seitenzahl, die auf mehreren Seiten
+ * gleich lauten, nimmt der Index aus (`kopfzeilenJeSeite`). Befund 13.12.2026:
+ * Die Texterkennung hatte den Haupttitel eines Kapitels verschluckt, die
+ * Kopfzeile zwei Seiten spaeter galt als Ueberschrift.
  *
  * @module external-jobs/buch
  */
@@ -24,8 +27,49 @@ export interface SeitenIndex {
   normalisiert: Map<number, string>
 }
 
+/** Kopf einer Seite: erste nichtleere Zeile, dazu eine nackte Seitenzahl in der Zeile darunter. */
+function seitenkopf(text: string): { zeilen: number; schluessel: string[] } | null {
+  const alle = text.split('\n')
+  const belegt = alle.map((z, i) => ({ z: z.trim(), i })).filter((x) => x.z)
+  const erste = belegt[0]
+  if (!erste || erste.z.startsWith('#') || erste.z.length > 200) return null
+  const zweite = belegt[1]
+  if (zweite && /^\d{1,4}$/.test(zweite.z)) return { zeilen: zweite.i + 1, schluessel: [normalisiere(erste.z)] }
+  const vorn = /^\d{1,4}\s+(\S.*)$/.exec(erste.z)
+  const hinten = /^(.*\S)\s+\d{1,4}$/.exec(erste.z)
+  const schluessel = [vorn?.[1], hinten?.[1]].filter((t): t is string => !!t).map(normalisiere).filter(Boolean)
+  return schluessel.length > 0 ? { zeilen: erste.i + 1, schluessel } : null
+}
+
+/**
+ * Kopfzeilen (Kolumnentitel) je Seite: Die erste Zeile traegt eine Seitenzahl
+ * am Rand („… von Konflikten 165", „164 Wasser als Gemeinsames") und lautet
+ * ohne die Zahl auf mindestens zwei Seiten gleich. Wert: Zahl der Zeilen, die
+ * zum Kopf gehoeren. Eine Markdown-Ueberschrift (#) ist nie Kopfzeile.
+ */
+export function kopfzeilenJeSeite(seiten: BuchSeite[]): Map<number, number> {
+  const koepfe = new Map<number, { zeilen: number; schluessel: string[] }>()
+  const haeufigkeit = new Map<string, number>()
+  for (const s of seiten) {
+    const kopf = seitenkopf(s.text)
+    if (!kopf) continue
+    koepfe.set(s.nr, kopf)
+    for (const k of kopf.schluessel) haeufigkeit.set(k, (haeufigkeit.get(k) ?? 0) + 1)
+  }
+  const out = new Map<number, number>()
+  for (const [nr, kopf] of koepfe) {
+    if (kopf.schluessel.some((k) => (haeufigkeit.get(k) ?? 0) >= 2)) out.set(nr, kopf.zeilen)
+  }
+  return out
+}
+
 export function baueSeitenIndex(seiten: BuchSeite[]): SeitenIndex {
-  return { seiten, normalisiert: new Map(seiten.map((s) => [s.nr, ` ${normalisiere(s.text)} `])) }
+  const koepfe = kopfzeilenJeSeite(seiten)
+  const ohneKopf = (s: BuchSeite) => {
+    const zeilen = koepfe.get(s.nr)
+    return zeilen ? s.text.split('\n').slice(zeilen).join('\n') : s.text
+  }
+  return { seiten, normalisiert: new Map(seiten.map((s) => [s.nr, ` ${normalisiere(ohneKopf(s))} `])) }
 }
 
 /** Suchmuster eines Titels: die ersten Woerter in Vergleichsform. */
