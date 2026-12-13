@@ -21,50 +21,15 @@
 
 import { seitenAusTranskript } from './buch-seiten'
 import { findeInhaltsverzeichnis } from './buch-inhaltsverzeichnis'
-import { waehleUeberblick } from './buch-ueberblick'
-import { bildeGeruest, type GeruestEintrag } from './buch-geruest'
+import { bildeGeruest } from './buch-geruest'
 import { leseVerzeichnisEintraege } from './buch-antworten'
 import { planeFenster } from './buch-fenster'
-import { ganzesEingabe, stueckText, teilBlock, type Zusammenfassung } from './buch-eingaben'
+import { stueckText, teilBlock, type Zusammenfassung } from './buch-eingaben'
 import { fasseListeZusammen, rufeVorlage, type BuchRahmen } from './buch-aufrufe'
 import { VORLAGE_FENSTER, VORLAGE_GERUEST, VORLAGE_TEILE } from './buch-vorlagen'
+import { baueBuchErgebnis, type BuchErgebnis } from './buch-ergebnis'
 
-export interface BuchErgebnis {
-  /** Eingabe fuer den Aufruf mit der Library-Vorlage (Vorspann + Gerüst). */
-  eingabeGanzes: string
-  chapters: Array<Record<string, unknown>>
-  toc: Array<{ title: string; page: number; level: number }>
-  pages: number
-  befunde: string[]
-  /** Zahl der Modellaufrufe vor dem Ganzes-Aufruf. */
-  aufrufe: number
-  /** Erstes Bild auf PDF-Seite 1 (Umschlag eines gescannten Buchs); null: keines. */
-  umschlag: string | null
-}
-
-/** Erstes eingebettetes Bild auf Seite 1 — bei Scans der Umschlag. */
-export function umschlagAusSeiteEins(seiten: Array<{ nr: number; text: string }>): string | null {
-  const eins = seiten.find((s) => s.nr === 1)
-  const m = eins ? /!\[[^\]]*\]\(([^)\s]+)\)/.exec(eins.text) : null
-  return m ? m[1] : null
-}
-
-function kapitelEintrag(e: GeruestEintrag, z: Zusammenfassung | undefined, overview: boolean): Record<string, unknown> {
-  return {
-    title: e.title,
-    level: e.level,
-    overview,
-    order: e.order,
-    startPage: e.startPage,
-    endPage: e.endPage,
-    pageCount: e.pageCount,
-    startEvidence: e.startEvidence,
-    summary: z?.summary ?? '',
-    keywords: z?.keywords ?? [],
-    ...(e.author ? { author: e.author } : {}),
-    startPageQuelle: e.startPageQuelle,
-  }
-}
+export { umschlagAusSeiteEins, type BuchErgebnis } from './buch-ergebnis'
 
 export async function fuehreBuchAblaufAus(r: BuchRahmen, transkript: string, fensterZeichen: number): Promise<BuchErgebnis> {
   const seiten = seitenAusTranskript(transkript)
@@ -105,19 +70,8 @@ export async function fuehreBuchAblaufAus(r: BuchRahmen, transkript: string, fen
   }
 
   // 4. Eingabe fuer das Ganze
-  const zusammenfassung = (e: GeruestEintrag) => ergebnisse.get(`k${e.order}`) ?? ergebnisse.get(`t${e.order}`)
-  const vorspannBis = bereich.bisSeite
-  await r.melde('buch_zusammenfassungen', { aufrufe, kapitel: eintraege.length, mitZusammenfassung: eintraege.filter((e) => zusammenfassung(e)).length, befunde: befunde.length })
-  const ueberblick = waehleUeberblick(eintraege)
-  if (ueberblick.befund) befunde.push(ueberblick.befund)
-  await r.melde('buch_ueberblick', { tiefe: ueberblick.tiefe, eintraege: ueberblick.orders.size, kapitel: eintraege.length })
-  return {
-    eingabeGanzes: ganzesEingabe(eintraege, zusammenfassung, seiten, vorspannBis),
-    chapters: eintraege.map((e) => kapitelEintrag(e, zusammenfassung(e), ueberblick.orders.has(e.order))),
-    toc: eintraege.map((e) => ({ title: e.title, page: e.tocPage ?? e.startPage, level: e.level })),
-    pages: geruest.seiten,
-    befunde,
-    aufrufe,
-    umschlag: umschlagAusSeiteEins(seiten),
-  }
+  const abschluss = baueBuchErgebnis({ eintraege, ergebnisse, seiten, vorspannBis: bereich.bisSeite, geruestSeiten: geruest.seiten, befunde, aufrufe })
+  await r.melde('buch_zusammenfassungen', { aufrufe, kapitel: eintraege.length, mitZusammenfassung: abschluss.mitZusammenfassung, befunde: befunde.length })
+  await r.melde('buch_ueberblick', { tiefe: abschluss.ueberblickTiefe, eintraege: abschluss.ueberblickEintraege, kapitel: eintraege.length })
+  return abschluss.ergebnis
 }

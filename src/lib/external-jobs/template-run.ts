@@ -22,7 +22,7 @@
  * - @/types/external-jobs: Template run types
  */
 
-import type { TemplateRunArgs, TemplateRunResult, Frontmatter } from '@/types/external-jobs'
+import type { TemplateRunArgs, TemplateRunResult } from '@/types/external-jobs'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { callTemplateTransform } from '@/lib/secretary/adapter'
@@ -32,6 +32,7 @@ import { jobKorrelationsHeader } from '@/lib/external-jobs/job-korrelation'
 import { validateCompositeContextWindow } from '@/lib/external-jobs/composite-context-window'
 import { ausfuehrungsOrt } from '@/lib/external-jobs/ausfuehrungs-ort'
 import { transformerSenderVomGeraet } from '@/lib/external-jobs/transformer-vom-geraet'
+import { normalizeStructuredData } from '@/lib/external-jobs/template-normalisierung'
 
 /**
  * Beschreibt die FORM einer Transformer-Antwort fuer die Fehlermeldung.
@@ -155,21 +156,6 @@ export function beschreibeAntwort(data: unknown): string {
     }
   }
   return teile.join(' ')
-}
-
-function normalizeStructuredData(raw: unknown): Frontmatter | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const r = raw as Record<string, unknown>
-  const out: Record<string, unknown> = { ...r }
-  // shortTitle Varianten bereinigen
-  const cand = (r['shortTitle'] ?? r['shortTitel'] ?? r['shortTitlel']) as unknown
-  if (typeof cand === 'string') {
-    const cleaned = cand.replace(/[.!?]+$/g, '').trim()
-    out['shortTitle'] = cleaned.length > 40 ? cleaned.slice(0, 40) : cleaned
-  }
-  delete out['shortTitel']
-  delete out['shortTitlel']
-  return out as Frontmatter
 }
 
 function isNonEmptyString(v: unknown): v is string {

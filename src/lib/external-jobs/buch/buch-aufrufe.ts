@@ -19,14 +19,13 @@ import { runTemplateTransform } from '@/lib/external-jobs/template-run'
 import { fehlertextOhneStructuredData } from '@/lib/external-jobs/template-fehlertext'
 import { leseKapitelListe } from './buch-antworten'
 import { packe } from './buch-fenster'
-import { zaehleSaetze } from './buch-seiten'
+import { MIN_SAETZE, zaehleSaetze } from './buch-seiten'
 import type { Zusammenfassung } from './buch-eingaben'
 
 /** Gleichzeitige Aufrufe je Schritt. */
 export const BUCH_PARALLEL = 3
 
-/** Mindestzahl Saetze je Zusammenfassung (Owner-Vorgabe 4–8). */
-export const MIN_SAETZE = 4
+export { MIN_SAETZE }
 
 export interface BuchRahmen {
   ctx: RequestContext
