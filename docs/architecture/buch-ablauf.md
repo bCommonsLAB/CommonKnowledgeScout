@@ -121,6 +121,14 @@ und Grund im Ereignis `buch_ohne_inhalt` und in `job_status` unter `befunde`
 nicht in der Oberfläche: Andere Vorlagen dürfen Kapitel ohne Zusammenfassung
 tragen.
 
+### Seitenlücken bleiben stehen
+
+Fällt ein Eintrag aus der Gliederung, schließen die Seiten der Kapitel nicht
+mehr aneinander an. Das ist gewollt. Die Template-Phase hat eine ältere
+Sicherung, die solche Lücken schließt (`kapitel-seitenluecken.ts`: Ende eines
+Kapitels bis vor den Beginn des nächsten); sie läuft bei Buch-Vorlagen nicht,
+sonst bekäme das Kapitel davor die Seiten des weggelassenen Registers.
+
 ## Prüfschritt (13.12.2026)
 
 Die Schritte davor sind Regeln; sie merken nicht, wenn das Ergebnis keinen
@@ -134,6 +142,12 @@ und die Liste des Weggelassenen und meldet:
 - zwei nahezu gleiche Zusammenfassungen
 - unplausibler Seitenumfang
 - weggelassen, obwohl der Titel Fließtext erwarten lässt — und umgekehrt
+
+Ausdrücklich **keine** Auffälligkeit sind ein Rückblick oder eine Überleitung
+am Anfang einer Zusammenfassung und eine Einleitung, ein Fazit oder ein
+Abschnitt zum Vorgehen, der die Themen anderer Kapitel nennt. Im ersten Test
+an zwei Büchern traf ohne diese Ausnahmen eine von sieben Meldungen einen
+echten Fehler; ob sie die Fehlalarme senken, ist noch nicht gemessen.
 
 Er **meldet nur**. Korrigiert wird nichts; ob aus den Meldungen später eine
 Korrektur wird, ist offen. Die Meldungen stehen im Ereignis `buch_pruefung`
