@@ -60,6 +60,7 @@ import { coverGesperrtProtokolliert } from '@/lib/external-jobs/cover-freigabe'
 import { waehleKapitel } from '@/lib/external-jobs/kapitel-vorrang'
 import { bereiteBuchAufrufVor } from '@/lib/external-jobs/buch/buch-vorbereiten'
 import { pruefeKapitelEinAufruf } from '@/lib/external-jobs/buch/buch-ein-aufruf'
+import { schliesseSeitenluecken } from '@/lib/external-jobs/kapitel-seitenluecken'
 import { entferneTextbildAlsCover, istBildAusDemText, wendeBuchErgebnisAn } from '@/lib/external-jobs/buch/buch-ganzes'
 import { istGerechnetesCover } from '@/lib/ingestion/cover-herkunft'
 import type { BuchErgebnis } from '@/lib/external-jobs/buch/buch-ablauf'
@@ -1914,36 +1915,15 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
     }
   }
 
-  // Zusätzliche Sicherung: interne Lücken im bestehenden Kapitel-Array auch dann schließen,
-  // wenn die Analyse keine Kapitel geliefert hat (chap.length === 0)
-  try {
-    const exUnknown = (mergedMeta as { chapters?: unknown }).chapters
-    const chs: Array<Record<string, unknown>> = Array.isArray(exUnknown) ? (exUnknown as Array<Record<string, unknown>>) : []
-    if (chs.length >= 2) {
-      // sortiere stabil nach order, fallback: ursprüngliche Reihenfolge
-      const withIdx = chs.map((c, i) => ({ c, i }))
-      withIdx.sort((a, b) => {
-        const ao = typeof (a.c as { order?: unknown }).order === 'number' ? (a.c as { order: number }).order : Number.MAX_SAFE_INTEGER
-        const bo = typeof (b.c as { order?: unknown }).order === 'number' ? (b.c as { order: number }).order : Number.MAX_SAFE_INTEGER
-        return ao === bo ? a.i - b.i : ao - bo
-      })
-      for (let i = 0; i < withIdx.length - 1; i++) {
-        const cur = withIdx[i].c as Record<string, unknown>
-        const nxt = withIdx[i + 1].c as Record<string, unknown>
-        const curEnd = typeof (cur as { endPage?: unknown }).endPage === 'number' ? (cur as { endPage: number }).endPage : undefined
-        const nxtStart = typeof (nxt as { startPage?: unknown }).startPage === 'number' ? (nxt as { startPage: number }).startPage : undefined
-        if (typeof curEnd === 'number' && typeof nxtStart === 'number' && curEnd < (nxtStart - 1)) {
-          (cur as { endPage: number }).endPage = nxtStart - 1
-        }
-        // pageCount ergänzen, wenn beide Seiten vorhanden
-        const curStart = typeof (cur as { startPage?: unknown }).startPage === 'number' ? (cur as { startPage: number }).startPage : undefined
-        const hasCount = typeof (cur as { pageCount?: unknown }).pageCount === 'number'
-        if (!hasCount && typeof curStart === 'number' && typeof (cur as { endPage?: unknown }).endPage === 'number') {
-          (cur as { pageCount: number }).pageCount = Math.max(1, ((cur as { endPage: number }).endPage) - curStart + 1)
-        }
-      }
-    }
-  } catch { /* ignore */ }
+  // Zusätzliche Sicherung: interne Lücken im bestehenden Kapitel-Array schließen.
+  // NICHT bei Buch-Vorlagen: Dort fehlen Einträge ohne Zusammenfassung mit Absicht, und die Seiten
+  // stammen aus dem Verzeichnis. Die Lücke zu schließen, schlüge dem Kapitel davor die Seiten des
+  // weggelassenen Registers zu (Befund 13.12.2026).
+  if (!buchVorlage && Array.isArray(mergedMeta.chapters)) {
+    schliesseSeitenluecken((mergedMeta.chapters as unknown[]).filter(
+      (k): k is Record<string, unknown> => k !== null && typeof k === 'object' && !Array.isArray(k),
+    ))
+  }
 
   // Doppelte Frontmatter vermeiden: bestehenden Block am Anfang entfernen (auch mehrfach)
   if (!templateSkipped) {

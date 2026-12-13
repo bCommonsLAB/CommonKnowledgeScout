@@ -91,7 +91,11 @@ Melde je Eintrag höchstens eine Auffälligkeit, und nur diese Arten:
 - Der Seitenumfang passt nicht: ein Hauptkapitel mit ein oder zwei Seiten zwischen langen Kapiteln, oder ein Eintrag, der weit länger ist als alle anderen seiner Ebene, ohne dass der Titel das erwarten lässt.
 - Ein Eintrag wurde weggelassen, obwohl sein Titel Fließtext erwarten lässt (nummeriertes Kapitel, Beitrag mit Autorin oder Autor, Vorwort, Nachwort).
 - Ein Eintrag steht in der Gliederung, obwohl seine Zusammenfassung nur eine Liste beschreibt (Register, Literaturverzeichnis).
-Nicht melden: Stil, Rechtschreibung, die Länge einer Zusammenfassung, Kritik am Buch. Steht bei einem Eintrag „Seiten unbekannt", entfällt für ihn die Prüfung des Umfangs.
+Nicht melden: Stil, Rechtschreibung, die Länge einer Zusammenfassung, Kritik am Buch.
+Ebenfalls KEINE Auffälligkeit:
+- Ein Rückblick oder eine Überleitung am Anfang einer Zusammenfassung („Anknüpfend an …", „Nach … geht es nun um …"), solange ihr Hauptteil zum Titel passt. Viele Kapitel beginnen selbst so. Melde „beginnt im Thema des vorigen Eintrags" nur, wenn die Zusammenfassung ohne Überleitung mit Stoff einsetzt, der zum Nachbarn gehört.
+- Eine Einleitung, ein Fazit, ein Ausblick oder ein Abschnitt zu Vorgehen und Aufbau, dessen Zusammenfassung die Themen anderer Kapitel nennt. Das ist dort der Inhalt.
+Steht bei einem Eintrag „Seiten unbekannt", entfällt für ihn die Prüfung des Umfangs.
 Fällt nichts auf, antworte mit einem leeren Array. Schreibe die Hinweise in der Zielsprache.
 
 Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Objekt: { "auffaelligkeiten": [ ... ] }`
