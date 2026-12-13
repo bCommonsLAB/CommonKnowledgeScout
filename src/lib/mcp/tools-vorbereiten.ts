@@ -37,7 +37,8 @@ export function registerVorbereitenTool(server: McpServer): void {
         'ERSTER AUFRUF (ohne verzeichnis, ohne seiten): weg (ein_aufruf | buch, vom Server entschieden wie beim Job), ' +
         'vorlageInhalt (die Vorlage, gegen die zu antworten ist), felder, korrekturhinweis (vom Anwender hinterlegt, verbindlich; sonst null), ' +
         'transkript { zeichen, seiten, fingerabdruck, datei { vorhanden, pfad, stand (gleich | weicht_ab), hinweis } }; ' +
-        'beim Buch zusätzlich verzeichnis { vonSeite, bisSeite, text } und anweisungen (geruest, fenster, teile, pruefung). ' +
+        'beim Buch zusätzlich verzeichnis { vonSeite, bisSeite, text } und anweisungen (geruest, fenster, teile, pruefung); ' +
+        'bei einer Buch-Vorlage mit weg ein_aufruf anweisungen { pruefung } für die Durchsicht der chapters. ' +
         'ZWEITER AUFRUF beim Buch (verzeichnis: die gelesenen Einträge): geruest (Seiten je Eintrag, schluessel), ' +
         'plan { stuecke (Wortlaut-Seiten je Schlüssel), teile (aus welchen Schlüsseln), vorspann, erwartet }, befunde ' +
         '(z. B. verworfene Einträge, deren Titel nicht wörtlich im Verzeichnis steht). ' +

@@ -134,6 +134,13 @@ describe('befundeFuerJob — Playlist-Lesejob (2.61.1)', () => {
     ])
   })
 
+  it('Buch-Vorlage mit einem Aufruf: Kapitel ohne Zusammenfassung stehen als eigene Zeile', () => {
+    expect(befundeFuerJob({
+      status: 'completed', steps: [],
+      ereignisse: ereignisse([{ name: 'buch_ohne_inhalt', attributes: { anzahl: 1, eintraege: [{ title: 'Literatur', vonSeite: null, bisSeite: null, grund: 'ohne_zusammenfassung' }] } }]),
+    })).toEqual(['Gliederung: 1 Eintrag/Einträge ohne Zusammenfassung nicht aufgenommen (Literatur)'])
+  })
+
   it('Buch-Ablauf ohne Auffälligkeit: keine Zeile', () => {
     expect(befundeFuerJob({
       status: 'completed', steps: [],

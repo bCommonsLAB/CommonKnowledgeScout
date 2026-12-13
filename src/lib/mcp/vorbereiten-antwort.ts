@@ -110,10 +110,16 @@ export function baueVorbereitung(g: VorlegeGrundlage, wunsch: VorbereitenWunsch,
     }
   }
   if (!buchAblauf) {
+    // Buch-Vorlage, ein Aufruf: Auch hier gehoert zur Kapiteluebersicht eine Durchsicht (Owner 13.12.2026).
+    const mitKapiteln = weg.buchVorlage && weg.felder.includes('chapters')
     return {
       ...basis,
       vorlageInhalt: weg.vorlage,
-      naechsterSchritt: `${WORTLAUT_REGEL} Dann die Felder der Vorlage beantworten und transformation_vorlegen mit antwort { felder }.`,
+      ...(mitKapiteln ? { anweisungen: { pruefung: VORLAGE_PRUEFUNG } } : {}),
+      naechsterSchritt: `${WORTLAUT_REGEL} Dann die Felder der Vorlage beantworten und transformation_vorlegen mit antwort { felder }.` +
+        (mitKapiteln
+          ? ' KAPITEL: Vor dem Vorlegen die chapters nach der Anweisung „pruefung" durchsehen — der Server prüft das beim Vorlegen nicht. Kapitel ohne Zusammenfassung nimmt der Server nicht in die Gliederung auf.'
+          : ''),
     }
   }
   const bereich = findeInhaltsverzeichnis(seitenAusTranskript(g.transkript))

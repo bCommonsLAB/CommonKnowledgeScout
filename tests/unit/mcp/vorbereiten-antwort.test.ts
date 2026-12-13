@@ -23,6 +23,14 @@ describe('baueVorbereitung', () => {
     expect(r).not.toHaveProperty('verzeichnis')
   })
 
+  it('ein Aufruf einer Buch-Vorlage: Die Durchsicht der Kapitel gehört dazu', () => {
+    const r = baueVorbereitung(grundlage(BUCH, BUCH_TRANSKRIPT), {})
+    const anweisungen = r.anweisungen as Record<string, string>
+    expect(Object.keys(anweisungen)).toEqual(['pruefung'])
+    expect(anweisungen.pruefung).toContain('auffaelligkeiten:')
+    expect(r.naechsterSchritt).toMatch(/Kapitel ohne Zusammenfassung nimmt der Server nicht in die Gliederung auf/)
+  })
+
   it('erster Aufruf nennt die Spiegel-Datei des Transkripts und die Wortlaut-Regel', () => {
     const datei = { vorhanden: true, pfad: 'Ordner/_buch.pdf/buch.md', stand: 'gleich' as const, hinweis: null }
     const r = baueVorbereitung(grundlage(BUCH, BUCH_TRANSKRIPT), {}, datei)

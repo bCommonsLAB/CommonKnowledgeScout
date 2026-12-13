@@ -57,7 +57,12 @@ Den Fingerabdruck merken; `transkript.datei` braucht Schritt 2. Ein `korrekturhi
 verbindlich: Er geht den Regeln der Vorlage vor (Schritt 6 bzw. die Felder
 beim Weg `ein_aufruf`).
 
-- `weg: "ein_aufruf"` → Schritt 2, dann direkt Schritt 7.
+- `weg: "ein_aufruf"` → Schritt 2, dann direkt Schritt 7. Trägt die Antwort
+  `anweisungen.pruefung` (Buch-Vorlage mit Feld `chapters`), vor dem Vorlegen
+  die eigenen `chapters` danach durchsehen: Der Server ruft dafür beim
+  Vorlegen kein Modell. Kapitel ohne Zusammenfassung nimmt er nicht in die
+  Gliederung auf — also nur Kapitel liefern, zu denen der Wortlaut etwas
+  hergibt.
 - `weg: "buch"` → Schritte 2 bis 6. Den Weg wählt der Server (`wegGrund`),
   nicht der Agent.
 

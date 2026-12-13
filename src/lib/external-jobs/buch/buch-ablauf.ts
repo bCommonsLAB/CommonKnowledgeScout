@@ -30,7 +30,7 @@ import { leseVerzeichnisEintraege } from './buch-antworten'
 import { planeFenster } from './buch-fenster'
 import { stueckText, teilBlock, teilHatInhalt, type Zusammenfassung } from './buch-eingaben'
 import { kapitelOhneInhalt, weggelassenAttribute } from './buch-inhalt'
-import { pruefeGliederung } from './buch-pruefung'
+import { pruefeGliederung, pruefZeilen } from './buch-pruefung'
 import { fasseListeZusammen, rufeVorlage, type BuchRahmen } from './buch-aufrufe'
 import { VORLAGE_FENSTER, VORLAGE_GERUEST, VORLAGE_TEILE } from './buch-vorlagen'
 import { baueBuchErgebnis, type BuchErgebnis } from './buch-ergebnis'
@@ -88,7 +88,7 @@ export async function fuehreBuchAblaufAus(r: BuchRahmen, transkript: string, fen
   await r.melde('buch_ueberblick', { tiefe: abschluss.ueberblickTiefe, eintraege: abschluss.ueberblickEintraege, kapitel: ergebnis.chapters.length })
 
   // 5. Pruefung — meldet nur, aendert nichts.
-  const pruefung = await pruefeGliederung(r, abschluss.gliederung, abschluss.zusammenfassung)
+  const pruefung = await pruefeGliederung(r, pruefZeilen(abschluss.gliederung, abschluss.zusammenfassung), ergebnis.weggelassen)
   ergebnis.aufrufe += 1
   ergebnis.befunde.push(...pruefung.befunde)
   if (pruefung.fehler) ergebnis.befunde.push(`Prüfschritt nicht gelaufen: ${pruefung.fehler}`)

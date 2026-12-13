@@ -10,8 +10,10 @@
  * - `buch_befunde`: was der Ablauf selbst gemeldet hat (verworfene
  *   Verzeichnis-Eintraege, korrigierte Startseiten, fehlende oder kurze
  *   Zusammenfassungen, ausgefallener Pruefschritt).
- * - `buch_ohne_inhalt`: Eintraege des Verzeichnisses, die nicht in der
- *   Gliederung stehen, weil sie keinen Fliesstext haben. Das ist gewollt,
+ * - `buch_ohne_inhalt`: Eintraege, die nicht in der Gliederung stehen —
+ *   im Buch-Ablauf, weil sie keinen Fliesstext haben (`ohne_inhalt`), im
+ *   Ein-Aufruf-Weg einer Buch-Vorlage, weil das Modell sie ohne
+ *   Zusammenfassung geliefert hat (`ohne_zusammenfassung`). Das ist gewollt,
  *   steht aber hier, damit es jemand gegenlesen kann.
  * - `buch_pruefung`: was der Pruefschritt an der fertigen Gliederung
  *   auffaellig fand. Er korrigiert nichts.
@@ -48,12 +50,21 @@ function ablaufBefunde(e: JobEreignis): string[] {
   return out
 }
 
-function ohneInhaltBefund(e: JobEreignis): string | null {
-  const ohne = alsListe(e.attribute['eintraege']).filter((w) => w['grund'] === 'ohne_inhalt')
-  if (ohne.length === 0) return null
-  const genannt = ohne.slice(0, MAX_TITEL).map((w) => `${String(w['title'])}${seiten(w)}`).join('; ')
-  const rest = ohne.length > MAX_TITEL ? `; … +${ohne.length - MAX_TITEL}` : ''
-  return `Gliederung: ${ohne.length} Eintrag/Einträge des Verzeichnisses ohne Fließtext nicht aufgenommen (${genannt}${rest})`
+/** Gruende, die hier eine Zeile bekommen; `zusammenfassung_fehlt` steht schon in `buch_befunde`. */
+const GRUND_TEXT: Record<string, string> = {
+  ohne_inhalt: 'des Verzeichnisses ohne Fließtext',
+  ohne_zusammenfassung: 'ohne Zusammenfassung',
+}
+
+function ohneInhaltBefunde(e: JobEreignis): string[] {
+  const eintraege = alsListe(e.attribute['eintraege'])
+  return Object.entries(GRUND_TEXT).flatMap(([grund, text]) => {
+    const ohne = eintraege.filter((w) => w['grund'] === grund)
+    if (ohne.length === 0) return []
+    const genannt = ohne.slice(0, MAX_TITEL).map((w) => `${String(w['title'])}${seiten(w)}`).join('; ')
+    const rest = ohne.length > MAX_TITEL ? `; … +${ohne.length - MAX_TITEL}` : ''
+    return [`Gliederung: ${ohne.length} Eintrag/Einträge ${text} nicht aufgenommen (${genannt}${rest})`]
+  })
 }
 
 function pruefBefunde(e: JobEreignis): string[] {
@@ -67,10 +78,8 @@ export function buchBefunde(ereignisse: readonly JobEreignis[]): string[] {
   const befunde: string[] = []
   for (const e of ereignisse) {
     if (e.name === 'buch_befunde') befunde.push(...ablaufBefunde(e))
-    else if (e.name === 'buch_ohne_inhalt') {
-      const b = ohneInhaltBefund(e)
-      if (b) befunde.push(b)
-    } else if (e.name === 'buch_pruefung') befunde.push(...pruefBefunde(e))
+    else if (e.name === 'buch_ohne_inhalt') befunde.push(...ohneInhaltBefunde(e))
+    else if (e.name === 'buch_pruefung') befunde.push(...pruefBefunde(e))
   }
   return befunde
 }

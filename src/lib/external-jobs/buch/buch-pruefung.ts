@@ -8,8 +8,11 @@
  * als Überschrift gelesen), und ein Teil aus lauter Listen bekam eine
  * Zusammenfassung, die nur die Titel seiner Unterkapitel nacherzählte.
  *
- * Ein Aufruf am Ende des Buch-Ablaufs bekommt die Gliederung mit Seiten und
- * Zusammenfassungen und die Liste der weggelassenen Einträge. Er MELDET
+ * Ein Aufruf bekommt die Gliederung mit Seiten und Zusammenfassungen und die
+ * Liste der weggelassenen Einträge — am Ende des Buch-Ablaufs und ebenso
+ * nach dem einen Aufruf, wenn eine Buch-Vorlage ohne Buch-Ablauf lief
+ * (buch-ein-aufruf.ts): Die Nachkontrolle hängt an der Kapitelübersicht,
+ * nicht an der Zahl der Fenster. Er MELDET
  * Auffälligkeiten; korrigiert wird nichts. Die Meldungen stehen im Job
  * (`buch_pruefung`, in `job_status` unter `befunde`), nicht im Dokument.
  *
@@ -22,7 +25,7 @@
 
 import type { GeruestEintrag } from './buch-geruest'
 import type { Zusammenfassung } from './buch-eingaben'
-import type { Gliederung, WeglassGrund } from './buch-inhalt'
+import type { Gliederung, Weggelassen, WeglassGrund } from './buch-inhalt'
 import { alsListe } from './buch-antworten'
 import { rufeVorlage, type BuchRahmen } from './buch-aufrufe'
 import { VORLAGE_PRUEFUNG } from './buch-vorlagen'
@@ -31,6 +34,18 @@ export interface Auffaelligkeit {
   order: number
   title: string
   hinweis: string
+}
+
+/** Ein Eintrag der Gliederung, wie ihn der Prüfaufruf sieht. */
+export interface PruefZeile {
+  order: number
+  title: string
+  level: number
+  author: string
+  /** null: keine Seitenangabe (Ein-Aufruf-Weg). */
+  startPage: number | null
+  endPage: number | null
+  summary: string
 }
 
 export interface GliederungsPruefung {
@@ -50,15 +65,29 @@ const MAX_HINWEIS_ZEICHEN = 400
 export const WEGLASS_TEXT: Record<WeglassGrund, string> = {
   ohne_inhalt: 'kein Fließtext (reine Liste oder kein Unterkapitel mit Inhalt)',
   zusammenfassung_fehlt: 'Zusammenfassung fehlgeschlagen',
+  ohne_zusammenfassung: 'ohne Zusammenfassung geliefert',
+}
+
+/** Zeilen des Prüfaufrufs aus der Gliederung des Buch-Ablaufs. */
+export function pruefZeilen(g: Gliederung, zusammenfassung: (e: GeruestEintrag) => Zusammenfassung | undefined): PruefZeile[] {
+  return g.behalten.map((e) => ({
+    order: e.order, title: e.title, level: e.level, author: e.author,
+    startPage: e.startPage, endPage: e.endPage, summary: zusammenfassung(e)?.summary ?? '',
+  }))
+}
+
+function seiten(von: number | null, bis: number | null, mitUmfang: boolean): string {
+  if (von === null || bis === null) return 'Seiten unbekannt'
+  return mitUmfang ? `S. ${von}–${bis}, ${bis - von + 1} Seiten` : `S. ${von}–${bis}`
 }
 
 /** Eingabe des Prüfaufrufs: Gliederung mit Zusammenfassungen, danach das Weggelassene. */
-export function pruefEingabe(g: Gliederung, zusammenfassung: (e: GeruestEintrag) => Zusammenfassung | undefined): string {
-  const gliederung = g.behalten.map((e) => {
-    const kopf = `[${e.order}] Ebene ${e.level} — ${e.title}${e.author ? ` — ${e.author}` : ''} (S. ${e.startPage}–${e.endPage}, ${e.pageCount} Seiten)`
-    return `${kopf}\n${zusammenfassung(e)?.summary ?? '(ohne Zusammenfassung)'}`
+export function pruefEingabe(zeilen: PruefZeile[], weggelassen: Weggelassen[]): string {
+  const gliederung = zeilen.map((z) => {
+    const kopf = `[${z.order}] Ebene ${z.level} — ${z.title}${z.author ? ` — ${z.author}` : ''} (${seiten(z.startPage, z.endPage, true)})`
+    return `${kopf}\n${z.summary || '(ohne Zusammenfassung)'}`
   })
-  const weg = g.weggelassen.map((w) => `[${w.order}] Ebene ${w.level} — ${w.title} (S. ${w.startPage}–${w.endPage}) — ${WEGLASS_TEXT[w.grund]}`)
+  const weg = weggelassen.map((w) => `[${w.order}] Ebene ${w.level} — ${w.title} (${seiten(w.startPage, w.endPage, false)}) — ${WEGLASS_TEXT[w.grund]}`)
   return `# Gliederung\n\n${gliederung.join('\n\n')}\n\n# Weggelassen\n\n${weg.length > 0 ? weg.join('\n') : '(nichts)'}`
 }
 
@@ -95,13 +124,11 @@ export function leseAuffaelligkeiten(
 }
 
 /** Ein Aufruf über die fertige Gliederung. Wirft nicht: Ein Fehler steht in `fehler`. */
-export async function pruefeGliederung(
-  r: BuchRahmen, g: Gliederung, zusammenfassung: (e: GeruestEintrag) => Zusammenfassung | undefined,
-): Promise<GliederungsPruefung> {
-  const geprueft = g.behalten.length + g.weggelassen.length
-  const titel = new Map<number, string>([...g.behalten.map((e) => [e.order, e.title] as const), ...g.weggelassen.map((w) => [w.order, w.title] as const)])
+export async function pruefeGliederung(r: BuchRahmen, zeilen: PruefZeile[], weggelassen: Weggelassen[]): Promise<GliederungsPruefung> {
+  const geprueft = zeilen.length + weggelassen.length
+  const titel = new Map<number, string>([...zeilen, ...weggelassen].map((e) => [e.order, e.title] as const))
   try {
-    const gelesen = leseAuffaelligkeiten(await rufeVorlage(r, VORLAGE_PRUEFUNG, pruefEingabe(g, zusammenfassung)), titel)
+    const gelesen = leseAuffaelligkeiten(await rufeVorlage(r, VORLAGE_PRUEFUNG, pruefEingabe(zeilen, weggelassen)), titel)
     return { geprueft, auffaelligkeiten: gelesen.auffaelligkeiten, befunde: gelesen.befunde, fehler: null }
   } catch (fehler) {
     // Bewusst gefangen: Die Durchsicht ist Zusatz, ihr Ausfall darf das Buch nicht kosten. Gemeldet im Ereignis und als Befund.

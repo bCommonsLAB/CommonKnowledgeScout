@@ -91,7 +91,7 @@ Melde je Eintrag höchstens eine Auffälligkeit, und nur diese Arten:
 - Der Seitenumfang passt nicht: ein Hauptkapitel mit ein oder zwei Seiten zwischen langen Kapiteln, oder ein Eintrag, der weit länger ist als alle anderen seiner Ebene, ohne dass der Titel das erwarten lässt.
 - Ein Eintrag wurde weggelassen, obwohl sein Titel Fließtext erwarten lässt (nummeriertes Kapitel, Beitrag mit Autorin oder Autor, Vorwort, Nachwort).
 - Ein Eintrag steht in der Gliederung, obwohl seine Zusammenfassung nur eine Liste beschreibt (Register, Literaturverzeichnis).
-Nicht melden: Stil, Rechtschreibung, die Länge einer Zusammenfassung, Kritik am Buch.
+Nicht melden: Stil, Rechtschreibung, die Länge einer Zusammenfassung, Kritik am Buch. Steht bei einem Eintrag „Seiten unbekannt", entfällt für ihn die Prüfung des Umfangs.
 Fällt nichts auf, antworte mit einem leeren Array. Schreibe die Hinweise in der Zielsprache.
 
 Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Objekt: { "auffaelligkeiten": [ ... ] }`

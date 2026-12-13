@@ -30,14 +30,19 @@
 import type { GeruestEintrag } from './buch-geruest'
 import { nachfahren, type Zusammenfassung } from './buch-eingaben'
 
-export type WeglassGrund = 'ohne_inhalt' | 'zusammenfassung_fehlt'
+/**
+ * `ohne_zusammenfassung`: im Ein-Aufruf-Weg einer Buch-Vorlage hat das Modell
+ * den Eintrag ohne Zusammenfassung geliefert (buch-ein-aufruf.ts).
+ */
+export type WeglassGrund = 'ohne_inhalt' | 'zusammenfassung_fehlt' | 'ohne_zusammenfassung'
 
 export interface Weggelassen {
   order: number
   title: string
   level: number
-  startPage: number
-  endPage: number
+  /** null: Die Antwort nannte keine Seite (nur im Ein-Aufruf-Weg moeglich). */
+  startPage: number | null
+  endPage: number | null
   grund: WeglassGrund
 }
 

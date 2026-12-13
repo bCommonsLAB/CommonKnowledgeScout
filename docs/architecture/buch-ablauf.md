@@ -21,6 +21,11 @@ chapters_window_chars: 200000     # optional, Fenstergröße in Zeichen (Vorgabe
 
 Ohne das Feld läuft die Template-Phase wie bisher (ein Aufruf).
 
+Das Feld macht die Vorlage zur **Buch-Vorlage**. Zwei Dinge hängen daran und
+nicht an der Länge des Werks: die Regel „nur Kapitel mit Zusammenfassung
+stehen in der Gliederung" und der Prüfschritt (unten). Beides gilt auch, wenn
+die Weiche auf einen Aufruf stellt.
+
 ## Weiche: wann der Ablauf wirklich läuft
 
 Der Schalter **erlaubt** den Buch-Ablauf; ob er läuft, entscheidet das
@@ -112,8 +117,9 @@ und trotzdem eine Zusammenfassung, gilt die Zusammenfassung.
 
 `toc` behält alle Einträge des Verzeichnisses. Was wegfällt, steht mit Seiten
 und Grund im Ereignis `buch_ohne_inhalt` und in `job_status` unter `befunde`
-(„Gliederung: …"). Gefiltert wird im Buch-Ablauf, nicht in der Oberfläche:
-Andere Vorlagen dürfen Kapitel ohne Zusammenfassung tragen.
+(„Gliederung: …"). Gefiltert wird bei Buch-Vorlagen in der Template-Phase,
+nicht in der Oberfläche: Andere Vorlagen dürfen Kapitel ohne Zusammenfassung
+tragen.
 
 ## Prüfschritt (13.12.2026)
 
@@ -133,7 +139,36 @@ Er **meldet nur**. Korrigiert wird nichts; ob aus den Meldungen später eine
 Korrektur wird, ist offen. Die Meldungen stehen im Ereignis `buch_pruefung`
 und in `job_status` unter `befunde` („Gliederung prüfen: …"), nicht im
 Dokument. Scheitert der Aufruf, läuft der Job weiter; das Scheitern ist ein
-Befund. Die Prüfung gehört zum Buch-Ablauf und hat keinen eigenen Schalter.
+Befund. Die Prüfung hat keinen eigenen Schalter.
+
+### Auch bei einem Aufruf (Owner 13.12.2026)
+
+Die Prüfung hängt an der **Kapitelübersicht**, nicht an der Zahl der Fenster.
+Stellt die Weiche auf einen Aufruf (`keine_seitenmarker`,
+`passt_in_ein_fenster`, `kein_inhaltsverzeichnis`) und trägt die Antwort des
+Modells `chapters`, läuft danach `pruefeKapitelEinAufruf`
+(`buch-ein-aufruf.ts`):
+
+1. **Gliederung:** Kapitel ohne Zusammenfassung fallen heraus; ein Kapitel
+   ohne eigene Zusammenfassung bleibt, wenn ein Unterkapitel eine hat. Grund
+   im Ereignis `buch_ohne_inhalt`: `ohne_zusammenfassung`. Hat **kein**
+   Kapitel eine Zusammenfassung, bleibt die Liste unverändert, mit Befund —
+   eine leere Gliederung wäre der größere Schaden.
+2. **Prüfschritt:** derselbe Aufruf mit `VORLAGE_PRUEFUNG`; Ereignis
+   `buch_pruefung` mit `weg: "ein_aufruf"`. Fehlen Seitenzahlen (Audio,
+   Webseite), steht „Seiten unbekannt" in der Eingabe und die Prüfung des
+   Umfangs entfällt.
+
+Unterschied zum Buch-Ablauf: Hier gibt es kein Verzeichnis, gegen das
+gerechnet wird. Die Kapitelliste stammt vom Modell; `toc` und die
+Reihenfolge bleiben, wie das Modell sie geliefert hat, und der Grund
+`ohne_inhalt` (am Wortlaut entschieden) kommt nicht vor.
+
+Kosten: ein kleiner Aufruf mehr je Transformation mit Kapitelübersicht. Die
+Eingabe sind die Zusammenfassungen, nicht der Wortlaut.
+
+Vorlagen ohne `chapters_from_source: true` sind nicht berührt: Sie dürfen
+Kapitel ohne Zusammenfassung tragen, und es läuft kein Prüfaufruf.
 
 ## Ergebnis im Frontmatter
 
