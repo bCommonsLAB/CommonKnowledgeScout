@@ -39,6 +39,9 @@ export const LESERSICHT_EREIGNISSE = [
   'buch_ablauf_entscheidung',
   // Template-Schritt (phase-template.ts): Bild aus dem Text als Cover verworfen.
   'buch_cover_verworfen',
+  // Template-Schritt (vorgelegt-annehmen.ts): Antwort eines Agenten statt Aufruf des Secretary.
+  'vorgelegt_angenommen',
+  'vorgelegt_abgelehnt',
 ] as const
 
 export type LesersichtEreignisName = (typeof LESERSICHT_EREIGNISSE)[number]

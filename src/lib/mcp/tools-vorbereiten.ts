@@ -1,0 +1,74 @@
+/**
+ * @fileoverview MCP-Werkzeug `transformation_vorbereiten` (Weg B, Owner 13.12.2026).
+ *
+ * @description
+ * Liest nur. Gibt einem Agenten, der die Denkarbeit einer Transformation
+ * selbst leistet, was er dafuer braucht — und nichts, was er lokal hat: Weg,
+ * Vorlage, beim Buch Verzeichnis, Anweisungen und Plan. Die Regeln (Weiche,
+ * Gerüst, Fenster, Schluessel) rechnet der Server; der Agent uebernimmt sie.
+ *
+ * @module mcp
+ */
+
+import { z } from 'zod'
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
+import { ladeVorlegeGrundlage } from './vorlegen-grundlage'
+import { baueVorbereitung } from './vorbereiten-antwort'
+
+export const VORLEGE_QUELLE = {
+  sourceId: z.string().min(1).optional().describe('Storage-Id der Quelldatei'),
+  quellPfad: z.string().min(1).optional().describe('ALTERNATIVE: library-relativer Pfad der Quelldatei'),
+  vorlage: z.string().min(1).optional().describe('Vorlage; weglassen = Standard-Vorlage der Library'),
+  zielsprache: z.string().min(2).max(5).optional().describe('Sprache der Antwort (Default de)'),
+}
+
+export function registerVorbereitenTool(server: McpServer): void {
+  server.registerTool(
+    'transformation_vorbereiten',
+    {
+      title: 'Transformation im Agenten vorbereiten (liest nur)',
+      description:
+        'Für Agenten, die eine Transformation SELBST rechnen statt den Server rechnen zu lassen ' +
+        '(danach transformation_vorlegen). WAHL DES ANWENDERS: Stapel und Normalfall laufen weiter über ' +
+        'transformation_starten; dieser Weg ist für einzelne Werke gedacht. Nur Quellen mit Transkript ' +
+        '(PDF, Audio, Video, Office), nicht Markdown/Sammeldateien, nicht Büro-Libraries. ' +
+        'ERSTER AUFRUF (ohne verzeichnis, ohne seiten): weg (ein_aufruf | buch, vom Server entschieden wie beim Job), ' +
+        'vorlageInhalt (die Vorlage, gegen die zu antworten ist), felder, korrekturhinweis (vom Anwender hinterlegt, verbindlich; sonst null), ' +
+        'transkript { zeichen, seiten, fingerabdruck }; ' +
+        'beim Buch zusätzlich verzeichnis { vonSeite, bisSeite, text } und anweisungen (geruest, fenster, teile). ' +
+        'ZWEITER AUFRUF beim Buch (verzeichnis: die gelesenen Einträge): geruest (Seiten je Eintrag, schluessel), ' +
+        'plan { stuecke (Wortlaut-Seiten je Schlüssel), teile (aus welchen Schlüsseln), vorspann, erwartet }, befunde ' +
+        '(z. B. verworfene Einträge, deren Titel nicht wörtlich im Verzeichnis steht). ' +
+        'WORTLAUT: Wer die Spiegel-Datei des Transkripts lokal lesen kann, liest dort (Seitenmarker „--- Seite N ---"); ' +
+        'sonst seiten: { von, bis } (höchstens 250.000 Zeichen je Aufruf). Liest nur, kostet nichts.',
+      inputSchema: {
+        libraryId: LIBRARY_ID,
+        ...VORLEGE_QUELLE,
+        verzeichnis: z.array(z.object({
+          title: z.string(),
+          level: z.number().int().min(1).max(3),
+          page: z.number().int().positive().nullable(),
+          author: z.string().optional(),
+          art: z.enum(['inhalt', 'apparat']),
+        })).min(1).max(600).optional().describe(
+          'Buch, zweiter Aufruf: die Einträge des Inhaltsverzeichnisses nach der Anweisung „geruest" ' +
+          '(title wörtlich, level 1–3, page laut Verzeichnis oder null, author, art).'),
+        seiten: z.object({ von: z.number().int().positive(), bis: z.number().int().positive() }).optional()
+          .describe('Wortlaut eines Seitenbereichs des Transkripts holen (statt lokal zu lesen).'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ libraryId, sourceId, quellPfad, vorlage, zielsprache, verzeichnis, seiten }) => {
+      try {
+        const userEmail = mcpUserEmail()
+        const library = await requireLibrary(userEmail, libraryId)
+        const provider = await requireProvider(userEmail, libraryId)
+        const grundlage = await ladeVorlegeGrundlage({ library, libraryId, userEmail, provider, sourceId, quellPfad, vorlage, zielsprache })
+        return jsonResult(baueVorbereitung(grundlage, { verzeichnis, seiten }))
+      } catch (error) {
+        return errorResult(error)
+      }
+    },
+  )
+}
