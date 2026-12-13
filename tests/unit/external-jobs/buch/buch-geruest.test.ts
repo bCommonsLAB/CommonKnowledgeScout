@@ -39,6 +39,16 @@ describe('Inhaltsverzeichnis finden', () => {
     expect(b).toMatchObject({ vonSeite: 3, bisSeite: 4 })
   })
 
+  it('erkennt ein Verzeichnis als Markdown-Tabelle (Zeilen enden auf „|")', () => {
+    const tabelle = seitenAusTranskript([
+      '--- Seite 1 ---\nTitelblatt',
+      '--- Seite 2 ---\n# Inhalt\n\n|  **Vorwort** | 9  |\n| --- | --- |\n|  **Kapitel 1: Einleitung** | 13  |\n|  1.1 Hoffnung | 14  |',
+      '--- Seite 3 ---\n4. Revolution ... 71\n5. Zusammenfassung ... 79',
+      '--- Seite 4 ---\n# Vorwort\n\nFliesstext ohne Seitenzahlen.',
+    ].join('\n'))
+    expect(findeInhaltsverzeichnis(tabelle)).toMatchObject({ vonSeite: 2, bisSeite: 3 })
+  })
+
   it('findet ohne Verzeichnisseiten keines', () => {
     expect(findeInhaltsverzeichnis(seiten.filter((s) => s.nr !== 3 && s.nr !== 4))).toBeNull()
   })

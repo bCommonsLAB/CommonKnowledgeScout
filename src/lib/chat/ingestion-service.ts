@@ -22,6 +22,7 @@ import { parseJsonListFields, JSON_LIST_FIELDS } from '@/lib/ingestion/frontmatt
 import { ladeGeordneteQuellen, type QuellenTwin } from '@/lib/ingestion/quellen-fragmente'
 import { COVER_QUELLE_TEXT, coverAufloesung, coverAusQuellenErlaubt, istCoverAusQuellen, waehleCover } from '@/lib/ingestion/cover-aus-quellen'
 import { coverKandidatAusMedienliste } from '@/lib/ingestion/cover-aus-medienliste'
+import { frontmatterDateiHerkunft } from '@/lib/ingestion/cover-herkunft'
 import { medienVerzeichnisAusFragmenten } from '@/lib/ingestion/medien-verzeichnis'
 import { anhaengeAusQuellen, anhangReihenfolge, ersetzePdfLinks, quelldateienAusMeta } from '@/lib/ingestion/anhaenge-aus-quellen'
 import { haengeAnhaengeAn, ladeUntertitelAnhaenge, untertitelAnhangErlaubt } from '@/lib/ingestion/untertitel-anhang'
@@ -522,11 +523,13 @@ export class IngestionService {
                     frontmatterCoverImageUrl,
                     coverThumbnailUrl: docMetaJsonObj.coverThumbnailUrl,
                   })
+                  docMetaJsonObj.cover_source = 'frontmatter_datei'
                   if (jobId) {
                     bufferLog(jobId, {
                       phase: 'cover_image_processed',
                       message: `Cover-Bild aus MongoDB binaryFragments übernommen: ${coverImageUrl}`,
                     })
+                    await emitIngestTraceEvent(repo, jobId, 'cover_source', frontmatterDateiHerkunft(fileId, frontmatterCoverImageUrl))
                   }
                 }
               } catch (error) {
@@ -575,12 +578,14 @@ export class IngestionService {
                   
                   if (coverImageUrl) {
                     docMetaJsonObj.coverImageUrl = coverImageUrl
+                    docMetaJsonObj.cover_source = 'frontmatter_datei'
                     FileLogger.info('ingestion', 'Cover-Bild aus Frontmatter verarbeitet', { fileId, coverImageUrl, frontmatterCoverImageUrl, isSessionMode })
                     if (jobId) {
                       bufferLog(jobId, {
                         phase: 'cover_image_processed',
                         message: `Cover-Bild aus Frontmatter erfolgreich verarbeitet: ${coverImageUrl}`,
                       })
+                      await emitIngestTraceEvent(repo, jobId, 'cover_source', frontmatterDateiHerkunft(fileId, frontmatterCoverImageUrl))
                     }
                   } else {
                     FileLogger.warn('ingestion', 'Cover-Bild aus Frontmatter konnte nicht verarbeitet werden', {

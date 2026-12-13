@@ -47,14 +47,14 @@ describe('bereiteBuchAufrufVor', () => {
 
   it('ohne Schalter: bisheriger Weg, keine Entscheidung im Trace', async () => {
     ereignisse.length = 0
-    expect(await bereiteBuchAufrufVor(args('---\ntitle: {{title|T}}\n---', LANGES_BUCH))).toEqual({ an: false })
+    expect(await bereiteBuchAufrufVor(args('---\ntitle: {{title|T}}\n---', LANGES_BUCH))).toEqual({ an: false, buchVorlage: false })
     expect(ereignisse).toEqual([])
   })
 
   it('mit Schalter, kurzes Dokument: ein Aufruf, Grund im Trace, kein Modellaufruf', async () => {
     ereignisse.length = 0
     const r = await bereiteBuchAufrufVor(args('---\nchapters_from_source: true\ntitle: {{title|T}}\n---', BUCH_TRANSKRIPT))
-    expect(r).toEqual({ an: false })
+    expect(r).toEqual({ an: false, buchVorlage: true })
     expect(ereignisse[0]).toMatchObject({ name: 'buch_ablauf_entscheidung', attributes: { buchAblauf: false, grund: 'passt_in_ein_fenster', fensterZeichen: 200_000 } })
     expect(runTemplateTransform).not.toHaveBeenCalled()
   })

@@ -35,8 +35,12 @@ export function istVerzeichnisKopf(titel: string): boolean {
   return new RegExp(VERZEICHNIS_KOPF.source, 'i').test(titel.trim())
 }
 
-/** Zeile, die auf eine Seitenzahl endet: „Titel | 55", „Titel ..... 55", „Titel … 55", „Titel   55". */
-const ZEILE_MIT_SEITENZAHL = /(\||\.{2,}|…|\s)\s*\d{1,4}\s*$/
+/**
+ * Zeile, die auf eine Seitenzahl endet: „Titel | 55", „Titel ..... 55", „Titel … 55", „Titel   55"
+ * — oder Tabellenzeile „|  Titel | 55  |": So schreibt die Extraktion Verzeichnisse mit
+ * Spalten (Befund 13.12.2026: drei Bücher liefen ohne Buch-Ablauf, weil die Zeilen auf „|" enden).
+ */
+const ZEILE_MIT_SEITENZAHL = /(\||\.{2,}|…|\s)\s*\d{1,4}\s*\|?\s*$/
 
 /** Hoechstens so viele Seiten traegt ein Verzeichnis (Schutz gegen Weiterlaufen in den Text). */
 const MAX_VERZEICHNIS_SEITEN = 20

@@ -44,7 +44,8 @@ function coverBefund(ereignisse: readonly JobEreignis[]): string | null {
   // own_fragment (2.51.0): Cover aus einem Bild-Fragment am eigenen Twin (Webseite als Quelle) — gueltige Herkunft.
   // own_pdf (2.122.0): erste Seite des PDFs selbst; media_files: Cover-Name aus _media_files — gueltige Herkuenfte.
   // frontmatter (2.123.0): Adresse stand schon im Frontmatter (erzeugt oder von Hand gesetzt).
-  if (!cover || ['slides', 'flyer', 'own_fragment', 'own_pdf', 'media_files', 'frontmatter'].includes(cover.quelle)) return null
+  // frontmatter_datei (2.125.0): Dateiname im Frontmatter, gegen die Bilder des Twins aufgeloest.
+  if (!cover || ['slides', 'flyer', 'own_fragment', 'own_pdf', 'media_files', 'frontmatter', 'frontmatter_datei'].includes(cover.quelle)) return null
   if (cover.quelle === 'none') return `Cover: keine Quelle${cover.grund ? ` (${cover.grund})` : ''}`
   return `Cover: unbekannte Herkunft "${cover.quelle}"`
 }

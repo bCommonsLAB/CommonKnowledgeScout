@@ -37,7 +37,7 @@ import { auftraegeDerLibrary } from '@/lib/repositories/auftraege-der-library';
 import { FileLogger } from '@/lib/debug/logger';
 import { getJobEventBus } from '@/lib/events/job-event-bus';
 import { bufferLog, drainBufferedLogs } from '@/lib/external-jobs-log-buffer';
-import { bumpWatchdog, clearWatchdog } from '@/lib/external-jobs-watchdog';
+import { bumpWatchdog, clearWatchdog, SERVER_VERARBEITUNG_TIMEOUT_MS } from '@/lib/external-jobs-watchdog';
 // Modularisierte Orchestrator-Module
 import { readContext } from '@/lib/external-jobs/context'
 import { authorizeCallback, hasInternalTokenBypass } from '@/lib/external-jobs/auth'
@@ -651,6 +651,11 @@ export async function POST(
       bufferLog(jobId, { phase: 'noop' });
       return NextResponse.json({ status: 'ok', jobId, kind: 'noop' });
     }
+
+    // Ab hier liegt das Ergebnis des Workers vor; was jetzt dauert, ist Arbeit des Servers
+    // (Seitenbilder ablegen). Ohne Verlaengerung lief die Postprocessing-Frist ab und der
+    // Job galt als gescheitert, obwohl alles geschrieben wurde (Befund 12.12.2026).
+    bumpWatchdog(jobId, SERVER_VERARBEITUNG_TIMEOUT_MS);
 
     // Phasen-Flags aus Parametern lesen (zur harten Deaktivierung von Teilphasen)
     const phasesParam = (job.parameters && typeof job.parameters === 'object') ? (job.parameters as { phases?: { template?: boolean; ingest?: boolean } }).phases : undefined;

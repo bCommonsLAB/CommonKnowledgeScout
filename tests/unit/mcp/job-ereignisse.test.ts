@@ -37,6 +37,15 @@ describe('ereignisseAusTrace', () => {
     for (const e of ereignisse) expect(LESERSICHT_EREIGNISSE).toContain(e.name)
   })
 
+  it('zeigt die Weiche des Buch-Ablaufs mit Grund (Befund 13.12.2026: Grund war nur im Trace)', () => {
+    const job = { status: 'completed', logs: [], trace: { events: [
+      { ts: new Date('2026-12-13T10:00:00.000Z'), spanId: 'template', name: 'buch_ablauf_entscheidung', attributes: { buchAblauf: false, grund: 'kein_inhaltsverzeichnis', zeichen: 574000 } },
+      { ts: new Date('2026-12-13T10:00:05.000Z'), spanId: 'template', name: 'buch_cover_verworfen', attributes: { cover: 'img-0.jpeg', herkunft: 'modell_oder_frontmatter' } },
+    ] } }
+    expect(ereignisseAusTrace(job).map((e) => [e.name, e.attribute['grund'] ?? e.attribute['cover']]))
+      .toEqual([['buch_ablauf_entscheidung', 'kein_inhaltsverzeichnis'], ['buch_cover_verworfen', 'img-0.jpeg']])
+  })
+
   it('nimmt Log-Phasen der Liste nur mit, wenn kein Trace-Ereignis gleichen Namens steht', () => {
     const ereignisse = ereignisseAusTrace(INDEX_JOB)
     const ausLog = ereignisse.filter((e) => e.quelle === 'log')

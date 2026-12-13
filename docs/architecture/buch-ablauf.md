@@ -32,9 +32,14 @@ Dokument (`buch-weiche.ts`). Geprüft wird in dieser Reihenfolge:
 | Seitentext länger als ein Fenster | `passt_in_ein_fenster` — Broschüre, Artikel, kurzes PDF |
 | Inhaltsverzeichnis in den vorderen Seiten gefunden | `kein_inhaltsverzeichnis` — langes Werk ohne Verzeichnis |
 
+Ein Verzeichnis erkennt der Code an der Überschrift („Inhalt", „Contents" …)
+und mindestens zwei Zeilen, die auf eine Seitenzahl enden — auch als
+Markdown-Tabelle (`|  Titel | 55  |`), wie die Extraktion Verzeichnisse mit
+Spalten schreibt (Befund 13.12.2026: drei Bücher liefen deshalb mit einem Aufruf).
+
 Die Entscheidung steht mit Grund, Zeichen, Seiten und Fenstergröße als
 Ereignis `buch_ablauf_entscheidung` im Job — auch dann, wenn der bisherige
-Weg genommen wird. Ein Ausweichen auf die Markdown-Überschriften gibt es nicht:
+Weg genommen wird; `job_status` zeigt es unter `ereignisse`. Ein Ausweichen auf die Markdown-Überschriften gibt es nicht:
 ohne Verzeichnis kein verlässliches Gerüst, also der bisherige Weg, sichtbar
 begründet.
 
@@ -88,6 +93,12 @@ Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
   ein so gerechnetes Cover trägt die Template-Phase beim nächsten Lauf nicht
   ins Frontmatter weiter, der Ingest rechnet es neu
   (`src/lib/ingestion/cover-herkunft.ts`).
+- Auch im Ein-Aufruf-Weg einer Buch-Vorlage verwirft die Transformation ein
+  vom Modell gewähltes Bild aus dem Text als Cover (`buch_cover_verworfen`,
+  Testfall 13.12.2026: Lizenz-Logo von Seite 4). Bleibt ein Dateiname stehen
+  (etwa `preview_001.jpg`), löst der Ingest ihn gegen die Bilder des Twins auf;
+  `cover_source` nennt dann `frontmatter_datei` mit `datei`, `aufloesung` und
+  bei Seitenbildern `page`.
 - Anhang: Ist das Dokument selbst ein PDF, steht das Original als erster
   Eintrag in `attachments_url` (Ingest, Ereignis `attachments_source`), solange
   das Frontmatter keine Anhänge nennt.

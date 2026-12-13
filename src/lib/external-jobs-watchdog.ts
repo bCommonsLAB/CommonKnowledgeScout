@@ -77,6 +77,15 @@ function schedule(jobId: string, entry: WatchdogEntry) {
   entry.timer = timer;
 }
 
+/**
+ * Frist, sobald der Worker sein Ergebnis geliefert hat und der SERVER selbst arbeitet
+ * (Transkript speichern, Seitenbilder ablegen). Bei Buechern mit 400–550 Seiten dauert das
+ * Ablegen der Seitenbilder mehrere Minuten; mit der Postprocessing-Frist (5 min) setzte der
+ * Watchdog den Job auf failed, obwohl alles geschrieben wurde, und der Abschluss wurde
+ * verweigert (Befund 12.12.2026, fuenf Buecher). 30 Minuten = Schwelle fuer steckengebliebene Jobs.
+ */
+export const SERVER_VERARBEITUNG_TIMEOUT_MS = 1_800_000;
+
 export function startWatchdog(ctx: WatchdogContext, timeoutMs: number = 240_000): void {
   const store = getStore();
   const now = Date.now();
