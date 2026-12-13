@@ -23,6 +23,15 @@ describe('baueVorbereitung', () => {
     expect(r).not.toHaveProperty('verzeichnis')
   })
 
+  it('erster Aufruf nennt die Spiegel-Datei des Transkripts und die Wortlaut-Regel', () => {
+    const datei = { vorhanden: true, pfad: 'Ordner/_buch.pdf/buch.md', stand: 'gleich' as const, hinweis: null }
+    const r = baueVorbereitung(grundlage(BUCH, BUCH_TRANSKRIPT), {}, datei)
+    expect((r.transkript as { datei: unknown }).datei).toEqual(datei)
+    expect(r.naechsterSchritt).toMatch(/transkript\.datei\.pfad/)
+    expect(r.naechsterSchritt).toMatch(/den Anwender fragen/)
+    expect(baueVorbereitung(grundlage(BUCH, LANGES_BUCH), {}, datei).naechsterSchritt).toMatch(/NICHT still ausweichen/)
+  })
+
   it('Buch, erster Aufruf: Verzeichnistext, Anweisungen, Vorlage ohne chapters', () => {
     const r = baueVorbereitung(grundlage(BUCH, LANGES_BUCH), {})
     expect(r).toMatchObject({ weg: 'buch', felder: ['title', 'bodyResponse'], fensterZeichen: 10_000 })

@@ -12,6 +12,10 @@
  * 3. Mit `seiten`: der Wortlaut eines Seitenbereichs — fuer Agenten ohne
  *    Zugriff auf die Spiegel-Datei des Transkripts.
  *
+ * Der erste Aufruf nennt unter `transkript.datei`, wo die Spiegel-Datei im
+ * Library-Ordner liegt und ob sie den Stand der Datenbank traegt
+ * (`vorlegen-spiegel.ts`); dort liest der Agent den Wortlaut zuerst.
+ *
  * @module mcp
  */
 
@@ -23,6 +27,7 @@ import { VORLAGE_FENSTER, VORLAGE_GERUEST, VORLAGE_TEILE } from '@/lib/external-
 import { WEICHEN_TEXT } from '@/lib/external-jobs/buch/buch-weiche'
 import { bestimmeVorlagenWeg } from '@/lib/external-jobs/vorgelegt/vorgelegt-pruefen'
 import type { VorlegeGrundlage } from './vorlegen-grundlage'
+import type { TranskriptDatei } from './vorlegen-spiegel'
 
 /** Obergrenze fuer Wortlaut in EINER Antwort der Bruecke. */
 export const MAX_SEITENTEXT_ZEICHEN = 250_000
@@ -36,14 +41,21 @@ const ANTWORT_FORM =
   '{ "felder": { "<feld der vorlage>": <wert>, … }, "buch": { "verzeichnis": [ … ], ' +
   '"zusammenfassungen": { "<schluessel>": { "summary": string, "keywords": string[] }, … } } } — "buch" NUR im Buch-Ablauf.'
 
-function kopf(g: VorlegeGrundlage) {
+function kopf(g: VorlegeGrundlage, datei?: TranskriptDatei) {
   const seiten = seitenAusTranskript(g.transkript)
   return {
     quelle: { sourceId: g.source.itemId, name: g.source.name },
     vorlage: g.vorlageName,
-    transkript: { zeichen: g.transkript.length, seiten: letzteSeite(seiten), fingerabdruck: g.transkriptFingerabdruck },
+    transkript: {
+      zeichen: g.transkript.length, seiten: letzteSeite(seiten), fingerabdruck: g.transkriptFingerabdruck,
+      ...(datei ? { datei } : {}),
+    },
   }
 }
+
+const WORTLAUT_REGEL =
+  'WORTLAUT: zuerst die Datei unter transkript.datei.pfad im lokalen Library-Ordner lesen (nur bei stand „gleich"). ' +
+  'Fehlt sie, weicht sie ab oder ist der Ordner lokal nicht erreichbar: NICHT still ausweichen, sondern den Anwender fragen.'
 
 function seitenAntwort(g: VorlegeGrundlage, von: number, bis: number): Record<string, unknown> {
   if (bis < von) throw new Error(`seiten: bis (${bis}) liegt vor von (${von}).`)
@@ -55,13 +67,13 @@ function seitenAntwort(g: VorlegeGrundlage, von: number, bis: number): Record<st
   return { ...kopf(g), seiten: { von, bis, zeichen: text.length, text } }
 }
 
-export function baueVorbereitung(g: VorlegeGrundlage, wunsch: VorbereitenWunsch): Record<string, unknown> {
+export function baueVorbereitung(g: VorlegeGrundlage, wunsch: VorbereitenWunsch, datei?: TranskriptDatei): Record<string, unknown> {
   if (wunsch.seiten && wunsch.verzeichnis) throw new Error('Entweder seiten ODER verzeichnis — nicht beides in einem Aufruf.')
   if (wunsch.seiten) return seitenAntwort(g, wunsch.seiten.von, wunsch.seiten.bis)
   const weg = bestimmeVorlagenWeg(g.vorlage, g.transkript)
   const buchAblauf = weg.weiche?.buchAblauf === true
   const basis = {
-    ...kopf(g),
+    ...kopf(g, datei),
     weg: buchAblauf ? 'buch' : 'ein_aufruf',
     wegGrund: weg.weiche ? WEICHEN_TEXT[weg.weiche.grund] : 'ein Aufruf: Die Vorlage hat keinen Buch-Ablauf (chapters_from_source fehlt)',
     felder: weg.felder,
@@ -95,7 +107,7 @@ export function baueVorbereitung(g: VorlegeGrundlage, wunsch: VorbereitenWunsch)
     return {
       ...basis,
       vorlageInhalt: weg.vorlage,
-      naechsterSchritt: 'Transkript lesen (lokal die Spiegel-Datei, sonst artefakt_lesen oder seiten: { von, bis }), die Felder der Vorlage beantworten, dann transformation_vorlegen mit antwort { felder }.',
+      naechsterSchritt: `${WORTLAUT_REGEL} Dann die Felder der Vorlage beantworten und transformation_vorlegen mit antwort { felder }.`,
     }
   }
   const bereich = findeInhaltsverzeichnis(seitenAusTranskript(g.transkript))
@@ -108,6 +120,6 @@ export function baueVorbereitung(g: VorlegeGrundlage, wunsch: VorbereitenWunsch)
     anweisungen: { geruest: VORLAGE_GERUEST, fenster: VORLAGE_FENSTER, teile: VORLAGE_TEILE },
     naechsterSchritt:
       '1. verzeichnis.text nach der Anweisung „geruest" in Einträge lesen. 2. transformation_vorbereiten erneut mit verzeichnis: [Einträge] — die Antwort ist der Plan mit Seiten und Schlüsseln. ' +
-      '3. Zusammenfassungen erarbeiten. 4. transformation_vorlegen.',
+      `3. Zusammenfassungen erarbeiten. 4. transformation_vorlegen. ${WORTLAUT_REGEL}`,
   }
 }

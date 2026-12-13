@@ -15,6 +15,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 import { ladeVorlegeGrundlage } from './vorlegen-grundlage'
 import { baueVorbereitung } from './vorbereiten-antwort'
+import { findeTranskriptDatei } from './vorlegen-spiegel'
 
 export const VORLEGE_QUELLE = {
   sourceId: z.string().min(1).optional().describe('Storage-Id der Quelldatei'),
@@ -35,13 +36,16 @@ export function registerVorbereitenTool(server: McpServer): void {
         '(PDF, Audio, Video, Office), nicht Markdown/Sammeldateien, nicht Büro-Libraries. ' +
         'ERSTER AUFRUF (ohne verzeichnis, ohne seiten): weg (ein_aufruf | buch, vom Server entschieden wie beim Job), ' +
         'vorlageInhalt (die Vorlage, gegen die zu antworten ist), felder, korrekturhinweis (vom Anwender hinterlegt, verbindlich; sonst null), ' +
-        'transkript { zeichen, seiten, fingerabdruck }; ' +
+        'transkript { zeichen, seiten, fingerabdruck, datei { vorhanden, pfad, stand (gleich | weicht_ab), hinweis } }; ' +
         'beim Buch zusätzlich verzeichnis { vonSeite, bisSeite, text } und anweisungen (geruest, fenster, teile). ' +
         'ZWEITER AUFRUF beim Buch (verzeichnis: die gelesenen Einträge): geruest (Seiten je Eintrag, schluessel), ' +
         'plan { stuecke (Wortlaut-Seiten je Schlüssel), teile (aus welchen Schlüsseln), vorspann, erwartet }, befunde ' +
         '(z. B. verworfene Einträge, deren Titel nicht wörtlich im Verzeichnis steht). ' +
-        'WORTLAUT: Wer die Spiegel-Datei des Transkripts lokal lesen kann, liest dort (Seitenmarker „--- Seite N ---"); ' +
-        'sonst seiten: { von, bis } (höchstens 250.000 Zeichen je Aufruf). Liest nur, kostet nichts.',
+        'WORTLAUT: Gearbeitet wird mit dem TRANSKRIPT, nicht mit dem Original. Zuerst die Datei unter transkript.datei.pfad ' +
+        'im lokalen Library-Ordner lesen (Seitenmarker „--- Seite N ---"), nur bei stand „gleich". Fehlt sie, weicht sie ab oder ' +
+        'ist der Ordner lokal nicht erreichbar: den Anwender fragen, nicht still ausweichen. Mögliche Antworten: Datei erzeugen ' +
+        '(twins_synchronisieren export), seiten: { von, bis } (Wortlaut über die Brücke, höchstens 250.000 Zeichen je Aufruf), ' +
+        'das Original lesen oder transformation_starten. Liest nur, kostet nichts.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         ...VORLEGE_QUELLE,
@@ -65,7 +69,11 @@ export function registerVorbereitenTool(server: McpServer): void {
         const library = await requireLibrary(userEmail, libraryId)
         const provider = await requireProvider(userEmail, libraryId)
         const grundlage = await ladeVorlegeGrundlage({ library, libraryId, userEmail, provider, sourceId, quellPfad, vorlage, zielsprache })
-        return jsonResult(baueVorbereitung(grundlage, { verzeichnis, seiten }))
+        // Die Spiegel-Datei nur beim ersten Aufruf suchen: Plan und Seitentext brauchen sie nicht.
+        const datei = verzeichnis || seiten
+          ? undefined
+          : await findeTranskriptDatei({ library, provider, source: grundlage.source, transkript: grundlage.transkript })
+        return jsonResult(baueVorbereitung(grundlage, { verzeichnis, seiten }, datei))
       } catch (error) {
         return errorResult(error)
       }

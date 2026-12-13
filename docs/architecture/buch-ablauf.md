@@ -168,6 +168,14 @@ oder unzulässiger Block `buch`, unbekannte, fehlende oder zu kurze
 Zusammenfassungen. Trägt der Job die Marke, der Feed aber keine passende
 Antwort, scheitert er — der Secretary wird nicht ersatzweise gerufen.
 
+Wortlaut: Der Agent arbeitet mit dem Transkript, nicht mit dem Original. Der
+erste Aufruf von `transformation_vorbereiten` nennt unter `transkript.datei`
+die Spiegel-Datei im Library-Ordner (`pfad`) und ob sie den Stand der
+Datenbank trägt (`stand: gleich | weicht_ab`, `vorlegen-spiegel.ts`). Dort
+liest der Agent zuerst. Fehlt die Datei, weicht sie ab oder ist der Ordner
+lokal nicht erreichbar, fragt er den Anwender (Datei erzeugen, Wortlaut über
+`seiten`, Original lesen, Server rechnen lassen) — kein stilles Ausweichen.
+
 Herkunft im Twin: `llm_model: <anbieter>/<name>`, `generated_by:
 claude/<name>` (Twin-Datei-Contract §6) bzw. `agent/<anbieter>/<name>`.
 Ereignisse: `vorgelegt_angenommen`, `vorgelegt_abgelehnt`. Der Verbrauch des
