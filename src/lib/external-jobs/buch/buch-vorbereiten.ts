@@ -35,13 +35,18 @@ export interface BuchVorbereitungArgs {
   kontext: Record<string, unknown>
 }
 
+/**
+ * `buchVorlage`: Die Vorlage traegt `chapters_from_source: true` — auch wenn die
+ * Weiche den Ein-Aufruf-Weg waehlt. Dann gelten die Cover-Regeln des Buchs
+ * trotzdem (ein Bild aus dem Text ist kein Umschlag; Befund 13.12.2026).
+ */
 export type BuchVorbereitung =
-  | { an: false }
-  | { an: true; ergebnis: BuchErgebnis; vorlage: string; eingabe: string }
+  | { an: false; buchVorlage: boolean }
+  | { an: true; buchVorlage: true; ergebnis: BuchErgebnis; vorlage: string; eingabe: string }
 
 export async function bereiteBuchAufrufVor(a: BuchVorbereitungArgs): Promise<BuchVorbereitung> {
   const feste = extractFixedFieldsFromTemplate(a.vorlage)
-  if (!buchAblaufAn(feste)) return { an: false }
+  if (!buchAblaufAn(feste)) return { an: false, buchVorlage: false }
   const fensterZeichen = fensterZeichenAusVorlage(feste) ?? STANDARD_FENSTER_ZEICHEN
   const jobId = a.ctx.jobId
   const melde = async (name: string, attribute: Record<string, unknown>) => {
@@ -54,7 +59,7 @@ export async function bereiteBuchAufrufVor(a: BuchVorbereitungArgs): Promise<Buc
   const weiche = entscheideBuchAblauf(a.transkript, fensterZeichen)
   await melde('buch_ablauf_entscheidung', { ...weiche, fensterAusVorlage: fensterZeichenAusVorlage(feste) !== null })
   bufferLog(jobId, { phase: 'buch_ablauf_entscheidung', message: `${WEICHEN_TEXT[weiche.grund]} (${weiche.zeichen} Zeichen, Fenster ${fensterZeichen})` })
-  if (!weiche.buchAblauf) return { an: false }
+  if (!weiche.buchAblauf) return { an: false, buchVorlage: true }
 
   const { availableMedia: _medien, availableMediaTruncated: _gekappt, ...kontext } = a.kontext
   void _medien
@@ -75,5 +80,5 @@ export async function bereiteBuchAufrufVor(a: BuchVorbereitungArgs): Promise<Buc
     message: `Buch-Ablauf: ${ergebnis.chapters.length} Kapitel, ${ergebnis.aufrufe} Aufrufe vor dem Ganzen, ${ergebnis.befunde.length} Befunde`,
   })
   await melde('buch_ganzes_start', { eingabeZeichen: ergebnis.eingabeGanzes.length, entfernteFelder: ganzes.entfernt })
-  return { an: true, ergebnis, vorlage: ganzes.content, eingabe: ergebnis.eingabeGanzes }
+  return { an: true, buchVorlage: true, ergebnis, vorlage: ganzes.content, eingabe: ergebnis.eingabeGanzes }
 }

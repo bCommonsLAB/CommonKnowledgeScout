@@ -729,6 +729,8 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
   let metadataFromTemplate: Record<string, unknown> | null = null
   // Buch-Ablauf (Vorlagen-Schalter chapters_from_source): Kapitel, toc und pages kommen aus dem Ablauf.
   let buchErgebnis: BuchErgebnis | null = null
+  // Vorlage mit chapters_from_source: true — Cover-Regeln des Buchs auch im Ein-Aufruf-Weg.
+  let buchVorlage = false
   // Modell der Transformation laut Secretary: undefined = in diesem Job lief keine, null = lief, nennt keines.
   let transformLlmModel: string | null | undefined = undefined
   let picked: { templateContent: string; templateName: string; isPreferred: boolean } | null = null
@@ -988,6 +990,7 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
 
     const buch = await bereiteBuchAufrufVor({ ctx, repo, vorlage: templateContentFinal, transkript: extractedText || '', lang, llmModel, secretaryUrlConfig, kontext: sourceContext })
     buchErgebnis = buch.an ? buch.ergebnis : null
+    buchVorlage = buch.buchVorlage
     const tr = await runTemplateTransform({
       ctx,
       extractedText: buch.an ? buch.eingabe : extractedText || '',
@@ -1443,14 +1446,16 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
     { ...(existingMeta || {}), ...fixedFieldsFromTemplate, ...finalMeta, ...ssotFlat } as Record<string, unknown>,
   )
   if (initialChapters) (mergedMeta as { chapters: Array<Record<string, unknown>> }).chapters = initialChapters
-  // Buch-Ablauf: Das alte Frontmatter (existingMeta) kann ein Bild aus dem Text als Cover tragen
-  // (Prueflauf 12.12.: Lizenz-Logo). Es geht nicht in die neue Fassung; der Ingest nimmt dann Seite 1.
-  if (buchErgebnis) {
+  // Buch-Vorlage: Das alte Frontmatter (existingMeta) oder — im Ein-Aufruf-Weg — das Modell kann ein
+  // Bild aus dem Text als Cover tragen (Prueflauf 12.12.: Lizenz-Logo; 13.12.: Ecommony, Lizenz-Logo
+  // von Seite 4). Es geht nicht in die neue Fassung; der Ingest nimmt dann Seite 1.
+  if (buchVorlage) {
     const entfernt = entferneTextbildAlsCover(mergedMeta, extractedText || '')
     if (entfernt) {
-      bufferLog(jobId, { phase: 'buch_cover_verworfen', message: `Cover aus dem alten Frontmatter verworfen (Bild aus dem Text): ${entfernt}` })
+      const herkunft = buchErgebnis ? 'bestehendes_frontmatter' : 'modell_oder_frontmatter'
+      bufferLog(jobId, { phase: 'buch_cover_verworfen', message: `Cover verworfen (Bild aus dem Text): ${entfernt}` })
       try {
-        await repo.traceAddEvent(jobId, { spanId: 'template', name: 'buch_cover_verworfen', attributes: { cover: entfernt, herkunft: 'bestehendes_frontmatter' } })
+        await repo.traceAddEvent(jobId, { spanId: 'template', name: 'buch_cover_verworfen', attributes: { cover: entfernt, herkunft } })
       } catch (error) {
         FileLogger.warn('phase-template', 'Trace-Event buch_cover_verworfen konnte nicht geschrieben werden', { jobId, error: error instanceof Error ? error.message : String(error) })
       }
@@ -1560,9 +1565,9 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
       const prevCover = existingDocMeta?.coverImageUrl
       coverDiag.existingHadCover = typeof prevCover === 'string' && prevCover.trim().length > 0
       coverDiag.existingCoverPreview = typeof prevCover === 'string' ? prevCover.slice(0, 120) : null
-      // Buch-Ablauf: ein Bild aus dem Fliesstext (Testfall: CC-Logo im Impressum) ist kein Umschlag
+      // Buch-Vorlage: ein Bild aus dem Fliesstext (Testfall: CC-Logo im Impressum) ist kein Umschlag
       // und wird nicht weitergetragen — gemeldet in coverDiag (Trace).
-      const prevAusDemText = !!buchErgebnis && typeof prevCover === 'string' && istBildAusDemText(prevCover, extractedText || '')
+      const prevAusDemText = buchVorlage && typeof prevCover === 'string' && istBildAusDemText(prevCover, extractedText || '')
       if (prevAusDemText) coverDiag.verworfen = 'buch_bild_aus_dem_text'
       // Vom Ingest gerechnete Covers (Seite 1, Folien, Flyer …) rechnet der naechste Ingest neu.
       const prevGerechnet = istGerechnetesCover(existingDocMeta)

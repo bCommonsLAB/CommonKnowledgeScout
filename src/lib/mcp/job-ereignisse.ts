@@ -35,6 +35,10 @@ export const LESERSICHT_EREIGNISSE = [
   'facet_values_rejected',
   // Template-Schritt (feld-bindungen.ts): Obergrenzen und berechnete Felder der Vorlage.
   'field_bindings_applied',
+  // Template-Schritt (buch-vorbereiten.ts): Buch-Ablauf oder ein Aufruf, mit Grund (13.12.2026).
+  'buch_ablauf_entscheidung',
+  // Template-Schritt (phase-template.ts): Bild aus dem Text als Cover verworfen.
+  'buch_cover_verworfen',
 ] as const
 
 export type LesersichtEreignisName = (typeof LESERSICHT_EREIGNISSE)[number]
@@ -96,7 +100,7 @@ export function ereignisseAusTrace(job: unknown): JobEreignis[] {
   return ereignisse
 }
 
-/** `cover_source.source` des juengsten Cover-Ereignisses — `own_pdf | slides | flyer | own_fragment | media_files | none`, oder null ohne Ereignis. */
+/** `cover_source.source` des juengsten Cover-Ereignisses — `own_pdf | slides | flyer | own_fragment | media_files | frontmatter | frontmatter_datei | none`, oder null ohne Ereignis. */
 export function coverQuelleAus(ereignisse: readonly JobEreignis[]): { quelle: string; grund: string | null; seite: number | null; aufloesung: string | null } | null {
   const letzte = [...ereignisse].reverse().find((e) => e.name === 'cover_source')
   if (!letzte) return null

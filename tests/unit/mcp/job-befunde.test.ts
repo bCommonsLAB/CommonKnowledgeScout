@@ -98,6 +98,11 @@ describe('befundeFuerJob', () => {
     const befunde = befundeFuerJob({ status: 'completed', steps: [], ereignisse: ereignisse([{ name: 'cover_source', attributes: { source: 'own_fragment', sourceName: 'x - Cover.jpg' } }]) })
     expect(befunde).toEqual([])
   })
+
+  it('kennt den Dateinamen im Frontmatter (2.125.0) als gueltige Herkunft', () => {
+    const befunde = befundeFuerJob({ status: 'completed', steps: [], ereignisse: ereignisse([{ name: 'cover_source', attributes: { source: 'frontmatter_datei', datei: 'preview_001.jpg', page: 1 } }]) })
+    expect(befunde).toEqual([])
+  })
 })
 
 describe('befundeFuerJob — Playlist-Lesejob (2.61.1)', () => {
