@@ -38,6 +38,8 @@ import {
 } from './tool-shared'
 import { registerErschliessenTools } from './tools-erschliessen'
 import { registerTransformationTool } from './tools-transformation'
+import { registerVorbereitenTool } from './tools-vorbereiten'
+import { registerVorlegenTool } from './tools-vorlegen'
 import { registerKorrekturTools } from './tools-korrekturen'
 import { registerTranskriptKorrigierenTool } from './tools-transkript-korrigieren'
 import { registerJobTools } from './tools-jobs'
@@ -101,6 +103,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
   registerStorageTools(server)
   registerErschliessenTools(server)
   registerTransformationTool(server)
+  registerVorbereitenTool(server)
+  registerVorlegenTool(server)
   registerKorrekturTools(server)
   registerTranskriptKorrigierenTool(server)
   registerVorlagenTool(server)

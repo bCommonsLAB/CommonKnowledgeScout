@@ -69,4 +69,11 @@ describe('buildTemplateOnTextJob — Form der process-text-Job-Route', () => {
   it('leeres Template ist ein Fehler (kein stiller Transcript-only-Job)', () => {
     expect(() => buildTemplateOnTextJob({ ...BASE, template: '   ' })).toThrow(/template/)
   })
+
+  it('traegt die Marke einer vorgelegten Antwort nur, wenn sie uebergeben wird', () => {
+    expect(buildTemplateOnTextJob({ ...BASE, template: 'buch' }).parameters).not.toHaveProperty('vorgelegt')
+    const marke = { modell: 'anthropic/claude-haiku-4-5', antwortFingerabdruck: 'abc', kurzAnnehmen: false }
+    const job = buildTemplateOnTextJob({ ...BASE, template: 'buch', erzwingen: true, vorgelegt: marke })
+    expect(job.parameters).toMatchObject({ vorgelegt: marke, policies: { metadata: 'force' } })
+  })
 })

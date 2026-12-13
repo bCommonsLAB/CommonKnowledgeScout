@@ -140,6 +140,54 @@ frisch), `buch_aufruf_wiederholt`, `buch_zusammenfassungen`, `buch_ueberblick`
 (`tiefe`, `eintraege`, `kapitel`), `buch_befunde`,
 `buch_ganzes_start`, `buch_angewendet`, außerdem `chapters_source`.
 
+## Derselbe Ablauf mit einem Agenten (Entwurf, 13.12.2026)
+
+Wahl des Anwenders je Werk: Statt der Modellaufrufe des Servers kann ein Agent
+die Denkarbeit leisten (Verzeichnis lesen, Kapitel zusammenfassen, Felder der
+Vorlage beantworten) und die rohe Antwort vorlegen. Die Regeln bleiben im
+Server und laufen nur dort:
+
+| Schritt | Server rechnet | Agent legt vor |
+|---|---|---|
+| Weiche | `entscheideBuchAblauf` — unverändert | nichts; er erfährt den Weg |
+| Gerüst | `bildeGeruest` (Titel wörtlich, Seiten, Versatz) | Einträge des Verzeichnisses |
+| Fenster | `planeFenster` (Schlüssel, Abschnitte) | je Schlüssel eine Zusammenfassung |
+| Ganzes | Vorlage ohne `chapters`/`toc`/`coverImageUrl` | die Felder dieser Vorlage |
+| Danach | Bindungen, `wendeBuchErgebnisAn`, Titelbild, Frontmatter, Speichern, Ingest | nichts |
+
+Werkzeuge der Brücke: `transformation_vorbereiten` (liest nur; Weg, Vorlage,
+Verzeichnistext, Anweisungen, mit `verzeichnis` der Plan aus `planeBuch`) und
+`transformation_vorlegen` (schreibt). Die Antwort reist im Text-Feed neben dem
+Transkript; der Job trägt die Marke `parameters.vorgelegt` (Modell,
+Fingerabdruck der Antwort). In der Template-Phase ersetzt
+`nimmVorgelegteAntwortAn` genau zwei Aufrufe — `bereiteBuchAufrufVor` und
+`runTemplateTransform`; `baueBuchErgebnis` (buch-ergebnis.ts) ist der
+gemeinsame Abschluss beider Wege. Geprüft wird mit derselben Funktion
+(`pruefeVorgelegteAntwort`) vor dem Job und im Job: fremde Felder, fehlender
+oder unzulässiger Block `buch`, unbekannte, fehlende oder zu kurze
+Zusammenfassungen. Trägt der Job die Marke, der Feed aber keine passende
+Antwort, scheitert er — der Secretary wird nicht ersatzweise gerufen.
+
+Wortlaut: Der Agent arbeitet mit dem Transkript, nicht mit dem Original. Der
+erste Aufruf von `transformation_vorbereiten` nennt unter `transkript.datei`
+die Spiegel-Datei im Library-Ordner (`pfad`) und ob sie den Stand der
+Datenbank trägt (`stand: gleich | weicht_ab`, `vorlegen-spiegel.ts`). Dort
+liest der Agent zuerst. Fehlt die Datei, weicht sie ab oder ist der Ordner
+lokal nicht erreichbar, fragt er den Anwender (Datei erzeugen, Wortlaut über
+`seiten`, Original lesen, Server rechnen lassen) — kein stilles Ausweichen.
+
+Herkunft im Twin: `llm_model: <anbieter>/<name>`, `generated_by:
+claude/<name>` (Twin-Datei-Contract §6) bzw. `agent/<anbieter>/<name>`.
+Ereignisse: `vorgelegt_angenommen`, `vorgelegt_abgelehnt`. Der Verbrauch des
+Agenten wird nicht erfasst. Arbeitsanleitung: Skill `buch-im-agenten`.
+
+Nicht unterstützt (Fehler mit Klartext): Markdown-Quellen, Sammeldateien,
+Libraries, deren Aufträge auf einem Gerät laufen. Ein hinterlegter
+Korrekturhinweis (`customHint`) geht als `korrekturhinweis` an den Agenten.
+Der Quelldatei-Kontext des Sprachmodells (Pfad, Änderungsdatum, Medienliste)
+wird nicht mitgegeben, nur der Dateiname; Medienfelder prüft der Job wie
+bisher gegen die vorhandenen Dateien.
+
 ## Kapitel-Vorrang (gilt für alle Vorlagen)
 
 Seit 12.12.2026 gelten die `chapters` des aktuellen Laufs vor denen der

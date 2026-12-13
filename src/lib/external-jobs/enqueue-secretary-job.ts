@@ -26,6 +26,7 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import type { PhasePolicies } from '@/lib/processing/phase-policy'
 import type { ExternalJob } from '@/types/external-job'
 import { fuettereTextImHintergrund } from './text-feed'
+import type { VorgelegtMarke } from './vorgelegt/vorgelegte-antwort'
 import { transformParameter, type TransformOptionen } from './transform-optionen'
 import type { Freigabe } from '@/lib/freigabe/freigabe'
 import { freigabeParameter } from './job-freigabe'
@@ -44,7 +45,7 @@ export interface BuiltJob {
   jobSecret: string
 }
 
-function newJobIdentity(repo: ExternalJobsRepository): { jobId: string; jobSecret: string; jobSecretHash: string } {
+export function newJobIdentity(repo: ExternalJobsRepository): { jobId: string; jobSecret: string; jobSecretHash: string } {
   const jobId = crypto.randomUUID()
   const jobSecret = crypto.randomBytes(24).toString('base64url')
   return { jobId, jobSecret, jobSecretHash: repo.hashSecret(jobSecret) }
@@ -175,6 +176,8 @@ export function buildTemplateOnTextJob(args: {
   freigabe?: Freigabe
   /** Welle I: Ingest nur auf ausdruecklichen Wunsch — siehe buildSourceTranscribeJob. */
   ingest: boolean
+  /** Marke „Antwort eines Agenten vorgelegt" (vorgelegt/vorgelegte-antwort.ts): Die Route ruft dann kein Sprachmodell. */
+  vorgelegt?: VorgelegtMarke
 }): EnqueueJob {
   const template = args.template.trim()
   const llmModel = args.llmModel?.trim() || undefined
@@ -220,6 +223,7 @@ export function buildTemplateOnTextJob(args: {
       // der Secretary auf seinen eigenen Default zurueck, und der war am
       // 28.08.2026 eine ungueltige Modell-Id.
       ...(llmModel ? { llmModel } : {}),
+      ...(args.vorgelegt ? { vorgelegt: args.vorgelegt } : {}),
       policies: { extract: 'ignore', metadata: args.erzwingen === true ? 'force' : 'do', ingest: args.ingest ? 'do' : 'ignore' },
       phases: { extract: false, template: true, ingest: args.ingest, images: false },
     },

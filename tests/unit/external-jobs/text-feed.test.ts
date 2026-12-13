@@ -14,6 +14,7 @@ vi.mock('@/lib/debug/logger', () => ({
 import {
   TEXT_FEED_INGEST_ZUGABE_MS,
   deuteZeitablauf,
+  fuettereTextImHintergrund,
   textFeedZeitgrenzeMs,
   verbucheFeedAusgang,
   type TextFeedRepo,
@@ -74,5 +75,21 @@ describe('verbucheFeedAusgang', () => {
       name: 'text_feed_timeout', message: deuteZeitablauf(1_200_000), attributes: { zeitgrenzeMs: 1_200_000 },
     }))
     expect(deuteZeitablauf(1_200_000)).toContain('1200 s')
+  })
+})
+
+describe('fuettereTextImHintergrund — vorgelegte Antwort eines Agenten', () => {
+  const transport = () => vi.fn().mockResolvedValue({ ok: true, status: 200, text: '' })
+
+  it('ohne vorgelegte Antwort traegt der Feed nur das Transkript', async () => {
+    const t = transport()
+    await fuettereTextImHintergrund({ jobId: 'j1', jobSecret: 's', extractedText: 'Text', transport: t, repo: repoMit(true) })
+    expect(JSON.parse(t.mock.calls[0][0].body)).toEqual({ data: { extracted_text: 'Text' } })
+  })
+
+  it('mit vorgelegter Antwort liegt sie als JSON-Text neben dem Transkript', async () => {
+    const t = transport()
+    await fuettereTextImHintergrund({ jobId: 'j1', jobSecret: 's', extractedText: 'Text', vorgelegteAntwort: '{"felder":{}}', transport: t, repo: repoMit(true) })
+    expect(JSON.parse(t.mock.calls[0][0].body)).toEqual({ data: { extracted_text: 'Text', vorgelegte_antwort: '{"felder":{}}' } })
   })
 })

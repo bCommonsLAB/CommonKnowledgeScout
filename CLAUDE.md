@@ -88,7 +88,8 @@ auf `docs/contracts/` (Zuordnung siehe Routing-Index oben):
 
 **Aufgaben-Skills** — führen eine konkrete Tätigkeit aus:
 `archiv-aufraeumen`, `integration-test`, `shadow-twin-verify`,
-`website-publishing`, `veranstaltung-aufbereiten`, `webseite-erschliessen`.
+`website-publishing`, `veranstaltung-aufbereiten`, `webseite-erschliessen`,
+`buch-im-agenten` (Entwurf).
 
 ## Pläne
 

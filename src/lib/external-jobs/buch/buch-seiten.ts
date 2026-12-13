@@ -84,3 +84,6 @@ export function zaehleSaetze(text: string): number {
   const treffer = ohneAbkuerzungen.match(/[.!?…](?=["“”»«')\]]*(\s|$))/g)
   return treffer ? treffer.length : 0
 }
+
+/** Mindestzahl Saetze je Zusammenfassung (Owner-Vorgabe 4–8). */
+export const MIN_SAETZE = 4

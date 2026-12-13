@@ -62,6 +62,8 @@ import { bereiteBuchAufrufVor } from '@/lib/external-jobs/buch/buch-vorbereiten'
 import { entferneTextbildAlsCover, istBildAusDemText, wendeBuchErgebnisAn } from '@/lib/external-jobs/buch/buch-ganzes'
 import { istGerechnetesCover } from '@/lib/ingestion/cover-herkunft'
 import type { BuchErgebnis } from '@/lib/external-jobs/buch/buch-ablauf'
+import { nimmVorgelegteAntwortAn, verlangeEingangFuerMarke, type VorgelegtEingang } from '@/lib/external-jobs/vorgelegt/vorgelegt-annehmen'
+import { erzeugerAus } from '@/lib/external-jobs/vorgelegt/vorgelegte-antwort'
 export { extractFixedFieldsFromTemplate } from './phase-template/extract-meta'
 
 export interface TemplatePhaseArgs {
@@ -90,6 +92,8 @@ export interface TemplatePhaseArgs {
   coverImagePrompt?: string
   /** Optionaler Korrekturhinweis des Anwenders (wird ans LLM-Prompt angehängt und in Frontmatter gespeichert) */
   customHint?: string
+  /** Vorgelegte Antwort eines Agenten (transformation_vorlegen): ersetzt den Aufruf des Secretary. */
+  vorgelegt?: VorgelegtEingang
 }
 
 export interface TemplatePhaseResult {
@@ -988,10 +992,18 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
       }
     }
 
-    const buch = await bereiteBuchAufrufVor({ ctx, repo, vorlage: templateContentFinal, transkript: extractedText || '', lang, llmModel, secretaryUrlConfig, kontext: sourceContext })
+    // Weg B (Owner 13.12.2026): Hat ein Agent die Antwort vorgelegt, ersetzt sie den
+    // Buch-Ablauf mit Modellaufrufen und den Aufruf des Secretary — alles danach bleibt gleich.
+    verlangeEingangFuerMarke(job.parameters, args.vorgelegt)
+    const angenommen = args.vorgelegt
+      ? await nimmVorgelegteAntwortAn({ ctx, repo, vorlage: templateContentFinal, transkript: extractedText || '', eingang: args.vorgelegt })
+      : null
+    const buch = angenommen
+      ? angenommen.buch
+      : await bereiteBuchAufrufVor({ ctx, repo, vorlage: templateContentFinal, transkript: extractedText || '', lang, llmModel, secretaryUrlConfig, kontext: sourceContext })
     buchErgebnis = buch.an ? buch.ergebnis : null
     buchVorlage = buch.buchVorlage
-    const tr = await runTemplateTransform({
+    const tr = angenommen ? angenommen.tr : await runTemplateTransform({
       ctx,
       extractedText: buch.an ? buch.eingabe : extractedText || '',
       templateContent: buch.an ? buch.vorlage : templateContentFinal,
@@ -2041,6 +2053,8 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
       jobId,
       // `llm_model` im Frontmatter: nur, was der Secretary fuer diesen Lauf genannt hat (K5-Nachtrag 2.102.0).
       llmModel: transformLlmModel,
+      // Antwort eines Agenten: `generated_by` nennt ihn (Twin-Datei-Contract §6), nicht die Pipeline.
+      generatedBy: args.vorgelegt ? erzeugerAus(args.vorgelegt.marke.modell) : undefined,
     })
     savedItemId = saved.savedItemId
     bufferLog(jobId, {
