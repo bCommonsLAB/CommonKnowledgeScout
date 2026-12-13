@@ -41,7 +41,7 @@ import { buildMongoShadowTwinItem } from '@/lib/shadow-twin/mongo-shadow-twin-it
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 
 export async function saveMarkdown(args: SaveMarkdownArgs): Promise<SaveMarkdownResult> {
-  const { ctx, parentId, fileName, markdown, artifactKey: explicitArtifactKey, zipArchives, jobId, llmModel } = args
+  const { ctx, parentId, fileName, markdown, artifactKey: explicitArtifactKey, zipArchives, jobId, llmModel, generatedBy } = args
   const repo = new ExternalJobsRepository()
   const provider = await resolveJobProvider({
     userEmail: ctx.job.userEmail,
@@ -233,7 +233,8 @@ export async function saveMarkdown(args: SaveMarkdownArgs): Promise<SaveMarkdown
         zipArchives: zipArchives && zipArchives.length > 0 ? zipArchives : undefined,
         jobId: jobId || ctx.jobId,
         // Pipeline-Save ist ein Generierungsereignis → Twin-Kern stempeln (Contract §4.1)
-        generatedBy: 'knowledgescout/pipeline',
+        // Ein Agent als Erzeuger kommt ausdruecklich vom Aufrufer (vorgelegte Antwort).
+        generatedBy: generatedBy ?? 'knowledgescout/pipeline',
         // Modell der Transformation laut Secretary (`llm_model`); undefined laesst das Feld unangetastet.
         llmModel,
         // E16/F1: Freigabe der Datei aus dem Auftrag (Transkript und Transformation)

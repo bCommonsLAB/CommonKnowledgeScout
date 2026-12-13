@@ -152,6 +152,12 @@ export interface SaveMarkdownArgs {
    * Job lief keine Transformation — das Feld bleibt unangetastet.
    */
   llmModel?: string | null
+  /**
+   * Erzeuger fuer `generated_by` im Frontmatter. Ohne Angabe die Pipeline
+   * (`knowledgescout/pipeline`); gesetzt, wenn ein Agent die Antwort vorgelegt
+   * hat (`claude/<modell>`, Twin-Datei-Contract §6).
+   */
+  generatedBy?: string
 }
 
 export interface SaveMarkdownResult {

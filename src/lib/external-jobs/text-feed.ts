@@ -96,6 +96,8 @@ export async function fuettereTextImHintergrund(args: {
   jobId: string
   jobSecret: string
   extractedText: string
+  /** Vorgelegte Antwort eines Agenten (JSON-Text); die Route nimmt sie nur an, wenn der Job die Marke `vorgelegt` traegt. */
+  vorgelegteAntwort?: string
   transport?: typeof sendeTextFeed
   repo?: TextFeedRepo
 }): Promise<'nichts' | 'failed' | 'ereignis'> {
@@ -111,7 +113,7 @@ export async function fuettereTextImHintergrund(args: {
         Authorization: `Bearer ${args.jobSecret}`,
         'X-Internal-Token': process.env.INTERNAL_TEST_TOKEN || '',
       },
-      body: JSON.stringify({ data: { extracted_text: args.extractedText } }),
+      body: JSON.stringify({ data: { extracted_text: args.extractedText, ...(args.vorgelegteAntwort ? { vorgelegte_antwort: args.vorgelegteAntwort } : {}) } }),
       zeitgrenzeMs,
     })
     ausgang = antwort.ok ? { art: 'zugestellt' } : { art: 'http', status: antwort.status, text: antwort.text }

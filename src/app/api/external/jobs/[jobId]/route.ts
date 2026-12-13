@@ -51,6 +51,8 @@ import { resolveLibrarySecretaryConfig } from '@/lib/external-jobs/secretary-url
 import { setJobCompleted } from '@/lib/external-jobs/complete'
 import { handleJobError, handleJobErrorWithDetails } from '@/lib/external-jobs/error-handler'
 import { runTemplatePhase } from '@/lib/external-jobs/phase-template'
+import { leseVorgelegtEingang } from '@/lib/external-jobs/vorgelegt/vorgelegt-annehmen'
+import { leseVorgelegtMarke, VORGELEGT_FELD } from '@/lib/external-jobs/vorgelegt/vorgelegte-antwort'
 import { runIngestPhase } from '@/lib/external-jobs/phase-ingest'
 import { erfasseVerbrauch } from '@/lib/verbrauch/erschliessung-erfassen'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
@@ -1033,6 +1035,13 @@ export async function POST(
           })
         }
         
+        // Weg B: Traegt der Job die Marke `vorgelegt`, MUSS der Feed die Antwort des Agenten
+        // mitbringen (Fingerabdruck geprueft) — sonst scheitert der Job, statt den Secretary zu rufen.
+        const vorgelegt = leseVorgelegtEingang(
+          leseVorgelegtMarke(job.parameters),
+          (body?.data as Record<string, unknown> | undefined)?.[VORGELEGT_FELD],
+        )
+
         const templateResult = await runTemplatePhase({
           ctx,
           provider,
@@ -1061,6 +1070,7 @@ export async function POST(
           generateCoverImage: jobParams.generateCoverImage,
           coverImagePrompt: jobParams.coverImagePrompt,
           customHint: jobParams.customHint,
+          vorgelegt: vorgelegt ?? undefined,
         })
 
         // Fatal: Wenn Template-Transformation fehlgeschlagen ist, abbrechen
