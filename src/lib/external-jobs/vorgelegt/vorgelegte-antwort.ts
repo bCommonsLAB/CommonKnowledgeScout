@@ -11,8 +11,10 @@
  *
  * Form:
  * { "felder": { <feld der vorlage>: <wert>, … },
- *   "buch": { "verzeichnis": [ … ], "zusammenfassungen": { "k3": { "summary", "keywords" }, … } } }
- * `buch` nur, wenn die Weiche den Buch-Ablauf waehlt.
+ *   "buch": { "verzeichnis": [ … ], "zusammenfassungen": { "k3": { "summary", "keywords" }, "k9": { "inhalt": false }, … } } }
+ * `buch` nur, wenn die Weiche den Buch-Ablauf waehlt. `"inhalt": false`
+ * meldet ein Stueck ohne Fliesstext (Register, Literatur); es steht dann
+ * nicht in der Gliederung.
  *
  * @module external-jobs/vorgelegt
  */
@@ -69,19 +71,27 @@ export function erzeugerAus(modell: string): string {
   return `agent/${m}`
 }
 
-function leseZusammenfassungen(roh: unknown): Record<string, Zusammenfassung> {
+function leseZusammenfassungen(roh: unknown): { zusammenfassungen: Record<string, Zusammenfassung>; ohneInhalt: string[] } {
   if (!istObjekt(roh)) throw new Error('buch.zusammenfassungen muss ein Objekt { "<schluessel>": { "summary": string, "keywords": string[] } } sein.')
   const out: Record<string, Zusammenfassung> = {}
+  const ohneInhalt: string[] = []
   for (const [schluessel, wert] of Object.entries(roh)) {
+    if (istObjekt(wert) && wert.inhalt === false) {
+      if (typeof wert.summary === 'string' && wert.summary.trim()) {
+        throw new Error(`buch.zusammenfassungen["${schluessel}"] trägt "inhalt": false UND eine Zusammenfassung — nur eines von beiden.`)
+      }
+      ohneInhalt.push(schluessel.trim().replace(/^\[|\]$/g, ''))
+      continue
+    }
     if (!istObjekt(wert) || typeof wert.summary !== 'string') {
-      throw new Error(`buch.zusammenfassungen["${schluessel}"] braucht "summary" als Text.`)
+      throw new Error(`buch.zusammenfassungen["${schluessel}"] braucht "summary" als Text — oder "inhalt": false für ein Stück ohne Fließtext.`)
     }
     const keywords = Array.isArray(wert.keywords)
       ? wert.keywords.filter((k): k is string => typeof k === 'string').map((k) => k.trim()).filter(Boolean).slice(0, 12)
       : []
     out[schluessel.trim().replace(/^\[|\]$/g, '')] = { summary: wert.summary.trim(), keywords }
   }
-  return out
+  return { zusammenfassungen: out, ohneInhalt }
 }
 
 /**
@@ -106,7 +116,7 @@ export function leseVorgelegteAntwort(roh: unknown): VorgelegteAntwort {
   if (!Array.isArray(wert.buch.verzeichnis)) throw new Error('buch.verzeichnis muss ein Array der Einträge des Inhaltsverzeichnisses sein.')
   return {
     felder: wert.felder,
-    buch: { verzeichnis: wert.buch.verzeichnis, zusammenfassungen: leseZusammenfassungen(wert.buch.zusammenfassungen) },
+    buch: { verzeichnis: wert.buch.verzeichnis, ...leseZusammenfassungen(wert.buch.zusammenfassungen) },
   }
 }
 

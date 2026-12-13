@@ -9,7 +9,9 @@
  * Listenaufrufe (Fenster, Teile) werden geprueft: Fehlt eine
  * Zusammenfassung oder ist sie kuerzer als vier Saetze, folgt EIN gezielter
  * Nachfrage-Aufruf nur fuer diese Eintraege. Was danach fehlt, ist ein
- * Befund im Job — nie still.
+ * Befund im Job — nie still. Meldet der Fenster-Aufruf einen Eintrag als
+ * „ohne Inhalt" (reine Liste), gibt es dafuer keine Nachfrage und keinen
+ * Befund; der Eintrag steht in `ohneInhalt`.
  *
  * @module external-jobs/buch
  */
@@ -45,6 +47,8 @@ export interface ListenEintrag {
 
 export interface ListenErgebnis {
   ergebnisse: Map<string, Zusammenfassung>
+  /** Schluessel, die das Modell als „ohne Inhalt" gemeldet hat; nur mit `ohneInhaltErlaubt`. */
+  ohneInhalt: Set<string>
   befunde: string[]
   aufrufe: number
 }
@@ -84,8 +88,9 @@ function zuKurz(z: Zusammenfassung | undefined): boolean {
 
 async function eineRunde(
   r: BuchRahmen, schritt: string, vorlage: string, gruppen: ListenEintrag[][], runde: number,
-): Promise<{ ergebnisse: Map<string, Zusammenfassung>; befunde: string[] }> {
+): Promise<{ ergebnisse: Map<string, Zusammenfassung>; ohneInhalt: Set<string>; befunde: string[] }> {
   const ergebnisse = new Map<string, Zusammenfassung>()
+  const ohneInhalt = new Set<string>()
   const befunde: string[] = []
   await parallel(gruppen, BUCH_PARALLEL, async (gruppe, i) => {
     const schluessel = gruppe.map((g) => g.schluessel)
@@ -100,26 +105,36 @@ async function eineRunde(
     }
     const gelesen = leseKapitelListe(meta, schluessel)
     for (const [k, v] of gelesen.ergebnisse) ergebnisse.set(k, v)
+    for (const k of gelesen.ohneInhalt) ohneInhalt.add(k)
     befunde.push(...gelesen.befunde)
-    await r.melde('buch_aufruf', { schritt, runde, nr: i + 1, von: gruppen.length, eintraege: schluessel.length, fehlend: gelesen.fehlend.length })
+    await r.melde('buch_aufruf', {
+      schritt, runde, nr: i + 1, von: gruppen.length, eintraege: schluessel.length,
+      fehlend: gelesen.fehlend.length - gelesen.ohneInhalt.length, ohneInhalt: gelesen.ohneInhalt.length,
+    })
   })
-  return { ergebnisse, befunde }
+  return { ergebnisse, ohneInhalt, befunde }
 }
 
 /**
  * Fasst Listeneintraege in gepackten Aufrufen zusammen; danach eine
  * Nachfrage fuer fehlende oder zu kurze Zusammenfassungen. Von zwei
  * Fassungen gilt die mit mehr Saetzen.
+ *
+ * `ohneInhaltErlaubt`: Der Aufruf darf einen Eintrag als „ohne Inhalt"
+ * melden (Fenster-Aufruf am Wortlaut). Bei Teilen gilt das nicht — dort
+ * steht die Meldung fuer eine fehlende Zusammenfassung. Eine Zusammenfassung
+ * schlaegt die Meldung, in jeder Runde.
  */
 export async function fasseListeZusammen(
-  r: BuchRahmen, schritt: string, vorlage: string, eintraege: ListenEintrag[], maxZeichen: number,
+  r: BuchRahmen, schritt: string, vorlage: string, eintraege: ListenEintrag[], maxZeichen: number, ohneInhaltErlaubt = false,
 ): Promise<ListenErgebnis> {
   const mitLaenge = eintraege.map((e) => ({ ...e, zeichen: e.text.length }))
   const erste = await eineRunde(r, schritt, vorlage, packe(mitLaenge, maxZeichen), 1)
   const ergebnisse = erste.ergebnisse
   const befunde = [...erste.befunde]
   let aufrufe = packe(mitLaenge, maxZeichen).length
-  const nachfragen = mitLaenge.filter((e) => zuKurz(ergebnisse.get(e.schluessel)))
+  const ohneInhalt = new Set(ohneInhaltErlaubt ? erste.ohneInhalt : [])
+  const nachfragen = mitLaenge.filter((e) => zuKurz(ergebnisse.get(e.schluessel)) && !ohneInhalt.has(e.schluessel))
   if (nachfragen.length > 0) {
     const gruppen = packe(nachfragen, maxZeichen)
     aufrufe += gruppen.length
@@ -129,11 +144,13 @@ export async function fasseListeZusammen(
       const alt = ergebnisse.get(k)
       if (!alt || zaehleSaetze(v.summary) > zaehleSaetze(alt.summary)) ergebnisse.set(k, v)
     }
+    if (ohneInhaltErlaubt) for (const k of zweite.ohneInhalt) if (!ergebnisse.has(k)) ohneInhalt.add(k)
   }
   for (const e of eintraege) {
     const z = ergebnisse.get(e.schluessel)
+    if (!z && ohneInhalt.has(e.schluessel)) continue
     if (!z) befunde.push(`${schritt}: keine Zusammenfassung für [${e.schluessel}] nach Nachfrage.`)
     else if (zuKurz(z)) befunde.push(`${schritt}: Zusammenfassung für [${e.schluessel}] hat nur ${zaehleSaetze(z.summary)} Sätze.`)
   }
-  return { ergebnisse, befunde, aufrufe }
+  return { ergebnisse, ohneInhalt, befunde, aufrufe }
 }

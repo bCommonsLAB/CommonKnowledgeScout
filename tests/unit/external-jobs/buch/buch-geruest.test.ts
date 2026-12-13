@@ -60,7 +60,7 @@ describe('bildeGeruest', () => {
   const nach = (titel: string) => g.eintraege.find((e) => e.title.startsWith(titel))!
 
   it('uebergeht die Ueberschrift des Verzeichnisses selbst (Prueflauf 12.12.: „Inhalt" landete auf der Impressumsseite)', () => {
-    const mitKopf = [{ title: 'Inhalt', level: 1, page: null, author: '', art: 'apparat' as const }, ...VERZEICHNIS_ANTWORT]
+    const mitKopf = [{ title: 'Inhalt', level: 1, page: null, author: '' }, ...VERZEICHNIS_ANTWORT]
     const h = bildeGeruest(mitKopf, bereich, seiten)
     expect(h.eintraege.map((e) => e.title)).not.toContain('Inhalt')
     expect(h.eintraege).toHaveLength(g.eintraege.length)
@@ -77,7 +77,7 @@ describe('bildeGeruest', () => {
     expect(nach('Mit Mustern')).toMatchObject({ startPage: 7, endPage: 8, author: 'Carl Muster' })
     expect(nach('»Doras')).toMatchObject({ startPage: 9, endPage: 9 })
     expect(nach('Wasser')).toMatchObject({ startPage: 12, endPage: 12 })
-    expect(nach('Sachregister')).toMatchObject({ startPage: 13, endPage: 13, art: 'apparat' })
+    expect(nach('Sachregister')).toMatchObject({ startPage: 13, endPage: 13 })
   })
 
   it('verortet Teilueberschriften ohne Seitenzahl und laesst Teile ihre Kinder umspannen', () => {
@@ -97,7 +97,7 @@ describe('bildeGeruest', () => {
   })
 
   it('verwirft Titel, die nicht im Verzeichnis stehen, und meldet sie', () => {
-    const mitErfundenem = [...VERZEICHNIS_ANTWORT, { title: 'Ein erfundenes Kapitel', level: 1, page: 11, author: '', art: 'inhalt' as const }]
+    const mitErfundenem = [...VERZEICHNIS_ANTWORT, { title: 'Ein erfundenes Kapitel', level: 1, page: 11, author: '' }]
     const g2 = bildeGeruest(mitErfundenem, bereich, seiten)
     expect(g2.eintraege).toHaveLength(VERZEICHNIS_ANTWORT.length)
     expect(g2.befunde.join(' ')).toMatch(/Ein erfundenes Kapitel/)
@@ -130,11 +130,11 @@ describe('Kopfzeilen sind keine Ueberschriften (Befund 13.12.2026)', () => {
     { nr: 10, text: kopfAufZehn ? kopf(9) : text },
   ]
   const verzeichnis = [
-    { title: '1. Anfang: Vom Beginn der Reise', level: 1, page: 2, author: '', art: 'inhalt' as const },
-    { title: '1.1 Einleitung', level: 2, page: 2, author: '', art: 'inhalt' as const },
-    { title: '2. Thesen und Methoden: Von der Theorie zur Praxis der gemeinsamen Arbeit', level: 1, page: 5, author: '', art: 'inhalt' as const },
-    { title: '2.1 Einleitung', level: 2, page: 5, author: '', art: 'inhalt' as const },
-    { title: '2.2 Thesen', level: 2, page: 7, author: '', art: 'inhalt' as const },
+    { title: '1. Anfang: Vom Beginn der Reise', level: 1, page: 2, author: '' },
+    { title: '1.1 Einleitung', level: 2, page: 2, author: '' },
+    { title: '2. Thesen und Methoden: Von der Theorie zur Praxis der gemeinsamen Arbeit', level: 1, page: 5, author: '' },
+    { title: '2.1 Einleitung', level: 2, page: 5, author: '' },
+    { title: '2.2 Thesen', level: 2, page: 7, author: '' },
   ]
   const bereich = { vonSeite: 2, bisSeite: 2, text: verzeichnis.map((e) => `${e.title} | ${e.page}`).join('\n') }
 

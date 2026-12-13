@@ -15,6 +15,7 @@ import type { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { FileLogger } from '@/lib/debug/logger'
 import { WEICHEN_TEXT } from '@/lib/external-jobs/buch/buch-weiche'
+import { weggelassenAttribute } from '@/lib/external-jobs/buch/buch-inhalt'
 import type { BuchVorbereitung } from '@/lib/external-jobs/buch/buch-vorbereiten'
 import { pruefeVorgelegteAntwort } from './vorgelegt-pruefen'
 import { fingerabdruck, leseVorgelegtMarke, leseVorgelegteAntwort, type VorgelegtMarke } from './vorgelegte-antwort'
@@ -105,6 +106,9 @@ export async function nimmVorgelegteAntwortAn(a: {
   })
   if (pruefung.buch && pruefung.buch.befunde.length > 0) {
     await melde('buch_befunde', { anzahl: pruefung.buch.befunde.length, befunde: pruefung.buch.befunde.slice(0, 100) })
+  }
+  if (pruefung.buch && pruefung.buch.weggelassen.length > 0) {
+    await melde('buch_ohne_inhalt', weggelassenAttribute(pruefung.buch.weggelassen))
   }
   const buch: BuchVorbereitung = pruefung.buch
     ? { an: true, buchVorlage: true, ergebnis: pruefung.buch, vorlage: weg.vorlage, eingabe: pruefung.buch.eingabeGanzes }

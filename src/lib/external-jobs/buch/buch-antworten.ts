@@ -9,7 +9,7 @@
  * @module external-jobs/buch
  */
 
-import type { EintragArt, VerzeichnisEintrag } from './buch-geruest'
+import type { VerzeichnisEintrag } from './buch-geruest'
 import type { Zusammenfassung } from './buch-eingaben'
 
 /** Vorlagen-Schalter (festes Frontmatter-Feld der Library-Vorlage). */
@@ -27,7 +27,8 @@ export function buchAblaufAn(festeFelder: Record<string, unknown>): boolean {
   throw new Error(`${BUCH_SCHALTER}: "${String(wert)}" ist weder true noch false`)
 }
 
-function alsListe(wert: unknown): unknown[] | null {
+/** Array, auch wenn es als JSON-Text kommt; sonst null. */
+export function alsListe(wert: unknown): unknown[] | null {
   if (Array.isArray(wert)) return wert
   if (typeof wert === 'string' && wert.trim().startsWith('[')) {
     try {
@@ -73,17 +74,19 @@ export function leseVerzeichnisEintraege(meta: Record<string, unknown>): Gelesen
       befunde.push(`„${title}": Seitenzahl „${String(r.page)}" ungültig, als fehlend behandelt.`)
     }
     const page = seiteRoh !== null && Number.isInteger(seiteRoh) && seiteRoh > 0 ? seiteRoh : null
-    const art: EintragArt = r.art === 'apparat' ? 'apparat' : 'inhalt'
-    if (r.art !== 'apparat' && r.art !== 'inhalt') befunde.push(`„${title}": Art „${String(r.art)}" unbekannt, als „inhalt" behandelt.`)
-    eintraege.push({ title, level, page, author: typeof r.author === 'string' ? r.author : '', art })
+    // Ob ein Eintrag Inhalt hat, entscheidet nicht mehr der Titel im Verzeichnis,
+    // sondern der Fenster-Aufruf am Wortlaut (Befund 13.12.2026).
+    eintraege.push({ title, level, page, author: typeof r.author === 'string' ? r.author : '' })
   })
   return { eintraege, befunde }
 }
 
 export interface GeleseneListe {
   ergebnisse: Map<string, Zusammenfassung>
-  /** Erwartete Schluessel ohne brauchbare Zusammenfassung. */
+  /** Erwartete Schluessel ohne brauchbare Zusammenfassung (schliesst `ohneInhalt` ein). */
   fehlend: string[]
+  /** Teilmenge von `fehlend`: vom Modell als „kein Inhalt" gemeldet (`"inhalt": false`, summary leer). */
+  ohneInhalt: string[]
   befunde: string[]
 }
 
@@ -99,7 +102,9 @@ function leseKeywords(wert: unknown): string[] {
 /**
  * Liest `kapitel` aus der Antwort eines Fenster- oder Teile-Aufrufs und
  * gleicht sie mit den erwarteten Schluesseln ab. Unbekannte Schluessel
- * werden gemeldet und verworfen; fehlende stehen in `fehlend`.
+ * werden gemeldet und verworfen; fehlende stehen in `fehlend`. Meldet das
+ * Modell `"inhalt": false` und liefert trotzdem eine Zusammenfassung, gilt
+ * die Zusammenfassung — im Zweifel bleibt der Eintrag in der Gliederung.
  *
  * @throws wenn die Antwort gar kein Array `kapitel` traegt.
  */
@@ -109,6 +114,7 @@ export function leseKapitelListe(meta: Record<string, unknown>, erwartet: string
   const offen = new Set(erwartet)
   const ergebnisse = new Map<string, Zusammenfassung>()
   const befunde: string[] = []
+  const ohneInhalt = new Set<string>()
   for (const roh of liste) {
     if (!roh || typeof roh !== 'object' || Array.isArray(roh)) continue
     const r = roh as Record<string, unknown>
@@ -118,11 +124,15 @@ export function leseKapitelListe(meta: Record<string, unknown>, erwartet: string
       befunde.push(`Antwort nennt unerwarteten Schlüssel „${schluessel}" — verworfen.`)
       continue
     }
-    if (!summary) continue
+    if (!summary) {
+      if (r.inhalt === false || r.inhalt === 'false') ohneInhalt.add(schluessel)
+      continue
+    }
     ergebnisse.set(schluessel, { summary, keywords: leseKeywords(r.keywords) })
     offen.delete(schluessel)
+    ohneInhalt.delete(schluessel)
   }
-  return { ergebnisse, fehlend: [...offen], befunde }
+  return { ergebnisse, fehlend: [...offen], ohneInhalt: [...ohneInhalt], befunde }
 }
 
 /** Vorlagen-Feld fuer die Fenstergroesse in Zeichen (optional). */

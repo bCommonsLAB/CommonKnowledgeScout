@@ -21,9 +21,10 @@
 
 import { seitenAusTranskript, seitenText, letzteSeite } from '@/lib/external-jobs/buch/buch-seiten'
 import { findeInhaltsverzeichnis } from '@/lib/external-jobs/buch/buch-inhaltsverzeichnis'
-import { planeBuch, schluesselVon } from '@/lib/external-jobs/buch/buch-plan'
+import { planeBuch } from '@/lib/external-jobs/buch/buch-plan'
+import { schluesselVon } from '@/lib/external-jobs/buch/buch-inhalt'
 import { MIN_SAETZE } from '@/lib/external-jobs/buch/buch-seiten'
-import { VORLAGE_FENSTER, VORLAGE_GERUEST, VORLAGE_TEILE } from '@/lib/external-jobs/buch/buch-vorlagen'
+import { VORLAGE_FENSTER, VORLAGE_GERUEST, VORLAGE_PRUEFUNG, VORLAGE_TEILE } from '@/lib/external-jobs/buch/buch-vorlagen'
 import { WEICHEN_TEXT } from '@/lib/external-jobs/buch/buch-weiche'
 import { bestimmeVorlagenWeg } from '@/lib/external-jobs/vorgelegt/vorgelegt-pruefen'
 import type { VorlegeGrundlage } from './vorlegen-grundlage'
@@ -39,7 +40,8 @@ export interface VorbereitenWunsch {
 
 const ANTWORT_FORM =
   '{ "felder": { "<feld der vorlage>": <wert>, … }, "buch": { "verzeichnis": [ … ], ' +
-  '"zusammenfassungen": { "<schluessel>": { "summary": string, "keywords": string[] }, … } } } — "buch" NUR im Buch-Ablauf.'
+  '"zusammenfassungen": { "<schluessel>": { "summary": string, "keywords": string[] } | { "inhalt": false }, … } } } — "buch" NUR im Buch-Ablauf. ' +
+  '{ "inhalt": false } meldet ein Stück ohne Fließtext (reine Liste); es steht dann nicht in der Gliederung.'
 
 function kopf(g: VorlegeGrundlage, datei?: TranskriptDatei) {
   const seiten = seitenAusTranskript(g.transkript)
@@ -89,18 +91,22 @@ export function baueVorbereitung(g: VorlegeGrundlage, wunsch: VorbereitenWunsch,
     return {
       ...basis,
       geruest: geplant.geruest.eintraege.map((e) => ({
-        order: e.order, title: e.title, level: e.level, author: e.author, art: e.art,
-        vonSeite: e.startPage, bisSeite: e.endPage, schluessel: schluesselVon(e, geplant.fenster),
+        order: e.order, title: e.title, level: e.level, author: e.author,
+        vonSeite: e.startPage, bisSeite: e.endPage, schluessel: schluesselVon(e, geplant.fenster.abschnitteJeKapitel),
       })),
       plan: geplant.plan,
       befunde: geplant.befunde,
       regeln: {
         mindestSaetze: MIN_SAETZE,
-        stuecke: 'Je Stück eine Zusammenfassung NUR aus dem Wortlaut seiner Seiten (Anweisung „fenster" aus dem ersten Aufruf).',
-        teile: 'Danach je Teil eine Zusammenfassung aus den Zusammenfassungen unter „aus" (und dem Wortlaut der Einleitung, wenn genannt) — erst „ueberlang", dann „unterkapitel".',
-        ganzes: 'Zuletzt die Felder der Vorlage aus dem Vorspann (Seiten 1 bis vorspann.bisSeite, Wortlaut) und dem Gerüst mit allen Zusammenfassungen.',
+        stuecke: 'Je Stück eine Zusammenfassung NUR aus dem Wortlaut seiner Seiten (Anweisung „fenster" aus dem ersten Aufruf). ' +
+          'Besteht der Wortlaut nur aus Listen oder Verweisen (Register, Literatur, Anmerkungsapparat, Verzeichnisse): { "inhalt": false } statt einer Zusammenfassung. Am Wortlaut entscheiden, nicht am Titel; im Zweifel zusammenfassen.',
+        teile: 'Danach je Teil eine Zusammenfassung aus den Zusammenfassungen unter „aus" (und dem Wortlaut der Einleitung, wenn genannt) — erst „ueberlang", dann „unterkapitel". ' +
+          'Hat KEIN Schlüssel unter „aus" eine Zusammenfassung, bekommt der Teil keine: weglassen.',
+        gliederung: 'In der Gliederung des Dokuments stehen nur Einträge mit Zusammenfassung; das Verzeichnis (toc) bleibt vollständig.',
+        pruefung: 'Vor dem Vorlegen die Gliederung nach der Anweisung „pruefung" (erster Aufruf) durchsehen: Zusammenfassung passt nicht zum Titel, gibt nur Titel wieder, Seitenumfang unplausibel. Auffälliges am Wortlaut nachsehen und dem Anwender nennen — der Server prüft das beim Vorlegen NICHT.',
+        ganzes: 'Zuletzt die Felder der Vorlage aus dem Vorspann (Seiten 1 bis vorspann.bisSeite, Wortlaut) und dem Gerüst mit den Zusammenfassungen.',
       },
-      naechsterSchritt: 'Zusammenfassungen zu allen Schlüsseln in plan.erwartet erarbeiten, dann transformation_vorlegen mit demselben verzeichnis.',
+      naechsterSchritt: 'Zu jedem Stück in plan.stuecke eine Zusammenfassung oder { "inhalt": false } erarbeiten, dann die Teile, dann transformation_vorlegen mit demselben verzeichnis.',
     }
   }
   if (!buchAblauf) {
@@ -117,7 +123,7 @@ export function baueVorbereitung(g: VorlegeGrundlage, wunsch: VorbereitenWunsch,
     vorlageInhalt: weg.vorlage,
     fensterZeichen: weg.fensterZeichen,
     verzeichnis: { vonSeite: bereich.vonSeite, bisSeite: bereich.bisSeite, text: bereich.text },
-    anweisungen: { geruest: VORLAGE_GERUEST, fenster: VORLAGE_FENSTER, teile: VORLAGE_TEILE },
+    anweisungen: { geruest: VORLAGE_GERUEST, fenster: VORLAGE_FENSTER, teile: VORLAGE_TEILE, pruefung: VORLAGE_PRUEFUNG },
     naechsterSchritt:
       '1. verzeichnis.text nach der Anweisung „geruest" in Einträge lesen. 2. transformation_vorbereiten erneut mit verzeichnis: [Einträge] — die Antwort ist der Plan mit Seiten und Schlüsseln. ' +
       `3. Zusammenfassungen erarbeiten. 4. transformation_vorlegen. ${WORTLAUT_REGEL}`,

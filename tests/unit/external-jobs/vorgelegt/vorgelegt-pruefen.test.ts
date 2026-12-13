@@ -89,8 +89,10 @@ describe('pruefeVorgelegteAntwort — ein Aufruf', () => {
 
 describe('pruefeVorgelegteAntwort — Buch', () => {
   // Die Ouvertuere ist im langen Buch laenger als ein Fenster: Abschnitt k2-1 und Teil t2 statt k2.
-  const schluessel = ['k1', 'k2-1', 'k4', 'k5', 'k8', 'k9', 't2', 't3', 't6', 't7']
-  const zusammenfassungen = Object.fromEntries(schluessel.map((s) => [s, { summary: SATZ(s), keywords: [s] }]))
+  // k10 (Sachregister) ist eine reine Liste und wird als „ohne Inhalt" gemeldet.
+  const schluessel = ['k1', 'k2-1', 'k4', 'k5', 'k8', 'k9', 'k10', 't2', 't3', 't6', 't7']
+  const zusammenfassungen = Object.fromEntries(schluessel.filter((s) => s !== 'k10').map((s) => [s, { summary: SATZ(s), keywords: [s] }]))
+  const ohneInhalt = ['k10']
   const felder = { title: 'Muster des Teilens', summary: 'S', bodyResponse: 'B' }
 
   it('verlangt den Block buch, wenn die Weiche den Buch-Ablauf waehlt', () => {
@@ -100,10 +102,12 @@ describe('pruefeVorgelegteAntwort — Buch', () => {
 
   it('baut Kapitel und Verzeichnis aus Geruest und Zusammenfassungen', () => {
     const p = pruefeVorgelegteAntwort({
-      vorlage: BUCH, transkript: LANGES_BUCH, antwort: { felder, buch: { verzeichnis: VERZEICHNIS_ANTWORT, zusammenfassungen } }, kurzAnnehmen: false,
+      vorlage: BUCH, transkript: LANGES_BUCH, antwort: { felder, buch: { verzeichnis: VERZEICHNIS_ANTWORT, zusammenfassungen, ohneInhalt } }, kurzAnnehmen: false,
     })
     expect(p.fehler).toEqual([])
-    expect(p.buch?.chapters).toHaveLength(10)
+    expect(p.buch?.chapters).toHaveLength(9)
+    expect(p.buch?.toc).toHaveLength(10)
+    expect(p.buch?.weggelassen).toMatchObject([{ title: 'Sachregister', grund: 'ohne_inhalt' }])
     expect(p.buch?.chapters[0]).toMatchObject({ title: 'Vorwort', startPage: 5, summary: SATZ('k1') })
     expect(p.buch?.toc[0]).toEqual({ title: 'Vorwort', page: 3, level: 1 })
     expect(p.buch?.pages).toBe(13)
@@ -113,7 +117,7 @@ describe('pruefeVorgelegteAntwort — Buch', () => {
   it('lehnt chapters in den Feldern ab — die setzt der Ablauf', () => {
     const p = pruefeVorgelegteAntwort({
       vorlage: BUCH, transkript: LANGES_BUCH,
-      antwort: { felder: { ...felder, chapters: [] }, buch: { verzeichnis: VERZEICHNIS_ANTWORT, zusammenfassungen } }, kurzAnnehmen: false,
+      antwort: { felder: { ...felder, chapters: [] }, buch: { verzeichnis: VERZEICHNIS_ANTWORT, zusammenfassungen, ohneInhalt } }, kurzAnnehmen: false,
     })
     expect(p.fehler[0]).toMatch(/nicht fragt: chapters.*setzt der Buch-Ablauf/)
     expect(p.buch).toBeNull()

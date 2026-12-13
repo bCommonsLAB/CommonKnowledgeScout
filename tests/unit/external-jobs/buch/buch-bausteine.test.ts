@@ -12,7 +12,7 @@ import { waehleKapitel } from '@/lib/external-jobs/kapitel-vorrang'
 
 function eintrag(order: number, startPage: number, endPage: number, extra: Partial<GeruestEintrag> = {}): GeruestEintrag {
   return {
-    order, title: `K${order}`, level: 1, author: '', art: 'inhalt', tocPage: null, startPage, endPage,
+    order, title: `K${order}`, level: 1, author: '', tocPage: null, startPage, endPage,
     pageCount: endPage - startPage + 1, startPageQuelle: 'ueberschrift', startEvidence: '', hatUnterkapitel: false, ...extra,
   }
 }
@@ -27,9 +27,9 @@ describe('planeFenster', () => {
     expect(plan.fenster[2].stuecke[0]).toMatchObject({ von: 7, bis: 10, abschnitt: true })
   })
 
-  it('laesst Teile mit Unterkapiteln und Apparat aus', () => {
-    const plan = planeFenster([eintrag(1, 1, 4, { hatUnterkapitel: true }), eintrag(2, 1, 4, { level: 2 }), eintrag(3, 5, 5, { art: 'apparat' })], seiten, 50_000)
-    expect(plan.fenster.flatMap((f) => f.stuecke.map((s) => s.schluessel))).toEqual(['k2'])
+  it('laesst nur Teile mit Unterkapiteln aus — ob ein Eintrag Inhalt hat, entscheidet der Aufruf am Text', () => {
+    const plan = planeFenster([eintrag(1, 1, 4, { hatUnterkapitel: true }), eintrag(2, 1, 4, { level: 2 }), eintrag(3, 5, 5, { title: 'Register' })], seiten, 50_000)
+    expect(plan.fenster.flatMap((f) => f.stuecke.map((s) => s.schluessel))).toEqual(['k2', 'k3'])
   })
 
   it('verweigert eine unsinnige Fenstergroesse', () => {
@@ -43,8 +43,8 @@ describe('planeFenster', () => {
 
 describe('Antworten und Schalter', () => {
   it('liest Verzeichnis-Eintraege und meldet Ungueltiges statt es zu verschweigen', () => {
-    const r = leseVerzeichnisEintraege({ eintraege: [{ title: 'A', level: 5, page: '12', art: 'inhalt' }, { level: 1 }, 'x'] })
-    expect(r.eintraege).toEqual([{ title: 'A', level: 3, page: 12, author: '', art: 'inhalt' }])
+    const r = leseVerzeichnisEintraege({ eintraege: [{ title: 'A', level: 5, page: '12', art: 'apparat' }, { level: 1 }, 'x'] })
+    expect(r.eintraege).toEqual([{ title: 'A', level: 3, page: 12, author: '' }])
     expect(r.befunde).toHaveLength(3)
     expect(() => leseVerzeichnisEintraege({})).toThrow(/eintraege/)
   })
@@ -53,7 +53,19 @@ describe('Antworten und Schalter', () => {
     const r = leseKapitelListe({ kapitel: [{ schluessel: '[k1]', summary: 'S.', keywords: '["a","b"]' }, { schluessel: 'k9', summary: 'X.' }] }, ['k1', 'k2'])
     expect(r.ergebnisse.get('k1')).toEqual({ summary: 'S.', keywords: ['a', 'b'] })
     expect(r.fehlend).toEqual(['k2'])
+    expect(r.ohneInhalt).toEqual([])
     expect(r.befunde[0]).toMatch(/k9/)
+  })
+
+  it('„ohne Inhalt" gilt nur ohne Zusammenfassung — eine Zusammenfassung schlaegt die Meldung', () => {
+    const r = leseKapitelListe({ kapitel: [
+      { schluessel: 'k1', inhalt: false, summary: '', keywords: [] },
+      { schluessel: 'k2', inhalt: false, summary: 'Doch Text.' },
+      { schluessel: 'k3', summary: '' },
+    ] }, ['k1', 'k2', 'k3'])
+    expect(r.ohneInhalt).toEqual(['k1'])
+    expect(r.ergebnisse.get('k2')?.summary).toBe('Doch Text.')
+    expect(r.fehlend).toEqual(['k1', 'k3'])
   })
 
   it('Schalter chapters_from_source: nur true/false, sonst Fehler', () => {

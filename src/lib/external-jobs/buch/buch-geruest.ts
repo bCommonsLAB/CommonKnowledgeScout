@@ -20,8 +20,6 @@ import { letzteSeite, normalisiere, type BuchSeite } from './buch-seiten'
 import { istVerzeichnisKopf, type Verzeichnisbereich } from './buch-inhaltsverzeichnis'
 import { baueSeitenIndex, fundseiten, haeufigsterVersatz, naechsteFundstelle, startbeleg } from './buch-seitenabgleich'
 
-export type EintragArt = 'inhalt' | 'apparat'
-
 /** Ein Eintrag, wie ihn der Gerüst-Aufruf liefert. */
 export interface VerzeichnisEintrag {
   title: string
@@ -29,7 +27,6 @@ export interface VerzeichnisEintrag {
   /** Gedruckte Seite laut Verzeichnis. */
   page: number | null
   author: string
-  art: EintragArt
 }
 
 export type StartseitenHerkunft = 'ueberschrift' | 'inhaltsverzeichnis' | 'folgeeintrag'
@@ -39,7 +36,6 @@ export interface GeruestEintrag {
   title: string
   level: number
   author: string
-  art: EintragArt
   tocPage: number | null
   startPage: number
   endPage: number
@@ -130,7 +126,6 @@ export function bildeGeruest(roh: VerzeichnisEintrag[], bereich: Verzeichnisbere
       title: e.title.trim(),
       level: e.level,
       author: e.author.trim(),
-      art: e.art,
       tocPage: e.page,
       startPage: s,
       endPage: ende,

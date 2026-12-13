@@ -37,16 +37,20 @@ describe('baueVorbereitung', () => {
     expect(r).toMatchObject({ weg: 'buch', felder: ['title', 'bodyResponse'], fensterZeichen: 10_000 })
     expect(r.verzeichnis).toMatchObject({ vonSeite: 3, bisSeite: 4 })
     expect((r.verzeichnis as { text: string }).text).toContain('KAPITEL I – BEGRÜNDEN')
-    expect(Object.keys(r.anweisungen as object)).toEqual(['geruest', 'fenster', 'teile'])
+    expect(Object.keys(r.anweisungen as object)).toEqual(['geruest', 'fenster', 'teile', 'pruefung'])
     expect(r.vorlageInhalt).not.toMatch(/^chapters:/m)
   })
 
   it('Buch, zweiter Aufruf: Geruest mit Schluesseln und Plan, ohne Vorlagentext', () => {
     const r = baueVorbereitung(grundlage(BUCH, LANGES_BUCH), { verzeichnis: VERZEICHNIS_ANTWORT })
-    const geruest = r.geruest as Array<{ title: string; schluessel: string | null; vonSeite: number }>
-    expect(geruest.map((e) => e.schluessel)).toEqual(['k1', 'k2', 't3', 'k4', 'k5', 't6', 't7', 'k8', 'k9', null])
+    const geruest = r.geruest as Array<{ title: string; schluessel: string; vonSeite: number }>
+    // Auch das Sachregister hat einen Schluessel: Ob es Inhalt hat, entscheidet der Agent am Wortlaut.
+    expect(geruest.map((e) => e.schluessel)).toEqual(['k1', 'k2', 't3', 'k4', 'k5', 't6', 't7', 'k8', 'k9', 'k10'])
     expect(geruest[0]).toMatchObject({ title: 'Vorwort', vonSeite: 5 })
-    expect((r.plan as { erwartet: string[] }).erwartet).toEqual(['k1', 'k2', 'k4', 'k5', 'k8', 'k9', 't3', 't6', 't7'])
+    expect(geruest[0]).not.toHaveProperty('art')
+    expect((r.plan as { erwartet: string[] }).erwartet).toEqual(['k1', 'k2', 'k4', 'k5', 'k8', 'k9', 'k10', 't3', 't6', 't7'])
+    expect((r.regeln as { stuecke: string }).stuecke).toMatch(/"inhalt": false/)
+    expect(r.antwortForm).toMatch(/"inhalt": false/)
     expect(r).not.toHaveProperty('vorlageInhalt')
     expect(r.befunde).toEqual([])
   })
