@@ -167,6 +167,11 @@ describe('fuehreBuchAblaufAus', () => {
     expect(e.eingabeGanzes).not.toContain('Erinnerung und Identität halten die Wälder zusammen.')
   })
 
+  it('scheitert laut, wenn kein Eintrag Inhalt hat', async () => {
+    listen = new Set(['k1', 'k2', 'k4', 'k5', 'k8', 'k9', 'k10'])
+    await expect(fuehreBuchAblaufAus(rahmen(), BUCH_TRANSKRIPT, 200_000)).rejects.toThrow(/Kein Eintrag des Inhaltsverzeichnisses hat eine Zusammenfassung/)
+  })
+
   it('scheitert laut ohne Seitenmarker', async () => {
     await expect(fuehreBuchAblaufAus(rahmen(), 'kein Marker', 200_000)).rejects.toThrow(/Seitenmarker/)
   })

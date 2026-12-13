@@ -94,6 +94,12 @@ describe('buchAusVorgelegtem', () => {
     expect(zuViel.fehler[0]).toMatch(/bekommen selbst keine: t7/)
   })
 
+  it('lehnt eine Antwort ab, in der kein Stück Inhalt hat', () => {
+    const r = buchAusVorgelegtem(BUCH_TRANSKRIPT, { verzeichnis: VERZEICHNIS_ANTWORT, zusammenfassungen: {}, ohneInhalt: ['k1', 'k2', 'k4', 'k5', 'k8', 'k9', 'k10'] }, 200_000, false)
+    expect(r.ergebnis).toBeNull()
+    expect(r.fehler).toEqual(['Kein Stück hat eine Zusammenfassung (alle als „ohne Inhalt" gemeldet); ohne Gliederung kein Ergebnis.'])
+  })
+
   it('ein Teil mit Bestandteilen, die Inhalt haben, lässt sich nicht als „ohne Inhalt" melden', () => {
     const r = buchAusVorgelegtem(BUCH_TRANSKRIPT, { verzeichnis: VERZEICHNIS_ANTWORT, zusammenfassungen: alle(erwartet.filter((s) => s !== 't3')), ohneInhalt: ['k10', 't3'] }, 200_000, false)
     expect(r.fehler[0]).toMatch(/fehlt für: t3/)

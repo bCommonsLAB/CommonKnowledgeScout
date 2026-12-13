@@ -39,6 +39,10 @@ export const LESERSICHT_EREIGNISSE = [
   'buch_ablauf_entscheidung',
   // Template-Schritt (phase-template.ts): Bild aus dem Text als Cover verworfen.
   'buch_cover_verworfen',
+  // Buch-Ablauf (13.12.2026): eigene Befunde, weggelassene Eintraege ohne Fliesstext, Durchsicht der Gliederung.
+  'buch_befunde',
+  'buch_ohne_inhalt',
+  'buch_pruefung',
   // Template-Schritt (vorgelegt-annehmen.ts): Antwort eines Agenten statt Aufruf des Secretary.
   'vorgelegt_angenommen',
   'vorgelegt_abgelehnt',

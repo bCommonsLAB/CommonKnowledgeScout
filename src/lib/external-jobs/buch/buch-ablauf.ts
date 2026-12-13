@@ -81,6 +81,8 @@ export async function fuehreBuchAblaufAus(r: BuchRahmen, transkript: string, fen
   const ohneInhalt = kapitelOhneInhalt(eintraege, plan.abschnitteJeKapitel, fenster.ohneInhalt)
   const abschluss = baueBuchErgebnis({ eintraege, ergebnisse, ohneInhalt, seiten, vorspannBis: bereich.bisSeite, geruestSeiten: geruest.seiten, befunde, aufrufe })
   const ergebnis = abschluss.ergebnis
+  // Ohne ein einziges Kapitel mit Inhalt waere das Ganze eine Antwort aus dem Vorspann allein — kein Ergebnis, sondern ein Fehler.
+  if (ergebnis.chapters.length === 0) throw new Error('Buch-Ablauf: Kein Eintrag des Inhaltsverzeichnisses hat eine Zusammenfassung; ohne Gliederung kein Ergebnis.')
   await r.melde('buch_zusammenfassungen', { aufrufe, verzeichnis: eintraege.length, kapitel: ergebnis.chapters.length, mitZusammenfassung: abschluss.mitZusammenfassung, befunde: ergebnis.befunde.length })
   if (ergebnis.weggelassen.length > 0) await r.melde('buch_ohne_inhalt', weggelassenAttribute(ergebnis.weggelassen))
   await r.melde('buch_ueberblick', { tiefe: abschluss.ueberblickTiefe, eintraege: abschluss.ueberblickEintraege, kapitel: ergebnis.chapters.length })

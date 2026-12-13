@@ -92,6 +92,7 @@ export function buchAusVorgelegtem(
     if (kurzAnnehmen) befunde.push(`vorgelegt: ${text}`)
     else fehler.push(`${text} Ergänzen — oder, wenn der Wortlaut nicht mehr hergibt, mit kurzAnnehmen: true vorlegen (steht dann als Befund im Job).`)
   }
+  if (fehler.length === 0 && ergebnisse.size === 0) fehler.push('Kein Stück hat eine Zusammenfassung (alle als „ohne Inhalt" gemeldet); ohne Gliederung kein Ergebnis.')
   if (fehler.length > 0) return { ergebnis: null, plan: geplant.plan, fehler }
   const abschluss = baueBuchErgebnis({
     eintraege, ergebnisse, ohneInhalt: kapitelOhneInhalt(eintraege, abschnitte, ohne), seiten: geplant.seiten,

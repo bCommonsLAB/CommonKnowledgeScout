@@ -1,6 +1,6 @@
 # Buch-Ablauf: Kapitelgerüst aus der Quelle, Zusammenfassungen in Fenstern
 
-Stand 12.12.2026 · Code: `src/lib/external-jobs/buch/` · Tests: `tests/unit/external-jobs/buch/`
+Stand 13.12.2026 · Code: `src/lib/external-jobs/buch/` · Tests: `tests/unit/external-jobs/buch/`
 
 ## Wozu
 
@@ -47,39 +47,100 @@ begründet.
 
 1. **Gerüst.** Der Code findet das Inhaltsverzeichnis in den vorderen Seiten
    (die Weiche hat es schon gefunden). Ein kleiner Aufruf liest die Einträge (Titel
-   wörtlich, Ebene, gedruckte Seite, Autorin/Autor, `inhalt`/`apparat`).
+   wörtlich, Ebene, gedruckte Seite, Autorin/Autor). Ob ein Eintrag Inhalt
+   hat, entscheidet dieser Aufruf nicht mehr — er sieht nur Titel (siehe
+   „Gliederung").
    Der Code prüft danach:
    - Titel, die nicht wörtlich im Verzeichnis stehen, werden verworfen (Befund).
    - Gedruckte Seiten werden über den häufigsten Versatz zu PDF-Seiten
      (`--- Seite N ---`), die Startseite ist die Fundstelle der Überschrift im
      Text (`startPageQuelle: ueberschrift`), ohne Fundstelle die gerechnete Seite
      (`inhaltsverzeichnis`, Befund).
+   - Kopfzeilen zählen nicht als Fundstelle (`kopfzeilenJeSeite`): die erste
+     Zeile einer Seite mit nackter Seitenzahl am Rand, deren Text sich auf
+     mindestens zwei Seiten wiederholt. Im Befund vom 13.12.2026 begann ein
+     Kapitel zwei Seiten zu spät, weil sein Titel als Kopfzeile wiederkehrte.
+   - Liegt die Startseite eines Eintrags hinter dem folgenden, der an seiner
+     Verzeichnisseite steht, gilt für ihn die Seite aus dem Verzeichnis (Befund).
    - Endseite = Start des nächsten Eintrags gleicher oder höherer Ebene − 1.
-2. **Fenster.** Kapitel ohne Unterkapitel (kein Apparat) werden der Reihe nach
+2. **Fenster.** Alle Einträge ohne Unterkapitel werden der Reihe nach
    zu Blöcken bis `chapters_window_chars` gebündelt; ein Aufruf je Block fasst
    jedes Kapitel einzeln zusammen (4–8 Sätze, extraktiv). Kapitel über der
-   Grenze werden an Seitengrenzen in Abschnitte geteilt.
+   Grenze werden an Seitengrenzen in Abschnitte geteilt. Der Aufruf meldet je
+   Kapitel `inhalt`: `false` nur, wenn der Wortlaut ausschließlich aus Listen
+   oder Verweisen besteht (Register, Literatur, Anmerkungsapparat,
+   Verzeichnisse); dann bleibt `summary` leer.
 3. **Nachfrage.** Fehlt eine Zusammenfassung oder hat sie weniger als vier
    Sätze, folgt EIN gezielter Aufruf nur für diese Einträge. Was danach fehlt,
-   ist ein Befund.
+   ist ein Befund. Für Einträge mit `inhalt: false` gibt es keine Nachfrage.
 4. **Teile.** Überlange Kapitel (aus ihren Abschnitten) und Kapitel mit
-   Unterkapiteln (aus Einleitung + Zusammenfassungen der Nachfahren).
-5. **Ganzes.** Die Vorlage der Library bekommt den Vorspann (Seiten bis zum
-   Ende des Verzeichnisses, wörtlich: Titelei, Impressum) und das Gerüst mit
+   Unterkapiteln (aus Einleitung + Zusammenfassungen der Nachfahren) — nur,
+   wenn mindestens ein Bestandteil eine Zusammenfassung hat (`teilHatInhalt`).
+5. **Gliederung.** In `chapters` stehen nur Einträge mit Zusammenfassung
+   (siehe unten).
+6. **Prüfung.** Ein Aufruf sieht die fertige Gliederung durch und meldet
+   Unstimmigkeiten (siehe unten).
+7. **Ganzes.** Die Vorlage der Library bekommt den Vorspann (Seiten bis zum
+   Ende des Verzeichnisses, wörtlich: Titelei, Impressum) und die Gliederung mit
    allen Zusammenfassungen. Aus der Vorlage werden für diesen Aufruf
    `chapters`, `toc` und `coverImageUrl` entfernt; ein Hinweis erklärt die
    Eingabe. **Gliederung und Länge von `bodyResponse` bestimmt allein die
    Vorlage** — der Code gibt keine Gliederung vor.
 
-Für einen Sammelband mit 385 Seiten ergibt das rund 1 + 5–6 + 1–2 + 1 Aufrufe.
+Für einen Sammelband mit 385 Seiten ergibt das rund 1 + 5–6 + 1–2 + 1 + 1 Aufrufe.
 Alle laufen über `runTemplateTransform` mit der Korrelation des Jobs; Tokens und
 Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
 
+## Gliederung: nur Einträge mit Inhalt (13.12.2026)
+
+Die Gliederung in der Detailansicht zeigt Kapitel mit Zusammenfassung. Ein
+Eintrag ohne Zusammenfassung steht nicht darin (`buch-inhalt.ts`):
+
+| Lage | Folge |
+|---|---|
+| Eintrag hat eine Zusammenfassung | bleibt |
+| Eintrag mit Unterkapiteln, von denen eines bleibt | bleibt; fehlt ihm selbst die Zusammenfassung, ist das ein Befund |
+| Fenster-Aufruf meldet `inhalt: false` | fällt weg, Grund `ohne_inhalt` |
+| Eintrag mit Unterkapiteln, keines mit Inhalt | fällt mit ihnen weg, Grund `ohne_inhalt`; eigene Seiten vor dem ersten Unterkapitel sind ein Befund |
+| Zusammenfassung fehlt nach der Nachfrage | fällt weg, Grund `zusammenfassung_fehlt`, Befund |
+
+Entschieden wird am Wortlaut, nicht am Titel: Vorher stufte der Gerüst-Aufruf
+Einträge nach ihrem Titel als Beiwerk ein; eine Danksagung mit Text blieb
+leer, ein Teil aus lauter Tabellen bekam eine Zusammenfassung, die nur die
+Titel seiner Unterkapitel nacherzählte. Liefert der Aufruf `inhalt: false`
+und trotzdem eine Zusammenfassung, gilt die Zusammenfassung.
+
+`toc` behält alle Einträge des Verzeichnisses. Was wegfällt, steht mit Seiten
+und Grund im Ereignis `buch_ohne_inhalt` und in `job_status` unter `befunde`
+(„Gliederung: …"). Gefiltert wird im Buch-Ablauf, nicht in der Oberfläche:
+Andere Vorlagen dürfen Kapitel ohne Zusammenfassung tragen.
+
+## Prüfschritt (13.12.2026)
+
+Die Schritte davor sind Regeln; sie merken nicht, wenn das Ergebnis keinen
+Sinn ergibt. Ein Aufruf am Ende (`buch-pruefung.ts`, Vorlage
+`VORLAGE_PRUEFUNG`) bekommt die Gliederung mit Seiten und Zusammenfassungen
+und die Liste des Weggelassenen und meldet:
+
+- Zusammenfassung handelt von etwas anderem als der Titel (falsche Seiten)
+- Zusammenfassung gibt nur Titel wieder
+- Zusammenfassung beginnt oder endet im Nachbarkapitel
+- zwei nahezu gleiche Zusammenfassungen
+- unplausibler Seitenumfang
+- weggelassen, obwohl der Titel Fließtext erwarten lässt — und umgekehrt
+
+Er **meldet nur**. Korrigiert wird nichts; ob aus den Meldungen später eine
+Korrektur wird, ist offen. Die Meldungen stehen im Ereignis `buch_pruefung`
+und in `job_status` unter `befunde` („Gliederung prüfen: …"), nicht im
+Dokument. Scheitert der Aufruf, läuft der Job weiter; das Scheitern ist ein
+Befund. Die Prüfung gehört zum Buch-Ablauf und hat keinen eigenen Schalter.
+
 ## Ergebnis im Frontmatter
 
-- `chapters`: je Eintrag `title, level, order, overview, startPage, endPage,
-  pageCount, startEvidence, summary, keywords, author?, startPageQuelle`
-- `toc`: `title, page` (gedruckte Seite, sonst PDF-Seite), `level`
+- `chapters`: nur Einträge mit Inhalt; je Eintrag `title, level, order, overview, startPage, endPage,
+  pageCount, startEvidence, summary, keywords, author?, startPageQuelle`.
+  `order` ist die Nummer im Verzeichnis und kann deshalb Lücken haben.
+- `toc`: alle Einträge des Verzeichnisses; `title, page` (gedruckte Seite, sonst PDF-Seite), `level`
 - `pages`: letzte Seite laut Marker
 - `coverImageUrl`: nie vom Modell. Ein Bild auf PDF-Seite 1 (Scan) ist der
   Umschlag; sonst entscheidet die Pipeline. Ein bisheriges Cover, das im
@@ -105,12 +166,13 @@ Kosten stehen in `erschliessung_verbrauch_lesen` unter `transformation`.
 
 ## Überblicksebene (`overview`)
 
-Das Gerüst bleibt vollständig (alle Ebenen des Verzeichnisses). Für den
+Die Gliederung behält alle Ebenen. Für den
 Überblick markiert der Code einen Schnitt durch die echte Gliederung
 (`buch-ueberblick.ts`), ohne Sprachmodell und ohne erfundene Gruppen:
 
-1. Kandidat ist die oberste Inhaltsebene — Apparat (Register, Dank,
-   Verzeichnisse) zählt nicht mit, bleibt aber in `chapters`.
+1. Kandidat ist die oberste Ebene der Gliederung. Reine Listen (Register,
+   Literatur) stehen nicht mehr in der Gliederung und damit nicht im
+   Überblick; eine Danksagung mit Text steht in beiden.
 2. Hat sie höchstens 3 Einträge (zu grob, z. B. „Teil I / Teil II") und die
    nächste Ebene höchstens 12, geht der Schnitt eine Ebene tiefer. Ein Eintrag
    ohne Kinder bleibt dabei selbst im Schnitt.
@@ -136,9 +198,15 @@ Seiten, `keywords` und `overview` in die `chapters` des Meta-Dokuments
 ## Trace-Ereignisse (Span `template`)
 
 `buch_ablauf_entscheidung`, `buch_geruest`, `buch_aufruf` (je Block, hält den Job
-frisch), `buch_aufruf_wiederholt`, `buch_zusammenfassungen`, `buch_ueberblick`
-(`tiefe`, `eintraege`, `kapitel`), `buch_befunde`,
+frisch; `fehlend`, `ohneInhalt`), `buch_aufruf_wiederholt`, `buch_zusammenfassungen`
+(`verzeichnis`, `kapitel`), `buch_ohne_inhalt`, `buch_ueberblick`
+(`tiefe`, `eintraege`, `kapitel`), `buch_pruefung`, `buch_befunde`,
 `buch_ganzes_start`, `buch_angewendet`, außerdem `chapters_source`.
+
+`job_status` zeigt davon `buch_ablauf_entscheidung`, `buch_befunde`,
+`buch_ohne_inhalt` und `buch_pruefung` unter `ereignisse` und macht aus den
+letzten drei Klartext unter `befunde` (`job-befunde-buch.ts`). Vorher blieb
+`befunde` bei Büchern leer, obwohl der Ablauf Befunde geschrieben hatte.
 
 ## Derselbe Ablauf mit einem Agenten (Entwurf, 13.12.2026)
 
@@ -151,7 +219,10 @@ Server und laufen nur dort:
 |---|---|---|
 | Weiche | `entscheideBuchAblauf` — unverändert | nichts; er erfährt den Weg |
 | Gerüst | `bildeGeruest` (Titel wörtlich, Seiten, Versatz) | Einträge des Verzeichnisses |
-| Fenster | `planeFenster` (Schlüssel, Abschnitte) | je Schlüssel eine Zusammenfassung |
+| Fenster | `planeFenster` (Schlüssel, Abschnitte) | je Stück eine Zusammenfassung oder `{ "inhalt": false }` |
+| Teile | `teilHatInhalt` (braucht der Teil eine?) | eine Zusammenfassung, sobald ein Bestandteil eine hat; sonst keine |
+| Gliederung | `waehleGliederung` — dieselben Regeln | nichts |
+| Prüfung | nichts — der Server ruft kein Modell | eigene Durchsicht nach `anweisungen.pruefung`, vor dem Vorlegen |
 | Ganzes | Vorlage ohne `chapters`/`toc`/`coverImageUrl` | die Felder dieser Vorlage |
 | Danach | Bindungen, `wendeBuchErgebnisAn`, Titelbild, Frontmatter, Speichern, Ingest | nichts |
 
@@ -165,7 +236,8 @@ Fingerabdruck der Antwort). In der Template-Phase ersetzt
 gemeinsame Abschluss beider Wege. Geprüft wird mit derselben Funktion
 (`pruefeVorgelegteAntwort`) vor dem Job und im Job: fremde Felder, fehlender
 oder unzulässiger Block `buch`, unbekannte, fehlende oder zu kurze
-Zusammenfassungen. Trägt der Job die Marke, der Feed aber keine passende
+Zusammenfassungen, eine Zusammenfassung für einen Teil ohne Bestandteil mit
+Inhalt. Trägt der Job die Marke, der Feed aber keine passende
 Antwort, scheitert er — der Secretary wird nicht ersatzweise gerufen.
 
 Wortlaut: Der Agent arbeitet mit dem Transkript, nicht mit dem Original. Der

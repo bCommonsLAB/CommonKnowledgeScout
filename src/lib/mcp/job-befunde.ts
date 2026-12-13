@@ -15,6 +15,7 @@
 import type { ExternalJobStep } from '@/types/external-job'
 import { coverQuelleAus, folienAus, type JobEreignis } from './job-ereignisse'
 import { bilderAusSchritt, uebersprungenHinweis } from './job-schritte'
+import { buchBefunde } from './job-befunde-buch'
 
 /** Mehr Namen sagen nichts Neues — die vollstaendige Liste steht am Schritt. */
 const MAX_NAMEN = 10
@@ -142,5 +143,6 @@ export function befundeFuerJob(args: {
   befunde.push(...seitenbilderBefunde(args.ereignisse))
   befunde.push(...facettenBefunde(args.ereignisse))
   befunde.push(...feldBefunde(args.ereignisse))
+  befunde.push(...buchBefunde(args.ereignisse))
   return befunde
 }
