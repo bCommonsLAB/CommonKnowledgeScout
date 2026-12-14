@@ -21,7 +21,7 @@ import { auth, currentUser } from '@/lib/auth/server'
 import JSZip from 'jszip'
 import { FileLogger } from '@/lib/debug/logger'
 import { createMcpAccountKey, McpKeyInputError } from '@/lib/mcp/account-key-service'
-import { requireMcpServerUrl } from '@/lib/mcp/server-url'
+import { mcpServerUrlDerAnfrage } from '@/lib/mcp/server-url'
 
 const EXTENSION_DIR = path.join(process.cwd(), 'extensions', 'knowledgescout')
 
@@ -47,7 +47,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const body = (await request.json().catch(() => null)) as { label?: unknown } | null
-    const serverUrl = requireMcpServerUrl()
+    // Die Erweiterung zeigt auf die Domaene, von der sie abgeholt wird (mehrere Tueren, 14.12.2026).
+    const serverUrl = mcpServerUrlDerAnfrage(request)
     const [rawManifest, proxySource] = await Promise.all([
       readFile(path.join(EXTENSION_DIR, 'manifest.json'), 'utf-8'),
       readFile(path.join(EXTENSION_DIR, 'server', 'proxy.js'), 'utf-8'),

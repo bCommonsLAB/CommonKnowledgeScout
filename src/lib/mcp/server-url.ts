@@ -10,6 +10,8 @@
  * @module mcp
  */
 
+import { tuerAusAnfrage } from './tuer'
+
 /** Pfad des Streamable-HTTP-Endpunkts (mcp-handler, basePath `/api/mcp`). */
 export const MCP_ENDPOINT_PATH = '/api/mcp/mcp'
 
@@ -33,6 +35,33 @@ export const BELEG_ENDPOINT_PATH = '/api/mcp/beleg'
 /** Reine Variante; wirft wie die Bruecke ohne Basis. */
 export function buildBelegUploadUrl(appUrl: string | undefined): string {
   return buildMcpServerUrl(appUrl).slice(0, -MCP_ENDPOINT_PATH.length) + BELEG_ENDPOINT_PATH
+}
+
+/**
+ * Basis-Adresse der Tuer, ueber die diese Anfrage kam (14.12.2026).
+ *
+ * Fuer alles, was ein Nutzer an DIESER Domaene abholt (Erweiterung,
+ * Konnektor-Adresse): `NEXT_PUBLIC_APP_URL` wird beim Bauen ins Image
+ * eingesetzt und waere auf jeder Domaene desselben Images gleich — die
+ * Erweiterung von einer zweiten Domaene zeigte sonst auf die erste.
+ * Protokoll aus `x-forwarded-proto` (hinter dem Proxy), sonst aus der URL.
+ */
+export function appUrlDerAnfrage(request: Request): string {
+  const weitergeleitet = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
+  const protokoll = weitergeleitet === 'https' || weitergeleitet === 'http'
+    ? weitergeleitet
+    : new URL(request.url).protocol.replace(/:$/, '')
+  return `${protokoll}://${tuerAusAnfrage(request)}`
+}
+
+/** Bruecken-Adresse der Tuer dieser Anfrage. */
+export function mcpServerUrlDerAnfrage(request: Request): string {
+  return buildMcpServerUrl(appUrlDerAnfrage(request))
+}
+
+/** Beleg-Ablage der Tuer dieser Anfrage. */
+export function belegUploadUrlDerAnfrage(request: Request): string {
+  return buildBelegUploadUrl(appUrlDerAnfrage(request))
 }
 
 /** Adresse der Beleg-Ablage aus der Prozess-Umgebung. */

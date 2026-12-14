@@ -91,7 +91,9 @@ export function buildTopNavConfig({
         ...(wartekorbEnabled ? [{ name: 'Wartekorb', href: '/library/inbox' }] : []),
       ] : [],
       secondaryNavItems: [],
-      showMoreMenu: false,
+      // Owner 14.12.2026: Auch auf einer Library-Domaene (und jeder Explore-Seite)
+      // erreicht ein Creator die Einstellungen (Library-Konfiguration, Mein Zugang).
+      showMoreMenu: isCreator,
     }
   }
 

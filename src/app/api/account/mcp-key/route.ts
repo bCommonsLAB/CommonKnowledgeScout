@@ -27,7 +27,7 @@ import {
   listMcpAccountKeys,
   McpKeyInputError,
 } from '@/lib/mcp/account-key-service'
-import { requireBelegUploadUrl, requireMcpServerUrl } from '@/lib/mcp/server-url'
+import { belegUploadUrlDerAnfrage, mcpServerUrlDerAnfrage } from '@/lib/mcp/server-url'
 
 async function requireUserEmail(): Promise<string | NextResponse> {
   const { userId } = await auth()
@@ -61,8 +61,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     if (userEmail instanceof NextResponse) return userEmail
     const body = (await request.json().catch(() => null)) as { label?: unknown; umfang?: unknown } | null
     // Adressen VOR dem Anlegen: fehlt die Konfiguration, entsteht kein verwaister Key.
-    const serverUrl = requireMcpServerUrl()
-    const belegUrl = requireBelegUploadUrl()
+    // Adressen der Domaene, an der der Schluessel abgeholt wird (mehrere Tueren, 14.12.2026).
+    const serverUrl = mcpServerUrlDerAnfrage(request)
+    const belegUrl = belegUploadUrlDerAnfrage(request)
     const key = await createMcpAccountKey(userEmail, body?.label, body?.umfang)
     FileLogger.info('account-mcp-key', 'Key angelegt', { userEmail, umfang: body?.umfang })
     if (body?.umfang === 'belege') {

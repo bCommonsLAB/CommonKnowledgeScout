@@ -99,6 +99,20 @@ describe('buildTopNavConfig', () => {
     expect(result.showMoreMenu).toBe(false)
   })
 
+  it('Explore-Kontext fuer Creator: Zahnrad-Menue mit den Einstellungen (Library-Domaene, 14.12.2026)', () => {
+    const result = buildTopNavConfig({
+      isCreator: true,
+      agentViewEnabled: false,
+      webViewEnabled: true,
+      webViewTestHref: '',
+      wartekorbEnabled: false,
+      exploreContext: { slug: 'beispiel', siteEnabled: true, homeHref: '/' },
+      t,
+    })
+    expect(result.showMoreMenu).toBe(true)
+    expect(result.secondaryNavItems).toEqual([])
+  })
+
   it('Explore-Kontext OHNE Website: Home (KS-Startseite) | Inhalte (Basis-Link) | Story Mode', () => {
     const result = buildTopNavConfig({
       isCreator: false,
