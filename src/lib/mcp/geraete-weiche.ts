@@ -15,6 +15,9 @@
  *
  * B7: Traegt ein weitergeleiteter Aufruf eine `begruendung`, schreibt die
  * Web-Instanz sie ins Aktions-Protokoll, ergaenzt um `ausgefuehrtAuf`.
+ *
+ * 14.12.2026: Jede Antwort traegt zusaetzlich die Tuer (Host der Anfrage,
+ * `tuer.ts`), damit der Agent bei mehreren Domaenen weiss, welche er nimmt.
  */
 import 'server-only'
 import { z } from 'zod'
@@ -25,7 +28,9 @@ import { protokolliereAktion } from '@/lib/repositories/aktions-protokoll-repo'
 import { mitAusgefuehrtAuf, ortAlsText, istWerkzeugErgebnis, type AusgefuehrtAuf, type WerkzeugErgebnis } from './ausgefuehrt-auf'
 import { geraeteDerPerson, waehleGeraet } from './geraete-wahl'
 import { BUERO_SPEICHERTYP, GERAETE_WERKZEUGE, type GeraeteRecht } from './geraete-werkzeuge'
+import { currentMcpTuer } from './request-context'
 import { errorResult, mcpUserEmail } from './tool-shared'
+import { mitTuer } from './tuer'
 
 /** So lange wartet die Weiche auf das Geraet (MCP-Clients brechen nach rund 60 s ab). */
 export const WEICHE_ZEITLIMIT_MS = 50_000
@@ -126,6 +131,12 @@ async function hinweisBeiBueroLibrary(name: string, ergebnis: WerkzeugErgebnis, 
   return { ...ergebnis, content: [{ ...erstes, text }, ...ergebnis.content.slice(1)] }
 }
 
+/** Tuer aus dem Request-Kontext eintragen; ohne Tuer (Tests ohne Route) bleibt das Ergebnis. */
+function mitTuerAusKontext(ergebnis: WerkzeugErgebnis): WerkzeugErgebnis {
+  const tuer = currentMcpTuer()
+  return tuer === null ? ergebnis : mitTuer(ergebnis, tuer)
+}
+
 /** Legt den Umschlag um `registerTool`; gibt denselben Server zurueck. */
 export function mitGeraeteWeiche(server: McpServer, d: WeicheDienste = STANDARD): McpServer {
   const original = server.registerTool.bind(server) as unknown as (name: string, konfig: WerkzeugKonfig, cb: Rueckruf) => RegisteredTool
@@ -133,21 +144,24 @@ export function mitGeraeteWeiche(server: McpServer, d: WeicheDienste = STANDARD)
     const recht = GERAETE_WERKZEUGE.get(name)
     if (recht === undefined) {
       return original(name, konfig, async (...args: unknown[]) => {
-        const ergebnis = (await cb(...args)) as WerkzeugErgebnis
-        return mitAusgefuehrtAuf(await hinweisBeiBueroLibrary(name, ergebnis, args.length > 1 ? args[0] : null, d), 'web')
+        // Auch ein geworfener Fehler bekommt Ort und Tuer (sonst formt ihn das SDK ohne beides).
+        const ergebnis = await Promise.resolve()
+          .then(() => cb(...args) as Promise<WerkzeugErgebnis>)
+          .catch((error: unknown) => errorResult(error) as WerkzeugErgebnis)
+        return mitTuerAusKontext(mitAusgefuehrtAuf(await hinweisBeiBueroLibrary(name, ergebnis, args.length > 1 ? args[0] : null, d), 'web'))
       })
     }
     const neu = { ...konfig, inputSchema: mitGeraetParameter(name, konfig.inputSchema) }
     return original(name, neu, async (argumente: unknown, ...rest: unknown[]) => {
       const args = argumente as Record<string, unknown>
       try {
-        return await weiterleiten(name, recht, args, d, async () => {
+        return mitTuerAusKontext(await weiterleiten(name, recht, args, d, async () => {
           const ohne = { ...args }
           delete ohne.geraet
           return cb(ohne, ...rest)
-        })
+        }))
       } catch (error) {
-        return mitAusgefuehrtAuf(errorResult(error), 'web')
+        return mitTuerAusKontext(mitAusgefuehrtAuf(errorResult(error), 'web'))
       }
     })
   }

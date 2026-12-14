@@ -16,13 +16,23 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-const storage = new AsyncLocalStorage<{ userEmail: string }>()
+const storage = new AsyncLocalStorage<{ userEmail: string; tuer?: string }>()
 
-/** Fuehrt `fn` mit dem handelnden User aus (Route, nach erfolgreicher Auth). */
-export function runWithMcpUser<T>(userEmail: string, fn: () => T): T {
+/**
+ * Fuehrt `fn` mit dem handelnden User aus (Route, nach erfolgreicher Auth).
+ * `tuer` ist der Host, ueber den die Anfrage kam (`tuer.ts`); die Web-Route
+ * setzt ihn immer, der In-Memory-Server auf dem Geraet hat keine Tuer.
+ */
+export function runWithMcpUser<T>(userEmail: string, fn: () => T, tuer?: string): T {
   const email = userEmail.trim()
   if (email === '') throw new Error('MCP-Kontext: userEmail ist leer')
-  return storage.run({ userEmail: email }, fn)
+  if (tuer !== undefined && tuer.trim() === '') throw new Error('MCP-Kontext: tuer ist leer')
+  return storage.run(tuer === undefined ? { userEmail: email } : { userEmail: email, tuer: tuer.trim() }, fn)
+}
+
+/** Tuer des laufenden Requests; `null` nur ohne Web-Route (Geraet, Tests ohne Tuer). */
+export function currentMcpTuer(): string | null {
+  return storage.getStore()?.tuer ?? null
 }
 
 /** Der User des laufenden MCP-Requests; wirft ausserhalb des Kontexts. */
