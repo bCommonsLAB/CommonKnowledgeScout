@@ -1102,9 +1102,16 @@ export async function embedTextRag(params: {
    * Schluessel und Kennungen gehen dann nicht mit.
    */
   senden?: (koerper: string, kopf: Record<string, string>) => Promise<Response>;
+  /**
+   * Verbindung der Library (`secretaryVerbindungDerLibrary`). Ohne Angabe gilt
+   * die Umgebung — in der Desktop-App gibt es dort keine.
+   */
+  verbindung?: { baseUrl: string; apiKey: string | undefined };
 }): Promise<SecretaryRagResponse> {
   // Mit `senden` setzt die Sendefunktion Adresse und Zugang; die Platzhalter erreichen keinen Kopf.
-  const konfig = params.senden ? { baseUrl: 'geraet:', apiKey: 'ticket' } : getSecretaryConfig();
+  const konfig = params.senden
+    ? { baseUrl: 'geraet:', apiKey: 'ticket' }
+    : (params.verbindung ?? getSecretaryConfig());
   const { baseUrl } = konfig;
   if (!baseUrl) {
     throw new SecretaryServiceError('SECRETARY_SERVICE_URL nicht konfiguriert');

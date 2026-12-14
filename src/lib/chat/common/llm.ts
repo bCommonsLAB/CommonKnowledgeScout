@@ -164,6 +164,8 @@ export interface LlmChatArgs {
   korrelation?: SecretaryKorrelation
   /** Secretary-Cache nutzen (Default true); die Modell-Probe schaltet ihn aus, sonst prueft sie nichts. */
   useCache?: boolean
+  /** Verbindung der Library (`secretaryVerbindungDerLibrary`); ohne Angabe gilt die Umgebung. */
+  verbindung?: { baseUrl: string; apiKey: string | undefined }
 }
 
 /**
@@ -420,7 +422,8 @@ export async function callLlmText(args: LlmChatArgs): Promise<LlmTextResult> {
     throw new LlmProviderError('Temperature ist erforderlich für LLM-Aufruf', 'MissingTemperature')
   }
   
-  const { baseUrl, apiKey: configApiKey } = getSecretaryConfig()
+  // Verbindung der Library, sonst Umgebung (Befund Desktop-Funktionstest 14.12.2026, F4)
+  const { baseUrl, apiKey: configApiKey } = args.verbindung ?? getSecretaryConfig()
   const effectiveApiKey = args.apiKey || configApiKey
   
   if (!baseUrl) {
@@ -498,7 +501,8 @@ export async function callLlmJson<T>(
     throw new LlmProviderError('Temperature ist erforderlich für LLM-Aufruf', 'MissingTemperature')
   }
   
-  const { baseUrl, apiKey: configApiKey } = getSecretaryConfig()
+  // Verbindung der Library, sonst Umgebung (Befund Desktop-Funktionstest 14.12.2026, F4)
+  const { baseUrl, apiKey: configApiKey } = args.verbindung ?? getSecretaryConfig()
   const effectiveApiKey = args.apiKey || configApiKey
   
   if (!baseUrl) {

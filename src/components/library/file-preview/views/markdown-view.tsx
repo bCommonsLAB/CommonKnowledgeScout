@@ -376,7 +376,9 @@ export function MarkdownView(props: PreviewViewProps) {
         defaultForce={pipelineDefaultForce}
         existingArtifacts={{
           hasTranscript: !!displayTranscriptItem,
-          hasTransformed: !!shadowTwinState?.transformed,
+          // Wie der Reiter Transformation: sonst sieht der Dialog bei abweichender Sprache
+          // keine Transformation und „Neu generieren“ erzwingt nichts (Desktop-Test 14.12.2026).
+          hasTransformed: !!transformItem || !!shadowTwinState?.transformed,
           hasIngested: publishStep?.state !== 'missing',
         }}
         defaultGenerateCoverImage={activeLibrary?.config?.secretaryService?.generateCoverImage}

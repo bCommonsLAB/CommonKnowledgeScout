@@ -23,6 +23,7 @@ import type { NeedsClarificationResponse } from '@/types/chat-response'
 import { explorerGate } from '@ks/module-explorer'
 import { waehleChatModell } from '@/lib/llm-models/chat-ausweich'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { secretaryVerbindungDerLibrary } from '@/lib/secretary/verbindung-der-library'
 
 const chatRequestSchema = z.object({
   message: z.string().min(1).max(4000),
@@ -387,6 +388,7 @@ export async function POST(
       uiLocale: uiLocale, // UI-Locale für 'global' targetLanguage
       chatHistory: chatHistory,
       apiKey: libraryApiKey,
+      verbindung: secretaryVerbindungDerLibrary(ctx.library),
       llmModel,
       temperature: llmTemperature,
     })
