@@ -57,6 +57,11 @@ describe('toClientLibrary', () => {
     expect(lib.config?.publicPublishing?.description).toBe('')
   })
 
+  it('markiert die Library als nur angezeigt (keine Mitgliedschaft)', () => {
+    expect(toClientLibrary(payload, 'public').nurAngezeigt).toBe(true)
+    expect(toClientLibrary(payload, 'member').nurAngezeigt).toBe(true)
+  })
+
   it('reicht die Chat-Konfiguration unveraendert durch', () => {
     const chat = { placeholder: 'Frag mich', maxChars: 500 }
     const lib = toClientLibrary({ ...payload, chat }, 'public')

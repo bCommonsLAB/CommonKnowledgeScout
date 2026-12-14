@@ -41,6 +41,13 @@ export interface ClientLibrary {
   isEnabled: boolean;
 
   /**
+   * Nur zur Anzeige geladen (Explorer, 14.12.2026): Die Galerie hat die
+   * Library aus der oeffentlichen Antwort gebaut. Kein Beleg, dass die Person
+   * Mitglied ist; `useUserRole` zaehlt solche Eintraege nicht.
+   */
+  nurAngezeigt?: boolean;
+
+  /**
    * Speicher-Verbindung der Person, auf der die Library liegt (Plan
    * speicher-verbindungen-und-library-anlage, Teil A). Pflicht bei
    * nextcloud und onedrive, fehlt bei local. Der Browser nutzt sie als

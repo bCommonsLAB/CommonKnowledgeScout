@@ -42,6 +42,8 @@ import { AuthLogger } from '@/lib/debug/logger';
 import { isSupportedLibraryType } from '@/lib/storage/supported-types';
 import { StorageReauthDialog } from '@/components/shared/storage-reauth-dialog';
 import { sollZumStartWeiterleiten } from './start-weiterleitung';
+import { useSetAtom } from 'jotai';
+import { mitgliedschaftenAtom } from '@/atoms/mitgliedschaften-atom';
 
 // Erweitere den StorageProvider um getAuthInfo
 interface ExtendedStorageProvider extends StorageProvider {
@@ -124,6 +126,7 @@ export const StorageContextProvider = ({ children }: { children: React.ReactNode
   const { user, isLoaded: isUserLoaded } = useSafeUser();
   const { isCreator } = useUserRole();
   const pathname = usePathname();
+  const setMitgliedschaften = useSetAtom(mitgliedschaftenAtom);
 
   // Auth-Debug-Logging entfernt (zu viele Logs bei jedem Auth-Status-Update)
   
@@ -356,6 +359,9 @@ export const StorageContextProvider = ({ children }: { children: React.ReactNode
           // Libraries nach Zugriffsrolle trennen:
           // - Eigene + Co-Creator: StorageFactory, Auto-Selection, volles Arbeiten
           // - Reader: Nur im Dropdown, Navigation zu Explore-Seite
+          // Rolle (useUserRole): zaehlt, was der Server fuer die Person meldet.
+          setMitgliedschaften(supportedLibraries.length);
+
           const ownLibraries = supportedLibraries.filter(lib => !lib.isShared);
           // Welle H3b: Eine verbundene Library mit freigegebenem Ordner auf diesem
           // Rechner (Faehigkeit `dateien`) braucht einen Provider, auch als Besitzerin.
@@ -504,7 +510,7 @@ export const StorageContextProvider = ({ children }: { children: React.ReactNode
     // libraries ändert sich → useEffect läuft → setLibraries → libraries ändert sich → ...
     // libraries wird innerhalb fetchLibraries über Closure verwendet, was ausreicht
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthLoaded, isUserLoaded, isSignedIn, user, setLibraries, setActiveLibraryId, hasRedirectedToSettings, setLibraryStatusAtom, pathname]);
+  }, [isAuthLoaded, isUserLoaded, isSignedIn, user, setLibraries, setActiveLibraryId, hasRedirectedToSettings, setLibraryStatusAtom, pathname, setMitgliedschaften]);
 
   // Aktuelle Bibliothek aktualisieren
   const refreshCurrentLibrary = async () => {
@@ -544,6 +550,8 @@ export const StorageContextProvider = ({ children }: { children: React.ReactNode
           .filter((lib: { id?: unknown }) => typeof lib?.id === 'string' && String(lib.id).trim() !== '')
           .filter((lib: { type?: unknown }) => isSupportedLibraryType(String(lib.type)));
         
+        setMitgliedschaften(filtered.length);
+
         // WICHTIG: Intelligentes State-Merge auch bei refreshLibraries
         const existingLibraries = libraries
         const newLibraryIds = new Set(filtered.map(lib => lib.id))

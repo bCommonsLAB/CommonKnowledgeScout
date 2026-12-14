@@ -12,8 +12,31 @@
 
 import { useAuthCapabilities, useUser } from "@/lib/auth/client"
 import { useLibraries } from '@ks/shell/react'
+import { useAtomValue } from 'jotai'
+import { mitgliedschaftenAtom } from '@/atoms/mitgliedschaften-atom'
 
 export type UserRole = 'creator' | 'guest'
+
+/** Eingaben der Rollen-Entscheidung (rein, testbar). */
+export interface RollenEingaben {
+  /** Zahl der Libraries, die der Server fuer die Person meldet; `null` = noch nicht geladen. */
+  mitgliedschaften: number | null
+  libraries: ReadonlyArray<{ nurAngezeigt?: boolean }>
+  multipleUsers: boolean
+}
+
+/**
+ * 14.12.2026: Was die Galerie nur zur Anzeige geladen hat (Explore-Seite,
+ * Library-Domaene), zaehlt nicht — sonst galt jeder angemeldete Besucher dort
+ * als Creator. Massgeblich ist die Liste des Servers; frisch angelegte
+ * Libraries stehen schon im Atom, bevor die Liste neu geladen ist.
+ * Ohne mehrere Nutzer (Desktop, Welle O3) ist, wer die App oeffnet, ihr
+ * Besitzer (Entscheid E3).
+ */
+export function rolleAus({ mitgliedschaften, libraries, multipleUsers }: RollenEingaben): UserRole {
+  const istMitglied = (mitgliedschaften ?? 0) > 0 || libraries.some((lib) => lib.nurAngezeigt !== true)
+  return istMitglied || !multipleUsers ? 'creator' : 'guest'
+}
 
 /**
  * Hook to get the current user's role
@@ -31,6 +54,7 @@ export type UserRole = 'creator' | 'guest'
 export function useUserRole() {
   const { user, isLoaded } = useUser()
   const libraries = useLibraries()
+  const mitgliedschaften = useAtomValue(mitgliedschaftenAtom)
   const { multipleUsers } = useAuthCapabilities()
 
   if (!isLoaded || !user) {
@@ -48,8 +72,7 @@ export function useUserRole() {
   // (bis die Libraries geladen sind)
   // Ohne mehrere Nutzer (Desktop, Welle O3) ist, wer die App oeffnet, ihr
   // Besitzer (Entscheid E3) und legt auch die erste Library selbst an.
-  const isOwnerOfLibrary = libraries.length > 0
-  const role: UserRole = isOwnerOfLibrary || !multipleUsers ? 'creator' : 'guest'
+  const role = rolleAus({ mitgliedschaften, libraries, multipleUsers })
 
   return {
     role,

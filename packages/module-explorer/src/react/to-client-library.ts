@@ -21,6 +21,8 @@ export function toClientLibrary(
     type: 'local',
     path: '',
     isEnabled: true,
+    // Keine Mitgliedschaft: die Rolle der Person zaehlt diesen Eintrag nicht.
+    nurAngezeigt: true,
     config: {
       chat: payload.chat,
       publicPublishing: {
