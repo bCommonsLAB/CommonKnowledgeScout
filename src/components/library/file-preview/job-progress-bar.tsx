@@ -91,7 +91,9 @@ export function JobProgressBar({ status, progress, message, phase }: JobProgress
       </div>
       <Progress value={progressBarValue} className="h-2" />
       {cleanMessage && (
-        <p className="mt-2 text-xs text-muted-foreground truncate">{cleanMessage}</p>
+        <p className={status === 'failed'
+          ? 'mt-2 text-xs text-destructive break-words'
+          : 'mt-2 text-xs text-muted-foreground truncate'}>{cleanMessage}</p>
       )}
     </div>
   )

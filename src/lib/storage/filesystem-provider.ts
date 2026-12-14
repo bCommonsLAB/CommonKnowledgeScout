@@ -3,8 +3,7 @@
  * 
  * @description
  * FileSystemProvider implements the StorageProvider interface for local filesystems.
- * Uses an intelligent ID system and caching for optimal performance. Provides stable,
- * unique IDs for files and folders that persist across moves and updates.
+ * IDs are path IDs (`pfad-kennung.ts`), the same as `/api/storage/filesystem` builds.
  * 
  * @module storage
  * 
@@ -20,7 +19,7 @@
  * - fs/promises: Node.js filesystem operations
  * - path: Path manipulation utilities
  * - mime-types: MIME type detection
- * - crypto: Hash generation for file IDs
+ * - ./pfad-kennung: Pfad-Kennung als Datei-ID (gleich der Datei-Route)
  */
 
 import 'server-only'
@@ -32,21 +31,12 @@ import * as fs from 'fs/promises';
 import { Stats } from 'fs';
 import * as path from 'path';
 import mime from 'mime-types';
-import * as crypto from 'crypto';
+import { kennungAusRelativemPfad, relativerPfadAusKennung } from './pfad-kennung';
 
 /**
  * FileSystemProvider implementiert das StorageProvider Interface für lokale Dateisysteme.
- * Die Implementierung nutzt ein intelligentes ID-System und Caching für optimale Performance.
- * 
- * ID-Generierung:
- * - Dateien und Ordner haben stabile, eindeutige IDs
- * - IDs bleiben beim Verschieben erhalten
- * - IDs ändern sich bei Umbenennung oder Inhaltänderung
- * 
- * Caching-Strategie:
- * - Bidirektionales Caching (Pfad -> ID und ID -> Pfad)
- * - Cache wird bei Änderungen (move, delete) automatisch aktualisiert
- * - Verhindert wiederholte Hash-Berechnungen
+ * Kennungen sind Pfad-Kennungen (siehe `generateFileId`), dieselben wie in
+ * der Datei-Route des Browsers.
  */
 /**
  * Version einer Datei im Dateisystem: Aenderungszeit + Groesse.
@@ -64,8 +54,6 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
   name = 'Local FileSystem';
   id = 'filesystem';
   private basePath: string;
-  private idCache: Map<string, string> = new Map(); // Cache für Path -> ID Mapping
-  private pathCache: Map<string, string> = new Map(); // Cache für ID -> Path Mapping
 
   constructor(basePath: string) {
     this.basePath = basePath;
@@ -81,152 +69,57 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
   }
 
   /**
-   * Generiert eine eindeutige, stabile ID für eine Datei oder einen Ordner.
-   * 
-   * Für Ordner:
-   * - Hash aus Name, Größe und Zeitstempeln
-   * - Bleibt stabil solange der Name gleich bleibt
-   * 
-   * Für Dateien:
-   * - Hash aus Name, Größe, Zeitstempeln, Inode und Datei-Fingerprint
-   * - Fingerprint: Erste 4KB der Datei (Performance-Optimierung)
-   * - Inode: Zusätzliche Eindeutigkeit bei gleichen Dateinamen
-   * 
-   * Besonderheiten:
-   * - IDs sind pfadunabhängig (bleiben beim Verschieben gleich)
-   * - IDs sind 22 Zeichen lang (base64url-kodiert)
-   * - Ergebnisse werden gecached
-   * 
-   * @param absolutePath Absoluter Pfad zur Datei/Ordner
-   * @param stats File Stats vom Filesystem
-   * @returns Eindeutige ID als String
+   * Kennung einer Datei oder eines Ordners: die Pfad-Kennung (`pfad-kennung.ts`),
+   * Base64 des Pfads relativ zum Library-Ordner mit `/` als Trenner.
+   *
+   * Dieselbe Funktion bildet die Datei-Route `/api/storage/filesystem`, mit der
+   * das Archiv im Browser arbeitet. Frueher bildete der Provider hier einen
+   * Hash aus Name, Groesse, Zeiten, Inode und Dateianfang. Dann trug dieselbe
+   * Datei zwei Kennungen: Twins, die ein Auftrag auf dem Server schrieb, hingen
+   * an der Hash-Kennung, das Archiv suchte sie unter der Pfad-Kennung
+   * (Befund Desktop-Funktionstest 14.12.2026: Transformation geschrieben,
+   * Abschluss fand sie nicht; Kennungspruefung H3b wertete Hashes als „ohnePfad").
+   *
+   * Umbenennen und Verschieben aendern die Kennung, Inhaltsaenderungen nicht.
    */
-  private async generateFileId(absolutePath: string, stats: Stats): Promise<string> {
-    // Prüfe ob ID bereits im Cache
-    const cachedId = this.idCache.get(absolutePath);
-    if (cachedId) return cachedId;
-
-    // Für Ordner: Verwende einen Hash aus Name, Größe und Modifikationsdatum
-    if (stats.isDirectory()) {
-      const hash = crypto.createHash('sha256');
-      hash.update(path.basename(absolutePath)); // Nur der Ordnername
-      hash.update(stats.size.toString());
-      hash.update(stats.mtime.getTime().toString());
-      hash.update(stats.ctime.getTime().toString());
-      const id = hash.digest('base64url').slice(0, 22);
-      this.idCache.set(absolutePath, id);
-      this.pathCache.set(id, absolutePath);
-      return id;
+  private generateFileId(absolutePath: string): string {
+    const relativ = path.relative(this.basePath, absolutePath).split(path.sep).join('/');
+    if (relativ.startsWith('..') || path.isAbsolute(relativ)) {
+      throw new StorageError(`Pfad liegt ausserhalb des Library-Ordners: ${absolutePath}`, 'INVALID_PATH', this.id);
     }
-
-    // Für Dateien: Verwende einen Hash aus Dateiname, Größe, Datum und Fingerprint
-    try {
-      const hash = crypto.createHash('sha256');
-      
-      // Metadaten für Eindeutigkeit, aber pfadunabhängig
-      hash.update(path.basename(absolutePath)); // Nur der Dateiname
-      hash.update(stats.size.toString());
-      hash.update(stats.mtime.getTime().toString());
-      hash.update(stats.ctime.getTime().toString());
-      hash.update(stats.ino.toString()); // Inode-Nummer für zusätzliche Eindeutigkeit
-      
-      // Performance-Optimierung: Lies nur die ersten 4KB der Datei
-      // Dies ist ein Kompromiss zwischen Eindeutigkeit und Performance
-      if (stats.size > 0) {
-        const fd = await fs.open(absolutePath, 'r');
-        try {
-          const buffer = Buffer.alloc(Math.min(4096, stats.size));
-          await fd.read(buffer, 0, buffer.length, 0);
-          hash.update(buffer);
-        } finally {
-          await fd.close();
-        }
-      }
-
-      const id = hash.digest('base64url').slice(0, 22);
-      this.idCache.set(absolutePath, id);
-      this.pathCache.set(id, absolutePath);
-      return id;
-    } catch (error) {
-      console.error('Fehler beim Generieren der File-ID:', error);
-      throw new StorageError('Fehler beim Generieren der File-ID', 'ID_GENERATION_ERROR', this.id);
-    }
+    return kennungAusRelativemPfad(relativ);
   }
 
   /**
-   * Findet den absoluten Pfad zu einer Datei anhand ihrer ID.
-   * 
-   * Suchstrategie:
-   * 1. Prüft zuerst den Cache
-   * 2. Falls nicht im Cache: Rekursive Suche im Filesystem
-   * 3. Generiert IDs für gefundene Dateien und vergleicht
-   * 
-   * Performance-Optimierung:
-   * - Bidirektionales Caching verhindert wiederholte Suchen
-   * - Cache wird bei Änderungen (move, delete) aktualisiert
-   * 
-   * @param fileId Die zu suchende File-ID
-   * @returns Absoluter Pfad zur Datei
-   * @throws StorageError wenn die Datei nicht gefunden wird
+   * Absoluter Pfad aus einer Kennung. Nimmt nur `root` und Pfad-Kennungen an.
+   * Andere Kennungen (alte Hash-Kennungen, Twin-Kennungen aus Mongo) werfen
+   * laut, statt irgendeine Datei zu treffen.
+   *
+   * @throws StorageError `INVALID_ID` fuer eine Kennung ohne Pfad,
+   *   `FILE_NOT_FOUND`, wenn unter dem Pfad nichts liegt
    */
   private async findPathById(fileId: string): Promise<string> {
-    if (fileId === 'root') {
-      console.log(`[FileSystemProvider] findPathById: fileId=root, basePath=${this.basePath}`);
-      return this.basePath;
+    if (fileId === 'root') return this.basePath;
+
+    const relativ = relativerPfadAusKennung(fileId);
+    if (relativ === null) {
+      throw new StorageError(
+        `Kennung "${fileId.slice(0, 60)}" ist keine Pfad-Kennung des lokalen Speichers ` +
+          '(alte Hash-Kennung oder Kennung eines anderen Speichers). Datei im Archiv neu waehlen.',
+        'INVALID_ID',
+        this.id,
+      );
     }
-    
-    // Unterstütze zusätzlich base64-kodierte relative Pfade (kompatibel zur Filesystem-API)
+    const absolut = path.join(this.basePath, ...relativ.split('/'));
     try {
-      const decoded = Buffer.from(fileId, 'base64').toString('utf-8');
-      if (decoded && decoded !== fileId) {
-        const normalizedRel = decoded.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
-        if (normalizedRel && !normalizedRel.includes('..')) {
-          const absoluteCandidate = path.join(this.basePath, normalizedRel);
-          try {
-            await fs.stat(absoluteCandidate);
-            return absoluteCandidate;
-          } catch {
-            // ignore if path not exists; fall back to search
-          }
-        }
+      await fs.stat(absolut);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        throw new StorageError(`Datei nicht gefunden: ${relativ}`, 'FILE_NOT_FOUND', this.id);
       }
-    } catch {
-      // ignore decode errors; fall back to search
+      throw error;
     }
-
-    // Prüfe zuerst den Cache
-    const cachedPath = this.pathCache.get(fileId);
-    if (cachedPath) return cachedPath;
-
-    // Wenn nicht im Cache, durchsuche das Verzeichnis rekursiv
-    const findInDir = async (dir: string): Promise<string | null> => {
-      const items = await fs.readdir(dir);
-      
-      for (const item of items) {
-        const itemPath = path.join(dir, item);
-        const stats = await fs.stat(itemPath);
-        
-        // Generiere ID und vergleiche
-        const itemId = await this.generateFileId(itemPath, stats);
-        if (itemId === fileId) return itemPath;
-        
-        // Wenn es ein Verzeichnis ist, durchsuche es rekursiv
-        if (stats.isDirectory()) {
-          const found = await findInDir(itemPath);
-          if (found) return found;
-        }
-      }
-      
-      return null;
-    };
-
-    const foundPath = await findInDir(this.basePath);
-    if (!foundPath) {
-      console.error(`[FileSystemProvider] findPathById: Datei nicht gefunden für fileId=${fileId}`);
-      throw new StorageError('Datei nicht gefunden', 'FILE_NOT_FOUND', this.id);
-    }
-
-    return foundPath;
+    return absolut;
   }
 
   private async getParentId(absolutePath: string): Promise<string> {
@@ -234,12 +127,11 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
     const parentPath = path.dirname(absolutePath);
     if (parentPath === this.basePath) return 'root';
     
-    const stats = await fs.stat(parentPath);
-    return this.generateFileId(parentPath, stats);
+    return this.generateFileId(parentPath);
   }
 
   private async statsToStorageItem(absolutePath: string, stats: Stats): Promise<StorageItem> {
-    const id = await this.generateFileId(absolutePath, stats);
+    const id = this.generateFileId(absolutePath);
     const parentId = await this.getParentId(absolutePath);
 
     return {
@@ -328,10 +220,6 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
     const absolutePath = await this.findPathById(itemId);
     const stats = await fs.stat(absolutePath);
     
-    // Entferne aus dem Cache
-    this.idCache.delete(absolutePath);
-    this.pathCache.delete(itemId);
-    
     if (stats.isDirectory()) {
       await fs.rm(absolutePath, { recursive: true });
     } else {
@@ -344,10 +232,6 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
     const targetParentPath = await this.findPathById(newParentId);
     const fileName = path.basename(sourcePath);
     const targetPath = path.join(targetParentPath, fileName);
-    
-    // Entferne alte Einträge aus dem Cache
-    this.idCache.delete(sourcePath);
-    this.pathCache.delete(itemId);
     
     await fs.rename(sourcePath, targetPath);
   }
@@ -371,10 +255,6 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
         throw error;
       }
     }
-    
-    // Entferne alte Einträge aus dem Cache
-    this.idCache.delete(sourcePath);
-    this.pathCache.delete(itemId);
     
     // Führe die Umbenennung durch
     await fs.rename(sourcePath, targetPath);
@@ -411,7 +291,7 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
       hinweise: [
         'KEIN Papierkorb: Loeschen ist endgueltig und nicht wiederherstellbar.',
         'Gross-/Kleinschreibung und Unicode-Normalform haengen am Dateisystem hinter basePath.',
-        'Datei-Ids sind Hashes aus Name, Groesse und Zeitstempel — ueber Prozessgrenzen hinweg nicht stabil.',
+        'Datei-Ids sind Pfad-Kennungen (Base64 des relativen Pfads): Umbenennen und Verschieben aendern sie.',
       ],
     };
   }
@@ -447,11 +327,10 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
     await fs.writeFile(absolutePath, buffer);
     const after = await fs.stat(absolutePath);
 
-    // Die Id haengt am Pfad-Cache und bleibt deshalb dieselbe. Sie wird
-    // trotzdem neu erfragt, statt `itemId` durchzureichen: bliebe die
-    // Annahme unbelegt, faende der Aufrufer den Wechsel erst im naechsten
-    // NOT_FOUND.
-    const neueId = await this.generateFileId(absolutePath, after);
+    // Die Pfad-Kennung bleibt beim Ersetzen dieselbe. Sie wird trotzdem neu
+    // gebildet, statt `itemId` durchzureichen: bliebe die Annahme unbelegt,
+    // faende der Aufrufer den Wechsel erst im naechsten NOT_FOUND.
+    const neueId = this.generateFileId(absolutePath);
     return {
       id: neueId,
       version: fileVersion(after),

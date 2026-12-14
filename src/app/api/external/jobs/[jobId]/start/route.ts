@@ -2267,9 +2267,16 @@ export async function POST(
           jobId,
           error: offlineErr instanceof Error ? offlineErr.message : String(offlineErr),
         })
-        await repo.setStatus(jobId, 'failed', {
-          error: { code: 'offline_error', message: offlineErr instanceof Error ? offlineErr.message : String(offlineErr) },
-        })
+        // Ueber den gemeinsamen Fehlerweg: setzt den Status UND meldet das Scheitern
+        // an die Oberflaeche (job_update failed). Vorher blieb dort der letzte
+        // Fortschritt stehen, der Auftrag wirkte haengend (Befund E1a, 13.12.2026).
+        await handleJobError(offlineErr, {
+          jobId,
+          userEmail: job.userEmail,
+          jobType: job.job_type,
+          fileName: job.correlation?.source?.name,
+          sourceItemId: job.correlation?.source?.itemId,
+        }, repo, 'offline_error', 'preprocess')
         return NextResponse.json({ error: 'Offline-Verarbeitung fehlgeschlagen' }, { status: 500 })
       }
     }

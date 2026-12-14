@@ -29,6 +29,7 @@ import { checkTemplateConsistency } from "@/lib/templates/template-consistency"
 import { decideTemplateSave, isTemplateChanged } from "@/lib/templates/template-save-decision"
 import { contentTypeTitle } from "@/lib/detail-view-types/content-type-catalog"
 import { LibraryContentTypeLine, TemplateConsistencyHint } from "./template-consistency-hint"
+import { SecretaryVerbindungTest } from "./secretary-verbindung-test"
 
 export function SecretaryAdvancedForm() {
   const {
@@ -342,6 +343,8 @@ export function SecretaryAdvancedForm() {
             {isLoading ? "Wird gespeichert..." : "Einstellungen speichern"}
           </Button>
         </div>
+
+        <SecretaryVerbindungTest libraryId={activeLibrary.id} ungespeichert={form.formState.isDirty} />
       </form>
     </Form>
   )

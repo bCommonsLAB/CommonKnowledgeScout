@@ -12,6 +12,7 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { getJobEventBus } from '@/lib/events/job-event-bus'
 import { FileLogger } from '@/lib/debug/logger'
 import { istVonHandAbgebrochen } from '@/lib/external-jobs/job-abbruch-waechter'
+import { fehlerFuerAnwender } from '@/lib/external-jobs/fehler-fuer-anwender'
 
 export interface JobErrorContext {
   jobId: string
@@ -38,7 +39,9 @@ export async function handleJobError(
   traceSpanId: string = 'job'
 ): Promise<void> {
   const { jobId, userEmail, jobType, fileName, sourceItemId } = context
-  const errorMessage = error instanceof Error ? error.message : String(error)
+  // Bekannte Fehler der Dienste (Guthaben, Kontingent, Zugang) mit Satz fuer
+  // Anwender; der Rohtext bleibt dahinter erhalten (Befund E1a).
+  const errorMessage = fehlerFuerAnwender(error instanceof Error ? error.message : String(error))
   const errorStack = error instanceof Error ? error.stack : undefined
 
   FileLogger.error('error-handler', 'Job-Fehler behandelt', {
