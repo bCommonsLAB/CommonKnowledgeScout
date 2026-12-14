@@ -64,6 +64,8 @@ export interface OrchestratorInput extends RetrieverInput {
   facetDefs?: Array<{ metaKey: string; label?: string; type: string; werte?: FacetWert[] }>
   onProcessingStep?: (step: import('@/types/chat-processing').ChatProcessingStep) => void
   apiKey?: string  // Optional: API-Key für öffentliche Libraries
+  /** Secretary-Verbindung der Library (`secretaryVerbindungDerLibrary`); ohne Angabe gilt die Umgebung. */
+  verbindung?: { baseUrl: string; apiKey: string | undefined }
   isTOCQuery?: boolean  // Wenn true, verwende TOC-Prompt und parse StoryTopicsData
   uiLocale?: string  // UI-Locale für 'global' targetLanguage (z.B. 'de', 'fr', 'en')
   llmModel?: string  // Optional: LLM-Modell-ID (z.B. 'google/gemini-2.5-flash')
@@ -190,7 +192,7 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
   const temperature = run.temperature ?? 0.3
   
   // Verwende publicApiKey wenn vorhanden, sonst Secretary Service API-Key
-  const { apiKey: configApiKey } = getSecretaryConfig()
+  const { apiKey: configApiKey } = run.verbindung ?? getSecretaryConfig()
   const apiKey = run.apiKey || configApiKey || ''
   const providerForLogging = getLlmProviderForLogging()
 
@@ -273,6 +275,7 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
       const result = await callLlmJson(
         {
           apiKey,
+          verbindung: run.verbindung,
           korrelation,
           model,
           temperature,
@@ -313,6 +316,7 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
       const result = await callLlmJson(
         {
           apiKey,
+          verbindung: run.verbindung,
           korrelation,
           model,
           temperature,
@@ -421,6 +425,7 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
             const retryResult = await callLlmJson(
               {
                 apiKey,
+                verbindung: run.verbindung,
                 korrelation,
                 model,
                 temperature,
@@ -457,6 +462,7 @@ export async function runChatOrchestrated(run: OrchestratorInput): Promise<Orche
             const retryResult = await callLlmJson(
               {
                 apiKey,
+                verbindung: run.verbindung,
                 korrelation,
                 model,
                 temperature,

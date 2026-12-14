@@ -66,6 +66,7 @@ import { formatSSE } from '@/types/chat-processing'
 import { explorerGate } from '@ks/module-explorer'
 import { mitDokumentNummer } from '@ks/util'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { secretaryVerbindungDerLibrary } from '@/lib/secretary/verbindung-der-library'
 
 const chatRequestSchema = z.object({
   message: z.string().min(1).max(4000),
@@ -835,6 +836,7 @@ export async function POST(
           facetDefs: facetDefs,
           isTOCQuery: isTOCQuery,
           apiKey: libraryApiKey,
+          verbindung: secretaryVerbindungDerLibrary(ctx.library),
           uiLocale: uiLocale, // UI-Locale für 'global' targetLanguage
           onProcessingStep: (step) => {
             // Prüfe, ob der Stream noch aktiv ist
