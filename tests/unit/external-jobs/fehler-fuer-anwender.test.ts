@@ -9,7 +9,7 @@ const MISTRAL_402 = 'Secretary Job job-1 fehlgeschlagen: 402 Client Error: Payme
 describe('fehlerFuerAnwender', () => {
   it('kein Guthaben bei Mistral: Satz für Anwender, Rohtext bleibt dahinter', () => {
     const text = fehlerFuerAnwender(MISTRAL_402)
-    expect(text).toMatch(/^Hinweis: Der Dienst Mistral hat kein Guthaben mehr/)
+    expect(text).toMatch(/^Hinweis: Der Dienst Mistral hat kein Guthaben mehr oder sein Ausgabenlimit ist erreicht/)
     expect(text).toContain('Betreiber des Secretary')
     expect(text).toContain(`(Technisch: ${MISTRAL_402})`)
   })

@@ -31,7 +31,7 @@ export function fehlerFuerAnwender(meldung: string): string {
   let hinweis: string | null = null
 
   if (/\b402\b|payment required/i.test(meldung)) {
-    hinweis = `${wer} hat kein Guthaben mehr. Bitte den Betreiber des Secretary informieren; danach den Auftrag erneut starten.`
+    hinweis = `${wer} hat kein Guthaben mehr oder sein Ausgabenlimit ist erreicht. Bitte den Betreiber des Secretary informieren; danach den Auftrag erneut starten.`
   } else if (/\b429\b|too many requests|rate limit/i.test(meldung)) {
     hinweis = `${wer} ist ausgelastet oder das Kontingent ist erschöpft. Bitte später erneut starten.`
   } else if (/\b(401|403)\b|unauthori[sz]ed|forbidden/i.test(meldung)) {
