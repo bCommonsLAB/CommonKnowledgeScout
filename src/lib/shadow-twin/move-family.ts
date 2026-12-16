@@ -33,6 +33,7 @@ import { runLibrarySync } from '@/lib/shadow-twin/sync-engine/run-library-sync'
 import { FileLogger } from '@/lib/debug/logger'
 import { findeIdNachVerschieben, zieheSchaufensterNach } from '@/lib/shadow-twin/move-family-identity'
 import { rekeyTranscriptSegments } from '@/lib/repositories/transcript-segments-repo'
+import { pruefeEndungUnveraendert } from '@/lib/utils/dateiname'
 import path from 'path'
 
 export interface MoveFamilyArgs {
@@ -41,7 +42,7 @@ export interface MoveFamilyArgs {
   userEmail: string
   provider: StorageProvider
   sourceId: string
-  /** Neuer Dateiname inkl. Endung (optional). */
+  /** Neuer Dateiname inkl. Endung (optional); die Endung muss gleich bleiben. */
   newName?: string
   /** Neuer Ziel-Ordner (optional). Mindestens eines von beiden ist Pflicht. */
   newParentId?: string
@@ -80,6 +81,8 @@ export async function moveFamily(args: MoveFamilyArgs): Promise<MoveFamilyResult
   if (newName === oldName && (!newParentId || newParentId === oldParentId)) {
     throw new Error('moveFamily: Ziel ist identisch mit dem Ist-Zustand')
   }
+  // Umbenennen aendert nur den Namen, nie den Dateityp (Befund 16.12.2026).
+  if (newName) pruefeEndungUnveraendert(oldName, newName)
 
   // SCHUTZ (Contract §2): Inhalte von Twin-Ordnern ziehen nie einzeln um,
   // und ein Twin-Ordner ist nie ein Umzugsziel — beides zerlegt Familien

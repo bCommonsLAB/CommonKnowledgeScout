@@ -163,3 +163,22 @@ describe('moveFamily — Wachen', () => {
       .rejects.toThrow(/nur fuer Dateien/)
   })
 })
+
+describe('moveFamily — Dateityp bleibt (Befund 16.12.2026)', () => {
+  it('verweigert eine andere oder fehlende Endung, bevor etwas bewegt wird', async () => {
+    repoMocks.getShadowTwinsBySourceIds.mockResolvedValue(new Map())
+    folderMocks.findShadowTwinFolder.mockResolvedValue(null)
+    const provider = makeProvider([])
+    await expect(moveFamily({ ...BASE, provider, newName: 'Besprechung.mp3' })).rejects.toThrow(/Dateityp/)
+    await expect(moveFamily({ ...BASE, provider, newName: 'Besprechung' })).rejects.toThrow(/Dateityp/)
+    expect(calls).toEqual([])
+  })
+
+  it('erlaubt anderen Namen und andere Schreibweise der Endung', async () => {
+    repoMocks.getShadowTwinsBySourceIds.mockResolvedValue(new Map())
+    folderMocks.findShadowTwinFolder.mockResolvedValue(null)
+    const provider = makeProvider([])
+    await moveFamily({ ...BASE, provider, newName: 'Team-Besprechung.M4A' })
+    expect(calls).toEqual(['rename:src-1:Team-Besprechung.M4A'])
+  })
+})
