@@ -75,7 +75,7 @@ export function registerUmzugTools(server: McpServer): void {
         quellPfad: z.string().min(1).optional().describe('ALTERNATIVE: library-relativer Pfad der Quelldatei'),
         sourceIds: z.array(z.string().min(1)).min(1).max(MAX_UMZUEGE).optional()
           .describe(`STAPEL statt sourceId/quellPfad: bis ${MAX_UMZUEGE} Quelldateien, alle in DENSELBEN Ziel-Ordner (neuerOrdnerId/-Pfad Pflicht, neuerName verboten)`),
-        neuerName: z.string().min(1).optional().describe('Neuer Dateiname INKL. Endung (nur Einzel-Umzug)'),
+        neuerName: z.string().min(1).optional().describe('Neuer Dateiname INKL. Endung (nur Einzel-Umzug); die Endung muss die der Quelle sein'),
         neuerOrdnerId: z.string().min(1).optional().describe('Ziel-Ordner-Id (aus der Ordnerliste von abdeckung_lesen)'),
         neuerOrdnerPfad: z.string().min(1).optional().describe('ALTERNATIVE: library-relativer Pfad des Ziel-Ordners'),
         begruendung: BEGRUENDUNG,

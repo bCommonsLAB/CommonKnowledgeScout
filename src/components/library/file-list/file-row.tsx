@@ -46,6 +46,7 @@ import type { StorageItem } from '@/lib/storage/types';
 import { FileIconComponent } from './file-icon';
 import { ListCoverThumbnail } from './cover-thumbnail';
 import { formatDate, formatFileSize, type FileGroup } from './list-utils';
+import { teileDateiname } from '@/lib/utils/dateiname';
 
 export interface FileRowProps {
   item: StorageItem;
@@ -84,8 +85,12 @@ export const FileRow = React.memo(function FileRow({
   extraColumns,
   sidecarEntry,
 }: FileRowProps) {
+  // Umbenennen aendert nur den Namen, nie den Dateityp: bearbeitet wird der
+  // Stamm, die Endung steht fest daneben (Ordner: ganzer Name).
+  const endung = item.type === 'file' ? teileDateiname(item.metadata.name).endung : '';
+  const stammName = endung ? item.metadata.name.slice(0, -endung.length) : item.metadata.name;
   const [isEditing, setIsEditing] = React.useState(false);
-  const [editName, setEditName] = React.useState(item.metadata.name);
+  const [editName, setEditName] = React.useState(stammName);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const longPressTimerRef = React.useRef<NodeJS.Timeout | null>(null);
 
@@ -119,9 +124,9 @@ export const FileRow = React.memo(function FileRow({
       }
 
       setIsEditing(true);
-      setEditName(item.metadata.name);
+      setEditName(stammName);
     }
-  }, [onRename, item, fileGroup]);
+  }, [onRename, item, fileGroup, stammName]);
 
   const handleKeyDown = React.useCallback((e: React.KeyboardEvent) => {
     if (!isEditing && (e.key === 'Enter' || e.key === ' ')) {
@@ -192,26 +197,27 @@ export const FileRow = React.memo(function FileRow({
 
   const handleRenameSubmit = React.useCallback(async () => {
     if (isSubmittingRenameRef.current) return;
-    if (onRename && editName.trim() && editName !== item.metadata.name) {
+    const neuerName = editName.trim() + endung;
+    if (onRename && editName.trim() && neuerName !== item.metadata.name) {
       isSubmittingRenameRef.current = true;
       setIsEditing(false);
       try {
-        await onRename(item, editName.trim());
+        await onRename(item, neuerName);
       } catch (error) {
         FileLogger.error('FileRow', 'Fehler beim Umbenennen', error);
         // Bei Fehler den urspruenglichen Namen wiederherstellen
-        setEditName(item.metadata.name);
+        setEditName(stammName);
       } finally {
         isSubmittingRenameRef.current = false;
       }
     }
     setIsEditing(false);
-  }, [onRename, editName, item]);
+  }, [onRename, editName, item, endung, stammName]);
 
   const handleRenameCancel = React.useCallback(() => {
-    setEditName(item.metadata.name);
+    setEditName(stammName);
     setIsEditing(false);
-  }, [item.metadata.name]);
+  }, [stammName]);
 
   const handleInputChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setEditName(e.target.value);
@@ -384,15 +390,22 @@ export const FileRow = React.memo(function FileRow({
         <FileIconComponent item={item} />
       )}
       {isEditing ? (
-        <Input
-          ref={inputRef}
-          value={editName}
-          onChange={handleInputChange}
-          onKeyDown={handleInputKeyDown}
-          onBlur={handleRenameSubmit}
-          onClick={(e) => e.stopPropagation()}
-          className="h-6 px-1 py-0 text-xs"
-        />
+        <div className="flex min-w-0 items-center gap-0.5">
+          <Input
+            ref={inputRef}
+            value={editName}
+            onChange={handleInputChange}
+            onKeyDown={handleInputKeyDown}
+            onBlur={handleRenameSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="h-6 min-w-0 px-1 py-0 text-xs"
+          />
+          {endung ? (
+            <span className="shrink-0 text-xs text-muted-foreground" title="Der Dateityp bleibt beim Umbenennen erhalten">
+              {endung}
+            </span>
+          ) : null}
+        </div>
       ) : (
         <div className="min-w-0 flex flex-col justify-center">
           <span
