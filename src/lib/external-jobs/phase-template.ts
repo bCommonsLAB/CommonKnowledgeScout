@@ -971,11 +971,22 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
     if (sourceItemIdForMedia) {
       try {
         const { loadAvailableMediaForSource } = await import('@/lib/templates/available-media-loader')
+        // Ordner der Quelle UND Twin-Ordner zaehlen — dieselben Orte, in denen der Ingest
+        // ein genanntes Bild sucht. `targetParentId` ist der Twin-Ordner, sobald einer
+        // besteht (beim Text-Auftrag schon nach dem Speichern des Transkripts), sonst der
+        // Ordner der Quelle ('root' nur als Platzhalter ohne beides). Vorher war er der
+        // EINZIGE Ort: Bilder neben der Quelle fehlten, der Validator unten setzte ein
+        // richtiges `coverImageUrl: bild-01.webp` auf null (Befund 19.12.2026).
+        const quellOrdnerId = job.correlation?.source?.parentId || undefined
+        const twinOrdnerId = targetParentId && targetParentId !== 'root' && targetParentId !== quellOrdnerId
+          ? targetParentId
+          : undefined
         const mediaResult = await loadAvailableMediaForSource({
           libraryId: job.libraryId,
           provider,
           sourceItemId: sourceItemIdForMedia,
-          parentId: targetParentId,
+          parentId: quellOrdnerId,
+          twinFolderId: twinOrdnerId,
         })
         sourceContext.availableMedia = mediaResult.entries
         if (mediaResult.truncated) {
