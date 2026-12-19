@@ -34,8 +34,8 @@ export interface AvailableMediaEntry {
   name: string
   /** MIME-Typ — z.B. "image/webp" */
   mimeType: string
-  /** Quelle: 'sibling' (Verzeichnis) oder 'fragment' (binaryFragments) */
-  source: 'sibling' | 'fragment'
+  /** Quelle: 'sibling' (Ordner der Quelle), 'twin_folder' (Twin-Ordner) oder 'fragment' (binaryFragments) */
+  source: 'sibling' | 'twin_folder' | 'fragment'
   /**
    * Optionaler Twin-Relativpfad bei Fragmenten — z.B. "_Quelle.pdf/img-0.jpeg".
    * Ermoeglicht eindeutige Referenzen bei Namenskollisionen ueber Quellen hinweg.
