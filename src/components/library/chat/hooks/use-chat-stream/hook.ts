@@ -13,7 +13,6 @@ import type { ChatResponse } from '@/types/chat-response'
 import type { StoryTopicsData } from '@/types/story-topics'
 import type { Retriever, TargetLanguage } from '@/lib/chat/constants'
 import { TOC_QUESTION, characterArrayToString, accessPerspectiveArrayToString } from '@/lib/chat/constants'
-import { compareCacheKeys, type CacheKeyParams } from '@/lib/chat/utils/cache-key-utils'
 import { parseSSELines } from '@/utils/sse'
 import { formatChatError } from '@/utils/error-format'
 import { useClerkSessionHeaders } from '@/hooks/use-clerk-session-headers'
@@ -80,56 +79,12 @@ export function useChatStream(params: UseChatStreamParams): UseChatStreamResult 
       // Für TOC-Queries: Nicht als normale Message hinzufügen
       const isTOC = isTOCQuery || questionText.trim() === TOC_QUESTION.trim()
 
-      // Prüfe, ob diese Frage bereits vorhanden ist (nur für normale Fragen)
-      // Berücksichtige auch Parameter (answerLength, character, targetLanguage, etc.),
-      // damit dieselbe Frage mit anderen Parametern erlaubt ist
-      if (!isTOC) {
-        const effectiveRetriever = retrieverOverride || retriever
-        const normalizedRetriever = effectiveRetriever === 'auto' ? undefined : effectiveRetriever
-        
-        // Erstelle Cache-Key für die aktuelle Frage
-        const currentCacheKey: CacheKeyParams = {
-          question: questionText,
-          answerLength,
-          targetLanguage,
-          socialContext,
-          genderInclusive,
-          retriever: normalizedRetriever,
-          character,
-          accessPerspective,
-          facetsSelected: galleryFilters,
-          llmModel: llmModel || undefined,
-        }
-        
-        // Prüfe, ob eine Message mit identischem Cache-Key bereits vorhanden ist
-        // Verwende zentrale compareCacheKeys-Funktion für konsistenten Vergleich
-        const alreadyExists = messages.some((msg) => {
-          if (msg.type !== 'question') return false
-          
-          const msgCacheKey: CacheKeyParams = {
-            question: msg.content,
-            answerLength: msg.answerLength,
-            targetLanguage: msg.targetLanguage,
-            socialContext: msg.socialContext,
-            genderInclusive: msg.genderInclusive,
-            retriever: msg.retriever,
-            character: msg.character,
-            accessPerspective: msg.accessPerspective,
-            facetsSelected: msg.facetsSelected,
-            llmModel: msg.llmModel,
-          }
-          
-          return compareCacheKeys(currentCacheKey, msgCacheKey)
-        })
-
-        if (alreadyExists) {
-          setIsSending(false)
-          return
-        }
-      }
-
+      // Keine Duplikatsprüfung im Browser (entfernt 19.12.2026): Eine Frage, die in der
+      // Sitzung schon stand, brach das Absenden still ab. Die Startseite zeigt nur das
+      // jüngste Paar und blieb so auf der alten Antwort stehen. Jede Frage geht jetzt an
+      // den Server; eine bekannte Frage beantwortet dort der Antwort-Cache (Hash + Library)
+      // sofort und legt ein eigenes Log in der Sitzung an (D12b).
       const questionId = `question-${Date.now()}`
-      // effectiveRetriever wurde bereits oben berechnet (für Duplikatsprüfung)
       const effectiveRetriever = retrieverOverride || retriever
 
       // Für normale Fragen: Füge Frage als Message hinzu
