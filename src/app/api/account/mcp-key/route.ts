@@ -59,12 +59,12 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     const userEmail = await requireUserEmail()
     if (userEmail instanceof NextResponse) return userEmail
-    const body = (await request.json().catch(() => null)) as { label?: unknown; umfang?: unknown } | null
+    const body = (await request.json().catch(() => null)) as { label?: unknown; umfang?: unknown; bereiche?: unknown } | null
     // Adressen VOR dem Anlegen: fehlt die Konfiguration, entsteht kein verwaister Key.
     const serverUrl = requireMcpServerUrl()
     const belegUrl = requireBelegUploadUrl()
-    const key = await createMcpAccountKey(userEmail, body?.label, body?.umfang)
-    FileLogger.info('account-mcp-key', 'Key angelegt', { userEmail, umfang: body?.umfang })
+    const key = await createMcpAccountKey(userEmail, body?.label, body?.umfang, body?.bereiche)
+    FileLogger.info('account-mcp-key', 'Key angelegt', { userEmail, umfang: body?.umfang, bereiche: body?.bereiche })
     if (body?.umfang === 'belege') {
       return NextResponse.json({ belegUrl, schluessel: key }, { headers: { 'Cache-Control': 'no-store' } })
     }

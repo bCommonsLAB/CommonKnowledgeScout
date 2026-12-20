@@ -3,6 +3,8 @@ name: buch-im-agenten
 description: ENTWURF — Ein einzelnes langes Werk (Buch, Sammelband, Bericht) im Agenten transformieren statt auf dem Server — der Agent liest die Transkript-Datei des Shadow Twins im lokalen Library-Ordner (nicht das PDF), fasst Kapitel in Subagenten zusammen und legt die rohe Antwort über die KnowledgeScout-MCP-Brücke vor (transformation_vorbereiten, transformation_vorlegen); Gerüst, Seiten, Kapitel, Titelbild und Frontmatter rechnet der Server. Diesen Skill verwenden, wenn der Anwender ausdrücklich ein Buch „im Agenten", „mit Claude", „mit einem günstigeren Modell" oder „lokal" verarbeiten will und der Library-Ordner lokal erreichbar ist. Für Stapel und den Normalfall bleibt transformation_starten.
 ---
 
+> braucht: Nachschlagen, Inhalte aufnehmen (Aufgabenbereiche des Brücken-Schlüssels, siehe `bruecke_info` → `bereiche`)
+
 # Ein Buch im Agenten transformieren (Entwurf)
 
 Stand 13.12.2026, Werkzeugsatz 2.127.0. **Entwurf zur Erprobung** — noch an

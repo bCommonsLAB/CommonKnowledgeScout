@@ -7,13 +7,14 @@
 
 import { describe, it, expect } from 'vitest'
 import { checkMcpAuth, mcpAuthFailureResponse, readBearerToken } from '@/lib/mcp/auth'
+import { BEREICH_IDS } from '@/lib/mcp/werkzeug-bereiche'
 
 const CONFIG = { configuredKey: 'geheim-123', configuredUserEmail: 'peter@example.org' }
 
 describe('checkMcpAuth', () => {
   it('gueltiger Bearer-Key → ok mit konfiguriertem User (Positivfall)', () => {
     const result = checkMcpAuth({ ...CONFIG, authorizationHeader: 'Bearer geheim-123' })
-    expect(result).toEqual({ ok: true, userEmail: 'peter@example.org', umfang: 'voll' })
+    expect(result).toEqual({ ok: true, userEmail: 'peter@example.org', umfang: 'voll', bereiche: [...BEREICH_IDS] })
   })
 
   it('Bearer-Schema ist case-insensitiv, der Key nicht', () => {

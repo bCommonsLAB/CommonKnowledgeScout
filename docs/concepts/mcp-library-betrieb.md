@@ -71,7 +71,8 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 - Rechte und Scopes des Konto-Schlüssels (offene Kante aus ADR 0008): die
   neuen Werkzeuge schreiben mit den vollen Rechten des Besitzers.
   **Seit 2.131.0 (BR1)** prüft die Brücke die Rechte der Person je Werkzeug,
-  siehe Nachtrag unten; Bereiche am Schlüssel folgen mit BR2/BR3.
+  siehe Nachtrag unten; **seit 2.136.0 (BR2)** trägt der Schlüssel
+  Aufgabenbereiche (Nachtrag unten), die Auswahl in „Mein Zugang“ folgt mit BR3.
 - Automatische Bereinigung: `bestand_pruefen` meldet, der Mensch entscheidet.
 - Veröffentlichung setzen über `konfiguration_setzen`: bleibt bei
   `veroeffentlichung_setzen` (eigene Validierung, eigene Außenwirkung).
@@ -654,3 +655,38 @@ im Browser.**
   Eintrag je Werkzeug; Stufe `lesen` heißt „liest nur“ (Ausnahme
   `frage_stellen`, wie der Galerie-Chat); die Weiche wirft beim Registrieren
   bei fehlendem Eintrag oder eigenen Annotationen.
+
+## Nachtrag 2.136.0 (20.12.2026): Aufgabenbereiche am Schlüssel (Vorhaben 5, BR2)
+
+Grundsatz, zweiter Satz: **Ein Schlüssel darf weniger als die Person, wenn
+sie es so einstellt.** Ein Konnektor, die Werkzeugnamen bleiben; die
+Auswahl hängt am Schlüssel.
+
+- **Sieben Bereiche** (`src/lib/mcp/werkzeug-bereiche.ts`, Owner-Entscheid E1):
+  Nachschlagen, Inhalte aufnehmen, Dateien ordnen, Veröffentlichen,
+  Entfernen, Library einrichten (mit Messen), Archivpflege. Je Bereich ein
+  Satz „darf …“, ein Satz „schlimmstenfalls …“ und die höchste Stufe
+  (`rolle`). Dieselben Texte lesen Brücke, `bruecke_info` und „Mein Zugang“.
+- **Spalte `bereich`** in `WERKZEUG_RECHTE`: jedes Werkzeug genau ein Bereich.
+- **Am Schlüssel** (`mcp_account_keys.bereiche`, `key-umfang.ts`): Liste der
+  Bereiche; `nachschlagen` ist Pflicht. Kein Feld (alle Schlüssel vor BR2,
+  Legacy-Env-Key) = alle Bereiche, wie bisher. Ein kaputtes Feld wirft.
+  Setzen in BR2 nur über `POST /api/account/mcp-key` (`bereiche`).
+- **Bereichs-Umschlag** (`bereichs-umschlag.ts`) um `server.registerTool`,
+  außen um die Geräte-Weiche: Werkzeuge anderer Bereiche werden nicht
+  registriert, also weder angezeigt noch aufrufbar. Die Stufe je Library
+  prüft die Weiche unverändert (BR1). Archivpflege wirkt nur, wenn die
+  Person eine Library mit Archivpflege hat (`bereichs-auswahl.ts`, je
+  Person eine Minute gemerkt).
+- **Handler-Cache** der Route je Tür UND wirksamer Bereichsauswahl.
+- **`bruecke_info`**: `bereiche.aktiv`, `bereiche.fehlend` (mit `grund` und
+  `werkzeuge`), `werkzeuge` nur noch die der aktiven Bereiche.
+- **Zuschnitte** als Vorauswahl: Nur lesen, Redaktion (Vorgabe neuer
+  Schlüssel, E4: Nachschlagen, Aufnehmen, Dateien ordnen, Veröffentlichen),
+  Archivarbeit (Redaktion + Entfernen + Archivpflege), Alles.
+- **Skills:** Jeder Repo-Skill, der Werkzeuge nennt, trägt oben
+  `> braucht: …` mit seinen Bereichen. Riegel:
+  `tests/unit/mcp/werkzeug-bereiche-riegel.test.ts` (ein Bereich je
+  Werkzeug, lesender Bereich nur Lesendes, Stufe ≤ Rolle des Bereichs) und
+  `tests/unit/mcp/skills-bereiche.test.ts` (unbekannte Werkzeugnamen,
+  Bereiche der genannten Werkzeuge).

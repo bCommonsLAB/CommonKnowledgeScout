@@ -13,10 +13,15 @@
  * Bestand: Eintraege von vor dem 06.12.2026 tragen kein Feld und sind
  * volle Schluessel (so wurden sie erzeugt) — siehe {@link umfangAusEintrag}.
  *
- * Ohne Abhaengigkeiten, damit Repo, Service, Routen und UI ihn teilen.
+ * BR2 (20.12.2026): Ein voller Schluessel traegt zusaetzlich eine Auswahl von
+ * Aufgabenbereichen (`werkzeug-bereiche.ts`); ohne Feld = alle Bereiche.
+ *
+ * Ohne Server-Abhaengigkeiten, damit Repo, Service, Routen und UI ihn teilen.
  *
  * @module mcp
  */
+
+import { BEREICH_IDS, normalisiereBereiche, type BereichId } from './werkzeug-bereiche'
 
 export const MCP_KEY_UMFAENGE = ['voll', 'belege'] as const
 export type McpKeyUmfang = (typeof MCP_KEY_UMFAENGE)[number]
@@ -28,4 +33,15 @@ export function istMcpKeyUmfang(wert: unknown): wert is McpKeyUmfang {
 /** Umfang eines gespeicherten Eintrags; fehlendes Feld = Bestand von vor dem 06.12.2026 = voll. */
 export function umfangAusEintrag(eintrag: { umfang?: McpKeyUmfang }): McpKeyUmfang {
   return eintrag.umfang ?? 'voll'
+}
+
+/**
+ * Bereiche eines Schluessels (Vorhaben 5, BR2). Fehlt das Feld (Bestand vor
+ * BR2, Legacy-Env-Key), gelten alle Bereiche — so wie diese Schluessel
+ * erzeugt wurden („voll“). Ein gespeichertes Feld wird geprueft, nicht still
+ * repariert: Ein kaputter Eintrag wirft.
+ */
+export function bereicheAusEintrag(eintrag: { bereiche?: unknown }): BereichId[] {
+  if (eintrag.bereiche === undefined) return [...BEREICH_IDS]
+  return normalisiereBereiche(eintrag.bereiche)
 }
