@@ -89,6 +89,24 @@ export function fehlerAlsText(wert: unknown): { meldung: string | null; code: st
   return { meldung: text(satz), code }
 }
 
+/** Gescheiterter Abruf des Originals (Volltext ueber die Adresse): Code `original_<grund>` wie `job.error.code`. */
+function originalAbrufDetail(ereignis: Record<string, unknown>, attribute: Record<string, unknown>): FehlerDetail {
+  const grund = text(attribute['grund'])
+  const host = text(attribute['host'])
+  const versuche = zahl(attribute['versuche'])
+  const meldung = text(ereignis['message'])
+  const zusatz = [host ? `Host ${host}` : null, versuche !== null ? `${versuche} Versuch(e)` : null].filter((t): t is string => !!t)
+  return {
+    schritt: 'extract_pdf',
+    zeitpunkt: zeit(ereignis['ts']),
+    code: grund ? `original_${grund}` : null,
+    meldung: meldung && zusatz.length ? `${meldung} (${zusatz.join(', ')})` : meldung,
+    httpStatus: zahl(attribute['status']),
+    url: null,
+    antwortAuszug: null,
+  }
+}
+
 /**
  * Liest die Fehlschlaege aus dem Trace eines Jobs — die juengsten fuenf, in
  * zeitlicher Reihenfolge (das letzte Element ist der letzte Fehlschlag).
@@ -109,10 +127,16 @@ export function fehlerDetailsAusTrace(job: unknown): FehlerDetail[] {
     const ereignis = alsObjekt(roh[i])
     if (!ereignis) continue
     const name = ereignis['name']
+    const attribute = alsObjekt(ereignis['attributes']) ?? {}
+    // Welle Q1-Sichtbarkeit: Der Abruf des Originals scheitert VOR dem Worker;
+    // sein Ereignis traegt Grund, Host und HTTP-Status, aber kein step_failed.
+    if (name === 'original_ueber_adresse_gescheitert') {
+      details.push(originalAbrufDetail(ereignis, attribute))
+      continue
+    }
     const istFehlschlag = name === 'step_failed' || name === 'job_error'
     if (!istFehlschlag) continue
 
-    const attribute = alsObjekt(ereignis['attributes']) ?? {}
     // `job_error` traegt die Meldung oben, `step_failed` in den Attributen —
     // dort als String (phase-template) oder als Objekt (updateStep).
     const fehler = fehlerAlsText(attribute['error'])

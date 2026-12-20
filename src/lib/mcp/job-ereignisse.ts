@@ -46,6 +46,12 @@ export const LESERSICHT_EREIGNISSE = [
   // Template-Schritt (vorgelegt-annehmen.ts): Antwort eines Agenten statt Aufruf des Secretary.
   'vorgelegt_angenommen',
   'vorgelegt_abgelehnt',
+  // Welle Q1-Sichtbarkeit (20.12.2026): Volltext ueber die Adresse (original-fuer-job.ts) und
+  // Such-Anhang (phase-ingest.ts, ingestion-service.ts) — standen im Trace, kamen aber nicht heraus.
+  'original_ueber_adresse',
+  'original_ueber_adresse_gescheitert',
+  'ingest_anhang_entscheidung',
+  'ingest_anhang_chunks',
 ] as const
 
 export type LesersichtEreignisName = (typeof LESERSICHT_EREIGNISSE)[number]

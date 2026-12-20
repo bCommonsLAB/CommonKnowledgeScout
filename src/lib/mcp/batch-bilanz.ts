@@ -76,7 +76,7 @@ function zeileVon(job: ExternalJob): BilanzZeile {
     quelle: { sourceId: job.correlation?.source?.itemId ?? null, name: job.correlation?.source?.name ?? null },
     coverQuelle: coverQuelleAus(ereignisse)?.quelle ?? null,
     folien: folien ? { aufgeloest: folien.aufgeloest, unaufgeloest: folien.unaufgeloest } : null,
-    befunde: befundeFuerJob({ status: job.status, steps: job.steps, ereignisse }),
+    befunde: befundeFuerJob({ status: job.status, steps: job.steps, ereignisse, parameters: job.parameters }),
   }
 }
 

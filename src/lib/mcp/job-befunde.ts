@@ -132,10 +132,12 @@ export function befundeFuerJob(args: {
   status: string
   steps: ExternalJobStep[] | undefined
   ereignisse: readonly JobEreignis[]
+  /** `job.parameters` — ein bestellter Skip (z. B. Index-Lauf ohne Transformation) ist kein Befund. */
+  parameters?: Record<string, unknown>
 }): string[] {
   const steps = args.steps ?? []
   const befunde: string[] = []
-  const uebersprungen = uebersprungenHinweis({ status: args.status, steps })
+  const uebersprungen = uebersprungenHinweis({ status: args.status, steps, parameters: args.parameters })
   if (uebersprungen) befunde.push(uebersprungen)
   for (const b of [folienBefund(steps, args.ereignisse), coverBefund(args.ereignisse), anhaengeBefund(args.ereignisse), webSourceBefund(steps)]) {
     if (b) befunde.push(b)
