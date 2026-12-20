@@ -1751,6 +1751,16 @@ export class IngestionService {
       if (sourceAppendix) {
         FileLogger.info('ingestion', 'Anhang-Chunks markiert', { fileId, anhangChunks, gesamt: vectors.length })
         if (jobId) bufferLog(jobId, { phase: 'ingest_anhang', message: `${anhangChunks} von ${vectors.length} Chunks stammen aus dem Anhang (${sourceAppendix.sections.length} Quellen)` })
+        // Welle Q1-Sichtbarkeit: bufferLog landet nicht im Job — erst der Trace macht ueber job_status
+        // pruefbar, ob der Volltext in der Suche ist.
+        if (jobId) {
+          await emitIngestTraceEvent(repo, jobId, 'ingest_anhang_chunks', {
+            anhangChunks,
+            gesamt: vectors.length,
+            quellen: sourceAppendix.sections.map((s) => s.sourceName),
+            zeichen: sourceAppendix.markdown.length,
+          })
+        }
       }
 
       // Aktualisiere chunksUpserted mit der tatsächlichen Anzahl der Vektoren

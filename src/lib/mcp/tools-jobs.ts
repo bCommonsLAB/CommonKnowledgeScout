@@ -47,7 +47,11 @@ export function registerJobTools(server: McpServer): void {
         'BUCH-ABLAUF: `befunde` nennt zusaetzlich, was der Ablauf selbst gemeldet hat („Buch: …"), welche Eintraege des ' +
         'Inhaltsverzeichnisses ohne Fliesstext NICHT in der Gliederung stehen („Gliederung: …", gewollt, zum Gegenlesen) und was der ' +
         'Pruefschritt an der fertigen Gliederung auffaellig fand („Gliederung prüfen: …" — er meldet nur, er korrigiert nichts); ' +
-        'Ereignisse buch_befunde, buch_ohne_inhalt, buch_pruefung. Die Durchsicht laeuft bei jeder Buch-Vorlage ' +
+        'Ereignisse buch_befunde, buch_ohne_inhalt, buch_pruefung. VOLLTEXT (Q1): ereignisse original_ueber_adresse ' +
+        '(host, bytes, sha256, versuche) bzw. original_ueber_adresse_gescheitert (grund, status), fehlerCode original_<grund> ' +
+        'und fehlerDetails mit HTTP-Status; Such-Anhang: ingest_anhang_entscheidung (anhang, quelle) und ingest_anhang_chunks ' +
+        '(anhangChunks von gesamt, quellen, zeichen). Ein bestellter Template-Skip (Index-Lauf) ist kein Befund. ' +
+        'Die Durchsicht laeuft bei jeder Buch-Vorlage ' +
         '(chapters_from_source: true), sobald die Antwort chapters traegt — auch wenn das Werk in EINEN Aufruf passte. Damit ' +
         'ist ein Fehlschlag OHNE Blick in die Datenbank zu analysieren. Liest nur.',
       inputSchema: { jobId: z.string().min(1).describe('jobId aus der Start-Antwort'), libraryId: JOB_LIBRARY_ID },
@@ -67,7 +71,9 @@ export function registerJobTools(server: McpServer): void {
         // Welle K2/K3: Die Ereignisse der Lesersicht standen bisher nur im
         // Fehlerfall da; ein Ingest mit 0 von 58 Bildern war ein stummes completed.
         const ereignisse = ereignisseAusTrace(job)
-        const befunde = befundeFuerJob({ status: job.status, steps: job.steps, ereignisse })
+        const befunde = befundeFuerJob({ status: job.status, steps: job.steps, ereignisse, parameters: job.parameters })
+        // Welle Q1-Sichtbarkeit: Volltext ueber die Adresse — Skips als Transkript-Lauf erklaeren.
+        const volltext = typeof job.correlation?.source?.originalUrl === 'string'
         return jsonResult({
           jobId,
           status: job.status,
@@ -79,14 +85,16 @@ export function registerJobTools(server: McpServer): void {
           // Welle ST11: Skips bleiben sichtbar (Befund 29.08.2026 — ein
           // komplett uebersprungener Job sah aus wie einer, der gearbeitet
           // hat; die Wahrheit lag in step.details und wurde hier verworfen).
-          schritte: beschreibeSchritte(job.steps),
+          schritte: beschreibeSchritte(job.steps, { volltext }),
           ...(() => {
-            const hinweis = uebersprungenHinweis({ status: job.status, steps: job.steps })
+            const hinweis = uebersprungenHinweis({ status: job.status, steps: job.steps, parameters: job.parameters })
             return hinweis ? { nichtsGeschrieben: hinweis } : {}
           })(),
           befunde,
           ereignisse,
           fehler: job.error?.message ?? null,
+          // Welle Q1-Sichtbarkeit: Der Code (z. B. original_http_status) sagt, WELCHE Wand es war.
+          fehlerCode: job.error?.code ?? null,
           // Welle ST7: Bei einem Fehlschlag ist `job.error.message` der Satz,
           // der das Scheitern benennt („Template-Transformation
           // fehlgeschlagen") — erklaeren tut er nichts. Das WARUM steht im

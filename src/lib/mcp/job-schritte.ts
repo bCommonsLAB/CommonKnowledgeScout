@@ -55,24 +55,48 @@ export const INGEST_ABGESCHALTET_GRUND =
   'abgeschaltet (ingest: false) — Transformation liegt am Twin, kein Galerie-Eintrag; ' +
   'nach der Pruefung index_aktualisieren mit den sourceIds'
 
+/**
+ * Welle Q1-Sichtbarkeit: Ein Volltext-Lauf (`volltext_erschliessen`) schaltet
+ * Transformation und Ingest ab; am Twin liegt dann ein TRANSKRIPT, keine
+ * Transformation — der Satz oben waere hier falsch.
+ */
+export const INGEST_ABGESCHALTET_VOLLTEXT_GRUND =
+  'abgeschaltet (Volltext-Lauf) — Transkript liegt am Twin der Datei; ' +
+  'in die Suche mit index_aktualisieren'
+
+/** Was ein Job ueber sich selbst weiss, damit Skips richtig erklaert werden. */
+export interface JobArt {
+  /** Volltext ueber die Adresse: `correlation.source.originalUrl` gesetzt. */
+  volltext?: boolean
+}
+
 /** Klartext fuer die Zeile; rohe Gruende bleiben, nur der bewusste Skip wird erklaert. */
-function zeilenGrund(step: ExternalJobStep): string | undefined {
+function zeilenGrund(step: ExternalJobStep, art: JobArt): string | undefined {
   const grund = skipGrund(step)
-  if (step.name === 'ingest_rag' && grund === 'phase_disabled') return INGEST_ABGESCHALTET_GRUND
+  if (step.name === 'ingest_rag' && grund === 'phase_disabled') {
+    return art.volltext ? INGEST_ABGESCHALTET_VOLLTEXT_GRUND : INGEST_ABGESCHALTET_GRUND
+  }
   return grund
 }
 
 /** Schritte fuer die Bruecken-Antwort — Skips bleiben sichtbar. */
-export function beschreibeSchritte(steps: ExternalJobStep[] | undefined): SchrittZeile[] {
+export function beschreibeSchritte(steps: ExternalJobStep[] | undefined, art: JobArt = {}): SchrittZeile[] {
   return (steps ?? []).map((step) => ({
     name: step.name,
     status: step.status,
     ...(step.durationMs !== undefined ? { dauerMs: step.durationMs } : {}),
     ...(istUebersprungen(step)
-      ? { uebersprungen: true as const, ...(zeilenGrund(step) ? { grund: zeilenGrund(step) } : {}) }
+      ? { uebersprungen: true as const, ...(zeilenGrund(step, art) ? { grund: zeilenGrund(step, art) } : {}) }
       : {}),
     ...(() => { const bilder = bilderAusSchritt(step); return bilder ? { bilder } : {} })(),
   }))
+}
+
+/** True, wenn der Lauf die Template-Phase ausdruecklich abgeschaltet hat (`phases.template === false`). */
+function templateNichtBestellt(parameters: Record<string, unknown> | undefined): boolean {
+  const phases = parameters?.['phases']
+  if (phases === null || typeof phases !== 'object' || Array.isArray(phases)) return false
+  return (phases as Record<string, unknown>)['template'] === false
 }
 
 /**
@@ -83,6 +107,8 @@ export function beschreibeSchritte(steps: ExternalJobStep[] | undefined): Schrit
 export function uebersprungenHinweis(args: {
   status: string
   steps: ExternalJobStep[] | undefined
+  /** `job.parameters` — mit `phases.template: false` ist der Template-Skip bestellt, kein Befund. */
+  parameters?: Record<string, unknown>
 }): string | undefined {
   if (args.status !== 'completed') return undefined
   const steps = args.steps ?? []
@@ -94,6 +120,9 @@ export function uebersprungenHinweis(args: {
     if (!template || !istUebersprungen(template)) return undefined
     // Bewusst abgeschaltete Phase (z. B. "nur_transkript") ist kein Befund.
     if (skipGrund(template) === 'phase_disabled') return undefined
+    // Welle Q1-Sichtbarkeit: Ein reiner Index-Lauf (index_aktualisieren) bestellt
+    // KEINE Transformation; dass das Gate sie dann als gueltig ueberspringt, ist gewollt.
+    if (templateNichtBestellt(args.parameters)) return undefined
     return (
       'Die TRANSFORMATION wurde uebersprungen' +
       (skipGrund(template) ? ` (${skipGrund(template)})` : '') +
