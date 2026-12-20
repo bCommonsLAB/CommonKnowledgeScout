@@ -418,14 +418,18 @@ Abnahme offen:**
   Prüfung gilt für bestehende Schlüssel (E7); **sieben** Bereiche, „Messen“
   geht in „Library einrichten“ auf (E1); Vorgabe für neue Schlüssel ist der
   Zuschnitt „Redaktion“, bestehende behalten „Alles“ (E4); Vorlagen schreiben
-  ist Begleiten (`einrichten`), nicht Mitreden.
+  ist Begleiten (`einrichten`), nicht Mitreden; „Frage stellen“ gehört zum
+  Bereich „Nachschlagen“, der Zuschnitt „Archivarbeit“ enthält „Entfernen“
+  nicht; Moderation heißt „Tür und Ablauf eines Treffens“, ein Dienst am
+  Gastgeben; die Prozessbegleitung kommt als Zusatz an der Mitgliedschaft
+  eines Co-Creators.
 - **Geplant**: Rollen-Rest vor der Schulung (Migration nur im Owner-Konto,
   `darfKorrigieren` in `uebersetzungen_lesen`, Galerie-Knöpfe für
   Leserinnen, Vorlagen auch in der App nur Begleiten); BR2 Bereiche am
   Schlüssel; BR3 Zuschnitte in „Mein Zugang“; BR4 Schlüssel je Library (E5
   offen) und Knopf „Seite veröffentlichen“ in der App; BR5 Beschreibungen
-  kürzen, Doppelungen zusammenlegen. Rolle „Prozessbegleitung“ (wer
-  `einrichten` übernimmt) offen. Abnahme: Generalprobe von Tag 1 und Tag 2
+  kürzen, Doppelungen zusammenlegen. Zusatz „Prozessbegleitung“ an der
+  Co-Creator-Mitgliedschaft (Stufe `einrichten`). Abnahme: Generalprobe von Tag 1 und Tag 2
   über die Brücke mit drei Konten (Owner, Co-Creator, Leserin).
 
 ## Zwischenschnitt · Speicher-Verbindungen und Library-Anlage — erledigt, A4 in „Zusammenarbeit in Stufen"

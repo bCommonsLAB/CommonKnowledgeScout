@@ -31,7 +31,7 @@ sondern damit man sich auf den Inhalt konzentrieren kann.
 |---|:-:|:-:|:-:|:-:|
 | **Leserin** — hört zu | ✓ | | | |
 | **Co-Creator** — redet gleichberechtigt mit | ✓ | ✓ | | |
-| **Prozessbegleitung** — redet mit und hält den Rahmen *(geplant)* | ✓ | ✓ | ✓ | |
+| **Prozessbegleitung** — Co-Creator, der zusätzlich den Rahmen hält *(geplant)* | ✓ | ✓ | ✓ | |
 | **Owner** — Gastgeberin | ✓ | ✓ | ✓ | ✓ |
 
 Beim Inhalt sind Co-Creator und Owner **gleich**. Begleiten ist kein
@@ -87,9 +87,12 @@ nennt je Library die Rolle und die Stufen, die die Person dort hat.
 
 ## 6. Was noch fehlt (ehrlich)
 
-- **Prozessbegleitung** gibt es als Rolle noch nicht. Zwei Wege sind offen:
-  ein Zusatz an der Mitgliedschaft eines Co-Creators („pflegt die Library
-  mit“) oder die heutige Rolle Moderator wird zur Prozessbegleitung.
+- **Prozessbegleitung** gibt es noch nicht. Entschieden (Owner 20.12.2026):
+  Sie kommt als Zusatz an der Mitgliedschaft eines Co-Creators („pflegt die
+  Library mit“, Stufe `einrichten`), nicht als Umdeutung der Rolle Moderator.
+- **Moderation** heißt im Gesprächsbild „Tür und Ablauf eines Treffens“
+  (Zugriffsanfragen, Einladungen, QR-Code, Abschluss einer Veranstaltung):
+  ein Dienst am Gastgeben, kein Mitreden (Owner 20.12.2026).
 - **Moderator** und **Mitwirkende** kommen über die Brücke heute nur durch
   `lesen`; `bibliotheken_auflisten` zeigt ihre Libraries noch nicht.
 - **Aufgabenbereiche am Schlüssel** (Welle BR2/BR3): Dann sieht eine Person,
