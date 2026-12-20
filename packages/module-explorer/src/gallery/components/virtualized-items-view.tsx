@@ -143,7 +143,7 @@ export function VirtualizedItemsView({
 }: VirtualizedItemsViewProps) {
   const { t, locale } = useTranslation()
   const { openDocument } = useGalleryNavigation()
-  const { isOwner } = useIsLibraryOwner(libraryId)
+  const { isOwner, darfMitgestalten } = useIsLibraryOwner(libraryId)
   const { isSignedIn, isMember } = useLibraryRole(libraryId)
   // Liefert die aktuell sichtbaren fileIds fuer Bulk-Counts.
   const visibleFileIds = React.useMemo(
@@ -283,7 +283,7 @@ export function VirtualizedItemsView({
     const baseColumns = libraryDetailViewType === 'climateAction'
       ? [...rawBase.slice(0, -1), { key: '__priorityIndex', label: 'Prio-Indikator' }, ...rawBase.slice(-1)]
       : rawBase
-    if (!isOwner) return baseColumns
+    if (!darfMitgestalten) return baseColumns
     // Vor der letzten Spalte (typischerweise upsertedAt) die zwei neuen Spalten einfuegen.
     const insertAt = Math.max(0, baseColumns.length - 1)
     const ownerColumns = [
@@ -295,7 +295,7 @@ export function VirtualizedItemsView({
       ...ownerColumns,
       ...baseColumns.slice(insertAt),
     ]
-  }, [tableColumnFacets, isOwner, libraryDetailViewType])
+  }, [tableColumnFacets, darfMitgestalten, libraryDetailViewType])
 
   const displayDocsByYear = React.useMemo(() => {
     // Serverseitige Sortierung (global) liefert die Daten fertig sortiert.
@@ -569,20 +569,20 @@ export function VirtualizedItemsView({
                       </TableHead>
                     )
                   })}
-                  {isOwner && <TableHead className="w-[140px] shrink-0" />}
+                  {darfMitgestalten && <TableHead className="w-[140px] shrink-0" />}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {groupDocs.map((doc) => {
-                  const sourcePathParts = isOwner && libraryId ? buildGalleryDocSourcePathParts(doc) : null
+                  const sourcePathParts = darfMitgestalten && libraryId ? buildGalleryDocSourcePathParts(doc) : null
                   const sourcePathTitle =
-                    isOwner && libraryId ? buildGalleryDocSourcePathLine(doc) : null
+                    darfMitgestalten && libraryId ? buildGalleryDocSourcePathLine(doc) : null
                   const hasSourcePathRow =
                     Boolean(sourcePathParts && (sourcePathParts.directory || sourcePathParts.fileName))
                   const leadingExtraCols =
                     (isSignedIn ? 1 : 0) + (isMember ? 1 : 0)
                   const pathRowColSpan =
-                    leadingExtraCols + 1 + tableColumns.length + (isOwner && libraryId ? 1 : 0)
+                    leadingExtraCols + 1 + tableColumns.length + (darfMitgestalten && libraryId ? 1 : 0)
                   const docFileId = doc.fileId
                   const isExpanded = Boolean(docFileId && expandedRows.has(docFileId))
                   return (
@@ -633,7 +633,7 @@ export function VirtualizedItemsView({
                             {getCellValue(doc, col.key)}
                           </TableCell>
                         ))}
-                        {isOwner && libraryId && (
+                        {darfMitgestalten && libraryId && (
                           <TableCell className="shrink-0" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center gap-1">
                               {/* Doc-Translations Refactor: Publish/Unpublish/Re-translate Aktion */}
@@ -643,7 +643,7 @@ export function VirtualizedItemsView({
                                 onChanged={onPublishChanged}
                               />
                               {/* Quelle A: ausgehende Beziehungen DIESER Maßnahme neu berechnen */}
-                              {relationsEnabled && (
+                              {relationsEnabled && isOwner && (
                                 <DocRelationsButton
                                   doc={doc}
                                   libraryId={libraryId}
@@ -676,7 +676,7 @@ export function VirtualizedItemsView({
                         </TableRow>
                       ) : null}
                       {/* Owner: volle Breite — Zeile 1 Ordner, Zeile 2 Datei(en), umbrechend statt einer Mini-Zeile */}
-                      {isOwner && libraryId && hasSourcePathRow && sourcePathParts ? (
+                      {darfMitgestalten && libraryId && hasSourcePathRow && sourcePathParts ? (
                         <TableRow
                           className="hover:bg-muted/30 bg-muted/15 border-t border-border/60"
                           onClick={(e) => e.stopPropagation()}

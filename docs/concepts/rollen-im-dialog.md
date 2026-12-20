@@ -99,7 +99,9 @@ nennt je Library die Rolle und die Stufen, die die Person dort hat.
   20.12.2026 dieselben Stufen: Publizieren, Entfernen, Übersetzungen,
   Fragen-Log und Entwürfe sehen sind Mitreden (Owner, Co-Creators);
   Zugriffsanfragen, Einladungen und die Moderation einer Veranstaltung
-  (Testimonials, QR-Code) bleiben bei Owner und Moderation. Die Knöpfe der
-  Galerie zeigen sich noch jeder Person, die die Library in ihrer Liste hat;
-  wer nicht darf, wird beim Klick abgelehnt. „Fragen & Antworten“ erreichen
+  (Testimonials, QR-Code) bleiben bei Owner und Moderation. Seit der Welle
+  „Rollen-Rest“ (20.12.2026) zeigt die Galerie Publizieren, Entfernen und die
+  Sammelaktionen nur Owner und Co-Creators (Rolle vom Server), und Vorlagen
+  sind auch in der App Begleiten: anlegen, ändern, löschen, Import und Export
+  nur der Owner, lesen alle mit Zugang. „Fragen & Antworten“ erreichen
   Co-Creators in den Einstellungen noch nicht.

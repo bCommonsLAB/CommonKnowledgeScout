@@ -71,7 +71,7 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 - Rechte und Scopes des Konto-Schlüssels (offene Kante aus ADR 0008): die
   neuen Werkzeuge schreiben mit den vollen Rechten des Besitzers.
   **Seit 2.131.0 (BR1)** prüft die Brücke die Rechte der Person je Werkzeug,
-  siehe Nachtrag unten; **seit 2.136.0 (BR2)** trägt der Schlüssel
+  siehe Nachtrag unten; **seit 2.139.0 (BR2)** trägt der Schlüssel
   Aufgabenbereiche (Nachtrag unten), die Auswahl in „Mein Zugang“ folgt mit BR3.
 - Automatische Bereinigung: `bestand_pruefen` meldet, der Mensch entscheidet.
 - Veröffentlichung setzen über `konfiguration_setzen`: bleibt bei
@@ -656,7 +656,7 @@ im Browser.**
   `frage_stellen`, wie der Galerie-Chat); die Weiche wirft beim Registrieren
   bei fehlendem Eintrag oder eigenen Annotationen.
 
-## Nachtrag 2.136.0 (20.12.2026): Aufgabenbereiche am Schlüssel (Vorhaben 5, BR2)
+## Nachtrag 2.139.0 (20.12.2026): Aufgabenbereiche am Schlüssel (Vorhaben 5, BR2)
 
 Grundsatz, zweiter Satz: **Ein Schlüssel darf weniger als die Person, wenn
 sie es so einstellt.** Ein Konnektor, die Werkzeugnamen bleiben; die

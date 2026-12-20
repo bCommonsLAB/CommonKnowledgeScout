@@ -44,6 +44,8 @@ export interface ProtokollKopf {
   sourceId?: string
   /** Setzen, wenn die Aktion nur rendert/prueft und nichts schreibt. */
   modus?: 'vorschau'
+  /** Woher die Aktion kam; Vorgabe `bruecke`. Der Knopf der App setzt `app` (Welle BR4). */
+  kanal?: 'bruecke' | 'app'
 }
 
 /**
@@ -76,7 +78,7 @@ export async function mitProtokoll<T>(kopf: ProtokollKopf, ausfuehren: () => Pro
     const ergebnis = await ausfuehren()
     await protokolliereAktion({
       ...kopf,
-      kanal: 'bruecke',
+      kanal: kopf.kanal ?? 'bruecke',
       status: 'ok',
       ergebnis: zusammenfassung(ergebnis),
     })
@@ -86,7 +88,7 @@ export async function mitProtokoll<T>(kopf: ProtokollKopf, ausfuehren: () => Pro
     // dasselbe versucht wurde, findet es hier.
     await protokolliereAktion({
       ...kopf,
-      kanal: 'bruecke',
+      kanal: kopf.kanal ?? 'bruecke',
       status: 'fehler',
       fehler: fehler instanceof Error ? fehler.message : String(fehler),
     })

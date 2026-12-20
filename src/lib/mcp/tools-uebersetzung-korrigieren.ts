@@ -14,7 +14,7 @@
 
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { loadDocTranslations, mutateDocTranslation } from '@/lib/doc-translations/service'
 import { TranslationInputError, type MutationAction } from '@/lib/doc-translations/mutations'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
@@ -54,7 +54,7 @@ export function registerUebersetzungKorrigierenTools(server: McpServer): void {
       try {
         const userEmail = mcpUserEmail()
         const library = await requireLibrary(userEmail, libraryId)
-        const state = await loadDocTranslations(library, sourceId, await isModeratorOrOwner(libraryId, userEmail))
+        const state = await loadDocTranslations(library, sourceId, await isCoCreatorOrOwner(libraryId, userEmail))
         if (!state.exists) throw new Error('Kein Galerie-Eintrag zu dieser Quelle — erst dokument_publizieren')
         const sprachen = sprache ? state.locales.filter((l) => l.locale === sprache) : state.locales
         if (sprache && sprachen.length === 0) {

@@ -386,7 +386,7 @@ export function GalleryRoot({
     sortByColumn: tableSortForApi,
     starred: onlyStarredActive,
   })
-  const { isOwner } = useIsLibraryOwner(libraryId)
+  const { isOwner, darfMitgestalten } = useIsLibraryOwner(libraryId)
 
   // Prioritaets-Indikator-Sortierung nur anbieten, wenn die geladenen Docs das
   // persistierte Feld tragen (Klimamassnahmen-Feature) — sonst ist der Toggle
@@ -490,7 +490,7 @@ export function GalleryRoot({
       .map((d) => d.fileId || d.id)
       .filter((id): id is string => typeof id === 'string' && id.length > 0)
   }, [anyEngagementFilterActive, filteredFlat])
-  const showBulkButtons = isOwner && (
+  const showBulkButtons = darfMitgestalten && (
     anyEngagementFilterActive ? filteredFlat.length > 0 : filteredDocs.length > 0
   )
   

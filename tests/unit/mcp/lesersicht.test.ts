@@ -57,8 +57,8 @@ describe('lesersichtAusMeta', () => {
 
 describe('lesersichtKurz', () => {
   it('liefert die Kurzform fuer dokumente_auflisten', () => {
-    expect(lesersichtKurz(CORBO.docMetaJson)).toEqual({ cover: true, anhaenge: 2, folienMitAdresse: 1, folienAnzahl: 3 })
-    expect(lesersichtKurz({ slides: 'text' })).toEqual({ cover: false, anhaenge: 0, folienMitAdresse: null, folienAnzahl: null })
+    expect(lesersichtKurz(CORBO.docMetaJson)).toEqual({ cover: true, anhaenge: 2, folienMitAdresse: 1, folienAnzahl: 3, originalOeffnen: false, fundstelle: false })
+    expect(lesersichtKurz({ slides: 'text' })).toEqual({ cover: false, anhaenge: 0, folienMitAdresse: null, folienAnzahl: null, originalOeffnen: false, fundstelle: false })
   })
 })
 
