@@ -116,6 +116,10 @@ export function TemplateManagement() {
 
   // Library und Storage
   const activeLibrary = useActiveLibrary()
+  // Vorlagen = Begleiten (Stufe „einrichten“, Owner-Entscheid 20.12.2026),
+  // derzeit nur der Owner. Rolle vom Server (`accessRole` aus /api/libraries;
+  // fehlt sie, ist es die eigene Library). Die Routen pruefen selbst.
+  const darfEinrichten = (activeLibrary?.accessRole ?? 'owner') === 'owner'
   const libraryStatus = useLibraryStatus()
   const { 
     provider: providerInstance, 
@@ -1277,17 +1281,21 @@ IMPORTANT: Your response must be a valid JSON object where each key corresponds 
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <Button type="button" variant="outline" size="sm" onClick={createNewTemplate} disabled={isLoading}>Neu</Button>
-        <Button type="button" variant="outline" size="sm" onClick={handleImport} disabled={isLoading || !userEmail}>
-          <Upload className="h-4 w-4 mr-2" />
-          Import
-        </Button>
+        {darfEinrichten && (
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={createNewTemplate} disabled={isLoading}>Neu</Button>
+            <Button type="button" variant="outline" size="sm" onClick={handleImport} disabled={isLoading || !userEmail}>
+              <Upload className="h-4 w-4 mr-2" />
+              Import
+            </Button>
+          </>
+        )}
         {/* Test-Dialog öffnen: bewusst immer sichtbar für schnellen Zugriff */}
         <Button type="button" variant="secondary" size="sm" onClick={() => setIsTestDialogOpen(true)} disabled={isLoading}>
           <Play className="h-4 w-4 mr-2" />
           Transformation testen
         </Button>
-        {selectedTemplateName && (
+        {darfEinrichten && selectedTemplateName && (
           <>
             <Button type="button" variant="outline" size="sm" onClick={handleExport} disabled={isLoading || !userEmail}>
               <Download className="h-4 w-4 mr-2" />
@@ -1298,6 +1306,12 @@ IMPORTANT: Your response must be a valid JSON object where each key corresponds 
           </>
         )}
       </div>
+
+      {!darfEinrichten && (
+        <p className="text-sm text-muted-foreground">
+          Vorlagen lesen alle mit Zugang. Anlegen, ändern und löschen gehört zum Begleiten der Library und liegt derzeit beim Owner.
+        </p>
+      )}
 
       {/* Einspaltiges Layout: Editor bekommt volle Breite */}
       <div className="grid grid-cols-1 gap-6">
@@ -1384,12 +1398,12 @@ IMPORTANT: Your response must be a valid JSON object where each key corresponds 
               )}
 
               <div className="flex justify-end gap-2">
-                {selectedTemplateName && (
+                {darfEinrichten && selectedTemplateName && (
                   <Button type="button" variant={magicMode ? 'secondary' : 'outline'} onClick={() => setMagicMode(v => !v)}>
                     {magicMode ? 'Magic Design ausblenden' : 'Magic Design'}
                   </Button>
                 )}
-                {magicMode && (
+                {darfEinrichten && magicMode && (
                   <>
                     <Button type="button" variant="secondary" onClick={() => { setMagicBody(''); setMagicFrontmatter(''); setMagicSystem(''); setMagicLastDiff('') }} disabled={magicRunning}>Magic zurücksetzen</Button>
                     <Button type="button" onClick={runMagicDesign} disabled={magicRunning || (!magicBody && !magicFrontmatter && !magicSystem)}>
@@ -1406,6 +1420,7 @@ IMPORTANT: Your response must be a valid JSON object where each key corresponds 
                   <Eye className="h-4 w-4 mr-2" />
                   {previewMode ? "Bearbeiten" : "Vorschau"}
                 </Button>
+                {darfEinrichten && (
                 <Button
                   type="submit"
                   disabled={!selectedTemplateName || isSaving || (!form.formState.isDirty && !hasChanges)}
@@ -1422,6 +1437,7 @@ IMPORTANT: Your response must be a valid JSON object where each key corresponds 
                     </>
                   )}
                 </Button>
+                )}
               </div>
             </form>
           </CardContent>
