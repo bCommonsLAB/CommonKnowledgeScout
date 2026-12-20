@@ -38,6 +38,18 @@ export type FeldWert = string | number | boolean
 const KEY_MUSTER = /^[a-z][a-z0-9_]*$/
 /** Genau die Formen, die `parseSecretaryMarkdownStrict` NICHT als String zurueckgibt. */
 const ZAHL = /^[-+]?[0-9]+(\.[0-9]+)?$/
+/**
+ * Zeichen, mit denen ein YAML-Plain-Scalar nicht beginnen darf (YAML 1.2,
+ * c-indicator). Unser Parser ist nachsichtig und liest sie trotzdem, ein
+ * strenger YAML-Parser (Obsidian, js-yaml) nicht.
+ */
+const YAML_INDIKATOR_AM_ANFANG = /^[-?:,[\]{}#&*!|>'"%@`]/
+/**
+ * Was ein Plain-Scalar mitten im Wert nicht tragen darf: `": "` (oeffnet eine
+ * zweite Zuordnung — Befund Abnahme Q1 20.12.2026: `fulltext_error: http_status:
+ * HTTP 403`), `" #"` (beginnt einen Kommentar) und ein `:` am Ende.
+ */
+const YAML_UNZULAESSIG_IM_WERT = /: |:\t| #|\t#|:$/
 
 /**
  * Formatiert einen Wert so, dass der Parser ihn identisch zurueckliest.
@@ -46,7 +58,8 @@ const ZAHL = /^[-+]?[0-9]+(\.[0-9]+)?$/
  * fuer Obsidian) unveraendert aussieht. Gequotet nur dort, wo der Parser
  * sonst etwas anderes daraus machen wuerde: `"123"` bliebe sonst nicht
  * String, ein fuehrendes Leerzeichen ginge verloren, ein Zeilenumbruch
- * zerrisse den Block.
+ * zerrisse den Block — und dort, wo ein strenger YAML-Parser (Obsidian)
+ * die Zeile sonst ablehnte, obwohl unser Parser sie liest.
  */
 export function formatiereWert(wert: FeldWert): string {
   if (typeof wert === 'boolean') return String(wert)
@@ -60,10 +73,8 @@ export function formatiereWert(wert: FeldWert): string {
     /[\r\n]/.test(wert) ||
     wert === 'true' || wert === 'false' ||
     ZAHL.test(wert) ||
-    wert.startsWith('"') || wert.startsWith("'") ||
-    wert.startsWith('#') || wert.startsWith('[') || wert.startsWith('{') ||
-    wert.startsWith('-') || wert.startsWith('&') || wert.startsWith('*') ||
-    wert.startsWith('|') || wert.startsWith('>')
+    YAML_INDIKATOR_AM_ANFANG.test(wert) ||
+    YAML_UNZULAESSIG_IM_WERT.test(wert)
   return brauchtQuotes ? JSON.stringify(wert) : wert
 }
 

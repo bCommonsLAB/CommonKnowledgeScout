@@ -41,6 +41,8 @@ describe('setzeVolltextStatus', () => {
     const meta = parseFrontmatter(gescheitert).meta
     expect(meta.fulltext_status).toBe('failed')
     expect(meta.fulltext_error).toBe('html_statt_datei: HTML-Seite statt Datei')
+    // Gueltiges YAML: der Grund mit ": " steht gequotet in der Datei
+    expect(gescheitert).toContain('fulltext_error: "html_statt_datei: HTML-Seite statt Datei"')
     expect(ohneStatusZeilen(gescheitert)).toBe(ohneStatusZeilen(DATEI))
 
     const fertig = setzeVolltextStatus(gescheitert, 'done')
