@@ -58,7 +58,7 @@ export function ItemsTable({
 }: ItemsTableProps) {
   const { t, locale } = useTranslation()
   const { openDocument } = useGalleryNavigation()
-  const { isOwner } = useIsLibraryOwner(libraryId)
+  const { darfMitgestalten } = useIsLibraryOwner(libraryId)
   const { isSignedIn } = useLibraryRole(libraryId)
   // ADR 0012: Sterne-Spalte auch fuer Besucher, wenn die Library die Zahl freigibt.
   const { sterneSichtbar } = useSterneSichtbar(libraryId)
@@ -151,18 +151,18 @@ export function ItemsTable({
                   <TableHead className="w-[10%]">{t('gallery.table.year')}</TableHead>
                   <TableHead className="w-[10%]">{t('gallery.table.track')}</TableHead>
                   {/* Doc-Translations Refactor: Publikations- und Sprachen-Spalten */}
-                  {isOwner && (
+                  {darfMitgestalten && (
                     <TableHead className="w-[10%] whitespace-nowrap">
                       {t('gallery.table.publication', { defaultValue: 'Status' })}
                     </TableHead>
                   )}
-                  {isOwner && (
+                  {darfMitgestalten && (
                     <TableHead className="w-[15%] whitespace-nowrap">
                       {t('gallery.table.languages', { defaultValue: 'Sprachen' })}
                     </TableHead>
                   )}
                   <TableHead className="w-[15%] whitespace-nowrap">{t('gallery.table.upsertedAt')}</TableHead>
-                  {isOwner && <TableHead className="w-[120px]"></TableHead>}
+                  {darfMitgestalten && <TableHead className="w-[120px]"></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -171,7 +171,7 @@ export function ItemsTable({
                   const isExpanded = Boolean(docFileId && expandedRows.has(docFileId))
                   const leadingExtraCols = (isSignedIn ? 1 : 0) + (sterneSichtbar ? 1 : 0)
                   const baseCols = 5 + (showFormatColumn ? 1 : 0) // Title + (Format) + Year + Track + Upserted + Padding-Spalte
-                  const ownerExtraCols = isOwner ? 3 : 0 // Status, Sprachen, Aktionen
+                  const ownerExtraCols = darfMitgestalten ? 3 : 0 // Status, Sprachen, Aktionen
                   const expandedColSpan = leadingExtraCols + baseCols + ownerExtraCols
                   return (
                   <React.Fragment key={doc.id}>
@@ -238,13 +238,13 @@ export function ItemsTable({
                         <span className="text-muted-foreground">-</span>
                       )}
                     </TableCell>
-                    {/* Doc-Translations Refactor: Status- und Sprachen-Spalten nur fuer Owner */}
-                    {isOwner && (
+                    {/* Doc-Translations Refactor: Status- und Sprachen-Spalten nur fuer Mitgestaltende (Owner, Co-Creators) */}
+                    {darfMitgestalten && (
                       <TableCell onClick={(e) => e.stopPropagation()}>
                         <PublishStatusBadge status={doc.publicationStatus} />
                       </TableCell>
                     )}
-                    {isOwner && (
+                    {darfMitgestalten && (
                       <TableCell onClick={(e) => e.stopPropagation()}>
                         <TranslationStatusChips
                           status={doc.translationStatus}
@@ -257,7 +257,7 @@ export function ItemsTable({
                         {formatUpsertedAt(doc.upsertedAt, { locale })}
                       </span>
                     </TableCell>
-                    {isOwner && libraryId && (
+                    {darfMitgestalten && libraryId && (
                       <TableCell onClick={(e) => e.stopPropagation()}>
                         <div className='flex items-center gap-1'>
                           {/* Doc-Translations Refactor: Publish/Unpublish/Re-translate Aktion */}

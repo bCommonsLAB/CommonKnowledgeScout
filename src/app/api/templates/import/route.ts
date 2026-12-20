@@ -10,6 +10,7 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { importTemplateFromStorage, listTemplatesInStorage } from '@/lib/templates/template-import-export'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { TemplateIntegrityError } from '@/lib/templates/template-integrity'
+import { vorlagenRechtAntwort } from '@/lib/templates/vorlagen-recht'
 
 async function getUserEmail(): Promise<string | null> {
   const { userId } = await auth()
@@ -35,6 +36,9 @@ export async function GET(request: NextRequest) {
     if (!libraryId) {
       return NextResponse.json({ error: 'libraryId ist erforderlich' }, { status: 400 })
     }
+
+    const verweigert = await vorlagenRechtAntwort('einrichten', userEmail, libraryId)
+    if (verweigert) return verweigert
 
     // Storage Provider erstellen
     const provider = await getServerProvider(userEmail, libraryId)
@@ -70,6 +74,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const verweigert = await vorlagenRechtAntwort('einrichten', userEmail, libraryId)
+    if (verweigert) return verweigert
 
     // Storage Provider erstellen
     const provider = await getServerProvider(userEmail, libraryId)
