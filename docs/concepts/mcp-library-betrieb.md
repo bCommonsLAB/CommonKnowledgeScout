@@ -72,7 +72,9 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
   neuen Werkzeuge schreiben mit den vollen Rechten des Besitzers.
   **Seit 2.131.0 (BR1)** prüft die Brücke die Rechte der Person je Werkzeug,
   siehe Nachtrag unten; **seit 2.139.0 (BR2)** trägt der Schlüssel
-  Aufgabenbereiche (Nachtrag unten), die Auswahl in „Mein Zugang“ folgt mit BR3.
+  Aufgabenbereiche (Nachtrag unten), die Auswahl in „Mein Zugang“ folgt mit BR3;
+  **seit 2.140.0 (BR6)** hat die Stufe `einrichten` auch die Prozessbegleitung
+  (Nachtrag unten).
 - Automatische Bereinigung: `bestand_pruefen` meldet, der Mensch entscheidet.
 - Veröffentlichung setzen über `konfiguration_setzen`: bleibt bei
   `veroeffentlichung_setzen` (eigene Validierung, eigene Außenwirkung).
@@ -690,3 +692,28 @@ Auswahl hängt am Schlüssel.
   Werkzeug, lesender Bereich nur Lesendes, Stufe ≤ Rolle des Bereichs) und
   `tests/unit/mcp/skills-bereiche.test.ts` (unbekannte Werkzeugnamen,
   Bereiche der genannten Werkzeuge).
+
+## Nachtrag 2.140.0 (20.12.2026): Prozessbegleitung (Vorhaben 5, BR6)
+
+Owner-Entscheid 20.12.2026 (Weg a): Die Prozessbegleitung ist keine eigene
+Rolle, sondern ein **Zusatz an einer aktiven Co-Creator-Mitgliedschaft**
+(`LibraryMember.prozessbegleitung`, Konzept
+[`rollen-im-dialog`](rollen-im-dialog.md)).
+
+- **Eine Prüfung:** `darfEinrichten(libraryId, email)` in
+  `src/lib/repositories/library-prozessbegleitung.ts` = Besitz ODER aktive
+  Co-Creator-Mitgliedschaft mit Zusatz. Die Weiche (`case 'einrichten'` in
+  `werkzeug-rechte-pruefen.ts`), die Werkzeuge selbst (`verlangeEinrichten`)
+  und die App-Routen fragen alle diese Funktion.
+- **Speichern im Owner-Dokument:** `konfiguration_setzen` und
+  `bibliothek_texte_uebersetzen` schreiben über `speicherEmailFuerEinrichten`
+  in das Nutzer-Dokument des Owners; `updateLibrary` mit der eigenen Adresse
+  würde die Library sonst ins Konto der Begleitenden kopieren.
+- **Stufe `owner` unverändert:** Speicher, Zugänge, Adresse,
+  Veröffentlichungs-Einstellungen, Instanzdaten, Library-Datei.
+- **Verbundene Library (Gerät):** Die Fern-Route kennt kein Recht
+  `library-einrichten`; auf dem Gerät richtet weiter nur ein, wem die
+  Library gehört.
+- **Riegel:** `tests/unit/mcp/einrichten-riegel.test.ts` — kein Werkzeug der
+  Stufe `einrichten` prüft nur Besitz (`requireOwner`, `isOwner`,
+  `isLibraryOwner`).

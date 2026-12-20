@@ -12,7 +12,8 @@
  */
 
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { isCoCreatorOrOwner, isLibraryOwner } from '@/lib/repositories/library-members-repo'
+import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
+import { verlangeEinrichten } from '@/lib/repositories/library-prozessbegleitung'
 import { enqueueDocTeppichJob } from '@/lib/external-jobs/enqueue-doc-teppich'
 import { enqueueDocSimilarityJob } from '@/lib/external-jobs/enqueue-doc-similarity'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
@@ -74,7 +75,7 @@ export function registerTeppichTool(server: McpServer): void {
         'Graph-Ansicht der Galerie; derselbe Auftrag wie dort „Nachbarn neu berechnen". Laeuft als ' +
         'Job mit einer Vector-Suche je Dokument, nacheinander (schont die Datenbank) — bei ' +
         'tausenden Dokumenten bis zu einer Stunde. Fortschritt und Ergebnis mit job_status; ' +
-        'danach teppich_berechnen. Nur Owner. SCHREIBT; nur nach Bestaetigung.',
+        'danach teppich_berechnen. Owner und Prozessbegleitung. SCHREIBT; nur nach Bestaetigung.',
       inputSchema: { libraryId: LIBRARY_ID, begruendung: BEGRUENDUNG },
     },
     async ({ libraryId, begruendung }) => {
@@ -84,9 +85,7 @@ export function registerTeppichTool(server: McpServer): void {
           async () => {
             const userEmail = mcpUserEmail()
             await requireLibrary(userEmail, libraryId)
-            if (!(await isLibraryOwner(libraryId, userEmail))) {
-              throw new Error(`Nur der Owner der Library ${libraryId} darf die Nachbarn berechnen`)
-            }
+            await verlangeEinrichten(libraryId, userEmail, 'Die Nachbarn berechnen')
             const { jobId } = await enqueueDocSimilarityJob({ libraryId, userEmail })
             const { ExternalJobsWorker } = await import('@/lib/external-jobs-worker')
             // Best effort wie die Route: Der Job bleibt queued, falls der Anstoss scheitert.

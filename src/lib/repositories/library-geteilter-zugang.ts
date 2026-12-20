@@ -28,15 +28,25 @@ export interface GeteilterZugang {
    * Leserinnen und Mitglieder anderer Rollen: nein (E14). Wirft, wenn `moeglich` nein sagt.
    */
   istCoCreator(libraryId: string, normalizedEmail: string): Promise<boolean>
+  /**
+   * Aktive Mitgliedschaft mit Rolle `co-creator` UND Zusatz `prozessbegleitung`
+   * = darf EINRICHTEN (Vorhaben 5, BR6). Wirft, wenn `moeglich` nein sagt.
+   */
+  begleitet(libraryId: string, normalizedEmail: string): Promise<boolean>
 }
 
 /** Alte Eintraege ohne status-Feld gelten als aktiv (Abwaertskompatibilitaet). */
 const AKTIV = { $or: [{ status: 'active' }, { status: { $exists: false } }] }
 
 /** Aktives Mitglied, erst exakt, dann fuer alte Datensaetze ohne Beachtung der Gross-/Kleinschreibung. */
-async function aktivesMitglied(libraryId: string, normalizedEmail: string, rolle?: 'co-creator'): Promise<boolean> {
+async function aktivesMitglied(
+  libraryId: string,
+  normalizedEmail: string,
+  rolle?: 'co-creator',
+  zusatz?: 'prozessbegleitung',
+): Promise<boolean> {
   const membersCol = await getCollection('library_members')
-  const filter = { libraryId, ...AKTIV, ...(rolle ? { role: rolle } : {}) }
+  const filter = { libraryId, ...AKTIV, ...(rolle ? { role: rolle } : {}), ...(zusatz ? { [zusatz]: true } : {}) }
   const member =
     (await membersCol.findOne({ ...filter, userEmail: normalizedEmail })) ??
     (await membersCol.findOne({ ...filter, userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizedEmail) } }))
@@ -52,6 +62,7 @@ const mongoGeteilterZugang = (): GeteilterZugang => ({
     return !!accessRequest
   },
   istCoCreator: (libraryId, normalizedEmail) => aktivesMitglied(libraryId, normalizedEmail, 'co-creator'),
+  begleitet: (libraryId, normalizedEmail) => aktivesMitglied(libraryId, normalizedEmail, 'co-creator', 'prozessbegleitung'),
 })
 
 /** SQL kennt keine Mitglieder und Zugriffsanfragen (§11.2): kein geteilter Zugang. */
@@ -62,7 +73,7 @@ const ohneGeteiltenZugang = (): GeteilterZugang => {
         'library_members und library_access_requests haben keine SQL-Umsetzung (Plan library-lebenszyklus §11.2).',
     )
   }
-  return { moeglich: () => false, hatZugang: nichtMoeglich, istCoCreator: nichtMoeglich }
+  return { moeglich: () => false, hatZugang: nichtMoeglich, istCoCreator: nichtMoeglich, begleitet: nichtMoeglich }
 }
 
 /**
@@ -72,11 +83,17 @@ const ohneGeteiltenZugang = (): GeteilterZugang => {
  * zweite, eigene Pruefung, die davon abweichen koennte. Dasselbe gilt fuer
  * Mitgestalten: Jeder schreibende Fern-Aufruf traegt das Recht
  * `library-mitgestalten` und wird an der Web-Instanz geprueft (Welle H3).
+ *
+ * Einrichten (BR6) dagegen NICHT: Die Fern-Route kennt kein Recht
+ * `library-einrichten`, die Web-Instanz prueft es also nicht. Darum sagt das
+ * Geraet hier ausdruecklich nein — an einer verbundenen Library richtet nur
+ * ein, wem sie gehoert (Owner-Pruefpunkt im PR von BR6).
  */
 const zugangUeberWebInstanz = (): GeteilterZugang => ({
   moeglich: () => true,
   hatZugang: async () => true,
   istCoCreator: async () => true,
+  begleitet: async () => false,
 })
 
 /** Umsetzung nach `KS_DB_MODE`; fuer eine verbundene Library die Pruefung der Web-Instanz. */

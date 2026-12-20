@@ -20,6 +20,7 @@
  * - isModeratorOrOwner: Checks if user is active moderator or owner
  * - isCoCreatorOrOwner: Checks if user is active co-creator or owner
  * - canReadLibrary: Checks if user may read (owner, active member, approved request)
+ * - darfEinrichten / setzeProzessbegleitung: siehe `library-prozessbegleitung.ts` (BR6)
  * 
  * @dependencies
  * - @/lib/mongodb-service: MongoDB connection and collection access
@@ -96,7 +97,8 @@ export async function addMember(
           addedBy: normalizedAddedBy,
           addedAt: new Date(),
         },
-        $unset: { acceptedAt: '' },
+        // Neue Einladung = neue Rolle: der Zusatz Prozessbegleitung gilt nicht weiter (BR6).
+        $unset: { acceptedAt: '', prozessbegleitung: '' },
       }
     );
   } else {

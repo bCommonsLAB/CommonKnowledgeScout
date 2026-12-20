@@ -17,6 +17,7 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { LibraryService } from '@/lib/services/library-service'
+import { speicherEmailFuerEinrichten, verlangeEinrichten } from '@/lib/repositories/library-prozessbegleitung'
 import type { Library, LibraryChatConfig } from '@/types/library'
 import { formatiereChatKonfigurationFehler, validiereChatKonfiguration } from '@/lib/services/chat-config-validation'
 import { BEREICHE, chatSicht, wendeKonfigurationAn, CHAT_SETZBAR, GALERIE_SETZBAR } from './konfiguration-bereiche'
@@ -100,7 +101,7 @@ export function registerKonfigurationTools(server: McpServer): void {
         'localized { fr: { label } } und je Woerterbuch-Wert localized { fr: { label, bedeutung } } — wert und metaKey bleiben, Filter-Adressen ' +
         'und Index aendern sich nicht. Besucher sehen die Fassung ihrer Sprache, sonst den Grundtext. Embeddings, Temperatur und Vektor-Store sind nicht setzbar; Veroeffentlichung ueber ' +
         'veroeffentlichung_setzen. Nach geaenderten Facetten tragen aeltere Chunks die neue Facette nicht — ' +
-        'dann index_aktualisieren. Nur Owner. Nur nach Bestaetigung durch den Menschen.',
+        'dann index_aktualisieren. Owner und Prozessbegleitung. Nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         facetten: z.array(z.record(z.unknown())).optional().describe('Komplette Facettenliste (ersetzt), JSON-Form des Facetten-Editors'),
@@ -138,7 +139,9 @@ export function registerKonfigurationTools(server: McpServer): void {
           }
           const userEmail = mcpUserEmail()
           const service = LibraryService.getInstance()
-          if (!(await service.isOwner(userEmail, libraryId))) throw new Error('Nur Owner koennen die Konfiguration aendern')
+          // BR6: Owner oder Prozessbegleitung; gespeichert wird im Dokument des Owners.
+          await verlangeEinrichten(libraryId, userEmail, 'Die Konfiguration ändern')
+          const speicherEmail = await speicherEmailFuerEinrichten(libraryId, userEmail)
           const library = await requireLibrary(userEmail, libraryId)
           const altChat = library.config?.chat as Record<string, unknown> | undefined
           const bereiche = wendeKonfigurationAn(altChat, { facetten, antwortregeln, varianten, bezeichnungen, chat, galerie })
@@ -150,7 +153,7 @@ export function registerKonfigurationTools(server: McpServer): void {
           const pruefung = validiereChatKonfiguration(neuChat)
           if (!pruefung.ok) throw new Error(formatiereChatKonfigurationFehler(pruefung.fehler))
           if (geaendert.length === 0) return jsonResult({ geaendert: [], modelle: m?.felder, hinweis: 'Nichts geaendert' })
-          const ok = await service.updateLibrary(userEmail, {
+          const ok = await service.updateLibrary(speicherEmail, {
             ...library,
             config: {
               ...library.config,

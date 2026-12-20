@@ -64,6 +64,18 @@ export interface LibraryMember {
    * `no-silent-fallbacks.mdc`.
    */
   localPathOverride?: string;
+  /**
+   * Zusatz „Prozessbegleitung“ (Vorhaben 5, Welle BR6; Owner-Entscheid
+   * 20.12.2026, Weg a): Diese Person redet mit UND haelt den Rahmen
+   * (Stufe `einrichten`: Facetten, Regeln, Vorlagen, Index, Golden Set,
+   * Nachbarn). Nie Gastgeben (Speicher, Zugaenge, Adresse, oeffentlich).
+   *
+   * Nur bei aktiver Rolle `co-creator` gueltig; das Setzen bei anderer Rolle
+   * wird abgelehnt (`setzeProzessbegleitung`). Fehlt das Feld, begleitet die
+   * Person nicht — der Bestand bleibt damit unveraendert. Eine neue Einladung
+   * (`addMember`) entfernt den Zusatz; der Owner vergibt ihn erneut.
+   */
+  prozessbegleitung?: boolean;
 }
 
 

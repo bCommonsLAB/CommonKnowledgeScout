@@ -10,6 +10,7 @@ const eigene = [
 const geteilte = [
   { id: 'wir', label: 'Klima', type: 'helfer', config: {}, accessRole: 'co-creator' },
   { id: 'die', label: 'Lesestoff', type: 'nextcloud', config: {}, accessRole: 'reader' },
+  { id: 'rahmen', label: 'Rahmen', type: 'onedrive', config: {}, accessRole: 'co-creator' },
 ]
 
 vi.mock('@/lib/services/library-service', () => ({
@@ -21,6 +22,9 @@ vi.mock('@/lib/services/library-service', () => ({
   },
 }))
 
+// BR6: In „rahmen“ hat die Person den Zusatz Prozessbegleitung.
+vi.mock('@/lib/repositories/library-prozessbegleitung', () => ({ darfEinrichten: async (id: string) => id === 'rahmen' }))
+
 import { bibliothekenDerPerson } from '@/lib/mcp/bibliotheken-liste'
 
 describe('bibliotheken_auflisten mit geteilten Libraries', () => {
@@ -30,7 +34,10 @@ describe('bibliotheken_auflisten mit geteilten Libraries', () => {
       ['ich', 'owner', ['lesen', 'mitgestalten', 'einrichten', 'owner']],
       ['wir', 'co-creator', ['lesen', 'mitgestalten']],
       ['die', 'reader', ['lesen']],
+      ['rahmen', 'co-creator', ['lesen', 'mitgestalten', 'einrichten']],
     ])
+    expect(liste[3]).toMatchObject({ prozessbegleitung: true })
+    expect(liste[1]).not.toHaveProperty('prozessbegleitung')
     // Gleicher Name einer geteilten Library kippt den Slug der eigenen nicht.
     expect(liste[0]).toMatchObject({ slug: 'klima', slugHerkunft: 'abgeleitet' })
     expect(liste[0]).not.toHaveProperty('slugKonflikt')

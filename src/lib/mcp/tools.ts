@@ -182,7 +182,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
         'Listet die KnowledgeScout-Libraries der Person: eigene UND geteilte (seit 2.131.0). Je Library: id, name, ' +
         'rolle (owner | co-creator | reader) und stufen — was die Person dort darf: lesen (Zuhoeren), mitgestalten ' +
         '(Mitreden: Inhalte aufnehmen, aendern, veroeffentlichen, entfernen), einrichten (Begleiten: Facetten, Regeln, ' +
-        'Vorlagen, Index; derzeit nur Owner), owner (Gastgeben: Speicher, Zugaenge, Adresse). Jedes Werkzeug verlangt ' +
+        'Vorlagen, Index; Owner und Prozessbegleitung), owner (Gastgeben: Speicher, Zugaenge, Adresse). prozessbegleitung: true ' +
+        '= Co-Creator, der zusaetzlich den Rahmen haelt (Stufe einrichten, seit 2.140.0). Jedes Werkzeug verlangt ' +
         'eine dieser Stufen. archivpflege=false: die Library fuehrt keine Archiv-Konventionen — stand_setzen, themen_setzen, ' +
         'erschliessung_block_schreiben, sitzungen_block_schreiben und sichten_regenerieren sind dort gesperrt. slug ist der Teil von ' +
         '[[@<slug>/<pfad>]], mit dem Dokumente auf diese Library verweisen (nur eigene Libraries); slugHerkunft gesetzt | ' +
