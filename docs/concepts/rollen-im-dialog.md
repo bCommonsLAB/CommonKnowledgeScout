@@ -1,8 +1,9 @@
 # Rollen in einer Library — erklärt als Gespräch
 
 Stand 20.12.2026, abgenommen vom Owner. Gilt für die MCP-Brücke seit
-Werkzeugsatz 2.131.0 (Vorhaben 5, Welle BR1); die Oberfläche folgt in
-späteren Wellen. Technische Grundlage: `src/lib/mcp/werkzeug-rechte.ts`.
+Werkzeugsatz 2.131.0 (Vorhaben 5, Welle BR1); die Prozessbegleitung seit
+2.140.0 (Welle BR6) in Brücke und Oberfläche. Technische Grundlage:
+`src/lib/mcp/werkzeug-rechte.ts`, `src/lib/repositories/library-prozessbegleitung.ts`.
 
 Diese Seite ist zugleich die Methode, mit der das Handbuch die Rechte
 erklärt: erst das Bild eines Gesprächs, dann was es in der Anwendung heißt.
@@ -31,12 +32,27 @@ sondern damit man sich auf den Inhalt konzentrieren kann.
 |---|:-:|:-:|:-:|:-:|
 | **Leserin** — hört zu | ✓ | | | |
 | **Co-Creator** — redet gleichberechtigt mit | ✓ | ✓ | | |
-| **Prozessbegleitung** — redet mit und hält den Rahmen *(geplant)* | ✓ | ✓ | ✓ | |
+| **Prozessbegleitung** — redet mit und hält den Rahmen | ✓ | ✓ | ✓ | |
 | **Owner** — Gastgeberin | ✓ | ✓ | ✓ | ✓ |
 
 Beim Inhalt sind Co-Creator und Owner **gleich**. Begleiten ist kein
-Vorrecht des Owners, sondern eine Aufgabe, die man übernehmen kann. Bis es
-die Rolle „Prozessbegleitung“ gibt, hält der Owner den Rahmen.
+Vorrecht des Owners, sondern eine Aufgabe, die man übernehmen kann. Die
+Prozessbegleitung ist **keine eigene Rolle**, sondern ein Zusatz an einer
+Co-Creator-Mitgliedschaft (Owner-Entscheid 20.12.2026, Weg a). Moderation
+(Tür und Ablauf eines Treffens: Zugriffsanfragen, Einladungen, QR-Code)
+bleibt davon getrennt und hält den Rahmen nicht.
+
+### Wie man die Prozessbegleitung vergibt
+
+Der Owner öffnet **Einstellungen → weSpace → Personen**. Bei jedem aktiven
+Co-Creator steht der Schalter „begleitet das Gespräch (Prozessbegleitung)“
+mit dem Satz „Redet mit und hält zusätzlich den Rahmen: Themen, Regeln,
+Vorlagen.“ Einschalten genügt; ein neuer Brücken-Schlüssel ist nicht nötig,
+die Brücke prüft bei jedem Aufruf die Person. Wer begleitet, sieht in den
+Einstellungen die Seiten zum Begleiten (Explore, Story, Fragen & Antworten,
+Suche & KI, Extraktion, DIVA, Agentensicht); die Seiten zum Gastgeben zeigen
+„Das macht die Gastgeberin (Owner)“. Eine neue Einladung der Person nimmt den
+Zusatz wieder weg.
 
 ## 3. Eine kleine Szene
 
@@ -77,7 +93,7 @@ Browser.
 |---|---|---|---|
 | `lesen` | Zuhören | jede Person mit Zugang | `ordner_listen`, `dokumente_auflisten`, `frage_stellen`, `konfiguration_lesen`, Verbrauch lesen |
 | `mitgestalten` | Mitreden | Owner, Co-Creators | `datei_anlegen`, `dokument_publizieren`, `bild_veroeffentlichen`, `loeschen`, `fragen_log` |
-| `einrichten` | Begleiten | Owner (später auch Prozessbegleitung) | `konfiguration_setzen`, `vorlage_schreiben`, `index_aktualisieren`, `golden_set_fahren` |
+| `einrichten` | Begleiten | Owner, Prozessbegleitung | `konfiguration_setzen`, `vorlage_schreiben`, `index_aktualisieren`, `golden_set_fahren` |
 | `owner` | Gastgeben | nur Owner | `speicher_verbindung_zuweisen`, `adresse_setzen`, `veroeffentlichung_setzen`, Instanzdaten |
 | `person` | — | jede angemeldete Person, ohne Library | `bibliotheken_auflisten`, `bruecke_info`, `bibliothek_anlegen` |
 
@@ -87,9 +103,10 @@ nennt je Library die Rolle und die Stufen, die die Person dort hat.
 
 ## 6. Was noch fehlt (ehrlich)
 
-- **Prozessbegleitung** gibt es als Rolle noch nicht. Zwei Wege sind offen:
-  ein Zusatz an der Mitgliedschaft eines Co-Creators („pflegt die Library
-  mit“) oder die heutige Rolle Moderator wird zur Prozessbegleitung.
+- **Prozessbegleitung** ist seit Welle BR6 gebaut (Zusatz an der
+  Co-Creator-Mitgliedschaft, siehe §2). Offen: an einer verbundenen Library
+  (Desktop-Gerät) richtet weiter nur ein, wem sie gehört; die Mindest-Freigabe
+  zählt vorerst zum Gastgeben (Owner-Prüfpunkt).
 - **Moderator** und **Mitwirkende** kommen über die Brücke heute nur durch
   `lesen`; `bibliotheken_auflisten` zeigt ihre Libraries noch nicht.
 - **Aufgabenbereiche am Schlüssel** (Welle BR2/BR3): Dann sieht eine Person,
@@ -103,5 +120,5 @@ nennt je Library die Rolle und die Stufen, die die Person dort hat.
   „Rollen-Rest“ (20.12.2026) zeigt die Galerie Publizieren, Entfernen und die
   Sammelaktionen nur Owner und Co-Creators (Rolle vom Server), und Vorlagen
   sind auch in der App Begleiten: anlegen, ändern, löschen, Import und Export
-  nur der Owner, lesen alle mit Zugang. „Fragen & Antworten“ erreichen
+  nur Owner und Prozessbegleitung (seit BR6), lesen alle mit Zugang. „Fragen & Antworten“ erreichen
   Co-Creators in den Einstellungen noch nicht.

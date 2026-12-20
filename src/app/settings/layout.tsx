@@ -2,11 +2,11 @@
 
 import { Separator } from '@ks/ui'
 import { SidebarNav, flattenNavItems, type SidebarNavGroup } from "@/components/settings/sidebar-nav"
-import { gruppenFuer, moderatorGroup, overviewItems } from "@/components/settings/settings-nav-gruppen"
+import { begleitungGroup, gruppenFuer, moderatorGroup, overviewItems, seiteFuerBegleitung } from "@/components/settings/settings-nav-gruppen"
+import { GeteiltHinweis, OwnerSeiteGesperrt } from "@/components/settings/begleitung-hinweis"
 import { useActiveLibraryId, useLibraries } from '@ks/shell/react'
 import { useMemo } from "react"
 import { usePathname } from "next/navigation"
-import { Info } from "lucide-react"
 import { useKsAdmin } from "@/hooks/use-ks-admin"
 import { useAuthCapabilities } from "@/lib/auth/client"
 
@@ -25,11 +25,16 @@ export default function Layout({ children }: LayoutProps) {
   const activeLibrary = libraries.find(lib => lib.id === activeLibraryId)
   const isCoCreator = activeLibrary?.accessRole === 'co-creator'
   const isModerator = activeLibrary?.accessRole === 'moderator'
+  // BR6: Co-Creator mit Zusatz Prozessbegleitung (vom Server) sieht die Begleiten-Seiten.
+  const begleitet = isCoCreator && activeLibrary?.prozessbegleitung === true
+  const gesperrt = begleitet && !!pathname && !seiteFuerBegleitung(pathname)
 
   // Sidebar zeigt NUR den Raum, fuer den sich der User entschieden hat —
   // auf der Uebersicht (/settings) uebernehmen die Karten die Navigation.
-  // Co-Creators sehen keine Settings-Tabs (Einstellungen liegen beim Owner).
+  // Co-Creators sehen keine Settings-Tabs (Einstellungen liegen beim Owner),
+  // ausser mit Zusatz Prozessbegleitung (BR6): dann die Begleiten-Seiten.
   const activeGroup = useMemo(() => {
+    if (begleitet && pathname && pathname !== "/settings") return begleitungGroup
     if (isCoCreator || !pathname || pathname === "/settings") return undefined
     // Moderatoren haben genau einen Verwaltungsbereich (E7)
     if (isModerator) return moderatorGroup
@@ -45,30 +50,14 @@ export default function Layout({ children }: LayoutProps) {
       }
     }
     return best?.group
-  }, [isCoCreator, isModerator, pathname, gruppen])
+  }, [begleitet, isCoCreator, isModerator, pathname, gruppen])
 
   const hasNav = activeGroup !== undefined
 
   return (
     <div className="flex flex-col h-full">
-      {/* Hinweis fuer Co-Creators */}
-      {isCoCreator && (
-        <div className="bg-blue-50 dark:bg-blue-950/30 border-b border-blue-200 dark:border-blue-800 px-6 py-4">
-          <div className="flex items-start gap-3 max-w-3xl">
-            <Info className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
-                Geteilte Bibliothek
-              </p>
-              <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
-                Diese Bibliothek wird von einem anderen Benutzer verwaltet.
-                Die Einstellungen koennen nur vom Owner geaendert werden.
-                Sie koennen im Archiv, Explore- und Story-Modus arbeiten.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Hinweis fuer Co-Creators (mit oder ohne Prozessbegleitung, BR6) */}
+      {isCoCreator && <GeteiltHinweis begleitet={begleitet} />}
 
       {/* Mobile Version */}
       <div className="md:hidden flex-1 overflow-y-auto">
@@ -83,7 +72,7 @@ export default function Layout({ children }: LayoutProps) {
           {hasNav && activeGroup && (
             <SidebarNav items={overviewItems} groups={[activeGroup]} />
           )}
-          <div className="mt-6">{children}</div>
+          <div className="mt-6">{gesperrt ? <OwnerSeiteGesperrt /> : children}</div>
         </div>
       </div>
 
@@ -106,7 +95,7 @@ export default function Layout({ children }: LayoutProps) {
                   <SidebarNav items={overviewItems} groups={[activeGroup]} />
                 </aside>
               )}
-              <div className="flex-1 min-w-0">{children}</div>
+              <div className="flex-1 min-w-0">{gesperrt ? <OwnerSeiteGesperrt /> : children}</div>
             </div>
           </div>
         </div>

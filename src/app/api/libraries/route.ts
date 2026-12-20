@@ -28,6 +28,7 @@ import { LibraryService } from '@/lib/services/library-service';
 import { auth, currentUser } from '@/lib/auth/server';
 import { getAuthCapabilities } from '@/lib/auth/capabilities';
 import { Library } from '@/types/library';
+import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung';
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 import { geoeffneteVerbundeneLibraries } from '@/lib/verbindung/verbundene-library-oeffnen'
 
@@ -124,11 +125,17 @@ export async function GET(request: NextRequest) {
       sharedLibraries,
       email,
     );
-    const sharedClientLibraries = sharedWithOverrides.map((lib, idx) => ({
-      ...lib,
-      isShared: true,
-      accessRole: sharedLibraries[idx].accessRole,
-      slug: lib.config?.publicPublishing?.slugName || undefined,
+    const sharedClientLibraries = await Promise.all(sharedWithOverrides.map(async (lib, idx) => {
+      const accessRole = sharedLibraries[idx].accessRole;
+      // BR6: Zusatz Prozessbegleitung vom Server, ueber dieselbe Pruefung wie Routen und Bruecke.
+      const prozessbegleitung = accessRole === 'co-creator' && (await darfEinrichten(lib.id, email));
+      return {
+        ...lib,
+        isShared: true,
+        accessRole,
+        ...(prozessbegleitung ? { prozessbegleitung: true } : {}),
+        slug: lib.config?.publicPublishing?.slugName || undefined,
+      };
     }));
     
     return NextResponse.json([...clientLibraries, ...sharedClientLibraries]);
@@ -180,6 +187,20 @@ export async function POST(request: NextRequest) {
     
     // Prüfe ob Library bereits existiert (anhand ID)
     const libraryService = LibraryService.getInstance();
+
+    // BR6 (Befund 20.12.2026): Gespeichert wird im Dokument der aufrufenden
+    // Person. Gehoert die Library-ID einer anderen Person, entstuende so eine
+    // Kopie im eigenen Konto — und die Person galt danach als Owner
+    // (`isOwner` prueft das eigene Dokument). Darum: fremde ID → 403.
+    // Co-Creators und Prozessbegleitung aendern Einstellungen ueber
+    // PATCH /api/libraries/[id], das in das Dokument des Owners schreibt.
+    const istEigene = (await libraryService.getUserLibraries(email)).some((lib) => lib.id === libraryData.id);
+    if (!istEigene && (await libraryService.getLibraryById(libraryData.id))) {
+      return NextResponse.json(
+        { error: 'Diese Library gehört einer anderen Person — Name, Speicher und Verbindung ändert nur der Owner.', code: 'stufe_owner' },
+        { status: 403 },
+      );
+    }
     const existingLibrary = await libraryService.getLibrary(email, libraryData.id);
     
     // Neue Libraries bekommen die vollstaendige Shadow-Twin-Config:

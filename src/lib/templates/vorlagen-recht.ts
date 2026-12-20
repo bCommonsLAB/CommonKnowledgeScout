@@ -4,9 +4,9 @@
  *
  * Owner-Entscheid 20.12.2026: Vorlagen gehoeren zum Begleiten (Stufe
  * `einrichten`, `docs/concepts/rollen-im-dialog.md`), wie auf der Bruecke
- * `vorlage_schreiben` und `vorlage_uebernehmen`. Bis eine Prozessbegleitung
- * existiert, kommt nur der Owner durch (`isLibraryOwner`, dieselbe Pruefung
- * wie die Weiche fuer `einrichten`).
+ * `vorlage_schreiben` und `vorlage_uebernehmen`. Seit BR6 kommen Owner und
+ * Prozessbegleitung durch (`darfEinrichten`, dieselbe Pruefung wie die Weiche
+ * fuer `einrichten`).
  *
  * Lesen darf, wer die Library lesen darf (`getLibrary`: Owner, Mitglieder
  * jeder Rolle, freigegebene Zugriffsanfrage). Bei einer oeffentlichen Library
@@ -20,7 +20,8 @@
 import 'server-only'
 import { NextResponse } from 'next/server'
 import { LibraryService } from '@/lib/services/library-service'
-import { isLibraryOwner } from '@/lib/repositories/library-members-repo'
+import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung'
+import { einrichtenFehlertext } from '@/lib/library-access/einrichten-recht'
 
 export type VorlagenStufe = 'lesen' | 'einrichten'
 
@@ -37,7 +38,7 @@ export async function hatVorlagenStufe(stufe: VorlagenStufe, userEmail: string, 
     case 'lesen':
       return darfLesen(userEmail, libraryId)
     case 'einrichten':
-      return isLibraryOwner(libraryId, userEmail)
+      return darfEinrichten(libraryId, userEmail)
     default: {
       const unbekannt: never = stufe
       throw new Error(`Unbekannte Stufe fuer Vorlagen: ${String(unbekannt)}`)
@@ -55,7 +56,7 @@ export async function vorlagenRechtAntwort(stufe: VorlagenStufe, userEmail: stri
   if (stufe === 'einrichten' && (await darfLesen(userEmail, libraryId))) {
     return NextResponse.json(
       {
-        error: 'Vorlagen anlegen, ändern und löschen gehört zum Begleiten der Library (Stufe „einrichten“) — das liegt derzeit beim Owner.',
+        error: einrichtenFehlertext('Vorlagen anlegen, ändern und löschen'),
         code: 'stufe_einrichten',
       },
       { status: 403 },

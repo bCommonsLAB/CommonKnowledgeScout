@@ -264,6 +264,12 @@ export interface ClientLibrary {
    * - 'reader': Nur Lese-Zugriff (ueber Einladung/Access Request)
    */
   accessRole?: 'owner' | 'co-creator' | 'contributor' | 'moderator' | 'reader';
+  /**
+   * Vorhaben 5, BR6: Co-Creator mit Zusatz Prozessbegleitung — darf die
+   * Library einrichten (Facetten, Regeln, Vorlagen, Index), nie Gastgeben.
+   * Nur bei `accessRole: 'co-creator'`; fehlt = begleitet nicht.
+   */
+  prozessbegleitung?: boolean;
 
   /**
    * Was mit dieser Library hier geht (Welle H2). Gesetzt fuer Libraries an

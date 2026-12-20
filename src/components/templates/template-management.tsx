@@ -116,10 +116,12 @@ export function TemplateManagement() {
 
   // Library und Storage
   const activeLibrary = useActiveLibrary()
-  // Vorlagen = Begleiten (Stufe „einrichten“, Owner-Entscheid 20.12.2026),
-  // derzeit nur der Owner. Rolle vom Server (`accessRole` aus /api/libraries;
-  // fehlt sie, ist es die eigene Library). Die Routen pruefen selbst.
-  const darfEinrichten = (activeLibrary?.accessRole ?? 'owner') === 'owner'
+  // Vorlagen = Begleiten (Stufe „einrichten“, Owner-Entscheid 20.12.2026):
+  // Owner und Prozessbegleitung (BR6). Rolle vom Server (`accessRole` und
+  // `prozessbegleitung` aus /api/libraries; fehlt die Rolle, ist es die eigene
+  // Library). Die Routen pruefen selbst.
+  const rolle = activeLibrary?.accessRole ?? 'owner'
+  const darfEinrichten = rolle === 'owner' || (rolle === 'co-creator' && activeLibrary?.prozessbegleitung === true)
   const libraryStatus = useLibraryStatus()
   const { 
     provider: providerInstance, 
@@ -1309,7 +1311,7 @@ IMPORTANT: Your response must be a valid JSON object where each key corresponds 
 
       {!darfEinrichten && (
         <p className="text-sm text-muted-foreground">
-          Vorlagen lesen alle mit Zugang. Anlegen, ändern und löschen gehört zum Begleiten der Library und liegt derzeit beim Owner.
+          Vorlagen lesen alle mit Zugang. Anlegen, ändern und löschen gehört zum Begleiten der Library: das machen der Owner und die Prozessbegleitung.
         </p>
       )}
 
