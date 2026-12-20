@@ -48,14 +48,33 @@ export function anhangReihenfolge(meta: Record<string, unknown>): AnhangReihenfo
   throw new Error(`attachments_order: "${String(wert)}" ist unbekannt — erlaubt: slides_first, source_files, none`)
 }
 
+/** `attachments_order: none` — eine Pruefung fuer Vorlage und Ingest (`externe-anhang-adresse.ts`). */
+export { originaleAbgeschaltet } from '@/lib/templates/externe-anhang-adresse'
+
+export interface AnhaengeOhneOriginale {
+  /** `attachments_url` nur mit Web-Adressen */
+  urls: unknown[]
+  /** `attachments_names` passend gekuerzt; undefined, wenn die Namen nicht zuzuordnen waren */
+  names: unknown[] | undefined
+  /** Gesperrte Eintraege (Dateinamen, Fragment-Pfade) */
+  gesperrt: string[]
+}
+
 /**
- * True bei `attachments_order: none`: Dann geht kein Original in die Medienablage —
- * weder Anhaenge aus den Quellen noch das Dokument selbst, wenn es ein PDF ist
- * (sonst stuende es als `url` im Blob). Wirft nicht: Ein unbekannter Wert meldet
- * `anhangReihenfolge` im Ereignis `attachments_source`.
+ * Bei `attachments_order: none` traegt `attachments_url` nur Web-Adressen. Ein Dateiname
+ * (`Bericht.pdf`) oder Fragment-Pfad wuerde sonst im Ingest in die Medienablage gehoben —
+ * er wird gesperrt und gemeldet. `attachments_names` wird an denselben Stellen gekuerzt;
+ * sind beide Listen nicht gleich lang, faellt sie weg (die Ansicht beschriftet dann aus
+ * der Adresse), statt Namen falschen Adressen zuzuordnen.
  */
-export function originaleAbgeschaltet(meta: Record<string, unknown>): boolean {
-  return meta['attachments_order'] === 'none'
+export function anhaengeOhneOriginale(urls: unknown, names: unknown): AnhaengeOhneOriginale {
+  const liste: unknown[] = Array.isArray(urls) ? urls : typeof urls === 'string' && urls.trim() !== '' ? [urls] : []
+  const behalten = liste.map((u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim()))
+  const gesperrt = liste.filter((u, i) => !behalten[i]).map((u) => (typeof u === 'string' ? u : JSON.stringify(u)))
+  const neueUrls = liste.filter((_u, i) => behalten[i])
+  if (!Array.isArray(names)) return { urls: neueUrls, names: undefined, gesperrt }
+  if (names.length !== liste.length) return { urls: neueUrls, names: gesperrt.length > 0 ? undefined : names, gesperrt }
+  return { urls: neueUrls, names: names.filter((_n, i) => behalten[i]), gesperrt }
 }
 
 /** `_source_files` aus dem Frontmatter als Namensliste (Liste oder JSON-Text); wirft, wenn sie fehlt. */

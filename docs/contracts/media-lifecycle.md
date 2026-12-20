@@ -16,8 +16,9 @@ In der **Lesersicht** (`docMetaJson`) entstehen Blob-URLs erst bei Ingestion & P
 Library die Originale ihrer Quellen nicht speichern, trägt `attachments_url` die Adresse des
 Originals im Netz, zusammen mit dem Ingest-Schalter `attachments_order: none` (keine Anhänge
 aus den Quellen und kein Original-PDF als `url` in der Medienablage; Bilder wie Cover und Folien
-sind keine Originale und gehen weiter hoch). Gültig ist eine `http(s)`-Adresse nur, wenn sie
-**wörtlich im Material** steht, das an die Vorlage ging; sonst bleibt sie ein Phantom
+sind keine Originale und gehen weiter hoch). Mit `none` trägt `attachments_url` nur Adressen: Ein
+Dateiname oder Fragment-Pfad dort wird vor dem Upload gesperrt und gemeldet (`anhaengeOhneOriginale`). Gültig ist eine `http(s)`-Adresse nur mit diesem Schalter (festes Feld der Vorlage)
+und nur, wenn sie **wörtlich im Material** steht, das an die Vorlage ging; sonst bleibt sie ein Phantom
 (`externe-anhang-adresse.ts`, `validateMediaExistence(…, quelltext)`). Der Ingest lässt solche
 Einträge unverändert und lädt sie nicht hoch. Cover, Galerie- und Personenbilder bleiben streng:
 Dort ist jede Adresse ein Phantom. Der unsichtbare Such-Anhang mit den Transkripten

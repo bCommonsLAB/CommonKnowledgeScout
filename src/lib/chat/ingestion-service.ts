@@ -24,7 +24,7 @@ import { COVER_QUELLE_TEXT, coverAufloesung, coverAusQuellenErlaubt, istCoverAus
 import { coverKandidatAusMedienliste } from '@/lib/ingestion/cover-aus-medienliste'
 import { frontmatterDateiHerkunft } from '@/lib/ingestion/cover-herkunft'
 import { medienVerzeichnisAusFragmenten } from '@/lib/ingestion/medien-verzeichnis'
-import { anhaengeAusQuellen, anhangReihenfolge, ersetzePdfLinks, originaleAbgeschaltet, quelldateienAusMeta } from '@/lib/ingestion/anhaenge-aus-quellen'
+import { anhaengeAusQuellen, anhaengeOhneOriginale, anhangReihenfolge, ersetzePdfLinks, originaleAbgeschaltet, quelldateienAusMeta } from '@/lib/ingestion/anhaenge-aus-quellen'
 import { haengeAnhaengeAn, ladeUntertitelAnhaenge, untertitelAnhangErlaubt } from '@/lib/ingestion/untertitel-anhang'
 import { entscheideSlug, ladeBestehendenSlug } from '@/lib/ingestion/adresse-bewahren'
 import { anhangPageSpans, markiereAnhangChunks } from '@/lib/ingestion/source-appendix-chunks'
@@ -767,8 +767,23 @@ export class IngestionService {
               || (typeof vorhandeneAnhaenge === 'string' && vorhandeneAnhaenge.trim() === '')
             const reihenfolge = anhangReihenfolge(metaEffective)
             if (reihenfolge === 'none') {
+              // Nur Web-Adressen bleiben; ein Dateiname wuerde unten in die Medienablage gehoben.
+              // Vor der Medien-Aufloesung, sonst wird ein Fragment-Name schon hier zur Blob-Adresse.
+              const ohneOriginale = anhaengeOhneOriginale(docMetaJsonObj.attachments_url, docMetaJsonObj.attachments_names)
+              if (ohneOriginale.gesperrt.length > 0) {
+                docMetaJsonObj.attachments_url = ohneOriginale.urls
+                if (ohneOriginale.names === undefined) delete docMetaJsonObj.attachments_names
+                else docMetaJsonObj.attachments_names = ohneOriginale.names
+                FileLogger.warn('ingestion', 'Dateinamen in attachments_url gesperrt (attachments_order: none)', { fileId, gesperrt: ohneOriginale.gesperrt })
+              }
               FileLogger.info('ingestion', 'Anhaenge aus Quellen abgeschaltet (attachments_order: none)', { fileId })
-              if (jobId) await emitIngestTraceEvent(repo, jobId, 'attachments_source', { anzahl: 0, grund: 'attachments_order: none' })
+              if (jobId) {
+                await emitIngestTraceEvent(repo, jobId, 'attachments_source', {
+                  anzahl: 0,
+                  grund: 'attachments_order: none',
+                  ...(ohneOriginale.gesperrt.length > 0 ? { gesperrt: ohneOriginale.gesperrt } : {}),
+                })
+              }
             } else if (anhaengeLeer) {
               // Schalter attachments_order: source_files — Reihenfolge der Sammeldatei statt „Folien zuerst".
               const anhaenge = anhaengeAusQuellen(await ladeQuellenTwins(), reihenfolge === 'source_files' ? quelldateienAusMeta(metaEffective) : undefined)

@@ -61,3 +61,15 @@ describe('istBelegteExterneAdresse', () => {
     expect(istBelegteExterneAdresse('attachments_url', original.toUpperCase(), quelltext)).toBe(false)
   })
 })
+
+describe('originaleAbgeschaltet — Validator nur mit Schalter gelockert', () => {
+  it('nur der Wert none schaltet; Vorlagen ohne Schalter bleiben streng', async () => {
+    const { originaleAbgeschaltet } = await import('@/lib/templates/externe-anhang-adresse')
+    expect(originaleAbgeschaltet({ attachments_order: 'none' })).toBe(true)
+    expect(originaleAbgeschaltet({ attachments_order: 'source_files' })).toBe(false)
+    expect(originaleAbgeschaltet({})).toBe(false)
+    // Ohne Schalter gibt phase-template keinen Quelltext weiter → Adresse bleibt Phantom
+    const r = validateMediaExistence({ attachments_url: [original] }, verfuegbar, config, undefined)
+    expect(r.cleanedMeta.attachments_url).toEqual([])
+  })
+})

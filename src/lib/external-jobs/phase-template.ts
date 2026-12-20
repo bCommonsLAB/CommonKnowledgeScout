@@ -1046,8 +1046,12 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
         const availableMedia = Array.isArray(sourceContext.availableMedia)
           ? (sourceContext.availableMedia as Parameters<typeof validateMediaExistence>[1])
           : []
-        // Quelltext: Eine Original-Adresse in attachments_url bleibt nur, wenn sie woertlich im Material steht.
-        const validationResult = validateMediaExistence(rawMetaFromLlm, availableMedia, mediaConfig, extractedText || '')
+        // Original-Adressen in attachments_url nur mit attachments_order: none (festes Feld der Vorlage
+        // oder Antwort des Modells) und nur, wenn sie woertlich im Material stehen. Ohne Schalter bleibt
+        // der Validator streng — sonst entfiele bei bestehenden Vorlagen der Anhang aus den Quellen.
+        const { originaleAbgeschaltet } = await import('@/lib/templates/externe-anhang-adresse')
+        const ohneOriginale = originaleAbgeschaltet({ ...extractFixedFieldsFromTemplate(templateContentFinal), ...rawMetaFromLlm })
+        const validationResult = validateMediaExistence(rawMetaFromLlm, availableMedia, mediaConfig, ohneOriginale ? (extractedText || '') : undefined)
         if (Object.keys(validationResult.report.externAngenommen).length > 0) {
           bufferLog(jobId, {
             phase: 'transform_validate',

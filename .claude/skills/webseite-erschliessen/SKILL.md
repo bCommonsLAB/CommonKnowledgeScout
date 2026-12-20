@@ -109,7 +109,8 @@ und `attachments_order: source_files` als feste Felder der Vorlage.
 Darf die Library die Originale nicht speichern: `attachments_order: none`
 (nichts aus den Quellen in die Medienablage) und `attachments_url` mit den
 Original-Adressen aus dem Material — eine Adresse gilt nur, wenn sie wörtlich
-im Material steht (ab 2.131.0).
+im Material steht (ab 2.131.0). Ein Dateiname in `attachments_url` wird bei
+`none` gesperrt, nicht hochgeladen.
 
 ## Ablauf über die Brücke
 

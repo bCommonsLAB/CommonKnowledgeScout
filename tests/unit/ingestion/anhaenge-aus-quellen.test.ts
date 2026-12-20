@@ -92,4 +92,17 @@ describe('Reihenfolge der Sammeldatei (attachments_order: source_files)', () => 
     expect(() => quelldateienAusMeta({})).toThrow('nennt keine _source_files')
     expect(quelldateienAusMeta({ _source_files: ['a.pdf'] })).toEqual(['a.pdf'])
   })
+
+  it('none: attachments_url behaelt nur Web-Adressen, Namen an denselben Stellen', async () => {
+    const { anhaengeOhneOriginale } = await import('@/lib/ingestion/anhaenge-aus-quellen')
+    const a = 'https://cdn.example.org/a.pdf'
+    expect(anhaengeOhneOriginale(['Bericht.pdf', a, '_Q.pdf/img-0.jpeg'], ['Bericht', 'A', 'Bild'])).toEqual({
+      urls: [a], names: ['A'], gesperrt: ['Bericht.pdf', '_Q.pdf/img-0.jpeg'],
+    })
+    expect(anhaengeOhneOriginale([a], undefined)).toEqual({ urls: [a], names: undefined, gesperrt: [] })
+    expect(anhaengeOhneOriginale('Bericht.pdf', undefined)).toEqual({ urls: [], names: undefined, gesperrt: ['Bericht.pdf'] })
+    // Namen nicht zuzuordnen: fallen weg statt falsch zu beschriften
+    expect(anhaengeOhneOriginale(['Bericht.pdf', a], ['nur einer'])).toEqual({ urls: [a], names: undefined, gesperrt: ['Bericht.pdf'] })
+    expect(anhaengeOhneOriginale(null, null)).toEqual({ urls: [], names: undefined, gesperrt: [] })
+  })
 })

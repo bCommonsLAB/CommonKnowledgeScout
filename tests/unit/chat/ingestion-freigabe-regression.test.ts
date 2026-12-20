@@ -176,4 +176,12 @@ describe('attachments_order: none — kein Original in die Medienablage (20.12.2
     // Bilder (Cover aus Seite 1, Folien) sind keine Originale und gehen weiter hoch.
     expect(r.docMeta.coverImageUrl).toBe('https://blob/lib/books/q1/cover.jpeg')
   })
+
+  it('Dateinamen in attachments_url werden gesperrt, nicht hochgeladen; Adressen bleiben', async () => {
+    const adresse = 'https://cdn.example.org/doc/Original.pdf'
+    const r = await lauf('oeffentlich', { attachmentsOrder: 'none', anhaenge: `["Flyer.pdf","${adresse}"]` })
+    expect(r.uploads.pdf).toEqual([])
+    expect(r.docMeta.attachments_url).toEqual([adresse])
+    expect(r.docMeta.attachments_names).toEqual(['Original.pdf'])
+  })
 })
