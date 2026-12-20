@@ -269,7 +269,14 @@ export async function loadShadowTwinMarkdown(
           }
         }
 
-        return { ...result, loadedArtifactKind: 'transcript' as const }
+        // Welle Q1: Datei mit `original_url` — das Transkript ihres Originals am Twin
+        // geht als Material mit (Volltext), das Frontmatter bleibt das der Datei.
+        const { materialMitVolltext } = await import('@/lib/volltext/volltext-material')
+        const material = await materialMitVolltext({ libraryId: job.libraryId, sourceId: sourceItemId, markdown: result.markdown, meta: result.meta })
+        if (material.volltext) {
+          FileLogger.info('phase-shadow-twin-loader', 'Volltext des Originals als Material angehaengt', { jobId, sourceItemId })
+        }
+        return { ...result, markdown: material.markdown, loadedArtifactKind: 'transcript' as const }
       }
     }
 

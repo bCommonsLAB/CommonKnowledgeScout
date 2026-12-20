@@ -56,6 +56,9 @@ async function onTimeout(jobId: string, entry: WatchdogEntry): Promise<void> {
     await repo.appendLog(jobId, { phase: 'failed', message: `Keine Rückmeldung vom Worker seit ${Math.floor(entry.timeoutMs / 1000)}s (Timeout)` });
     // Status setzen
     await repo.setStatus(jobId, 'failed', { error: { code: 'timeout', message: 'Worker-Timeout', details: { idleMs: entry.timeoutMs } } });
+    // Welle Q1: Volltext-Job — der Fehlschlag steht auch an der Datei (wirft nie).
+    const { vermerkeVolltextFehlschlagFuerJob } = await import('@/lib/volltext/volltext-abschluss');
+    await vermerkeVolltextFehlschlagFuerJob(repo, jobId, `timeout: Keine Rueckmeldung seit ${Math.floor(entry.timeoutMs / 1000)}s`);
     // Live-Event
     getJobEventBus().emitUpdate(entry.ctx.userEmail, {
       type: 'job_update',

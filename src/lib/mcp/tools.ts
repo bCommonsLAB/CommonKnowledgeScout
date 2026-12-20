@@ -35,6 +35,7 @@ import {
   resolveScope,
 } from './tool-shared'
 import { registerErschliessenTools } from './tools-erschliessen'
+import { registerVolltextTools } from './tools-volltext'
 import { registerTransformationTool } from './tools-transformation'
 import { registerVorbereitenTool } from './tools-vorbereiten'
 import { registerVorlegenTool } from './tools-vorlegen'
@@ -99,6 +100,8 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
   registerOrdnerTools(server)
   registerStorageTools(server)
   registerErschliessenTools(server)
+  // Welle Q1: Volltext ueber die Adresse, Transkript umhaengen.
+  registerVolltextTools(server)
   registerTransformationTool(server)
   registerVorbereitenTool(server)
   registerVorlegenTool(server)

@@ -349,22 +349,24 @@ wurden, ist nicht festgehalten; sie bleiben bis zur Durchsicht stehen.
   mehrsprachige Quellen; braucht vorher ein Konzept im Archiv.
 
 **Originale über die Adresse (Welle Q1, Konzept „Originale verarbeiten,
-ablegen und zeigen" im Archiv, 20.12.2026) — angehalten an der Stopp-Bedingung:**
+ablegen und zeigen" v6 im Archiv, 20.12.2026) — gebaut, Abnahme offen (PR #634):**
 
-- Gemacht (20.12.): Träger erkennen (`original_urls`, flache Liste, jede
-  Abweichung ein Befund), Original nur in den Arbeitsspeicher laden mit
-  eingeordnetem Grund (HTTP-Status, HTML statt Datei, 0 Bytes, Typ,
-  Zeitgrenze, gesperrte Adresse), Drosselung je Host und Wiederholung
-  (`src/lib/volltext/`). Noch nicht verdrahtet.
+- Entschieden (Konzept v6 §15): eine Datei je Dokument, Feld `original_url`
+  mit genau einer Adresse; Liste, mehrere Adressen, altes `original_urls`
+  sind Befunde. Kein neuer Artefakt-Schlüssel: das Transkript liegt mit dem
+  bestehenden Schlüssel `(Quelle, transcript)` am Twin der Markdown-Datei.
+- Gebaut (20.12.): `volltext_erschliessen` (`mitgestalten`): je Datei
+  `fulltext_status: requested`, Job lädt das Original nur in den
+  Arbeitsspeicher (`sichererAbruf`, Drossel je Host, Wiederholung) und
+  schickt es an Mistral OCR; danach `done` oder `failed` mit
+  `fulltext_error` im Frontmatter der Datei selbst (zeilengenau, der Rest
+  bleibt Byte für Byte). `transkript_umhaengen` überträgt vorhandene
+  PDF-Transkripte an die Dokument-Datei, ohne neuen OCR-Lauf. Transformation
+  und Such-Anhang lesen den Volltext mit (`src/lib/volltext/`).
 - Befund: `POST /api/pdf/process-url` des Secretary kennt kein Mistral OCR;
-  KnowledgeScout holt das Original selbst und schickt es wie heute.
-- Angehalten: „je Adresse ein Transkript am Twin des Trägers" braucht einen
-  zweiten Schlüssel neben dem einen Transkript je Quelle
-  (`shadow-twin-contracts` §1, Twin-Dokument, Dateinamen, Sync-Engine).
-  Varianten zur Entscheidung im PR der Welle.
-- Geplant nach dem Entscheid: Transkript am Träger, `fulltext_status`,
-  Transformation und Such-Anhang, Werkzeug „Volltext erschließen"
-  (`mitgestalten`), Abnahme laut Handover.
+  KnowledgeScout holt das Original selbst (Trace `original_ueber_adresse`).
+- Geplant: Abnahme laut Handover an der Test-Library; Owner-Entscheide im
+  PR; danach Welle Q2.
 
 ## Zwischenschnitt · Speicher-Verbindungen und Library-Anlage — erledigt, A4 in „Zusammenarbeit in Stufen"
 

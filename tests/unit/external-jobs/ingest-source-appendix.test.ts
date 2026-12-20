@@ -201,3 +201,20 @@ describe('buildSourceAppendix — Einzelquelle', () => {
     expect(await buildSourceAppendix(args(provider, { template: 't' }))).toBeNull()
   })
 })
+
+describe('buildSourceAppendix — Datei mit original_url (Welle Q1)', () => {
+  it('haengt den Volltext des Originals an, auch wenn die Datei 1:1 ingestiert wird', async () => {
+    const { provider } = speicher()
+    transkripte.set('karte', '---\nkind: transcript\n---\nVolltext des Originals.')
+    const anhang = await buildSourceAppendix({ ...args(provider, { original_url: 'https://example.org/a.pdf' }), ingestedIsTransformation: false })
+    expect(anhang?.sections.map((s) => s.title)).toEqual(['Anhang 1: karte.md (Transkript)'])
+    expect(anhang?.markdown).toContain('Volltext des Originals.')
+  })
+
+  it('haengt nichts an ohne Transkript oder bei einer Liste statt einer Adresse', async () => {
+    const { provider } = speicher()
+    expect(await buildSourceAppendix({ ...args(provider, { original_url: 'https://example.org/a.pdf' }), ingestedIsTransformation: false })).toBeNull()
+    transkripte.set('karte', 'Volltext.')
+    expect(await buildSourceAppendix({ ...args(provider, { original_url: ['https://a.org/1.pdf', 'https://a.org/2.pdf'] }), ingestedIsTransformation: false })).toBeNull()
+  })
+})

@@ -53,7 +53,7 @@ describe('Stufe und Annotationen passen zusammen', () => {
 
   it('Netzabrufe tragen openWorldHint, sonst niemand', () => {
     const offen = [...WERKZEUG_RECHTE].filter(([, e]) => e.art.openWorldHint).map(([n]) => n).sort()
-    expect(offen).toEqual(['datei_von_adresse_holen', 'playlist_erschliessen', 'seite_lesen', 'webseite_erschliessen'])
+    expect(offen).toEqual(['datei_von_adresse_holen', 'playlist_erschliessen', 'seite_lesen', 'volltext_erschliessen', 'webseite_erschliessen'])
   })
 })
 
