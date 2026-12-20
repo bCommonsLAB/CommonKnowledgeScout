@@ -401,6 +401,14 @@ Abnahme offen:**
   `source_url` (O-Q6). Befunde im Ingest-Ergebnis und in `seite_pruefen`;
   Hinweise in `volltext_erschliessen` (O-Q11) und `webseite_erschliessen`
   (O-Q12). Brücke 2.134.0.
+- Gebaut (20.12., Welle Q2-Sichtbarkeit, vor der Abnahme, 2.135.0):
+  `dokument_lesen` zeigt unter `original` Anzeige, „Original öffnen“, den
+  Knopf zu `url` und die Fundstelle nach derselben Regel wie die Ansicht;
+  `dokumente_auflisten` mit `lesersicht` je Zeile ja/nein. `job_status` hat
+  das Feld `originale` (Einstellungen mit Herkunft, PDF hochgeladen ja/nein
+  mit Grund, zurückgehaltene Anhänge) aus drei neuen Ingest-Ereignissen.
+  Offen zur Abnahme: Bei Freigabe `intern` bleibt der Name der Fundstelle
+  (`source`) stehen, nur die Adressen fallen weg (O-Q6 nennt `source_url`).
 - Geplant: Abnahme laut Handover; Welle Q3 (ordnerweise veröffentlichen,
   Erschließungsstand, Aktion „Volltext erschließen" im Frontend); eigene Welle
   für die Tonspur über die Adresse; Bestand der Kopien aufräumen nur mit

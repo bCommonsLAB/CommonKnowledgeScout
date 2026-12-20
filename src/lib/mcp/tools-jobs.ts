@@ -16,6 +16,7 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { befundeFuerJob } from './job-befunde'
 import { ereignisseAusTrace } from './job-ereignisse'
+import { originaleAusEreignissen } from './job-originale'
 import { fehlerBlock } from './job-fehler-details'
 import { zaehleKuerzlichGescheitert } from './job-liste-ehrlich'
 import { beschreibeSchritte, uebersprungenHinweis } from './job-schritte'
@@ -51,6 +52,9 @@ export function registerJobTools(server: McpServer): void {
         '(host, bytes, sha256, versuche) bzw. original_ueber_adresse_gescheitert (grund, status), fehlerCode original_<grund> ' +
         'und fehlerDetails mit HTTP-Status; Such-Anhang: ingest_anhang_entscheidung (anhang, quelle) und ingest_anhang_chunks ' +
         '(anhangChunks von gesamt, quellen, zeichen). Ein bestellter Template-Skip (Index-Lauf) ist kein Befund. ' +
+        'ORIGINALE (Q2): `originale` fasst zusammen, was der Ingest zum Original entschieden hat — storage und display mit ' +
+        'Herkunft, freigabe, kopieInWebSpeicher, seitenbilderInWebSpeicher, linkZumOriginal, pdf { hochgeladen, grund, warum } und ' +
+        'anhaengeZurueckgehalten (null ohne Ingest); Ereignisse originale_entscheidung, original_pdf, originale_anhaenge. ' +
         'Die Durchsicht laeuft bei jeder Buch-Vorlage ' +
         '(chapters_from_source: true), sobald die Antwort chapters traegt — auch wenn das Werk in EINEN Aufruf passte. Damit ' +
         'ist ein Fehlschlag OHNE Blick in die Datenbank zu analysieren. Liest nur.',
@@ -91,6 +95,8 @@ export function registerJobTools(server: McpServer): void {
             return hinweis ? { nichtsGeschrieben: hinweis } : {}
           })(),
           befunde,
+          // Welle Q2-Sichtbarkeit: hochgeladen ja/nein und warum, ohne Blick in die Galerie.
+          originale: originaleAusEreignissen(ereignisse),
           ereignisse,
           fehler: job.error?.message ?? null,
           // Welle Q1-Sichtbarkeit: Der Code (z. B. original_http_status) sagt, WELCHE Wand es war.

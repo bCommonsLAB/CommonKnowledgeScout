@@ -29,7 +29,10 @@ export function registerDokumentLesenTool(server: McpServer): void {
         'Liest EIN Meta-Dokument des Index (die Lesersicht, nicht das Twin-Frontmatter): Titel, Typ, ' +
         'Veroeffentlichungs-Stand, coverImageUrl/coverThumbnailUrl, Anhaenge als Paare (Name, Adresse), ' +
         'folien { anzahl, mitAdresse, ohneAdresse: [Seitenzahlen] }, Anzahl Galeriebilder, upsertedAt und ' +
-        'galerieAdresse (/explore/<slug>?doc=…) oder null mit Grund. Formen, die nicht passen (slides als ' +
+        'galerieAdresse (/explore/<slug>?doc=…) oder null mit Grund. original (Q2) nach derselben Regel wie Buch- und ' +
+        'Sitzungsansicht: anzeige (link | copy | none), originalOeffnen (Adresse des Knopfs „Original öffnen“ oder null), ' +
+        'url { adresse, art: pdf | quelle } (Knopf „PDF öffnen“ bzw. „Quelle öffnen“) und fundstelle { beschriftung, adresse } ' +
+        'oder null. Ob ein PDF hochgeladen wurde, sagt job_status (originale.pdf). Formen, die nicht passen (slides als ' +
         'Text), stehen in hinweise. Damit ist das Pruefkriterium einer Welle ueber die Bruecke lesbar, ' +
         'ohne Blick in Galerie oder Datenbank. Kein Markdown-Body (artefakt_lesen). Liest nur.',
       inputSchema: {
