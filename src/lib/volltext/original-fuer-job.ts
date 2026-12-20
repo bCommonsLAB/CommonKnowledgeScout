@@ -25,6 +25,7 @@ import { FileLogger } from '@/lib/debug/logger'
 import { ladeOriginal, type OriginalAbruf } from './original-abruf'
 import { HostDrossel, abrufMitWiederholung, hostVon } from './host-drossel'
 import { vermerkeVolltextFehlschlag } from './volltext-abschluss'
+import type { EreignisEingabe } from '@/lib/repositories/external-jobs-ablaeufe'
 
 /** Eine Drossel je Server-Prozess: Jobs desselben Hosts teilen sie (Abruf-Praxis 19.12.). */
 declare const global: typeof globalThis & { __volltextDrossel?: HostDrossel }
@@ -37,7 +38,12 @@ function gemeinsameDrossel(): HostDrossel {
 const ERLAUBT_IN_Q1 = 'application/pdf'
 
 export type OriginalFuerJob =
-  | { ok: true; blob: Blob; mimeType: string; dateiname: string }
+  /**
+   * `ereignis` schreibt die Start-Route ERST nach `initializeTrace`: das setzt
+   * `trace.events` zurueck und haette ein frueher geschriebenes Ereignis
+   * geloescht (Befund Abnahme Q1-Sichtbarkeit, 20.12.2026).
+   */
+  | { ok: true; blob: Blob; mimeType: string; dateiname: string; ereignis: EreignisEingabe }
   | { ok: false; code: string; meldung: string }
 
 /** Laedt das Original eines Volltext-Jobs; ein Fehlschlag ist am Job und an der Datei vermerkt. */
@@ -85,18 +91,18 @@ export async function ladeOriginalFuerJob(args: {
 
   // Hier ist der Abruf gelungen und PDF (der Zweig oben hat alles andere beendet).
   const geladen = ergebnis as Extract<typeof ergebnis, { ok: true }>
-  await repo.traceAddEvent(jobId, {
-    spanId: 'preprocess', name: 'original_ueber_adresse',
-    message: 'Original ueber die Adresse in den Arbeitsspeicher geladen; es wird nicht abgelegt (weder Ordner noch Web-Speicher)',
-    attributes: {
-      host, bytes: geladen.bytes, sha256: geladen.sha256, mimeType: geladen.mimeType,
-      dateiname: geladen.dateiname, versuche: geladen.versuche, endHost: hostVon(geladen.endAdresse),
-    },
-  })
   return {
     ok: true,
     blob: new Blob([new Uint8Array(geladen.buffer)], { type: geladen.mimeType }),
     mimeType: geladen.mimeType,
     dateiname: geladen.dateiname,
+    ereignis: {
+      spanId: 'preprocess', name: 'original_ueber_adresse',
+      message: 'Original ueber die Adresse in den Arbeitsspeicher geladen; es wird nicht abgelegt (weder Ordner noch Web-Speicher)',
+      attributes: {
+        host, bytes: geladen.bytes, sha256: geladen.sha256, mimeType: geladen.mimeType,
+        dateiname: geladen.dateiname, versuche: geladen.versuche, endHost: hostVon(geladen.endAdresse),
+      },
+    },
   }
 }
