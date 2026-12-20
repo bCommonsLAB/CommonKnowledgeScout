@@ -108,6 +108,20 @@ describe('formatiereWert', () => {
     expect(formatiereWert('a\nb')).toBe('"a\\nb"')    // sonst Blockbruch
     expect(formatiereWert('- Liste')).toBe('"- Liste"')
   })
+
+  it('quotet, wo strenges YAML (Obsidian) die Zeile sonst ablehnte (Abnahme Q1, 20.12.2026)', () => {
+    expect(formatiereWert('http_status: HTTP 403')).toBe('"http_status: HTTP 403"') // zweite Zuordnung
+    expect(formatiereWert('Titel # Teil')).toBe('"Titel # Teil"')                 // sonst Kommentar
+    expect(formatiereWert('endet mit:')).toBe('"endet mit:"')
+    expect(formatiereWert('@handle')).toBe('"@handle"')
+    expect(formatiereWert('`code`')).toBe('"`code`"')
+    expect(formatiereWert('?frage')).toBe('"?frage"')
+    expect(formatiereWert('!tag')).toBe('"!tag"')
+    expect(formatiereWert('%25')).toBe('"%25"')
+    // Doppelpunkt ohne Leerzeichen und # ohne Leerzeichen davor sind plain erlaubt
+    expect(formatiereWert('https://example.org/a#b')).toBe('https://example.org/a#b')
+    expect(formatiereWert('10:30')).toBe('10:30')
+  })
 })
 
 describe('wendePatchAn: frontmatter_setzen', () => {
