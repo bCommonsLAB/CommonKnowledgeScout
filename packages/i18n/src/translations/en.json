@@ -1274,5 +1274,9 @@
     "noJobs": "No jobs",
     "loadOlder": "Load older",
     "inProgress": "Running…"
+  },
+  "original": {
+    "openOriginal": "Open original",
+    "source": "Found at"
   }
 }

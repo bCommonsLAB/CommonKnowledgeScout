@@ -9,6 +9,8 @@
  * ohne Locale: Die Sprach-Veredelung (`localizeDocMetaJson`) passiert vorher.
  */
 
+import { originalAnzeige, type OriginalDisplayWert } from './original-anzeige';
+
 export interface Chapter {
   order: number;
   level: number;
@@ -54,6 +56,12 @@ export interface BookDetailData {
   video_url?: string;
   /** Audio-Player (Funkwhale/open.audio-Embed oder direkte Datei), optional. */
   audio_url?: string;
+  /** Welle Q2: wie das Original gezeigt wird (`original-anzeige.ts`). */
+  original_display?: OriginalDisplayWert;
+  /** Link zum Original beim Herausgeber, nur bei `original_display: link`. */
+  original_url?: string;
+  /** Adresse der Fundstelle; der Name steht in `source`. */
+  source_url?: string;
 }
 
 /**
@@ -87,6 +95,7 @@ export function mapToBookDetail(input: unknown): BookDetailData {
   const toStrArr = (v: unknown): string[] | undefined => Array.isArray(v) ? (v as Array<unknown>).map(x => toStr(x) || '').filter(Boolean) : undefined;
 
   const chaptersIn = Array.isArray(root.chapters) ? root.chapters as Array<unknown> : [];
+  const anzeige = originalAnzeige(docMetaJson);
 
   const data: BookDetailData = {
     title: toStr(docMetaJson.title) || toStr(root.fileName) || '—',
@@ -123,6 +132,9 @@ export function mapToBookDetail(input: unknown): BookDetailData {
     attachments_names: toStrArr(docMetaJson.attachments_names),
     video_url: toStr(docMetaJson.video_url) || undefined,
     audio_url: toStr(docMetaJson.audio_url) || undefined,
+    original_display: anzeige.display,
+    original_url: anzeige.originalUrl,
+    source_url: anzeige.fundstelleUrl,
     attachments_url: (() => {
       const raw = docMetaJson.attachments_url
       if (Array.isArray(raw)) return raw.filter((u): u is string => typeof u === 'string' && u.trim().length > 0)

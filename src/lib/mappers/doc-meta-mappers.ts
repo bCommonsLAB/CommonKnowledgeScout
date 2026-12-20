@@ -16,6 +16,7 @@ import { extractSdgValues, extractSdgBegruendung } from '@ks/util'
 // durchgereicht: App-Detailansichten und der Server (phase-translations.ts)
 // importieren ihn weiter von hier.
 export { mapToBookDetail } from '@ks/module-explorer'
+import { originalAnzeige } from '@ks/module-explorer'
 
 // Der Website-Mapper liegt seit WE1 im Paket (`@ks/module-website`, zusammen
 // mit `WebsiteDetailData`), weil App und Startseiten-Embed dieselben Felder
@@ -39,7 +40,7 @@ export function mapToSessionDetail(input: unknown): SessionDetailData {
   const docMetaJson = (root.docMetaJson && typeof root.docMetaJson === 'object') 
     ? root.docMetaJson as Record<string, unknown> 
     : {};
-  
+  const sessionAnzeige = originalAnzeige(docMetaJson);
 
   // Helper-Funktionen
   const toStr = (v: unknown): string | undefined => {
@@ -174,6 +175,10 @@ export function mapToSessionDetail(input: unknown): SessionDetailData {
     galleryImageUrls: toStrArr((docMetaJson as { galleryImageUrls?: unknown }).galleryImageUrls),
     // Link zur Originalseite: `url` (Alt-Vorlage) oder `source_url` (Webseite als Quelle)
     url: toStr(docMetaJson.url) || toStr((docMetaJson as { source_url?: unknown }).source_url),
+    // Welle Q2: Link zum Original (nur bei original_display: link) und Fundstelle
+    original_url: sessionAnzeige.originalUrl,
+    source: sessionAnzeige.fundstelleName,
+    source_url: sessionAnzeige.fundstelleUrl,
     
     // Slides
     slides: slides.length > 0 ? slides : undefined,

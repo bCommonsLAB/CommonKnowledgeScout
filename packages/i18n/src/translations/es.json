@@ -1274,5 +1274,9 @@
     "noJobs": "No hay tareas",
     "loadOlder": "Cargar anteriores",
     "inProgress": "En curso…"
+  },
+  "original": {
+    "openOriginal": "Abrir original",
+    "source": "Fuente"
   }
 }

@@ -32,3 +32,6 @@ export type { TranslationScope, LocalizableDoc } from './doc-meta/get-localized'
 // `src/lib/mappers/doc-meta-mappers.ts`; der Server uebersetzt damit.
 export { mapToBookDetail } from './doc-meta/book-detail-mapper'
 export type { BookDetailData, Chapter } from './doc-meta/book-detail-mapper'
+// Welle Q2: Link zum Original und Fundstelle, fuer Buch, Sitzung und Overlay gleich.
+export { originalAnzeige, fundstelleBeschriftung, ORIGINAL_DISPLAY_WERTE } from './doc-meta/original-anzeige'
+export type { OriginalAnzeige, OriginalDisplayWert } from './doc-meta/original-anzeige'

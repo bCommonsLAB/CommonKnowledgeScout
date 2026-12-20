@@ -21,14 +21,14 @@
 import * as React from "react";
 import type { ComponentType, ReactNode } from "react";
 import { Badge } from '@ks/ui'
-import { Calendar, FileText, MapPin, BookOpen, Tag, ExternalLink, Globe } from "lucide-react";
+import { Calendar, FileText, MapPin, BookOpen, Tag } from "lucide-react";
 import type { BookDetailData } from "../../../doc-meta/book-detail-mapper";
 import type { GalleryImageProps } from "../../contexts/gallery-host-context";
-import { classifyReference } from "../../lib/reference-format";
 import { ChapterAccordion } from "./chapter-accordion";
 import { kapitelGruppen } from "./kapitel-gruppen";
 import { AttachmentList } from "./attachment-list";
 import { BookMedia } from "./book-media";
+import { QuellKnoepfe, Fundstelle } from "./quell-knoepfe";
 
 /** Was die Ansicht ueber einen Markdown-Abschnitt sagt. */
 export interface BookMarkdownProps {
@@ -57,9 +57,6 @@ export function BookDetail({ data, Bild, Markdown, kiHinweis, backLink }: BookDe
     ? data.attachments_url.map((url, i) => ({ url, name: data.attachments_names?.[i] ?? '' }))
     : undefined
 
-  // URL-Klassifikation: PDF oder Webseite → immer prominent als Button
-  const urlIsPdf = data.url ? classifyReference(data.url) === 'pdf' : false
-
   return (
     <div className="container max-w-2xl mx-auto px-4 py-6">
       {backLink}
@@ -86,21 +83,8 @@ export function BookDetail({ data, Bild, Markdown, kiHinweis, backLink }: BookDe
               {authors.length > 0 ? (
                 <p className="text-base text-muted-foreground mb-3">{authors.join(", ")}</p>
               ) : null}
-              {/* Prominenter Quell-Button: "PDF öffnen" oder "Quelle öffnen" */}
-              {data.url && (
-                <div className="mb-3">
-                  <a
-                    href={data.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors text-sm font-medium"
-                  >
-                    {urlIsPdf ? <FileText className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
-                    {urlIsPdf ? 'PDF öffnen' : 'Quelle öffnen'}
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              )}
+              {/* Knoepfe zu url und zum Original (Welle Q2) */}
+              <QuellKnoepfe data={data} />
               <div className="flex flex-wrap gap-2">
                 {data.year !== undefined && (
                   <Badge variant="outline" className="text-xs"><Calendar className="w-3 h-3 mr-1" />{String(data.year)}</Badge>
@@ -120,20 +104,8 @@ export function BookDetail({ data, Bild, Markdown, kiHinweis, backLink }: BookDe
         ) : (
           <div>
             <h1 className="text-2xl font-bold text-foreground mb-2 text-balance">{title}</h1>
-            {data.url && (
-              <div className="mb-3">
-                <a
-                  href={data.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors text-sm font-medium"
-                >
-                  {urlIsPdf ? <FileText className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
-                  {urlIsPdf ? 'PDF öffnen' : 'Quelle öffnen'}
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            )}
+            {/* Knoepfe zu url und zum Original (Welle Q2) */}
+            <QuellKnoepfe data={data} />
             <div className="flex flex-wrap gap-2">
               {data.year !== undefined && (
                 <Badge variant="outline" className="text-xs"><Calendar className="w-3 h-3 mr-1" />{String(data.year)}</Badge>
@@ -176,7 +148,7 @@ export function BookDetail({ data, Bild, Markdown, kiHinweis, backLink }: BookDe
           <h2 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wide">Metadaten</h2>
           <div className="flex flex-wrap gap-2 text-xs">
             {data.commercialStatus && (<span>Status: {data.commercialStatus}</span>)}
-            {data.source && (<span>Quelle: {data.source}</span>)}
+            <Fundstelle data={data} />
             {data.issue && (<span>Ausgabe: {String(data.issue)}</span>)}
             {data.language && (<span>Sprache: {String(data.language).toUpperCase()}</span>)}
             {data.docType && (<span>Typ: {data.docType}</span>)}
