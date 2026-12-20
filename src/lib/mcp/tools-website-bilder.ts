@@ -13,39 +13,10 @@
 
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import type { StorageItem, StorageProvider } from '@/lib/storage/types'
-import {
-  bildContentType, listeWebsiteBilder, veroeffentlicheWebsiteBild, websiteBildZiel,
-} from '@/lib/services/website-image-blob'
-import { websiteBildKopieAblegen, type MedienKopie } from '@/lib/library/medien-nachziehen'
+import { listeWebsiteBilder, websiteBildZiel } from '@/lib/services/website-image-blob'
+import { BILDER_ORDNER_VORGABE, veroeffentlicheWebsiteBilder } from './website-bilder-veroeffentlichen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
-import { resolveFolderIdByPath, resolveItemByPath } from './resolve-folder'
-
-const ORDNER_VORGABE = 'web/images'
-/** Grenze wie datei_binaer_anlegen (Stufe 1). */
-const MAX_BYTES = 6 * 1024 * 1024
-
-interface Zeile {
-  dateiname: string
-  url?: string
-  bytes?: number
-  vorhanden?: boolean
-  uebersprungen?: string
-  fehler?: string
-  /** Kopie unter `.knowledgescout/medien/website/images/` (ADR 0015); nur, wenn das Bild abgelegt wurde. */
-  verzeichnis?: MedienKopie
-}
-
-async function quellen(provider: StorageProvider, quellPfad?: string, ordnerPfad?: string): Promise<StorageItem[]> {
-  if (quellPfad && ordnerPfad) throw new Error('Entweder quellPfad ODER ordnerPfad — nicht beides')
-  if (quellPfad) {
-    const item = await resolveItemByPath(provider, quellPfad, 'file')
-    return [await provider.getItemById(item.id)]
-  }
-  const ordnerId = await resolveFolderIdByPath(provider, ordnerPfad ?? ORDNER_VORGABE)
-  return (await provider.listItemsById(ordnerId)).filter((i) => i.type === 'file')
-}
 
 export function registerWebsiteBilderTools(server: McpServer): void {
   server.registerTool(
@@ -63,7 +34,7 @@ export function registerWebsiteBilderTools(server: McpServer): void {
       inputSchema: {
         libraryId: LIBRARY_ID,
         quellPfad: z.string().min(1).optional().describe('Eine Bilddatei, library-relativ'),
-        ordnerPfad: z.string().min(1).optional().describe(`Ordner mit Bildern (Vorgabe ${ORDNER_VORGABE})`),
+        ordnerPfad: z.string().min(1).optional().describe(`Ordner mit Bildern (Vorgabe ${BILDER_ORDNER_VORGABE})`),
         ueberschreiben: z.boolean().optional().describe('true = vorhandene Blobs ersetzen (Vorgabe false)'),
         begruendung: BEGRUENDUNG,
       },
@@ -71,44 +42,16 @@ export function registerWebsiteBilderTools(server: McpServer): void {
     async ({ libraryId, quellPfad, ordnerPfad, ueberschreiben, begruendung }) => {
       try {
         return await mitProtokoll(
-          { werkzeug: 'bild_veroeffentlichen', libraryId, akteur: mcpUserEmail(), begruendung, pfad: quellPfad ?? ordnerPfad ?? ORDNER_VORGABE },
+          { werkzeug: 'bild_veroeffentlichen', libraryId, akteur: mcpUserEmail(), begruendung, pfad: quellPfad ?? ordnerPfad ?? BILDER_ORDNER_VORGABE },
           async () => {
             const userEmail = mcpUserEmail()
             await requireLibrary(userEmail, libraryId)
             const provider = await requireProvider(userEmail, libraryId)
-            const ziel = websiteBildZiel(libraryId)
-            const items = await quellen(provider, quellPfad, ordnerPfad)
-            if (items.length === 0) throw new Error(`Keine Dateien in "${quellPfad ?? ordnerPfad ?? ORDNER_VORGABE}"`)
-
-            const zeilen: Zeile[] = []
-            for (const item of items) {
-              const dateiname = item.metadata.name
-              try {
-                if (!bildContentType(dateiname)) {
-                  zeilen.push({ dateiname, uebersprungen: 'kein bekanntes Bildformat' })
-                  continue
-                }
-                if (item.metadata.size > MAX_BYTES) {
-                  zeilen.push({ dateiname, uebersprungen: `${item.metadata.size} Bytes — Grenze ${MAX_BYTES}` })
-                  continue
-                }
-                const { blob } = await provider.getBinary(item.id)
-                const buffer = Buffer.from(await blob.arrayBuffer())
-                const ergebnis = await veroeffentlicheWebsiteBild({ ziel, dateiname, buffer, ueberschreiben: ueberschreiben === true })
-                const verzeichnis = ergebnis.vorhanden ? undefined : await websiteBildKopieAblegen({
-                  userEmail, libraryId, dateiname, buffer, contentType: bildContentType(dateiname) as string, ersetzen: ueberschreiben === true, provider,
-                })
-                zeilen.push({ ...ergebnis, ...(verzeichnis ? { verzeichnis } : {}) })
-              } catch (error) {
-                zeilen.push({ dateiname, fehler: error instanceof Error ? error.message : String(error) })
-              }
-            }
+            const ergebnis = await veroeffentlicheWebsiteBilder({
+              userEmail, libraryId, provider, quellPfad, ordnerPfad, ueberschreiben: ueberschreiben === true,
+            })
             return jsonResult({
-              zeilen,
-              veroeffentlicht: zeilen.filter((z) => z.url && z.vorhanden === false).length,
-              vorhanden: zeilen.filter((z) => z.vorhanden === true).length,
-              uebersprungen: zeilen.filter((z) => z.uebersprungen).length,
-              gescheitert: zeilen.filter((z) => z.fehler).length,
+              ...ergebnis,
               hinweis: 'Die URLs in hero_image bzw. ![alt](url) der Seiten eintragen und mit dokument_publizieren neu publizieren.',
             })
           },
