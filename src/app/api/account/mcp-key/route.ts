@@ -9,6 +9,9 @@
  * Hand bekommen. Bestehende Keys bleiben gueltig. Der zweite Weg zum Klartext
  * ist der Download der Desktop-Erweiterung (`../mcp-extension`).
  *
+ * `bereiche` (Pflicht bei `voll`, BR3): Aufgabenbereiche des Schluessels
+ * (`werkzeug-bereiche.ts`, Katalog unter `./bereiche`).
+ *
  * `umfang` (Pflicht): `voll` = Bruecke (Antwort wie oben); `belege` = nur
  * die Upload-Adresse fuer Sitzungsbelege aus Cloud-Sitzungen (Weg B) — die
  * Antwort nennt dann `belegUrl` und den Schluessel selbst, weil er als

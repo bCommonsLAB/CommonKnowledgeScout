@@ -66,6 +66,14 @@ Settings-Formulare dürfen diese API-Endpunkte aufrufen:
   Antworten sind `StorageConnectionSummary` ohne Geheimnisse; die Seite kennt
   den Typ nur im Formular (§4 gilt sinngemäß).
 
+### Konto-Seite Claude-Zugang (`/api/account/mcp-key`, Vorhaben 5 BR3)
+- `GET`/`POST /api/account/mcp-key`, `PATCH`/`DELETE …/[keyId]`,
+  `GET …/bereiche` (Katalog der Aufgabenbereiche), `POST /api/account/mcp-extension`
+  (`src/components/settings/account/mcp-*.tsx`). Nie Schlüsselmaterial außer
+  der einmaligen Antwort beim Anlegen. Texte der Bereiche nur aus dem Katalog
+  (`src/lib/mcp/werkzeug-bereiche.ts`), keine zweite Liste in der UI. Volle
+  Schlüssel brauchen eine Bereichsauswahl; fehlt der Katalog, kein Anlegen.
+
 ### Konto-Seite Sprachmodelle (`/api/admin/llm-models`, nur `KS_ADMIN_EMAIL`)
 - `GET`/`POST`/`PATCH /api/admin/llm-models`, `PUT …/reihenfolge`,
   `POST …/probe`, `GET …/katalog?q=` über `useSprachmodelle`
