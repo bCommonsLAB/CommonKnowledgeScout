@@ -372,7 +372,15 @@ ablegen und zeigen" v6 im Archiv, 20.12.2026) — gebaut, Abnahme offen (PR #634
   (`ingest_anhang_chunks`); bestellte Skips sind kein Befund mehr. Der
   Server vergleicht die Dimension des Suchindex mit der Library und
   scheitert laut statt erst bei der Frage.
-- Geplant: Abnahme Q1-Sichtbarkeit nach dem Deployment.
+- Abnahme Q1-Sichtbarkeit (20.12., an CPR) grün: Fehlschlag mit Ereignis und
+  `fehlerDetails`, Ingest im Volltext-Lauf „abgeschaltet", Such-Anhang
+  sichtbar (215 von 219 Chunks), Frage ohne Dimensionsfehler. Zwei Befunde
+  in 2.134.1 behoben: Das Ereignis eines gelungenen Abrufs löschte der
+  Trace-Start wieder, und `fehlerCode` lautete `start_route_422` statt des
+  Abruf-Codes.
+- Geplant: Katalogseite nach Volltext nicht mehr „catalogue-only" (die
+  Antwort sagt sonst, das Original sei nicht gelesen); Prüfung von 2.134.1
+  am nächsten Volltext-Lauf.
 
 **Originale ablegen und zeigen (Welle Q2, Konzept v6) — gebaut 20.12.2026,
 Abnahme offen:**

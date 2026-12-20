@@ -42,12 +42,15 @@ const provider = {} as StorageProvider
 beforeEach(() => { vermerkt.length = 0 })
 
 describe('ladeOriginalFuerJob', () => {
-  it('liefert das PDF und benennt den Weg im Trace', async () => {
+  it('liefert das PDF und das Ereignis fuer den Trace, schreibt es aber nicht selbst', async () => {
+    // Die Start-Route schreibt es nach initializeTrace — vorher geschrieben, waere es geloescht.
     const { r, ereignisse, status } = repo()
     const erg = await ladeOriginalFuerJob({ jobId: 'j1', job, url: URL_PDF, repo: r, provider, abruf: async () => geladen('application/pdf') })
     expect(erg.ok).toBe(true)
-    if (erg.ok) expect(await erg.blob.text()).toBe('%PDF-1.7')
-    expect(ereignisse[0]).toMatchObject({ name: 'original_ueber_adresse', attributes: { host: 'example.org', bytes: 8, sha256: 'abc' } })
+    if (!erg.ok) return
+    expect(await erg.blob.text()).toBe('%PDF-1.7')
+    expect(erg.ereignis).toMatchObject({ name: 'original_ueber_adresse', attributes: { host: 'example.org', bytes: 8, sha256: 'abc' } })
+    expect(ereignisse).toEqual([])
     expect(status).toEqual([])
     expect(vermerkt).toEqual([])
   })
