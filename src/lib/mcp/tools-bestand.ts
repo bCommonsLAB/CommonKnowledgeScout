@@ -94,7 +94,7 @@ export function registerBestandTools(server: McpServer): void {
         'Listet die publizierten Dokumente (Meta-Dokumente des Index) einer Library mit demselben ' +
         'Filter wie die Galerie: Typ, Facettenwerte, Suche, Seiten, optional ordner. Je Eintrag sourceId, Quelle, Typ, ' +
         'Veroeffentlichungs-Stand und die Werte der Facetten — Felder, keine Karten. Mit lesersicht: true je Zeile ' +
-        'zusaetzlich cover (ja/nein), anhaenge (Anzahl), folienMitAdresse/folienAnzahl (K1; Detail: dokument_lesen). Liest nur.',
+        'zusaetzlich cover (ja/nein), anhaenge (Anzahl), folienMitAdresse/folienAnzahl (K1), originalOeffnen und fundstelle (ja/nein, Q2; Detail: dokument_lesen). Liest nur.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         detailViewType: TYP,

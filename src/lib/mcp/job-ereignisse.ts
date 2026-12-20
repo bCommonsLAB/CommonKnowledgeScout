@@ -52,6 +52,11 @@ export const LESERSICHT_EREIGNISSE = [
   'original_ueber_adresse_gescheitert',
   'ingest_anhang_entscheidung',
   'ingest_anhang_chunks',
+  // Welle Q2-Sichtbarkeit (20.12.2026): Ablage und Anzeige des Originals im Ingest
+  // (originale-ereignisse.ts) — standen nur im Log-Puffer.
+  'originale_entscheidung',
+  'original_pdf',
+  'originale_anhaenge',
 ] as const
 
 export type LesersichtEreignisName = (typeof LESERSICHT_EREIGNISSE)[number]
