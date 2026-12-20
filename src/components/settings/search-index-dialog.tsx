@@ -259,8 +259,9 @@ export function SearchIndexDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
+        {/* Schmale Bildschirme: Dialog bleibt im Sichtfeld (Rand 0.5rem je Seite), Inhalt bricht um statt seitlich zu ueberlaufen */}
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
+          <DialogHeader className="shrink-0 px-4 sm:px-6 pt-6 pb-4 pr-10 text-left">
             <DialogTitle>Search-Index Prüfung</DialogTitle>
             <DialogDescription>
               Detaillierte Prüfung des Vector Search Index mit Schreib-/Lese-Tests und Facetten-Prüfung
@@ -268,8 +269,8 @@ export function SearchIndexDialog({
           </DialogHeader>
           
           {/* Action Buttons - außerhalb des ScrollArea */}
-          <div className="shrink-0 px-6 pb-4">
-            <div className="flex items-center gap-2 flex-wrap">
+          <div className="shrink-0 px-4 sm:px-6 pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:flex-wrap">
               <Button
                 onClick={handleCheck}
                 disabled={isChecking}
@@ -329,7 +330,7 @@ export function SearchIndexDialog({
               )}
               
               {status && !status.vectorIndex?.exists && (
-                <div className="text-xs text-muted-foreground px-2">
+                <div className="text-xs text-muted-foreground sm:px-2">
                   Der Index wird automatisch beim nächsten Zugriff erstellt.
                 </div>
               )}
@@ -338,11 +339,11 @@ export function SearchIndexDialog({
 
           {/* Error Display - außerhalb des ScrollArea */}
           {error && (
-            <div className="shrink-0 px-6 pb-4">
+            <div className="shrink-0 px-4 sm:px-6 pb-4">
               <div className="p-3 rounded-lg border border-red-200 bg-red-50 dark:bg-red-900/20">
                 <div className="flex items-start gap-2">
                   <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0 break-words">
                     <div className="font-medium text-sm text-red-900 dark:text-red-100">Fehler</div>
                     <div className="text-xs text-red-700 dark:text-red-300 mt-1">{error}</div>
                   </div>
@@ -352,8 +353,13 @@ export function SearchIndexDialog({
           )}
 
           {/* Scrollable Content Area */}
-          <ScrollArea className="flex-1 overflow-auto px-6 pb-6" style={{ maxHeight: 'calc(90vh - 200px)' }}>
-            <div className="space-y-4">
+          {/* Radix legt den Inhalt sonst als display:table an: der waechst dann mit dem
+              laengsten Wort mit, statt umzubrechen (gleiches Muster wie job-monitor-panel) */}
+          <ScrollArea
+            className="flex-1 min-h-0 px-4 sm:px-6 pb-6"
+            viewportClassName="[&>div]:!block [&>div]:!min-w-0 [&>div]:w-full"
+          >
+            <div className="space-y-4 min-w-0">
               {status && (
                 <>
                   {/* Vector Index Status */}
@@ -363,13 +369,13 @@ export function SearchIndexDialog({
                       <div className="p-3 rounded-lg border bg-green-50 dark:bg-green-900/20">
                         <div className="flex items-start gap-2">
                           <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400 mt-0.5 shrink-0" />
-                          <div className="flex-1 space-y-1">
+                          <div className="flex-1 min-w-0 space-y-1">
                             <div className="text-sm font-medium text-green-900 dark:text-green-100">
                               Index vorhanden
                             </div>
                             <div className="text-xs space-y-1 text-green-700 dark:text-green-300">
                               <div><span className="font-medium">Collection:</span> <span className="break-all">{status.vectorIndex.collectionName || 'N/A'}</span></div>
-                              <div><span className="font-medium">Index:</span> {status.vectorIndex.indexName || status.vectorIndex.expectedIndexName}</div>
+                              <div className="break-all"><span className="font-medium">Index:</span> {status.vectorIndex.indexName || status.vectorIndex.expectedIndexName}</div>
                               <div><span className="font-medium">Vektoren:</span> {(status.vectorIndex.vectorCount || 0).toLocaleString('de-DE')}</div>
                               <div><span className="font-medium">Meta-Dokumente:</span> {(status.vectorIndex.metaCount || 0).toLocaleString('de-DE')}</div>
                               <div><span className="font-medium">Dimension:</span> {status.vectorIndex.dimension}</div>
@@ -398,12 +404,12 @@ export function SearchIndexDialog({
                             )}
                             
                             {/* Schemas nebeneinander */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
                               {/* Aktuelles Schema */}
                               {status.vectorIndex.indexDefinition && (
-                                <div className="p-3 rounded-lg border bg-muted/30">
+                                <div className="p-3 rounded-lg border bg-muted/30 min-w-0">
                                   <div className="text-xs font-medium mb-2">Aktuelles Schema (MongoDB):</div>
-                                  <pre className="text-xs overflow-auto max-h-96 p-2 bg-background rounded border break-words whitespace-pre-wrap">
+                                  <pre className="text-xs overflow-auto max-h-96 p-2 bg-background rounded border break-all whitespace-pre-wrap">
                                     {JSON.stringify(status.vectorIndex.indexDefinition, null, 2)}
                                   </pre>
                                 </div>
@@ -411,9 +417,9 @@ export function SearchIndexDialog({
                               
                               {/* Erwartetes Schema */}
                               {status.vectorIndex.expectedIndexDefinition && (
-                                <div className="p-3 rounded-lg border bg-muted/30">
+                                <div className="p-3 rounded-lg border bg-muted/30 min-w-0">
                                   <div className="text-xs font-medium mb-2">Erwartetes Schema (Facetten):</div>
-                                  <pre className="text-xs overflow-auto max-h-96 p-2 bg-background rounded border break-words whitespace-pre-wrap">
+                                  <pre className="text-xs overflow-auto max-h-96 p-2 bg-background rounded border break-all whitespace-pre-wrap">
                                     {JSON.stringify(status.vectorIndex.expectedIndexDefinition, null, 2)}
                                   </pre>
                                 </div>
@@ -426,7 +432,7 @@ export function SearchIndexDialog({
                       <div className="p-3 rounded-lg border bg-orange-50 dark:bg-orange-900/20">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="h-5 w-5 text-orange-600 dark:text-orange-400 mt-0.5 shrink-0" />
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <div className="text-sm font-medium text-orange-900 dark:text-orange-100">
                               Index nicht vorhanden
                             </div>
