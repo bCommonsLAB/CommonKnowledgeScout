@@ -14,7 +14,7 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { gateIngestRag } from '@/lib/processing/gates'
 import { runIngestion } from '@/lib/external-jobs/ingest'
-import { buildSourceAppendix } from '@/lib/external-jobs/ingest-source-appendix'
+import { baueIngestAnhang } from '@/lib/external-jobs/ingest-anhang'
 import { getJobEventBus } from '@/lib/events/job-event-bus'
 import { handleJobError } from '@/lib/external-jobs/error-handler'
 import { FileLogger } from '@/lib/debug/logger'
@@ -23,7 +23,7 @@ import { loadShadowTwinMarkdown } from '@/lib/external-jobs/phase-shadow-twin-lo
 import { pruefeJobNichtAbgebrochen } from '@/lib/external-jobs/job-abbruch-waechter'
 import { buildArtifactName } from '@/lib/shadow-twin/artifact-naming'
 import { INGEST_META_SOURCE_FILE_NAME_KEY } from '@/lib/ingestion/ingest-meta-keys'
-import { APPENDIX_IN_SEARCH_PARAMETER, resolveAppendixDecision } from '@/lib/external-jobs/ingest-appendix-decision'
+import { APPENDIX_IN_SEARCH_PARAMETER } from '@/lib/external-jobs/ingest-appendix-decision'
 import type { Library } from '@/types/library'
 
 export interface IngestPhaseArgs {
@@ -361,10 +361,17 @@ export async function runIngestPhase(args: IngestPhaseArgs): Promise<IngestPhase
     const appendixParentId = sourceParentId
       || (await ingestionProvider.getItemById(sourceItemId).catch(() => null))?.parentId
     // P6 „Anhaenge als Text in die Suche": Lauf vor Library vor Standard (AN);
-    // die entscheidende Ebene steht im Trace.
-    const anhangEntscheidung = resolveAppendixDecision({
+    // die entscheidende Ebene steht im Trace. Derselbe Weg wie dokument_publizieren (B2).
+    const { entscheidung: anhangEntscheidung, anhang: sourceAppendix } = await baueIngestAnhang({
       parameters: job.parameters,
       library: await ladeLibraryFuerAnhang(job.userEmail, job.libraryId, job.parameters),
+      libraryId: job.libraryId,
+      sourceId: sourceItemId,
+      sourceName,
+      parentId: appendixParentId,
+      targetLanguage: (job.correlation.options?.targetLanguage as string | undefined) || 'de',
+      provider: ingestionProvider,
+      meta: metaForIngestWithSource,
     })
     try {
       await repo.traceAddEvent(jobId, {
@@ -376,19 +383,6 @@ export async function runIngestPhase(args: IngestPhaseArgs): Promise<IngestPhase
         jobId, error: traceError instanceof Error ? traceError.message : String(traceError),
       })
     }
-    const sourceAppendix = anhangEntscheidung.anhang
-      ? await buildSourceAppendix({
-        libraryId: job.libraryId,
-        sourceId: sourceItemId,
-        sourceName,
-        parentId: appendixParentId,
-        targetLanguage: (job.correlation.options?.targetLanguage as string | undefined) || 'de',
-        provider: ingestionProvider,
-        meta: metaForIngestWithSource,
-        ingestedIsTransformation: typeof metaForIngestWithSource.template === 'string'
-          && (metaForIngestWithSource.template as string).trim().length > 0,
-      })
-      : null
     if (!anhangEntscheidung.anhang) {
       bufferLog(jobId, { phase: 'ingest_anhang', message: `Kein Anhang (Entscheidung: ${anhangEntscheidung.quelle})` })
     }

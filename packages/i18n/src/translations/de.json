@@ -1321,5 +1321,9 @@
     "noJobs": "Keine Jobs",
     "loadOlder": "Ältere laden",
     "inProgress": "Läuft…"
+  },
+  "original": {
+    "openOriginal": "Original öffnen",
+    "source": "Fundstelle"
   }
 }

@@ -18,7 +18,8 @@
 import { IngestionService } from '@/lib/chat/ingestion-service'
 import { deleteVectorsByFileId, getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
-import { ensureShadowTwinFolder } from '@/lib/storage/shadow-twin'
+import { schreibeEinsZuEinsKopie, VORLAGE_MARKDOWN, VORLAGE_WEBSITE } from '@/lib/external-jobs/eins-zu-eins-kopie'
+import { baueIngestAnhang } from '@/lib/external-jobs/ingest-anhang'
 import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { getEffectiveDocumentNavigationSlug } from '@ks/util'
@@ -27,8 +28,7 @@ import { istMarkdownQuelle } from './transformation-markdown'
 import { pruefeMarkdownDokument } from './website-pruefung'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
-export const VORLAGE_WEBSITE = 'website-page'
-export const VORLAGE_MARKDOWN = 'markdown-page'
+export { VORLAGE_MARKDOWN, VORLAGE_WEBSITE }
 
 export interface PublizierZeile {
   quelle: string
@@ -39,6 +39,8 @@ export interface PublizierZeile {
   /** Grund, warum NICHT geschrieben wurde (Warnungen ohne trotzWarnungen, harter Fehler). */
   uebersprungen?: string
   chunks?: number
+  /** Kapitel des Such-Anhangs (Volltext, Quellen); 0 = kein Anhang. */
+  anhangKapitel?: number
 }
 
 /** Vorlagenname je Dokumenttyp — deterministisch, nie geraten. */
@@ -78,19 +80,21 @@ export async function publiziereMarkdownQuelle(args: {
   const twin = new ShadowTwinService({
     library, userEmail, sourceId: source.itemId, sourceName: source.name, parentId: source.parentId, provider,
   })
-  // Twin-Datei in den Twin-Ordner (ADR 0015): ohne Ordner-Id schreibt der Service
-  // sie neben die Quelle (Alt-Form), und Embedding-Datei wie
-  // Veroeffentlichungsstand finden dann keinen Ort (Befund 05.12.2026).
-  const twinOrdner = await ensureShadowTwinFolder(provider, source.parentId, source.name)
-  await twin.upsertMarkdown({
-    kind: 'transformation',
-    targetLanguage: zielsprache,
-    templateName: vorlageFuer(pruefung.detailViewType),
-    markdown,
-    shadowTwinFolderId: twinOrdner.id,
+  await schreibeEinsZuEinsKopie({
+    service: twin, provider, parentId: source.parentId, sourceName: source.name,
+    targetLanguage: zielsprache, templateName: vorlageFuer(pruefung.detailViewType), markdown,
+  })
+  // Befund B2 (20.12.2026): derselbe Anhang wie in der Pipeline (phase-ingest) —
+  // sonst kaeme der Volltext einer Datei mit `original_url` erst mit
+  // index_aktualisieren in die Suche.
+  const { anhang } = await baueIngestAnhang({
+    parameters: undefined, library, libraryId: library.id, sourceId: source.itemId,
+    sourceName: source.name, parentId: source.parentId, targetLanguage: zielsprache,
+    provider, meta: pruefung.meta,
   })
   const ingest = await IngestionService.upsertMarkdown(
     userEmail, library.id, source.itemId, source.name, markdown, undefined, undefined, provider,
+    undefined, undefined, anhang ?? undefined,
   )
   return {
     quelle: source.name,
@@ -105,6 +109,7 @@ export async function publiziereMarkdownQuelle(args: {
     detailViewType: pruefung.detailViewType,
     warnungen: pruefung.warnungen,
     chunks: ingest.chunksUpserted,
+    anhangKapitel: anhang?.sections.length ?? 0,
   }
 }
 

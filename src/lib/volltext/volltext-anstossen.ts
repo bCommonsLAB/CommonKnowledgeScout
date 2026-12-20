@@ -10,7 +10,12 @@
  * - Feld mit Befund (Liste, leer, ungueltig …) → Befund, nichts geschrieben
  * - Transkript schon da → `uebersprungen: transkript_vorhanden` (mit
  *   `erzwingen` wird neu erschlossen)
- * - sonst `fulltext_status: requested` in die Datei und ein Job.
+ * - Einstellung `original_storage`/`original_display` am Traeger ungueltig →
+ *   Befund `original_einstellung`, nichts geschrieben (Welle Q2)
+ * - sonst `fulltext_status: requested` in die Datei und ein Job. Ist `keep`
+ *   ausdruecklich eingestellt (Datei oder Library), sagt ein Hinweis, dass das
+ *   Original trotzdem nicht abgelegt wird (O-Q11): Der Volltext laeuft ueber
+ *   die Adresse, der Secretary speichert nichts.
  *
  * Ordner: nur die Markdown-Dateien direkt im Ordner, nach Name, seitenweise
  * (`limit`, `cursor`) — ein Aufruf bleibt so unter der Zeitgrenze des Clients.
@@ -24,6 +29,7 @@ import type { Freigabe } from '@/lib/freigabe/freigabe'
 import type { StorageProvider } from '@/lib/storage/types'
 import { leseTraegerAdresseAusMarkdown } from './traeger-adressen'
 import { enqueueVolltextJob } from './volltext-job'
+import { originalEinstellungen, OriginalEinstellungFehler, type OriginalEinstellungen, type OriginalLibraryConfig } from '@/lib/originale/originale'
 import { schreibeVolltextStatus } from './volltext-status'
 
 export interface VolltextDatei {
@@ -40,6 +46,16 @@ export interface AnstossZeile {
   befund?: { grund: string; hinweis: string }
   /** Adresse des Originals, wenn ein Job gestartet wurde. */
   originalUrl?: string
+  /** Hinweis ohne Fehler, z. B. `keep` gesetzt, Original nicht abgelegt (O-Q11). */
+  hinweis?: string
+}
+
+/** O-Q11 (Owner 20.12.2026): `keep` mit `original_url` legt nichts ab — laut sagen. */
+export const HINWEIS_KEEP_NICHT_ABGELEGT =
+  'keep gesetzt, Original nicht abgelegt: Der Volltext kommt ueber die Adresse, eine Datei entsteht im Ordner nicht.'
+
+function keepHinweis(e: OriginalEinstellungen): string | undefined {
+  return e.storage.wert === 'keep' && e.storage.herkunft !== 'vorgabe' ? HINWEIS_KEEP_NICHT_ABGELEGT : undefined
 }
 
 /** Prueft EINE Datei und stoesst ihren Volltext an (siehe Datei-Kommentar). */
@@ -52,6 +68,8 @@ export async function stosseVolltextAn(args: {
   erzwingen?: boolean
   zielsprache?: string
   freigabe?: Freigabe
+  /** Library-Vorgabe fuer original_storage/original_display; `undefined` = nichts eingestellt. */
+  libraryConfig: OriginalLibraryConfig | undefined
 }): Promise<AnstossZeile> {
   const { provider, datei } = args
   const basis = { quelle: datei.name, sourceId: datei.itemId }
@@ -59,7 +77,8 @@ export async function stosseVolltextAn(args: {
     return { ...basis, befund: { grund: 'keine_markdown', hinweis: 'Volltext ueber die Adresse gilt fuer Markdown-Dateien mit original_url' } }
   }
   const text = await (await provider.getBinary(datei.itemId)).blob.text()
-  const adresse = leseTraegerAdresseAusMarkdown(text, parseFrontmatter(text).meta)
+  const meta = parseFrontmatter(text).meta
+  const adresse = leseTraegerAdresseAusMarkdown(text, meta)
   if (!adresse.istTraeger) return { ...basis, uebersprungen: 'kein_traeger' }
   if (adresse.befund || !adresse.adresse) {
     const b = adresse.befund
@@ -68,6 +87,14 @@ export async function stosseVolltextAn(args: {
   if (args.erzwingen !== true && readTranscriptRecord(args.twin) !== null) {
     return { ...basis, uebersprungen: 'transkript_vorhanden' }
   }
+  let einstellungen: OriginalEinstellungen
+  try {
+    einstellungen = originalEinstellungen({ libraryConfig: args.libraryConfig, frontmatter: [meta], wo: datei.name })
+  } catch (fehler) {
+    if (!(fehler instanceof OriginalEinstellungFehler)) throw fehler
+    return { ...basis, befund: { grund: 'original_einstellung', hinweis: fehler.message } }
+  }
+  const hinweis = keepHinweis(einstellungen)
   await schreibeVolltextStatus({ provider, fileId: datei.itemId, status: 'requested' })
   try {
     const { jobId } = await enqueueVolltextJob({
@@ -75,7 +102,7 @@ export async function stosseVolltextAn(args: {
       ...(args.zielsprache ? { targetLanguage: args.zielsprache } : {}),
       ...(args.freigabe ? { freigabe: args.freigabe } : {}),
     })
-    return { ...basis, jobId, originalUrl: adresse.adresse.url }
+    return { ...basis, jobId, originalUrl: adresse.adresse.url, ...(hinweis ? { hinweis } : {}) }
   } catch (fehler) {
     const meldung = fehler instanceof Error ? fehler.message : String(fehler)
     await schreibeVolltextStatus({ provider, fileId: datei.itemId, status: 'failed', grund: `einreihen_gescheitert: ${meldung}` })

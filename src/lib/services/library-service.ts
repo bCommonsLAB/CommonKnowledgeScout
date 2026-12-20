@@ -466,6 +466,10 @@ export class LibraryService {
         // E16/F1: Mindest-Freigabe der Dateien; fehlt = Vorgabe (Regel in src/lib/freigabe/freigabe.ts), kein Secret.
         // Durchgereicht wie gespeichert: Ein unbekannter Wert bleibt sichtbar und faellt beim Lesen auf.
         mindestFreigabe: lib.config?.mindestFreigabe,
+        // Welle Q2: Vorgaben fuer Ablage und Anzeige des Originals; fehlt = keep/copy
+        // (Regel in src/lib/originale/originale.ts). Wie gespeichert durchgereicht.
+        originalStorage: lib.config?.originalStorage,
+        originalDisplay: lib.config?.originalDisplay,
         // Agentensicht-Konventionen (Welle 1/3): reine Scan-/Anzeige-Regeln, kein Secret.
         agentView: lib.config?.agentView,
         // Plan 2 · W-C: Kuratierung der „Inhalte erfassen"-Wizards (kein Secret).

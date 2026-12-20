@@ -45,3 +45,13 @@ describe('ersetzeFreigegebeneBilder', () => {
     expect(r.ersetzt).toBe(3)
   })
 })
+
+describe('entferneAdressen: Link zum Original und zur Fundstelle (Welle Q2, O-Q6)', () => {
+  it('entfernt original_url und source_url bei intern, auch fremde Adressen; source bleibt', () => {
+    const r = entferneAdressen({
+      original_url: 'https://example.org/dekret.pdf', source_url: 'https://katalog.example.org/eintrag/1', source: 'Katalog',
+    })
+    expect(r.docMeta).toEqual({ source: 'Katalog' })
+    expect(r.felder).toEqual(['original_url', 'source_url'])
+  })
+})

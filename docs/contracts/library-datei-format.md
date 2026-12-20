@@ -73,6 +73,8 @@ Wert ist ein `LibraryDateiFehler`, kein Ersatz):
 | Schlüssel | Werte | Fehlt | Bedeutung |
 |---|---|---|---|
 | `mindestFreigabe` (seit 08.12.2026, Welle F1) | `oeffentlich` \| `intern` | `oeffentlich` | Mindest-Freigabe der Dateien (E16): je Datei nur strenger. Regeln im Twin-Datei-Contract §3.2c. |
+| `originalStorage` (seit 20.12.2026, Welle Q2) | `keep` \| `process_only` | `keep` | Original nach der Erschließung behalten oder nur verarbeiten. Abweichung je Datei im Frontmatter (`original_storage`), strenger oder lockerer. Regeln im Contract `media-lifecycle` („Original ablegen und zeigen“). |
+| `originalDisplay` (seit 20.12.2026, Welle Q2) | `link` \| `copy` \| `none` | `copy` | Was die Seite zum Original zeigt: Link zum Original, unsere Kopie, nichts. Abweichung je Datei (`original_display`). |
 
 ## §4 Was nicht in der Datei steht
 

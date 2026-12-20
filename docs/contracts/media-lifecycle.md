@@ -178,6 +178,50 @@ Adressen, leerer Wert oder das alte `original_urls` sind Befunde, kein Raten.
 - Transformation: Material ist die Datei, dahinter `## Volltext des
   Originals`. Ingestion: der Volltext ist Such-Anhang, auch bei 1:1-Ingest.
 
+## Original ablegen und zeigen (Welle Q2)
+
+Zwei Einstellungen, Vorgabe an der Library (`config.originalStorage`,
+`config.originalDisplay`), Abweichung flach im Frontmatter der Datei
+(`original_storage`, `original_display`). Es gilt Datei vor Library vor
+Vorgabe; die Herkunft steht im Ergebnis (`datei` | `library` | `vorgabe`,
+`src/lib/originale/originale.ts`). Ohne Wert gilt `keep` und `copy`, das
+Verhalten vor Q2. Ein ungültiger Wert ist ein Fehler, widersprüchliche Werte
+in mehreren Frontmattern einer Quelle auch.
+
+| Einstellung | Werte | wirkt |
+|---|---|---|
+| `original_storage` | `keep` · `process_only` | bei der Erschließung |
+| `original_display` | `link` · `copy` · `none` | beim Veröffentlichen |
+
+**Upload-Regel (eine Entscheidung, `src/lib/originale/ablage-entscheidung.ts`):**
+
+- Das **Original** (PDF, Anhänge als Original, Tonspur-Fragment) kommt nur in
+  die Medienablage, wenn `copy` UND `keep` UND Freigabe `oeffentlich`.
+- **Seitenbilder** (abgeleitet) nur bei `keep` und `oeffentlich`.
+- Das **Cover** folgt allein der Freigabe.
+- Jede Upload-Stelle fragt diese Entscheidung. Der Riegel-Test
+  `tests/unit/originale/upload-stellen.test.ts` zählt die Stellen auf und
+  schlägt an, wenn eine neue ohne Bindung dazukommt.
+- Das Original-PDF hängt nicht mehr an `url`. Bestandsschutz: Ist nichts
+  eingestellt und `url` gesetzt, bleibt der Upload aus wie vor Q2, mit
+  Hinweis im Job-Log; wer die Kopie will, setzt `original_display: copy`.
+
+**Logische Folgen, laut statt still:** `process_only` + `copy` ergibt keine
+Kopie und keinen Link (Befund); `link` ohne `original_url` ergibt keinen Link
+(Befund). Kein Ausweichen auf einen anderen Wert. Befunde stehen im
+Ingest-Ergebnis und in `seite_pruefen`.
+
+**Anzeige:** `original_display` steht in `docMetaJson`, sobald er nicht `copy`
+ist. Buch- und Sitzungsansicht zeigen bei `link` den Link zum Original
+(`original_url`), bei `copy` unsere Kopie wie bisher, bei `none` keinen Link
+zum Original. Die Fundstelle (`source`, `source_url`) steht immer, wenn sie
+bekannt ist. Eine gemeinsame Regel für alle Ansichten:
+`packages/module-explorer/src/doc-meta/original-anzeige.ts`.
+
+**Freigabe `intern`:** `original_url` und `source_url` stehen in
+`NIE_BEI_INTERN` und verschwinden aus der Lesersicht wie `url` und
+`attachments_url`, auch fremde Adressen.
+
 ## 3 Phasen (kanonische Benennung)
 
 1. **Transkription** (Extract) – Quelldatei → maschinenlesbare Artefakte (PDF→Bilder+Text, Audio→Transkript-Markdown)

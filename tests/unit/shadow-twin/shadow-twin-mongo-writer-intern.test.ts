@@ -15,6 +15,11 @@ vi.mock('@/lib/shadow-twin/media-persistence-service', () => ({
   freezeMarkdownImageUrls: () => { throw new Error('intern friert nicht ein') },
 }))
 vi.mock('@/lib/freigabe/freigabe-start', () => ({ freigabeDerQuelle: stub.freigabeDerQuelle }))
+// Welle Q2: ohne Einstellung gilt die Vorgabe keep/copy — Verhalten wie vor Q2.
+const originale = vi.hoisted(() => ({ storage: 'keep' }))
+vi.mock('@/lib/originale/originale-der-quelle', () => ({
+  originaleDerQuelle: async () => ({ storage: { wert: originale.storage, herkunft: 'library' }, display: { wert: 'link', herkunft: 'library' } }),
+}))
 vi.mock('@/lib/shadow-twin/store/shadow-twin-service', () => ({
   ShadowTwinService: class { upsertMarkdown = stub.upsertMarkdown },
 }))
@@ -43,6 +48,7 @@ const basis = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  originale.storage = 'keep'
   stub.persistOcrImages.mockImplementation(async (a: { markdown: string }) => internesErgebnis(a.markdown))
 })
 
@@ -73,5 +79,17 @@ describe('persistShadowTwinToMongo bei intern', () => {
     await expect(persistShadowTwinToMongo({ ...basis })).rejects.toThrow('widerspruechlich')
     expect(stub.persistOcrImages).not.toHaveBeenCalled()
     expect(stub.upsertMarkdown).not.toHaveBeenCalled()
+  })
+})
+
+describe('persistShadowTwinToMongo bei original_storage process_only (Welle Q2, O-Q2)', () => {
+  it('oeffentliche Datei: Bilder nehmen den internen Weg, die Freigabe bleibt oeffentlich', async () => {
+    originale.storage = 'process_only'
+    const r = await persistShadowTwinToMongo({ ...basis, freigabe: 'oeffentlich' })
+    expect(stub.persistOcrImages).toHaveBeenCalledWith(expect.objectContaining({ freigabe: 'intern' }))
+    expect(r.markdown).toContain('![a](_Bericht.pdf/img-0.jpeg)')
+    expect(r.markdown).toMatch(/freigabe: "oeffentlich"/)
+    const gespeichert = stub.upsertMarkdown.mock.calls[0][0] as { binaryFragments: Array<Record<string, unknown>> }
+    expect(gespeichert.binaryFragments[0]).not.toHaveProperty('url')
   })
 })

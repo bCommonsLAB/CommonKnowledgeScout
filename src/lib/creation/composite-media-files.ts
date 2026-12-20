@@ -25,6 +25,8 @@ import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import type { StorageProvider } from '@/lib/storage/types'
 import { parseCompositeSourceEntry } from './composite-source-entry'
 import { findCompositeSourceItems } from './composite-source-path'
+import { originaleDerQuelle } from '@/lib/originale/originale-der-quelle'
+import type { OriginalEinstellungen } from '@/lib/originale/originale'
 
 /** Liest `_media_files` aus dem Frontmatter — Array oder JSON-String, sonst leer. */
 export function parseCompositeMediaFilesFromMeta(meta: Record<string, unknown>): string[] {
@@ -56,6 +58,12 @@ export interface RegisterCompositeMediaOptions {
 export interface RegisterCompositeMediaResult {
   /** Dateinamen, die jetzt als Fragment am Twin haengen (neu oder schon vorhanden). */
   registered: string[]
+  /**
+   * Welle Q2: PDF, Audio, Video sind Originale — ohne `original_display: copy` und
+   * `original_storage: keep` gehen sie nicht in den Web-Speicher (Bilder folgen
+   * der Freigabe, das Cover bleibt, O-Q2). Hier stehen die zurueckgehaltenen.
+   */
+  zurueckgehalten?: string[]
   /** Eintraege, die nicht gefunden wurden oder weder Bild noch PDF sind. */
   unresolved: string[]
 }
@@ -71,7 +79,11 @@ export async function registerCompositeMediaFragments(
   const { libraryId, userEmail, provider, compositeSourceId, compositeFileName, parentId, mediaFiles } = options
   const registered: string[] = []
   const unresolved: string[] = []
+  const zurueckgehalten: string[] = []
   if (mediaFiles.length === 0) return { registered, unresolved }
+  let einstellungen: OriginalEinstellungen | null = null
+  let library: Awaited<ReturnType<LibraryService['getLibrary']>> | undefined
+  const ladeLibrary = async () => (library ??= await LibraryService.getInstance().getLibrary(userEmail, libraryId))
 
   const entries = mediaFiles.map(parseCompositeSourceEntry)
   const found = await findCompositeSourceItems(provider, parentId, entries)
@@ -87,6 +99,15 @@ export async function registerCompositeMediaFragments(
       unresolved.push(entry.raw)
       continue
     }
+    if (kind !== 'image') {
+      // Welle Q2: Original — die EINE Entscheidung (ablage-entscheidung.ts); die Freigabe
+      // prueft danach weiter die zentrale Schranke in uploadBinaryFragment.
+      einstellungen ??= await originaleDerQuelle({ libraryId, libraryConfig: (await ladeLibrary())?.config, sourceId: compositeSourceId })
+      if (!(einstellungen.display.wert === 'copy' && einstellungen.storage.wert === 'keep')) {
+        zurueckgehalten.push(item.name)
+        continue
+      }
+    }
     const binary = await provider.getBinary(item.id)
     const buffer = Buffer.from(await binary.blob.arrayBuffer())
     const vorhanden = existing.find((f) => f.name === item.name && f.variant !== 'thumbnail')
@@ -95,9 +116,8 @@ export async function registerCompositeMediaFragments(
       continue
     }
     if (!service) {
-      const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)
       service = await ShadowTwinService.create({
-        library,
+        library: await ladeLibrary(),
         userEmail,
         sourceId: compositeSourceId,
         sourceName: compositeFileName,
@@ -121,6 +141,7 @@ export async function registerCompositeMediaFragments(
     compositeSourceId,
     registered,
     unresolved,
+    zurueckgehalten,
   })
-  return { registered, unresolved }
+  return zurueckgehalten.length > 0 ? { registered, unresolved, zurueckgehalten } : { registered, unresolved }
 }

@@ -22,6 +22,7 @@
 import type { Library, StorageConfig } from '@/types/library'
 import { stripLibraryConfigSecrets } from './config-export'
 import { FREIGABE_WERTE, istFreigabe } from '@/lib/freigabe/freigabe'
+import { OriginalEinstellungFehler, pruefeOriginalLibraryConfig } from '@/lib/originale/originale'
 
 export const LIBRARY_DATEI_ORDNER = '.knowledgescout'
 export const LIBRARY_DATEI_NAME = 'library.json'
@@ -149,6 +150,13 @@ export function leseLibraryDateiText(text: string): LibraryDatei {
     throw new LibraryDateiFehler(
       `Library-Datei: library.config.mindestFreigabe "${String(lib.config.mindestFreigabe)}" ist unbekannt (erlaubt: ${FREIGABE_WERTE.join(', ')})`,
     )
+  }
+  // Welle Q2: Vorgaben fuer Ablage und Anzeige des Originals — feste Werte, fehlt = Vorgabe.
+  try {
+    pruefeOriginalLibraryConfig(lib.config, 'Library-Datei: library.config')
+  } catch (err) {
+    if (err instanceof OriginalEinstellungFehler) throw new LibraryDateiFehler(err.message)
+    throw err
   }
   return roh as unknown as LibraryDatei
 }

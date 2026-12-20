@@ -31,6 +31,7 @@ import { TestimonialList } from "@/components/shared/testimonial-list";
 import { useTestimonials } from "@/hooks/use-testimonials";
 import { ReferenceList } from "@/components/library/story/reference-list";
 import { SessionProgrammeBar } from "@/components/library/session-programme-bar";
+import { sessionQuellVerweise } from "@/components/library/session-quell-verweise";
 // Media-Resolution-Logik (Cover/Attachments/Gallery) wurde in
 // src/hooks/library/session-detail/use-resolved-session-media.ts
 // ausgegliedert (Welle 3-II-Hooks-c, Schritt 1/3).
@@ -96,6 +97,11 @@ export interface SessionDetailData {
   attachments_names?: string[];
   galleryImageUrls?: string[];
   url?: string; // Session-URL auf Event-Website
+  /** Welle Q2: Link zum Original, nur bei original_display: link (`original-anzeige.ts`). */
+  original_url?: string;
+  /** Fundstelle: Name und Adresse, immer wenn bekannt. */
+  source?: string;
+  source_url?: string;
   // Technische Felder
   fileId?: string;
   fileName?: string;
@@ -426,15 +432,20 @@ export function SessionDetail({
 
               {/* Anhänge je Format gerendert (A4c). Klassifikation nach dem
                   Original-Dateinamen, Link auf die aufgelöste (Blob-)URL. */}
-              {(attachmentNames.length > 0 || !!data.url) && (() => {
+              {(() => {
                 const resolvedRefs = attachmentNames
                   .map((fileName, idx) => ({ name: data.attachments_names?.[idx] || getDisplayFileName(fileName), url: resolvedAttachments[idx]?.url }))
                   .filter((x): x is { name: string; url: string } => typeof x.url === 'string' && x.url.length > 0)
-                // Link zur Originalseite der Veranstaltung steht bei den Anhaengen (Owner 06.11.2026)
-                if (data.url) resolvedRefs.push({ name: t('event.originalPage'), url: data.url })
+                // Originalseite, Link zum Original und Fundstelle (Welle Q2, session-quell-verweise.ts)
+                const quell = sessionQuellVerweise(data, t)
+                resolvedRefs.push(...quell.verweise)
+                if (resolvedRefs.length === 0 && !quell.fundstelleOhneAdresse && unresolvedAttachmentNames.length === 0) return null
                 return (
                   <div className="mb-6">
-                    <ReferenceList references={resolvedRefs} title="Anhänge" kompakt />
+                    {resolvedRefs.length > 0 && <ReferenceList references={resolvedRefs} title="Anhänge" kompakt />}
+                    {quell.fundstelleOhneAdresse && (
+                      <p className="text-xs text-muted-foreground">{quell.fundstelleOhneAdresse}</p>
+                    )}
                     {unresolvedAttachmentNames.length > 0 && (
                       <p className="text-xs text-amber-700 dark:text-amber-400">
                         Nicht auflösbare Anhänge in der Vorschau: {unresolvedAttachmentNames.join(", ")}

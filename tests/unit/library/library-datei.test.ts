@@ -87,6 +87,21 @@ describe('leseLibraryDateiText', () => {
     expect(leseLibraryDateiText(mitMindest('intern')).library.config.mindestFreigabe).toBe('intern')
     expect(() => leseLibraryDateiText(mitMindest('privat'))).toThrow(/mindestFreigabe "privat" ist unbekannt/)
   })
+
+  // Welle Q2: Vorgaben fuer Ablage und Anzeige des Originals — feste Werte.
+  const mitOriginal = (felder: Record<string, unknown>): string => {
+    const g = gueltig()
+    const lib = g.library as { config: Record<string, unknown> }
+    return JSON.stringify({ ...g, library: { ...lib, config: { ...lib.config, ...felder } } })
+  }
+
+  it('liest originalStorage/originalDisplay und weist unbekannte Werte ab', () => {
+    const datei = leseLibraryDateiText(mitOriginal({ originalStorage: 'process_only', originalDisplay: 'link' }))
+    expect(datei.library.config.originalStorage).toBe('process_only')
+    expect(datei.library.config.originalDisplay).toBe('link')
+    expect(() => leseLibraryDateiText(mitOriginal({ originalDisplay: 'kopie' }))).toThrow(/originalDisplay/)
+    expect(() => leseLibraryDateiText(mitOriginal({ originalStorage: 'weg' }))).toThrow(/originalStorage/)
+  })
 })
 
 describe('schreiben, lesen, pruefen im Ordner', () => {

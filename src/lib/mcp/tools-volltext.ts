@@ -86,7 +86,7 @@ export function registerVolltextTools(server: McpServer): void {
           const zeilen = await jeEintrag(dateien, GLEICHZEITIG, async (datei) => {
             try {
               const freigabe = await freigabeFuerBrueckenquelle(library, datei.itemId, undefined)
-              return await stosseVolltextAn({ libraryId, userEmail, provider, datei, twin: twins.get(datei.itemId), erzwingen, zielsprache, freigabe })
+              return await stosseVolltextAn({ libraryId, userEmail, provider, datei, twin: twins.get(datei.itemId), erzwingen, zielsprache, freigabe, libraryConfig: library.config })
             } catch (fehler) {
               return { quelle: datei.name, sourceId: datei.itemId, fehler: fehlerText(fehler) }
             }

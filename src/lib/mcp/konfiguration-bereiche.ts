@@ -25,7 +25,7 @@
 
 import { variantenSicht, wendeVariantenAn, type BezeichnungEingabe } from './konfiguration-varianten'
 
-export const BEREICHE = ['facetten', 'antwortregeln', 'chat', 'galerie', 'veroeffentlichung', 'modelle'] as const
+export const BEREICHE = ['facetten', 'antwortregeln', 'chat', 'galerie', 'veroeffentlichung', 'modelle', 'originale'] as const
 export type Bereich = (typeof BEREICHE)[number]
 
 /** Schluessel von `config.chat`, die der Bereich `chat` setzen darf. */
@@ -119,7 +119,7 @@ export function wendeKonfigurationAn(
 }
 
 /** Lesesicht je Bereich — Infrastruktur nur als Auskunft, nie als Eingabe. */
-export function chatSicht(chat: unknown, bereich: Exclude<Bereich, 'veroeffentlichung' | 'modelle'>): unknown {
+export function chatSicht(chat: unknown, bereich: Exclude<Bereich, 'veroeffentlichung' | 'modelle' | 'originale'>): unknown {
   const c = alsObjekt(chat)
   const galerie = alsObjekt(c.gallery)
   switch (bereich) {

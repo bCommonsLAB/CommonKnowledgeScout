@@ -9,6 +9,7 @@ import { FreigabeFehler } from '@/lib/freigabe/freigabe';
 import { pruefeMindestFreigabeAenderung } from '@/lib/freigabe/freigabe-auftrag';
 import { grundGegenSpeichertyp } from '@/lib/storage/supported-types';
 import { getAuthCapabilities } from '@/lib/auth/capabilities';
+import { OriginalEinstellungFehler, pruefeOriginalLibraryConfig } from '@/lib/originale/originale';
 
 /**
  * E16/F1: Prueft `mindestFreigabe`, wenn der Aufruf sie mitschickt. Antwort 400
@@ -22,6 +23,21 @@ function mindestFreigabeFehler(alt: unknown, neu: unknown): NextResponse | null 
     return null;
   } catch (err) {
     if (err instanceof FreigabeFehler) return NextResponse.json({ error: err.message }, { status: 400 });
+    throw err;
+  }
+}
+
+/**
+ * Welle Q2: `originalStorage` / `originalDisplay` haben feste Werte; ein
+ * unbekannter ist ein Fehler (400), kein stiller Ersatz. Fehlt ein Wert, gilt die Vorgabe.
+ */
+function originalConfigFehler(neu: unknown): NextResponse | null {
+  if (!neu || typeof neu !== 'object') return null;
+  try {
+    pruefeOriginalLibraryConfig(neu as { originalStorage?: unknown; originalDisplay?: unknown }, 'config');
+    return null;
+  } catch (err) {
+    if (err instanceof OriginalEinstellungFehler) return NextResponse.json({ error: err.message }, { status: 400 });
     throw err;
   }
 }
@@ -187,6 +203,8 @@ export async function PUT(
       // E16/F1: Mindest-Freigabe auf dem Server pruefen (bekannt, „intern" erst ab F3).
       const freigabeFehler = mindestFreigabeFehler(existingLibrary.config, updatedClientLibrary.config);
       if (freigabeFehler) return freigabeFehler;
+      const originalFehler = originalConfigFehler(updatedClientLibrary.config);
+      if (originalFehler) return originalFehler;
       for (const [key, value] of Object.entries(updatedClientLibrary.config)) {
         processedConfig[key] = value;
       }
@@ -329,6 +347,8 @@ export async function PATCH(
     // E16/F1: Mindest-Freigabe auf dem Server pruefen (bekannt, „intern" erst ab F3).
     const freigabeFehler = mindestFreigabeFehler(existingLibrary.config, patchData.config);
     if (freigabeFehler) return freigabeFehler;
+    const originalFehler = originalConfigFehler(patchData.config);
+    if (originalFehler) return originalFehler;
 
     // Config-Updates vorbereiten
     const updatedConfig: Record<string, unknown> = { ...(existingLibrary.config || {}) };

@@ -15,11 +15,16 @@ import { bildDateiname } from '@/lib/freigabe/freigegebene-bilder'
 export const BILD_FELDER = ['coverImageUrl', 'galleryImageUrls', 'speakers_image_url', 'authors_image_url'] as const
 
 /**
- * Felder, die bei „intern" nie Adressen der Medienablage tragen duerfen:
- * Original (`url`), Anhaenge und Vorschaubild. Stehen dort aus einem frueheren
- * oeffentlichen Lauf Adressen, ist das ein Wechsel der Freigabe (Welle F4).
+ * Felder, die bei „intern" nie Adressen tragen duerfen: Original (`url`),
+ * Anhaenge und Vorschaubild. Stehen dort aus einem frueheren oeffentlichen Lauf
+ * Adressen, ist das ein Wechsel der Freigabe (Welle F4).
+ *
+ * Welle Q2 (O-Q6, Owner 20.12.2026): auch der Link zum Original (`original_url`)
+ * und zur Fundstelle (`source_url`). Eine fremde Adresse kann ein interner
+ * Freigabe-Link sein; „intern" bleibt deshalb streng. Lockern erst bei einem
+ * echten Fall.
  */
-export const NIE_BEI_INTERN = ['url', 'attachments_url', 'coverThumbnailUrl'] as const
+export const NIE_BEI_INTERN = ['url', 'attachments_url', 'coverThumbnailUrl', 'original_url', 'source_url'] as const
 
 /** Alle Bildnamen, die die Lesersicht und der Text verwenden (ohne Ordner, je Name einmal). */
 export function bildnamenDerLesersicht(docMeta: Record<string, unknown>, markdown: string): string[] {
