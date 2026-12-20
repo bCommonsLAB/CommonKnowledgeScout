@@ -398,6 +398,36 @@ Abnahme offen:**
   für die Tonspur über die Adresse; Bestand der Kopien aufräumen nur mit
   Owner-Freigabe.
 
+## Vorhaben 5 · Brücke für Anwender (Rechte und Aufgabenbereiche)
+
+- **Was es ist**: Die Brücke prüft dieselben Rechte wie die App. Am Schlüssel
+  wählt die Anwenderin Aufgabenbereiche statt einzelner Werkzeuge. Grundsatz:
+  Ein Schlüssel darf nie mehr als die Person im Browser; er darf weniger,
+  wenn sie es so einstellt. Erster Anwendungsfall ist eine Schulung (Tag 1
+  Wir- und Ich-Raum, Tag 2 Landkarte). Rollenbild:
+  [`concepts/rollen-im-dialog.md`](concepts/rollen-im-dialog.md).
+  Analyse, Konzept und Wellenplan BR1–BR5 liegen im Archiv.
+- **Gemacht**: BR1 (20.12., #633, Brücke 2.131.0): Recht je Werkzeug in
+  `WERKZEUG_RECHTE` (`src/lib/mcp/werkzeug-rechte.ts`), Prüfung in der Weiche
+  für jede Library, Annotationen zentral, `bibliotheken_auflisten` mit
+  geteilten Libraries, Rolle und Stufen. Sicherheitswelle in der App
+  (20.12.): `isModeratorOrOwner` prüft Besitz, Mitreden nur Owner und
+  Co-Creator, Moderation betreut Zugang und Veranstaltungen.
+- **Entschieden** (Owner 19./20.12.): Co-Creators publizieren und entfernen
+  wie in der App (E2, E3); Schlüssel für Leserinnen nur lesend (E6); die
+  Prüfung gilt für bestehende Schlüssel (E7); **sieben** Bereiche, „Messen“
+  geht in „Library einrichten“ auf (E1); Vorgabe für neue Schlüssel ist der
+  Zuschnitt „Redaktion“, bestehende behalten „Alles“ (E4); Vorlagen schreiben
+  ist Begleiten (`einrichten`), nicht Mitreden.
+- **Geplant**: Rollen-Rest vor der Schulung (Migration nur im Owner-Konto,
+  `darfKorrigieren` in `uebersetzungen_lesen`, Galerie-Knöpfe für
+  Leserinnen, Vorlagen auch in der App nur Begleiten); BR2 Bereiche am
+  Schlüssel; BR3 Zuschnitte in „Mein Zugang“; BR4 Schlüssel je Library (E5
+  offen) und Knopf „Seite veröffentlichen“ in der App; BR5 Beschreibungen
+  kürzen, Doppelungen zusammenlegen. Rolle „Prozessbegleitung“ (wer
+  `einrichten` übernimmt) offen. Abnahme: Generalprobe von Tag 1 und Tag 2
+  über die Brücke mit drei Konten (Owner, Co-Creator, Leserin).
+
 ## Zwischenschnitt · Speicher-Verbindungen und Library-Anlage — erledigt, A4 in „Zusammenarbeit in Stufen"
 
 - **Was**: Speicher-Zugänge (Nextcloud, OneDrive) gehören der Person und
