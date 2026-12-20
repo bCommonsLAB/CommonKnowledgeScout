@@ -259,8 +259,8 @@ export function SearchIndexDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        {/* Schmale Bildschirme: Dialog bleibt im Sichtfeld (Rand 0.5rem je Seite), Inhalt bricht um statt seitlich zu ueberlaufen */}
-        <DialogContent className="w-[calc(100vw-1rem)] max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
+        {/* Breite und Hoehe in % statt vw/vh: vw waechst bei Seitenzoom bzw. grosser Schrift nicht mit, der Dialog liefe sonst seitlich aus dem Bild */}
+        <DialogContent className="w-[calc(100%-1rem)] max-w-4xl max-h-[calc(100%-2rem)] sm:max-h-[90%] flex flex-col p-0 gap-0 overflow-hidden">
           <DialogHeader className="shrink-0 px-4 sm:px-6 pt-6 pb-4 pr-10 text-left">
             <DialogTitle>Search-Index Prüfung</DialogTitle>
             <DialogDescription>

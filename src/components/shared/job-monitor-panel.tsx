@@ -938,14 +938,17 @@ export function JobMonitorPanel() {
         </div>
       )}
 
-      {/* Panel */}
+      {/* Panel. Geschlossen wird es ausgeblendet statt nur nach rechts verschoben:
+          Chrome auf Android rechnet ein Element rechts ausserhalb des Bildes in die
+          Seitenbreite ein und zoomt die ganze Seite heraus. Auf dem Handy hoechstens
+          bildschirmbreit. */}
       <div className={cn(
         "fixed top-0 right-0 h-screen z-30",
-        "w-[420px] md:w-[520px]",
+        "w-full max-w-[420px] md:w-[520px] md:max-w-none",
         "bg-background border-l",
         "shadow-lg",
         "transition-transform duration-300",
-        isOpen ? "translate-x-0" : "translate-x-full",
+        isOpen ? "translate-x-0" : "translate-x-full hidden",
         "pointer-events-auto"
       )}>
         <div className="h-full flex flex-col">
