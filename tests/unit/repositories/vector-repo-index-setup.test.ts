@@ -59,4 +59,31 @@ describe('getVectorCollection: Index-Setup trotz vorherigem Lesezugriff', () => 
     expect(col.db.command.mock.calls.length).toBe(callsVorher)
     expect(col.createIndex).not.toHaveBeenCalled()
   })
+
+  // Welle Q1-Sichtbarkeit (Befund 20.12.2026): Name allein reichte, die Dimension wurde nie verglichen.
+  it('scheitert laut, wenn der vorhandene Index eine andere Dimension hat', async () => {
+    state.searchIndexes = [{
+      name: VECTOR_SEARCH_INDEX_NAME,
+      latestDefinition: { mappings: { dynamic: true, fields: { embedding: { type: 'knnVector', dimensions: 2048 } } } },
+    } as unknown as { name: string }]
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    await expect(getVectorCollection('doc_meta__lib-cpr', 1024, library))
+      .rejects.toThrow(/hat 2048 Dimensionen, die Library-Konfiguration verlangt 1024/)
+    // Nichts neu angelegt, nichts still ersetzt.
+    expect(col.db.command.mock.calls.filter(([c]) => 'createSearchIndexes' in (c as object))).toHaveLength(0)
+  })
+
+  it('prueft neu, wenn sich die Dimension im laufenden Prozess aendert', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    state.searchIndexes = [{
+      name: VECTOR_SEARCH_INDEX_NAME,
+      latestDefinition: { mappings: { dynamic: true, fields: { embedding: { type: 'knnVector', dimensions: 1024 } } } },
+    } as unknown as { name: string }]
+    await getVectorCollection('doc_meta__lib-wechsel', 1024, library)
+    const listenVorher = col.listSearchIndexes.mock.calls.length
+
+    await expect(getVectorCollection('doc_meta__lib-wechsel', 2048, library)).rejects.toThrow(/hat 1024 Dimensionen/)
+    expect(col.listSearchIndexes.mock.calls.length).toBeGreaterThan(listenVorher)
+  })
 })

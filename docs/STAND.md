@@ -365,7 +365,14 @@ ablegen und zeigen" v6 im Archiv, 20.12.2026) — gebaut, Abnahme offen (PR #634
   und Such-Anhang lesen den Volltext mit (`src/lib/volltext/`).
 - Befund: `POST /api/pdf/process-url` des Secretary kennt kein Mistral OCR;
   KnowledgeScout holt das Original selbst (Trace `original_ueber_adresse`).
-- Abgenommen 20.12. abends, mit zwei Befunden (B1, B2) für Q2.
+- Abnahme (20.12.) an der Library CPR: Volltext, falsche Adresse,
+  Umhängen samt Wiederholung und Gegenprobe, Frage aus dem Volltext grün.
+- Gebaut (20.12., Welle Q1-Sichtbarkeit, Befunde der Abnahme, 2.133.0):
+  `job_status` zeigt Abruf des Originals, Fehlercode und den Such-Anhang
+  (`ingest_anhang_chunks`); bestellte Skips sind kein Befund mehr. Der
+  Server vergleicht die Dimension des Suchindex mit der Library und
+  scheitert laut statt erst bei der Frage.
+- Geplant: Abnahme Q1-Sichtbarkeit nach dem Deployment.
 
 **Originale ablegen und zeigen (Welle Q2, Konzept v6) — gebaut 20.12.2026,
 Abnahme offen:**
@@ -385,7 +392,7 @@ Abnahme offen:**
   des Galerie-Overlays. Freigabe `intern` entfernt `original_url` und
   `source_url` (O-Q6). Befunde im Ingest-Ergebnis und in `seite_pruefen`;
   Hinweise in `volltext_erschliessen` (O-Q11) und `webseite_erschliessen`
-  (O-Q12). Brücke 2.133.0.
+  (O-Q12). Brücke 2.134.0.
 - Geplant: Abnahme laut Handover; Welle Q3 (ordnerweise veröffentlichen,
   Erschließungsstand, Aktion „Volltext erschließen" im Frontend); eigene Welle
   für die Tonspur über die Adresse; Bestand der Kopien aufräumen nur mit

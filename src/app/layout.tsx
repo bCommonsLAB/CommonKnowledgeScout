@@ -161,7 +161,9 @@ export default async function RootLayout({
                         /explore/[slug] und die Filterleiste. */}
                     <ClerkGalleryViewerBridge>
                       <TooltipProvider>
-                        <div className="relative min-h-screen flex flex-col">
+                        {/* overflow-x-clip: Was im Seitenfluss seitlich ueberragt, verbreitert die Seite
+                            nicht (Handy-Browser zoomen sonst heraus). Fixierte Dialoge bleiben unberuehrt. */}
+                        <div className="relative min-h-screen flex flex-col overflow-x-clip">
                           <NuqsAdapter>
                             <AppLayout rootLandingSlug={rootLandingSlug}>
                               {children}
