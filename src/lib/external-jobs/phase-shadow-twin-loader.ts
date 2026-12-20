@@ -36,6 +36,14 @@ import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { LibraryService } from '@/lib/services/library-service'
 import type { Library } from '@/types/library'
+import { gleicheEinsZuEinsKopieAb, istEinsZuEinsKopie } from '@/lib/external-jobs/eins-zu-eins-kopie'
+
+/** Traegt einen Fehler des Kopie-Abgleichs am Prio-0-Rueckfall vorbei (laut statt Prio 1). */
+class KopieAbgleichFehler extends Error {
+  constructor(readonly ursache: unknown) {
+    super(ursache instanceof Error ? ursache.message : String(ursache))
+  }
+}
 
 /**
  * DETERMINISTISCHE QUELLENWAHL - Purpose Enum
@@ -574,14 +582,31 @@ export async function loadShadowTwinMarkdown(
             FileLogger.info('phase-shadow-twin-loader', 'Transformation der Job-Vorlage geladen (Prio 0)', {
               jobId, purpose, templateName, fileId: exact.id, fileName: exact.name,
             })
-            const parsed = parseSecretaryMarkdownStrict(exact.markdown)
+            // Befund B1 (20.12.2026): Eine 1:1-Kopie (`markdown-page`/`website-page`)
+            // ist immer die Datei. Hat die Datei sich seit dem Publizieren geaendert,
+            // wird die Kopie hier erneuert — sonst fehlten neue Felder wie
+            // `original_url` in Metadaten und Such-Anhang. Fehler hier sind laut
+            // (kein Weiter mit Prio 1), darum ausserhalb des try/catch unten.
+            const abgleich = isMarkdownSource && istEinsZuEinsKopie(templateName)
+              ? await gleicheEinsZuEinsKopieAb({
+                service, provider, sourceId: sourceItemId, sourceName: originalName, parentId,
+                targetLanguage: lang, templateName, kopie: exact.markdown,
+              }).catch((error: unknown) => { throw new KopieAbgleichFehler(error) })
+              : { markdown: exact.markdown, erneuert: false }
+            if (abgleich.erneuert) {
+              FileLogger.info('phase-shadow-twin-loader', '1:1-Kopie war veraltet und wurde aus der Datei erneuert', {
+                jobId, templateName, sourceItemId,
+              })
+            }
+            const parsed = parseSecretaryMarkdownStrict(abgleich.markdown)
             const meta = (parsed?.meta && typeof parsed.meta === 'object' && !Array.isArray(parsed.meta))
               ? (parsed.meta as Record<string, unknown>)
               : {}
-            return { markdown: exact.markdown, meta, fileId: exact.id, fileName: exact.name, loadedArtifactKind: 'transformation' }
+            return { markdown: abgleich.markdown, meta, fileId: exact.id, fileName: exact.name, loadedArtifactKind: 'transformation' }
           }
         }
       } catch (error) {
+        if (error instanceof KopieAbgleichFehler) throw error.ursache
         FileLogger.warn('phase-shadow-twin-loader', 'Prio 0 (Job-Vorlage) fehlgeschlagen, weiter mit Prio 1', {
           jobId, purpose, templateName, error: error instanceof Error ? error.message : String(error),
         })
