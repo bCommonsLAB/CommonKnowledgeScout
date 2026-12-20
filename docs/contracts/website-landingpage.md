@@ -518,6 +518,22 @@ Einbettung) ist **entfernt**. Nicht neu anlegen:
   wie der Renderer (`site-navigation.ts`, `parse-website-sections.ts` aus
   `@ks/module-website`).
 
+- **Knopf in der App (Vorhaben 5, Welle BR4):** In der Datei-Vorschau einer
+  Markdown-Datei mit `detailViewType: website` (Reiter „Original“,
+  `src/components/library/website-seite/`) stehen „Seite prüfen“ und „Seite
+  veröffentlichen“ — nur für Besitzerin und Co-Creators (Stufe mitgestalten,
+  `isCoCreatorOrOwner`, bei jedem Aufruf serverseitig; Leserinnen sehen die
+  Knöpfe nicht). Sie rufen DIESELBEN Funktionen wie die Brücke
+  (`pruefeWebsiteSeiten` = `seite_pruefen`, `veroeffentlicheWebsiteBilder` =
+  `bild_veroeffentlichen`, `publiziereMarkdownQuelle` = `dokument_publizieren`),
+  Ablauf in `src/lib/website-seite/`, Routen
+  `api/library/<id>/website-seite/{rechte,pruefen,veroeffentlichen}`. Bilder der
+  Seite, die auf den Blob der Library zeigen und dort fehlen, werden aus
+  `web/images/` vor dem Publizieren mitveröffentlicht; fehlt die Datei auch dort,
+  bricht der Ablauf VOR dem Schreiben ab und nennt das Bild. Warnungen blockieren
+  bis „Trotz Warnungen veröffentlichen“, Fehler immer. Protokoll-Eintrag mit
+  `kanal: 'app'` (`seite_veroeffentlichen`). Übersetzen bleibt ein eigener Schritt.
+
 ## 7. Einbettung (`KnowledgeScoutSite`, WE4)
 
 - Die Startseite einer oeffentlichen Library mit Website ist eine eigene

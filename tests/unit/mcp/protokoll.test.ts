@@ -67,6 +67,13 @@ describe('mitProtokoll', () => {
     expect(protokolliereAktion).toHaveBeenCalledWith(expect.objectContaining({ kanal: 'bruecke' }))
   })
 
+  it('Kanal app (Knopf der Oberflaeche, Welle BR4) wird durchgereicht, auch beim Fehlschlag', async () => {
+    await mitProtokoll({ ...KOPF, kanal: 'app' }, async () => ({ ok: true }))
+    expect(protokolliereAktion).toHaveBeenLastCalledWith(expect.objectContaining({ kanal: 'app', status: 'ok' }))
+    await expect(mitProtokoll({ ...KOPF, kanal: 'app' }, async () => { throw new Error('x') })).rejects.toThrow('x')
+    expect(protokolliereAktion).toHaveBeenLastCalledWith(expect.objectContaining({ kanal: 'app', status: 'fehler' }))
+  })
+
   it('reicht den Vorschau-Modus durch — eine Vorschau aendert nichts', async () => {
     await mitProtokoll({ ...KOPF, modus: 'vorschau' }, async () => ({ geschrieben: [] }))
     expect(protokolliereAktion).toHaveBeenCalledWith(expect.objectContaining({ modus: 'vorschau' }))
