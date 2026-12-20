@@ -11,7 +11,7 @@ import { runWithMcpUser } from '@/lib/mcp/request-context'
 import { registerKnowledgeScoutTools } from '@/lib/mcp/tools'
 import { TOOL_NAMES } from '@/lib/mcp/tools-info'
 import { BEREICH_IDS, type BereichId } from '@/lib/mcp/werkzeug-bereiche'
-import { WERKZEUG_RECHTE } from '@/lib/mcp/werkzeug-rechte'
+import { LESEN_MIT_BEITRAG, WERKZEUG_RECHTE } from '@/lib/mcp/werkzeug-rechte'
 
 function registriert(bereiche: readonly BereichId[]): string[] {
   const namen: string[] = []
@@ -21,11 +21,15 @@ function registriert(bereiche: readonly BereichId[]): string[] {
 }
 
 describe('mitBereichen', () => {
-  it('nur Nachschlagen: nur lesende Werkzeuge, bruecke_info dabei', () => {
+  it('nur Nachschlagen: nur lesende Werkzeuge (plus frage_stellen), bruecke_info dabei', () => {
     const namen = registriert(['nachschlagen'])
     expect(namen.length).toBeGreaterThan(25)
     expect(namen).toContain('bruecke_info')
-    for (const name of namen) expect(WERKZEUG_RECHTE.get(name)?.art.readOnlyHint, name).toBe(true)
+    // Ausnahme (Owner 20.12.2026): frage_stellen schreibt nur ins Fragen-Log.
+    expect(namen).toContain('frage_stellen')
+    for (const name of namen.filter((n) => !LESEN_MIT_BEITRAG.has(n))) {
+      expect(WERKZEUG_RECHTE.get(name)?.art.readOnlyHint, name).toBe(true)
+    }
     expect(namen).not.toContain('datei_anlegen')
   })
 

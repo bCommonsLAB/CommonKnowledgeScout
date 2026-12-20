@@ -110,7 +110,7 @@ export const WERKZEUG_RECHTE: ReadonlyMap<string, WerkzeugEintrag> = new Map<str
   ['bestand_pruefen', e('lesen', L, NS)],
   ['batch_bilanz', e('lesen', L, NS)],
   ['konfiguration_lesen', e('lesen', L, NS)],
-  ['frage_stellen', e('lesen', S, EI)],
+  ['frage_stellen', e('lesen', S, NS)],
   ['verbrauch_messwerte_lesen', e('lesen', L, NS)],
   ['erschliessung_verbrauch_lesen', e('lesen', L, NS)],
   ['sammeldatei_pruefen', e('lesen', L, NS)],

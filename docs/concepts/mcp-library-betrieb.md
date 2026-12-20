@@ -683,7 +683,10 @@ Auswahl hängt am Schlüssel.
   `werkzeuge`), `werkzeuge` nur noch die der aktiven Bereiche.
 - **Zuschnitte** als Vorauswahl: Nur lesen, Redaktion (Vorgabe neuer
   Schlüssel, E4: Nachschlagen, Aufnehmen, Dateien ordnen, Veröffentlichen),
-  Archivarbeit (Redaktion + Entfernen + Archivpflege), Alles.
+  Archivarbeit (Redaktion + Archivpflege), Alles. „Entfernen“ steht in
+  keinem Zuschnitt außer „Alles“ und wird bei Bedarf von Hand angehakt
+  (Owner 20.12.). `frage_stellen` liegt in Nachschlagen: Zuhören heißt auch
+  nachfragen (Owner 20.12.).
 - **Skills:** Jeder Repo-Skill, der Werkzeuge nennt, trägt oben
   `> braucht: …` mit seinen Bereichen. Riegel:
   `tests/unit/mcp/werkzeug-bereiche-riegel.test.ts` (ein Bereich je
