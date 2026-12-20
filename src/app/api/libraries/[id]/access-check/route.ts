@@ -16,8 +16,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { LibraryService } from '@/lib/services/library-service';
-import { getAccessRequestByUserAndLibrary, hasUserAccess } from '@/lib/repositories/library-access-repo';
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
+import { getAccessRequestByUserAndLibrary } from '@/lib/repositories/library-access-repo';
+import { canReadLibrary, isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 // D4-Fix: Cache ausgelagert, damit Statusaenderungen ihn invalidieren koennen
 import { getCachedResult, setCachedResult } from '@/lib/library-access/access-check-cache';
 
@@ -145,8 +145,10 @@ export async function GET(
       return NextResponse.json(result);
     }
 
-    // Prüfe ob Benutzer Zugriff hat
-    const hasAccess = await hasUserAccess(libraryId, userEmail);
+    // Lesezugang: aktives Mitglied jeder Rolle oder freigegebene Anfrage
+    // (Sicherheitswelle 20.12.2026; vorher nur die Anfrage — Co-Creators kamen
+    // nur durch den Fehler im Owner-Teil von isModeratorOrOwner durch).
+    const hasAccess = await canReadLibrary(libraryId, userEmail);
     if (hasAccess) {
       const result = {
         hasAccess: true,

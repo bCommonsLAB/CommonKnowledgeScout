@@ -95,6 +95,11 @@ nennt je Library die Rolle und die Stufen, die die Person dort hat.
 - **Aufgabenbereiche am Schlüssel** (Welle BR2/BR3): Dann sieht eine Person,
   die nicht begleitet, die Werkzeuge zum Einrichten gar nicht erst. Heute
   sieht sie sie, wird aber beim Aufruf abgelehnt.
-- In der **Oberfläche** gilt dieses Bild noch nicht überall gleich; die
-  Prüfung `isModeratorOrOwner` lässt dort mehr durch als beabsichtigt
-  (Befund 20.12.2026, eigene Welle).
+- In der **Oberfläche** prüfen die Routen seit der Sicherheitswelle vom
+  20.12.2026 dieselben Stufen: Publizieren, Entfernen, Übersetzungen,
+  Fragen-Log und Entwürfe sehen sind Mitreden (Owner, Co-Creators);
+  Zugriffsanfragen, Einladungen und die Moderation einer Veranstaltung
+  (Testimonials, QR-Code) bleiben bei Owner und Moderation. Die Knöpfe der
+  Galerie zeigen sich noch jeder Person, die die Library in ihrer Liste hat;
+  wer nicht darf, wird beim Klick abgelehnt. „Fragen & Antworten“ erreichen
+  Co-Creators in den Einstellungen noch nicht.

@@ -18,7 +18,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { FileLogger } from '@/lib/debug/logger'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { loadDocTranslations, mutateDocTranslation, retranslateDocLocale } from '@/lib/doc-translations/service'
 import { TranslationInputError } from '@/lib/doc-translations/mutations'
 import type { RowTarget } from '@/lib/doc-translations/types'
@@ -39,7 +39,7 @@ async function resolveAccess(libraryId: string): Promise<Access | NextResponse> 
   if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
   const ctx = await loadLibraryChatContext(userEmail, libraryId)
   if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
-  return { userEmail, library: ctx.library, canEdit: await isModeratorOrOwner(libraryId, userEmail) }
+  return { userEmail, library: ctx.library, canEdit: await isCoCreatorOrOwner(libraryId, userEmail) }
 }
 
 function fail(error: unknown, what: string): NextResponse {
@@ -91,7 +91,7 @@ export async function POST(
     const { libraryId } = await params
     const access = await resolveAccess(libraryId)
     if (access instanceof NextResponse) return access
-    if (!access.canEdit) return NextResponse.json({ error: 'Nur Owner und Moderation dürfen Übersetzungen ändern' }, { status: 403 })
+    if (!access.canEdit) return NextResponse.json({ error: 'Nur Owner und Co-Creators dürfen Übersetzungen ändern' }, { status: 403 })
 
     const body = (await request.json()) as PostBody
     const fileId = typeof body.fileId === 'string' ? body.fileId : ''

@@ -1,12 +1,13 @@
 /**
- * @fileoverview Zugangsprüfung der Verwaltungsrouten „Fragen & Antworten" (Owner/Moderator).
+ * @fileoverview Zugangsprüfung der Verwaltungsrouten „Fragen & Antworten" (Mitgestalten).
  *
  * @description
  * Dieselbe Reihenfolge in beiden Routen: angemeldet (401) → Owner oder
- * aktiver Moderator der Library (403) → Library geladen (404). Die
- * Berechtigung kommt aus `isModeratorOrOwner` (library-members-repo), die
- * Library direkt über ihre Id — Moderatoren haben sie nicht in ihrer eigenen
- * Liste, und der Chat-Kontext (Antwortregeln) wird aus ihrer Konfiguration
+ * aktiver Co-Creator der Library (403) → Library geladen (404). Die
+ * Berechtigung kommt aus `isCoCreatorOrOwner` (library-members-repo; Fragen-Log
+ * und Antworten verwerfen sind seit BR1 Mitgestalten, Sicherheitswelle
+ * 20.12.2026), die Library direkt über ihre Id — Co-Creators haben sie nicht
+ * in ihrer eigenen Liste, und der Chat-Kontext (Antwortregeln) wird aus ihrer Konfiguration
  * normalisiert wie im Loader.
  *
  * @module chat
@@ -16,7 +17,7 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { NextResponse } from 'next/server'
 import type { Library } from '@/types/library'
 import { LibraryService } from '@/lib/services/library-service'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { normalizeChatConfig, type NormalizedChatConfig } from '@/lib/chat/config'
 
 export type VerwaltungsZugang =
@@ -30,8 +31,8 @@ export async function pruefeVerwaltungsZugang(libraryId: string): Promise<Verwal
   if (!userId || !userEmail) {
     return { ok: false, response: NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 }) }
   }
-  if (!(await isModeratorOrOwner(libraryId, userEmail))) {
-    return { ok: false, response: NextResponse.json({ error: 'Nur Owner oder Moderator dieser Bibliothek' }, { status: 403 }) }
+  if (!(await isCoCreatorOrOwner(libraryId, userEmail))) {
+    return { ok: false, response: NextResponse.json({ error: 'Nur Owner oder Co-Creators dieser Bibliothek' }, { status: 403 }) }
   }
   const library = await LibraryService.getInstance().getLibraryById(libraryId)
   if (!library) {

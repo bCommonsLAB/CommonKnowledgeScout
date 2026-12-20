@@ -35,7 +35,7 @@ import {
   getMetaByFileId,
   setDocPublication,
 } from '@/lib/repositories/vector-repo'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-translations'
 import type { Locale } from '@ks/i18n'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
@@ -69,12 +69,12 @@ export async function POST(
       return NextResponse.json({ error: 'Keine E-Mail-Adresse' }, { status: 401 })
     }
 
-    // 2) Library + Owner/Moderator-Check
+    // 2) Library + Mitgestalten (Owner, Co-Creators; Sicherheitswelle 20.12.2026)
     const ctx = await loadLibraryChatContext(userEmail, libraryId)
     if (!ctx) {
       return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
     }
-    const hasPermission = await isModeratorOrOwner(libraryId, userEmail)
+    const hasPermission = await isCoCreatorOrOwner(libraryId, userEmail)
     if (!hasPermission) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }

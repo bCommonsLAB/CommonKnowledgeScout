@@ -4,8 +4,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const members = vi.hoisted(() => ({ isModeratorOrOwner: vi.fn(async () => false) }))
-vi.mock('@/lib/repositories/library-members-repo', () => ({ isModeratorOrOwner: members.isModeratorOrOwner }))
+const members = vi.hoisted(() => ({ isCoCreatorOrOwner: vi.fn(async () => false) }))
+vi.mock('@/lib/repositories/library-members-repo', () => ({ isCoCreatorOrOwner: members.isCoCreatorOrOwner }))
 
 import { applyDraftExclusionToChunkFilter, chunkPublicationVisibilityFilter } from '@/lib/chat/publication-filter'
 import { f, type IndexFilter } from '@/lib/repositories/index-filter'
@@ -30,8 +30,8 @@ describe('applyDraftExclusionToChunkFilter', () => {
     expect(inMongoFilter(filter)).toEqual({ libraryId: 'lib', publicationStatus: { $ne: 'draft' } })
   })
 
-  it('Owner oder Moderation: Filter bleibt unveraendert', async () => {
-    members.isModeratorOrOwner.mockResolvedValueOnce(true)
+  it('Owner oder Co-Creator: Filter bleibt unveraendert', async () => {
+    members.isCoCreatorOrOwner.mockResolvedValueOnce(true)
     const filter: IndexFilter = [f.gleich('libraryId', 'lib')]
     await applyDraftExclusionToChunkFilter(filter, 'lib', 'owner@example.org')
     expect(inMongoFilter(filter)).toEqual({ libraryId: 'lib' })

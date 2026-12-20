@@ -810,7 +810,11 @@ Ohne Reihenfolge. Vorhaben bedienen sich hier, wenn ein Punkt auf ihrem Weg lieg
   E14 geschlossen (07.12., gemergt): Mitgestalten heißt Besitz oder
   aktive Co-Creator-Rolle, Leserinnen bekommen bei Sternen, Kommentar-
   Moderation, Einreichungen, Inbox-Medien und Neuberechnungen 403; Lesen
-  bleibt. Gleicher Fehler in `isModeratorOrOwner` als E15 beim Owner.
+  bleibt. Gleicher Fehler in `isModeratorOrOwner` als E15 beim Owner;
+  geschlossen in der Sicherheitswelle vom 20.12. (Vorhaben 5, vor BR2):
+  Owner heißt Besitz; Galerie-Publizieren, -Entfernen, Übersetzungen,
+  Fragen-Log und Entwürfe sind Mitgestalten, Zugriffsverwaltung und
+  Event-Moderation bleiben bei der Moderation, Anmeldepflicht prüft Lesen.
   Welle H4 (08.12., gemergt): Aufträge einer verbundenen Library über
   die Web-Instanz — eigene Aufträge ansehen (Lesen), abbrechen und neu
   einreihen (Mitgestalten); ausgeführt vom Worker der Web-Instanz mit deren

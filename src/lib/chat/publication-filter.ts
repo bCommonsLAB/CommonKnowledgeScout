@@ -5,9 +5,10 @@
  * Zentraler Helper, der die Sichtbarkeitsregel des Doc-Translations Refactors
  * umsetzt:
  *
- * - Owner und Moderatoren sehen IMMER alle Dokumente einer Library, unabhaengig
- *   von `docMetaJson.publication.status`. Sie haben den Tabellen-Workflow zur
- *   Hand und brauchen die Drafts, um sie reviewen + publizieren zu koennen.
+ * - Owner und Co-Creators (Mitgestalten) sehen IMMER alle Dokumente einer
+ *   Library, unabhaengig von `docMetaJson.publication.status`. Sie publizieren
+ *   und brauchen die Drafts dafuer (Sicherheitswelle 20.12.2026; vorher
+ *   Owner/Moderation, und der Owner-Teil liess jede Leserin durch).
  * - Alle anderen (anonyme Besucher in einer `isPublic`-Library, eingeloggte
  *   Nicht-Mitglieder) sehen NUR Dokumente, die NICHT explizit als `'draft'`
  *   markiert sind. Bestandsdokumente OHNE das Feld `publication.status` gelten
@@ -23,7 +24,7 @@
  * @module chat/publication-filter
  */
 
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { f, type IndexFilter } from '@/lib/repositories/index-filter'
 
 /**
@@ -58,10 +59,10 @@ export function publicationVisibilityFilter(): IndexFilter {
  *
  * Regeln:
  *  - Anonym (kein userEmail): NEIN.
- *  - Eingeloggt + Owner/Moderator: JA.
- *  - Eingeloggt aber kein Owner/Moderator: NEIN.
+ *  - Eingeloggt + Owner/Co-Creator: JA.
+ *  - Eingeloggt, sonst (Leserin, Moderation, Mitwirkende): NEIN.
  *
- * Reine Convenience-Funktion: kapselt den `isModeratorOrOwner`-Call und das
+ * Reine Convenience-Funktion: kapselt den `isCoCreatorOrOwner`-Call und das
  * Anonym-Sonderfall-Handling, damit die Lese-Routen konsistent dasselbe
  * Predikat nutzen.
  */
@@ -70,7 +71,7 @@ export async function canSeeDrafts(
   userEmail: string | undefined | null,
 ): Promise<boolean> {
   if (!userEmail) return false
-  return isModeratorOrOwner(libraryId, userEmail)
+  return isCoCreatorOrOwner(libraryId, userEmail)
 }
 
 /**
