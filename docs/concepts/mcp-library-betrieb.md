@@ -73,7 +73,7 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
   **Seit 2.131.0 (BR1)** prüft die Brücke die Rechte der Person je Werkzeug,
   siehe Nachtrag unten; **seit 2.139.0 (BR2)** trägt der Schlüssel
   Aufgabenbereiche (Nachtrag unten), die Auswahl in „Mein Zugang“ folgt mit BR3;
-  **seit 2.140.0 (BR6)** hat die Stufe `einrichten` auch die Prozessbegleitung
+  **seit 2.141.0 (BR6)** hat die Stufe `einrichten` auch die Prozessbegleitung
   (Nachtrag unten).
 - Automatische Bereinigung: `bestand_pruefen` meldet, der Mensch entscheidet.
 - Veröffentlichung setzen über `konfiguration_setzen`: bleibt bei
@@ -693,7 +693,7 @@ Auswahl hängt am Schlüssel.
   `tests/unit/mcp/skills-bereiche.test.ts` (unbekannte Werkzeugnamen,
   Bereiche der genannten Werkzeuge).
 
-## Nachtrag 2.140.0 (20.12.2026): Prozessbegleitung (Vorhaben 5, BR6)
+## Nachtrag 2.141.0 (20.12.2026): Prozessbegleitung (Vorhaben 5, BR6)
 
 Owner-Entscheid 20.12.2026 (Weg a): Die Prozessbegleitung ist keine eigene
 Rolle, sondern ein **Zusatz an einer aktiven Co-Creator-Mitgliedschaft**

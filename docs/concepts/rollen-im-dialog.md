@@ -2,7 +2,7 @@
 
 Stand 20.12.2026, abgenommen vom Owner. Gilt für die MCP-Brücke seit
 Werkzeugsatz 2.131.0 (Vorhaben 5, Welle BR1); die Prozessbegleitung seit
-2.140.0 (Welle BR6) in Brücke und Oberfläche. Technische Grundlage:
+2.141.0 (Welle BR6) in Brücke und Oberfläche. Technische Grundlage:
 `src/lib/mcp/werkzeug-rechte.ts`, `src/lib/repositories/library-prozessbegleitung.ts`.
 
 Diese Seite ist zugleich die Methode, mit der das Handbuch die Rechte
