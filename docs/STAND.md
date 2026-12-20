@@ -348,6 +348,24 @@ wurden, ist nicht festgehalten; sie bleiben bis zur Durchsicht stehen.
 - Welle 6: Zuordnungsregeln, Belegpflicht für Facettenwerte, Teil-Dokumente,
   mehrsprachige Quellen; braucht vorher ein Konzept im Archiv.
 
+**Originale über die Adresse (Welle Q1, Konzept „Originale verarbeiten,
+ablegen und zeigen" im Archiv, 20.12.2026) — angehalten an der Stopp-Bedingung:**
+
+- Gemacht (20.12.): Träger erkennen (`original_urls`, flache Liste, jede
+  Abweichung ein Befund), Original nur in den Arbeitsspeicher laden mit
+  eingeordnetem Grund (HTTP-Status, HTML statt Datei, 0 Bytes, Typ,
+  Zeitgrenze, gesperrte Adresse), Drosselung je Host und Wiederholung
+  (`src/lib/volltext/`). Noch nicht verdrahtet.
+- Befund: `POST /api/pdf/process-url` des Secretary kennt kein Mistral OCR;
+  KnowledgeScout holt das Original selbst und schickt es wie heute.
+- Angehalten: „je Adresse ein Transkript am Twin des Trägers" braucht einen
+  zweiten Schlüssel neben dem einen Transkript je Quelle
+  (`shadow-twin-contracts` §1, Twin-Dokument, Dateinamen, Sync-Engine).
+  Varianten zur Entscheidung im PR der Welle.
+- Geplant nach dem Entscheid: Transkript am Träger, `fulltext_status`,
+  Transformation und Such-Anhang, Werkzeug „Volltext erschließen"
+  (`mitgestalten`), Abnahme laut Handover.
+
 ## Zwischenschnitt · Speicher-Verbindungen und Library-Anlage — erledigt, A4 in „Zusammenarbeit in Stufen"
 
 - **Was**: Speicher-Zugänge (Nextcloud, OneDrive) gehören der Person und
