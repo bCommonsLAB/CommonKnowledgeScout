@@ -24,6 +24,7 @@
  * - @/lib/secretary/client: Secretary Service client
  */
 
+import type { OriginalFuerJob } from '@/lib/volltext/original-fuer-job'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuth, currentUser } from '@/lib/auth/server'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
@@ -503,7 +504,7 @@ export async function POST(
     // `original_url`; das Original kommt nur in den Arbeitsspeicher, nichts wird abgelegt.
     // Ein Fehlschlag ist am Job und an der Datei vermerkt (`original-fuer-job.ts`).
     const volltextUrl = job.correlation?.source?.originalUrl
-    let volltextOriginal: { blob: Blob; mimeType: string; dateiname: string } | null = null
+    let volltextOriginal: Extract<OriginalFuerJob, { ok: true }> | null = null
     if (volltextUrl !== undefined) {
       const { originalUrlDesJobs } = await import('@/lib/volltext/volltext-job')
       const { ladeOriginalFuerJob } = await import('@/lib/volltext/original-fuer-job')
@@ -638,6 +639,9 @@ export async function POST(
 
     // Initialisiere Trace früh, damit Preprocess-Span nicht überschrieben wird
     try { await repo.initializeTrace(jobId) } catch {}
+    // Volltext (Q1): das Ereignis des gelungenen Abrufs erst jetzt schreiben —
+    // `initializeTrace` setzt `trace.events` zurueck und haette es geloescht.
+    if (volltextOriginal) await repo.traceAddEvent(jobId, volltextOriginal.ereignis)
 
     // Shadow-Twin-State beim Job-Start analysieren und im Job-Dokument speichern
     // WICHTIG: Deterministische Erstellung des Shadow-Twin-Verzeichnisses, wenn benötigt

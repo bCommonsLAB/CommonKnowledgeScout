@@ -19,18 +19,16 @@
  * 
  * @dependencies
  * - @/lib/services/library-service: Library service for loading libraries
- * - @/lib/repositories/libraries-repo: Besitzer-Suche fuer die Migration
+ * - @/lib/chat/library-migration: Migration der Chat-Konfiguration (nur im Owner-Konto)
  * - @/lib/chat/config: Chat configuration normalization
  * - @/types/library: Library type definitions
  */
 
 import { Library } from '@/types/library'
 import { LibraryService } from '@/lib/services/library-service'
-import { findOwnerEmailByLibraryId } from '@/lib/repositories/libraries-repo'
 import { normalizeChatConfig } from '@/lib/chat/config'
-import { computeDocMetaCollectionName } from '@/lib/repositories/doc-meta-repo'
 import { canReadLibrary } from '@/lib/repositories/library-members-repo'
-import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
+import { migrateLibraryConfig, needsLibraryMigration } from '@/lib/chat/library-migration'
 
 export interface LibraryChatContext {
   library: Library
@@ -102,139 +100,15 @@ export function invalidateLibraryContextCache(libraryId: string): void {
 }
 
 /**
- * Findet die Owner-Email einer Library (nur noch für Migration verwendet).
- * @param libraryId Die Library-ID
- * @returns Die Owner-Email oder null wenn nicht gefunden
- * @deprecated Nur noch für Migration verwendet, wird nach Migration entfernt
- */
-async function findLibraryOwnerEmailForMigration(libraryId: string): Promise<string | null> {
-  try {
-    // Konto, das die Library trägt (Repo, Domäne P2)
-    return await findOwnerEmailByLibraryId(libraryId)
-  } catch (error) {
-    console.error('[findLibraryOwnerEmailForMigration] Fehler:', error)
-    return null
-  }
-}
-
-/**
- * Prüft ob eine Library Migration benötigt.
- * @param library Die zu prüfende Library
- * @returns true wenn Migration benötigt wird
- */
-function needsLibraryMigration(library: Library): boolean {
-  return !library.config?.chat?.vectorStore?.collectionName || 
-         !library.config?.chat?.embeddings?.dimensions ||
-         !!(library.config?.chat?.vectorStore as { indexOverride?: string })?.indexOverride
-}
-
-/**
- * Migriert eine Library-Config: Berechnet und speichert collectionName und embeddings.dimensions.
- * @param library Die zu migrierende Library
- * @param userEmail Die User-Email (falls vorhanden, sonst wird Owner-Email ermittelt)
- * @returns Die migrierte Library
- */
-async function migrateLibraryConfig(library: Library, userEmail?: string): Promise<Library> {
-  // Prüfe ob Migration bereits durchgeführt wurde
-  const hasCollectionName = !!library.config?.chat?.vectorStore?.collectionName
-  const hasEmbeddingsDimensions = !!library.config?.chat?.embeddings?.dimensions
-  
-  if (hasCollectionName && hasEmbeddingsDimensions) {
-    // Migration bereits durchgeführt
-    return library
-  }
-  
-  console.log('[migrateLibraryConfig] Starte Migration für Library:', library.id)
-  
-  // Ermittle Owner-Email für Collection-Name-Berechnung (nur wenn nicht vorhanden)
-  let effectiveEmail = userEmail
-  if (!effectiveEmail) {
-    effectiveEmail = await findLibraryOwnerEmailForMigration(library.id) || undefined
-  }
-  
-  // Berechne Collection-Name nach alter Logik
-  const strategy = (process.env.DOCMETA_COLLECTION_STRATEGY === 'per_tenant' ? 'per_tenant' : 'per_library') as 'per_library' | 'per_tenant'
-  const collectionName = computeDocMetaCollectionName(effectiveEmail || '', library.id, strategy)
-  
-  // Setze embeddings.dimensions wenn nicht vorhanden (basierend auf Model)
-  const embeddingsConfig = library.config?.chat?.embeddings
-  let dimensions = embeddingsConfig?.dimensions
-  if (!dimensions) {
-    // Verwende Defaults aus zentralem Schema
-    const { getDefaultEmbeddings } = await import('@/lib/chat/config')
-    const defaults = getDefaultEmbeddings()
-    const model = embeddingsConfig?.embeddingModel || defaults.embeddingModel
-    if (model.includes('text-embedding-3-large')) {
-      dimensions = 3072
-    } else {
-      dimensions = defaults.dimensions // Standard aus zentralem Schema
-    }
-  }
-  
-  // Erstelle neue Config mit migrierten Werten
-  const updatedConfig = {
-    ...library.config,
-    chat: {
-      ...library.config?.chat,
-      vectorStore: {
-        ...(library.config?.chat?.vectorStore || {}),
-        collectionName,
-      },
-      embeddings: {
-        embeddingModel: embeddingsConfig?.embeddingModel || 'voyage-3-large',
-        chunkSize: embeddingsConfig?.chunkSize || 1000,
-        chunkOverlap: embeddingsConfig?.chunkOverlap || 200,
-        dimensions, // Explizit setzen
-      },
-    },
-  }
-  
-  // Entferne indexOverride und indexName aus vectorStore (falls vorhanden)
-  const vectorStore = updatedConfig.chat?.vectorStore as { indexOverride?: string; indexName?: string; collectionName?: string } | undefined;
-  if (vectorStore) {
-    if ('indexOverride' in vectorStore) {
-      delete vectorStore.indexOverride;
-    }
-    if ('indexName' in vectorStore) {
-      delete vectorStore.indexName;
-    }
-  }
-  
-  const migratedLibrary: Library = {
-    ...library,
-    config: updatedConfig,
-  }
-  
-  // Speichere migrierte Library zurück (nur wenn Owner-Email bekannt)
-  if (effectiveEmail) {
-    const libService = LibraryService.getInstance()
-    await libService.updateLibrary(effectiveEmail, migratedLibrary)
-    await libraryDateiNachSpeichern(effectiveEmail, library.id)
-    console.log('[migrateLibraryConfig] Migration abgeschlossen für Library:', library.id, {
-      collectionName,
-      dimensions,
-    })
-  } else {
-    console.warn('[migrateLibraryConfig] Konnte Library nicht speichern, keine Owner-Email gefunden:', library.id)
-  }
-  
-  return migratedLibrary
-}
-
-/**
  * Erstellt einen LibraryChatContext aus einer Library.
- * Behandelt Migration und Config-Normalisierung.
+ * Behandelt Migration und Config-Normalisierung. Die Migration speichert nur
+ * im Konto des Owners, nie unter der E-Mail der besuchenden Person.
  * @param library Die Library
- * @param userEmail Optional: User-Email für Migration
  * @returns LibraryChatContext
  */
-async function createLibraryChatContext(
-  library: Library,
-  userEmail?: string
-): Promise<LibraryChatContext> {
-  // Migration: Prüfe ob collectionName und embeddings.dimensions vorhanden sind
+async function createLibraryChatContext(library: Library): Promise<LibraryChatContext> {
   if (needsLibraryMigration(library)) {
-    library = await migrateLibraryConfig(library, userEmail)
+    library = await migrateLibraryConfig(library)
   }
 
   const chat = normalizeChatConfig(library.config?.chat)
@@ -287,7 +161,7 @@ export async function loadLibraryChatContext(
     // und Lesende kamen nur durch einen Fehler in ihr durch.
     const sharedLib = await libService.getLibrary(userEmail, libraryId)
     if (sharedLib) {
-      const context = await createLibraryChatContext(sharedLib, userEmail)
+      const context = await createLibraryChatContext(sharedLib)
       setCachedContext(userEmail, libraryId, context)
       return context
     }
@@ -315,7 +189,7 @@ export async function loadLibraryChatContext(
     }
   }
 
-  const context = await createLibraryChatContext(library, userEmail)
+  const context = await createLibraryChatContext(library)
   setCachedContext(userEmail, libraryId, context)
   return context
 }
@@ -353,7 +227,7 @@ export async function loadPublicLibraryById(
     }
   }
 
-  return await createLibraryChatContext(library, userEmail)
+  return await createLibraryChatContext(library)
 }
 
 /**
@@ -389,7 +263,7 @@ export async function loadPublicLibraryBySlug(
     }
   }
 
-  return await createLibraryChatContext(library, userEmail)
+  return await createLibraryChatContext(library)
 }
 
 
