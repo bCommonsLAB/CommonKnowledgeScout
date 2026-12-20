@@ -42,7 +42,6 @@ export function registerSpeicherVerbindungenTools(server: McpServer): void {
         'ist — nie Werte — und welche eigenen Libraries darauf liegen. Anlegen geht nur in der Oberflaeche (Konto → ' +
         'Speicher-Verbindungen), weil dafuer ein Geheimnis noetig ist. Liest nur.',
       inputSchema: {},
-      annotations: { readOnlyHint: true },
     },
     async () => {
       try {
@@ -71,7 +70,6 @@ export function registerSpeicherVerbindungenTools(server: McpServer): void {
         'sich mit dem hinterlegten App-Passwort an, OneDrive prueft (und erneuert) den Zugang. Das Ergebnis (ok, ' +
         'meldung, am) wird an der Verbindung gespeichert; sonst aendert sich nichts. Fuer eine Library: speicher_pruefen.',
       inputSchema: { verbindung: VERBINDUNG },
-      annotations: { readOnlyHint: false },
     },
     async ({ verbindung }) => {
       try {
@@ -110,7 +108,6 @@ export function registerSpeicherVerbindungenTools(server: McpServer): void {
         verzeichnis: z.string().optional().describe('neuer Unterpfad auf der Verbindung; weglassen = unveraendert'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, verbindung, verzeichnis, begruendung }) => {
       try {

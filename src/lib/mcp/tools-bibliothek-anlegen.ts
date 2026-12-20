@@ -66,7 +66,6 @@ export function registerBibliothekAnlegenTool(server: McpServer): void {
         audioErwartet: z.boolean().optional().describe('kommen Aufnahmen (Audio/Video)? Weglassen = aus dem Inhaltstyp'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async (eingabe) => {
       const { name, inhaltstyp, speicherVerbindung, speicherTyp, verzeichnis, vorlageVon, vorlagenKopieren, begruendung } = eingabe

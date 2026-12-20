@@ -27,7 +27,7 @@ vi.mock('@/lib/services/library-service', () => ({
 
 import { fernText } from '@/lib/geraete/fern-daten'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
-import { GERAETE_WERKZEUGE } from '@/lib/mcp/geraete-werkzeuge'
+import { WERKZEUG_RECHTE } from '@/lib/mcp/werkzeug-rechte'
 import { p4Treiber } from '../repositories/external-jobs-fixtures'
 import { GEPRUEFT, ausfuehren, ordnerAbbauen, ordnerAufbauen, text } from './geraet-aufbau'
 
@@ -91,7 +91,7 @@ async function erschliessen(): Promise<string> {
 
 describe('Auftraege ueber das Geraet (H6b)', () => {
   it('die Auftrags-Werkzeuge der Liste: erschliessen und abbrechen verlangen Mitgestalten, ansehen Lesen', () => {
-    expect([...GEPRUEFT.auftraege].map((n) => [n, GERAETE_WERKZEUGE.get(n)])).toEqual([
+    expect([...GEPRUEFT.auftraege].map((n) => [n, WERKZEUG_RECHTE.get(n)?.stufe])).toEqual([
       ['quelle_erschliessen', 'mitgestalten'], ['job_status', 'lesen'], ['job_liste', 'lesen'], ['job_abbrechen', 'mitgestalten'],
       ['transformation_starten', 'mitgestalten'],
     ])
@@ -121,7 +121,7 @@ describe('Auftraege ueber das Geraet (H6b)', () => {
 
 describe('transformation_starten auf dem Geraet (H6c)', () => {
   it('steht auf der Liste und verlangt Mitgestalten', () => {
-    expect(GERAETE_WERKZEUGE.get('transformation_starten')).toBe('mitgestalten')
+    expect(WERKZEUG_RECHTE.get('transformation_starten')?.stufe).toBe('mitgestalten')
   })
 
   it('legt den Auftrag wie der Dialog der App an: Art der Quelle, nur Transformation, auf diesem Geraet', async () => {
@@ -149,8 +149,8 @@ describe('transformation_starten auf dem Geraet (H6c)', () => {
 })
 
 describe('Twins und Index ueber das Geraet (H6c)', () => {
-  it('Rechte: Lesen fuer artefakt_lesen und twins_pruefen, Mitgestalten fuer index_aktualisieren', () => {
-    expect([...GEPRUEFT.twinsUndIndex].map((n) => GERAETE_WERKZEUGE.get(n))).toEqual(['lesen', 'lesen', 'mitgestalten'])
+  it('Rechte: Lesen fuer artefakt_lesen und twins_pruefen, Einrichten fuer index_aktualisieren (BR1: ganze Ordner neu einlesen)', () => {
+    expect([...GEPRUEFT.twinsUndIndex].map((n) => WERKZEUG_RECHTE.get(n)?.stufe)).toEqual(['lesen', 'lesen', 'einrichten'])
   })
 
   it('artefakt_lesen findet die Quelle im Ordner und liest das Transkript ueber die Leitung', async () => {

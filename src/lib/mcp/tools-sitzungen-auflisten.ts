@@ -50,7 +50,6 @@ export function registerSitzungenAuflistenTool(server: McpServer): void {
         seite: z.number().int().min(1).optional().describe('1-basiert, Vorgabe 1'),
         proSeite: z.number().int().min(1).max(200).optional().describe('Vorgabe 50'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, zusammenfassung, seite, proSeite, ...filter }) => {
       try {

@@ -43,7 +43,6 @@ export function registerSitzungenImportTool(server: McpServer): void {
         maxZeilen: z.number().int().min(1).max(500).optional().describe(`Wie viele auffaellige Zeilen die Antwort nennt (Vorgabe ${VORGABE_MAX_ZEILEN})`),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, pfad, nurVorschau, maxZeilen, begruendung }) => {
       const vorschau = nurVorschau !== false

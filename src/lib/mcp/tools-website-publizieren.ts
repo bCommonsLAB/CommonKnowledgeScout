@@ -45,7 +45,6 @@ export function registerWebsitePublizierenTools(server: McpServer): void {
         trotzWarnungen: z.boolean().optional().describe('true = auch mit Warnungen publizieren (Vorgabe false)'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, sourceId, quellPfad, sourceIds, zielsprache, trotzWarnungen, begruendung }) => {
       try {
@@ -104,7 +103,6 @@ export function registerWebsitePublizierenTools(server: McpServer): void {
         sourceId: z.string().min(1).describe('Storage-Id der Quelle (= fileId des Eintrags)'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, sourceId, begruendung }) => {
       try {

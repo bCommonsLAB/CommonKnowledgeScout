@@ -105,7 +105,6 @@ export function registerBestandTools(server: McpServer): void {
         proSeite: z.number().int().min(1).max(META_LISTE_MAX).optional().describe(`Eintraege je Seite (Default 50, max ${META_LISTE_MAX})`),
         lesersicht: z.boolean().optional().describe('true: je Zeile cover, anhaenge, folienMitAdresse, folienAnzahl aus dem Meta-Dokument (Vorgabe false)'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, detailViewType, facettenWerte, suche, ordner, seite, proSeite, lesersicht }) => {
       try {
@@ -151,7 +150,6 @@ export function registerBestandTools(server: McpServer): void {
         kennungsfeld: z.string().min(1).optional().describe('Feld, das je Dokument eindeutig sein muss (z. B. massnahme_nr); ohne Angabe entfaellt die Dublettenpruefung'),
         maxDokumente: z.number().int().min(1).max(MAX_PRUEFUNG).optional().describe(`Obergrenze (Default ${MAX_PRUEFUNG})`),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, detailViewType, facettenWerte, ordner, kennungsfeld, maxDokumente }) => {
       try {

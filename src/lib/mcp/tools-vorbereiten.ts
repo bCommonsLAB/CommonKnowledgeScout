@@ -64,7 +64,6 @@ export function registerVorbereitenTool(server: McpServer): void {
         seiten: z.object({ von: z.number().int().positive(), bis: z.number().int().positive() }).optional()
           .describe('Wortlaut eines Seitenbereichs des Transkripts holen (statt lokal zu lesen).'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, sourceId, quellPfad, vorlage, zielsprache, verzeichnis, seiten }) => {
       try {

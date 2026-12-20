@@ -44,7 +44,6 @@ export function registerStorageSchreibTools(server: McpServer): void {
         ifVersion: z.string().min(1).describe('version aus datei_lesen/stat — Pflicht, kein optionaler Schutz'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, pfad, id, inhalt, ifVersion, begruendung }) => {
       try {

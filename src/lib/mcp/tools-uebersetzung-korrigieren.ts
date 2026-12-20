@@ -49,7 +49,6 @@ export function registerUebersetzungKorrigierenTools(server: McpServer): void {
         nurAuffaelliges: z.boolean().optional().describe('true = nur ueberholte und fehlende Zeilen (Vorgabe false)'),
         ohneOriginal: z.boolean().optional().describe('true = Originaltext weglassen, spart Platz (Vorgabe false)'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, sourceId, sprache, nurAuffaelliges, ohneOriginal }) => {
       try {
@@ -84,8 +83,8 @@ export function registerUebersetzungKorrigierenTools(server: McpServer): void {
         'jetzigen Uebersetzung, alt muss genau einmal vorkommen). Die Korrektur bleibt beim Neu-Uebersetzen ' +
         '(dokument_uebersetzen) und beim Neu-Einlesen stehen. verwerfen: maschinelle Fassung gilt wieder (auch fuer ' +
         'orphan:<n>). behalten: eine ueberholte Fassung als aktuell bestaetigen. bisher (optional) schuetzt vor ' +
-        'gleichzeitigen Aenderungen. Website-Seiten: Sektions-Marker und Bild-Adressen muessen bleiben. Nur Owner und ' +
-        'Moderation, nur nach Bestaetigung durch den Menschen.',
+        'gleichzeitigen Aenderungen. Website-Seiten: Sektions-Marker und Bild-Adressen muessen bleiben. Owner und ' +
+        'Co-Creators, nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         sourceId: SOURCE_ID,
@@ -97,7 +96,6 @@ export function registerUebersetzungKorrigierenTools(server: McpServer): void {
         bisher: z.string().optional().describe('Erwartete jetzige Uebersetzung; weicht sie ab, wird nichts geschrieben'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, sourceId, sprache, zeile, aktion, text, ersetzen, bisher, begruendung }) => {
       try {
@@ -106,9 +104,6 @@ export function registerUebersetzungKorrigierenTools(server: McpServer): void {
           async () => {
             const userEmail = mcpUserEmail()
             const library = await requireLibrary(userEmail, libraryId)
-            if (!(await isModeratorOrOwner(libraryId, userEmail))) {
-              throw new Error(`Nur Owner und Moderation der Library ${libraryId} duerfen Uebersetzungen korrigieren`)
-            }
             const target = parseZeile(zeile)
             if (aktion !== 'speichern' && (text !== undefined || ersetzen !== undefined)) {
               throw new TranslationInputError(`text und ersetzen gehoeren nur zu speichern, nicht zu ${aktion}`)

@@ -94,7 +94,6 @@ export function registerVorlagenTool(server: McpServer): void {
         'Nennt auch das Standard-Template der Library. Passt keine Vorlage, ist ' +
         '`template: "nur_transkript"` der ehrliche Weg — dann bleibt es beim Transkript. Liest nur.',
       inputSchema: { libraryId: LIBRARY_ID },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId }) => {
       try {

@@ -72,7 +72,6 @@ export function registerWebsiteFelderTool(server: McpServer): void {
         zielsprache: z.string().min(2).max(5).optional().describe('Sprache der Transformation (Default de)'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, sourceIds, felder, listen, entfernen, ersetzen, zielsprache, begruendung }) => {
       try {

@@ -71,7 +71,6 @@ export function registerWebseiteTool(server: McpServer): void {
         ohneSpeicher: z.boolean().optional().describe('true = die Tonspur NEU transkribieren, statt ein frueheres Ergebnis derselben Datei aus dem Speicher des Secretary zu nehmen (Messlaeufe); kostet die volle Transkription. Weglassen = Speicher benutzen'),
         begruendung: BEGRUENDUNG,
       }).strict(),
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, url, dateiname, ordner, ordnerId, elternAnlegen, html, htmlDatei, seitenModus, zielsprache, medienHolen, transkript, rueckfall, untertitelSprache, medienEinbetten, kontext, begriffe, ohneSpeicher, begruendung }) => {
       try {

@@ -39,7 +39,6 @@ export function registerStorageAnlegenTools(server: McpServer): void {
         elternAnlegen: z.boolean().optional().describe('Vorgabe false'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, pfad, inhalt, nichtUeberschreiben, elternAnlegen, begruendung }) => {
       try {
@@ -99,7 +98,6 @@ export function registerStorageAnlegenTools(server: McpServer): void {
         elternAnlegen: z.boolean().optional().describe('Vorgabe false'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, pfad, elternAnlegen, begruendung }) => {
       try {

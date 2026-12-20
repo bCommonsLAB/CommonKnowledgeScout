@@ -56,7 +56,6 @@ export function registerUebergebenTool(server: McpServer): void {
         vorschau: z.boolean().optional().describe('nur Plan zeigen, nichts schreiben'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async (e) => {
       try {

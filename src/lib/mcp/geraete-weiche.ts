@@ -6,8 +6,14 @@
  * Werkzeuge registriert. Auf dem Geraet (In-Memory-Server des Abholers) fehlt
  * der Umschlag; dort laeuft jedes Werkzeug direkt.
  *
+ * BR1 (Vorhaben 5): Vor JEDEM Aufruf prueft die Weiche die Stufe des Werkzeugs
+ * aus `WERKZEUG_RECHTE` (`werkzeug-rechte.ts`) an jeder genannten Library,
+ * nicht nur bei Buero-Libraries, und setzt die Annotationen aus derselben
+ * Tabelle. Ein Werkzeug ohne Eintrag oder mit eigenen Annotationen scheitert
+ * schon beim Registrieren.
+ *
  * Regel: Library vom Speichertyp `helfer` und Werkzeug auf `GERAETE_WERKZEUGE`
- * → Recht des Werkzeugs pruefen (Lesen oder Mitgestalten, H6b), Geraet waehlen
+ * → Stufe des Werkzeugs pruefen, Geraet waehlen
  * (`geraete-wahl.ts`), Auftrag einstellen, auf die Antwort warten. Sonst wie
  * bisher an der Web-Instanz. Kein Ausweichen: Scheitert Wahl oder Warten,
  * kommt ein Fehler mit Klartext, nie eine Ausfuehrung an der Web-Instanz.
@@ -23,14 +29,15 @@ import 'server-only'
 import { z } from 'zod'
 import type { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { aufAntwortWarten, auftragEinstellen } from '@/lib/geraete/bruecke-auftrag'
-import { libraryMitRecht } from '@/lib/geraete/fern-rechte'
 import { protokolliereAktion } from '@/lib/repositories/aktions-protokoll-repo'
 import { mitAusgefuehrtAuf, ortAlsText, istWerkzeugErgebnis, type AusgefuehrtAuf, type WerkzeugErgebnis } from './ausgefuehrt-auf'
 import { geraeteDerPerson, waehleGeraet } from './geraete-wahl'
-import { BUERO_SPEICHERTYP, GERAETE_WERKZEUGE, type GeraeteRecht } from './geraete-werkzeuge'
+import { BUERO_SPEICHERTYP, GERAETE_WERKZEUGE } from './geraete-werkzeuge'
 import { currentMcpTuer } from './request-context'
 import { errorResult, mcpUserEmail } from './tool-shared'
 import { mitTuer } from './tuer'
+import { LIBRARY_FELDER, WERKZEUG_RECHTE, type LibraryStufe, type WerkzeugStufe } from './werkzeug-rechte'
+import { libraryMitStufe } from './werkzeug-rechte-pruefen'
 
 /** So lange wartet die Weiche auf das Geraet (MCP-Clients brechen nach rund 60 s ab). */
 export const WEICHE_ZEITLIMIT_MS = 50_000
@@ -42,25 +49,16 @@ export const GERAET_PARAMETER = z.string().trim().min(1).optional().describe(
 
 /** Was die Weiche von aussen braucht; Tests geben Stummel. */
 export interface WeicheDienste {
-  /** Speichertyp der Library, wenn die Person sie mit diesem Recht erreicht; sonst wirft er. */
-  speichertyp(userEmail: string, libraryId: string, recht: GeraeteRecht): Promise<string>
+  /** Speichertyp der Library, wenn die Person sie mit dieser Stufe erreicht; sonst wirft er mit Klartext. */
+  speichertyp(userEmail: string, libraryId: string, stufe: LibraryStufe, werkzeug: string): Promise<string>
   geraete: typeof geraeteDerPerson
   einstellen: typeof auftragEinstellen
   warten(auftragId: string): Promise<string>
   protokollieren: typeof protokolliereAktion
 }
 
-/** Recht wie die Fern-Route; ohne Recht ein Fehler mit Klartext, nie eine Ausfuehrung. */
-async function speichertypMitRecht(userEmail: string, libraryId: string, recht: GeraeteRecht): Promise<string> {
-  const library = await libraryMitRecht(recht === 'lesen' ? 'library-lesen' : 'library-mitgestalten', userEmail, libraryId)
-  if (library) return library.type
-  throw new Error(recht === 'lesen'
-    ? `Bibliothek nicht gefunden oder kein Zugriff: ${libraryId}`
-    : `Das darfst du in der Library ${libraryId} nicht: Mitgestalten ist Besitzerin und Co-Creators vorbehalten.`)
-}
-
 const STANDARD: WeicheDienste = {
-  speichertyp: speichertypMitRecht,
+  speichertyp: async (userEmail, libraryId, stufe, werkzeug) => (await libraryMitStufe(stufe, userEmail, libraryId, werkzeug)).type,
   geraete: geraeteDerPerson,
   einstellen: auftragEinstellen,
   warten: (auftragId) => aufAntwortWarten(auftragId, WEICHE_ZEITLIMIT_MS),
@@ -85,7 +83,7 @@ async function ergebnisVom(text: string): Promise<WerkzeugErgebnis> {
   return roh
 }
 
-async function weiterleiten(name: string, recht: GeraeteRecht, argumente: Record<string, unknown>, d: WeicheDienste, rueckruf: () => Promise<unknown>): Promise<WerkzeugErgebnis> {
+async function weiterleiten(name: string, stufe: LibraryStufe, argumente: Record<string, unknown>, d: WeicheDienste, rueckruf: () => Promise<unknown>): Promise<WerkzeugErgebnis> {
   const { geraet, ...rest } = argumente
   const libraryId = rest.libraryId
   if (typeof libraryId !== 'string') {
@@ -94,8 +92,8 @@ async function weiterleiten(name: string, recht: GeraeteRecht, argumente: Record
     return mitAusgefuehrtAuf((await rueckruf()) as WerkzeugErgebnis, 'web')
   }
   const userEmail = mcpUserEmail()
-  // Recht VOR der Weiterleitung (E22): Lesen oder Mitgestalten je Werkzeug.
-  const typ = await d.speichertyp(userEmail, libraryId, recht)
+  // Stufe VOR der Weiterleitung (E22, BR1).
+  const typ = await d.speichertyp(userEmail, libraryId, stufe, name)
   if (typ !== BUERO_SPEICHERTYP) {
     if (geraet !== undefined) throw new Error('Der Parameter geraet gilt nur für Büro-Libraries (Dateien bei den Helfern).')
     return mitAusgefuehrtAuf((await rueckruf()) as WerkzeugErgebnis, 'web')
@@ -122,7 +120,7 @@ async function hinweisBeiBueroLibrary(name: string, ergebnis: WerkzeugErgebnis, 
   const erstes = ergebnis.content[0]
   if (!ergebnis.isError || typeof libraryId !== 'string' || erstes?.type !== 'text' || typeof erstes.text !== 'string') return ergebnis
   // Nur fuer den Zusatz im Text; der urspruengliche Fehler bleibt in jedem Fall.
-  const typ = await d.speichertyp(mcpUserEmail(), libraryId, 'lesen').catch((e: unknown) => {
+  const typ = await d.speichertyp(mcpUserEmail(), libraryId, 'lesen', name).catch((e: unknown) => {
     console.warn('[Weiche] Speichertyp fuer den Fehlerhinweis nicht lesbar', { werkzeug: name, fehler: e instanceof Error ? e.message : String(e) })
     return null
   })
@@ -137,13 +135,33 @@ function mitTuerAusKontext(ergebnis: WerkzeugErgebnis): WerkzeugErgebnis {
   return tuer === null ? ergebnis : mitTuer(ergebnis, tuer)
 }
 
+/** Stufe an jeder genannten Library pruefen (BR1); `person`-Werkzeuge mit Library-Feld brauchen Lesen. */
+async function pruefeLibraries(name: string, stufe: WerkzeugStufe, argumente: unknown, d: WeicheDienste): Promise<void> {
+  const args = (argumente ?? {}) as Record<string, unknown>
+  const ids = new Set(LIBRARY_FELDER.map((feld) => args[feld]).filter((wert): wert is string => typeof wert === 'string'))
+  for (const libraryId of ids) await d.speichertyp(mcpUserEmail(), libraryId, stufe === 'person' ? 'lesen' : stufe, name)
+}
+
+/** Eintrag aus `WERKZEUG_RECHTE`; ohne Eintrag oder mit eigenen Annotationen laut (Riegel BR1). */
+function eintragFuer(name: string, konfig: WerkzeugKonfig) {
+  const eintrag = WERKZEUG_RECHTE.get(name)
+  if (eintrag === undefined) throw new Error(`Werkzeug ${name} hat keinen Eintrag in WERKZEUG_RECHTE (werkzeug-rechte.ts).`)
+  if (konfig.annotations !== undefined) throw new Error(`Werkzeug ${name} setzt eigene Annotationen; sie stehen zentral in WERKZEUG_RECHTE.`)
+  return eintrag
+}
+
 /** Legt den Umschlag um `registerTool`; gibt denselben Server zurueck. */
 export function mitGeraeteWeiche(server: McpServer, d: WeicheDienste = STANDARD): McpServer {
   const original = server.registerTool.bind(server) as unknown as (name: string, konfig: WerkzeugKonfig, cb: Rueckruf) => RegisteredTool
   const ersetzt = (name: string, konfig: WerkzeugKonfig, cb: Rueckruf): RegisteredTool => {
-    const recht = GERAETE_WERKZEUGE.get(name)
-    if (recht === undefined) {
-      return original(name, konfig, async (...args: unknown[]) => {
+    const { stufe, art } = eintragFuer(name, konfig)
+    const mitArt = { ...konfig, annotations: art }
+    if (!GERAETE_WERKZEUGE.has(name)) {
+      return original(name, mitArt, async (...args: unknown[]) => {
+        // Fehlt die Stufe, bleibt der Klartext ohne Zusatz zur Buero-Library.
+        const verweigert = await Promise.resolve(args.length > 1 ? pruefeLibraries(name, stufe, args[0], d) : undefined)
+          .then(() => null, (error: unknown) => errorResult(error) as WerkzeugErgebnis)
+        if (verweigert) return mitTuerAusKontext(mitAusgefuehrtAuf(verweigert, 'web'))
         // Auch ein geworfener Fehler bekommt Ort und Tuer (sonst formt ihn das SDK ohne beides).
         const ergebnis = await Promise.resolve()
           .then(() => cb(...args) as Promise<WerkzeugErgebnis>)
@@ -151,11 +169,12 @@ export function mitGeraeteWeiche(server: McpServer, d: WeicheDienste = STANDARD)
         return mitTuerAusKontext(mitAusgefuehrtAuf(await hinweisBeiBueroLibrary(name, ergebnis, args.length > 1 ? args[0] : null, d), 'web'))
       })
     }
-    const neu = { ...konfig, inputSchema: mitGeraetParameter(name, konfig.inputSchema) }
+    if (stufe === 'person') throw new Error(`Werkzeug ${name} steht auf GERAETE_WERKZEUGE, ist aber an keine Library gebunden.`)
+    const neu = { ...mitArt, inputSchema: mitGeraetParameter(name, konfig.inputSchema) }
     return original(name, neu, async (argumente: unknown, ...rest: unknown[]) => {
       const args = argumente as Record<string, unknown>
       try {
-        return mitTuerAusKontext(await weiterleiten(name, recht, args, d, async () => {
+        return mitTuerAusKontext(await weiterleiten(name, stufe, args, d, async () => {
           const ohne = { ...args }
           delete ohne.geraet
           return cb(ohne, ...rest)

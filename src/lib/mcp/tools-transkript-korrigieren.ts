@@ -114,7 +114,6 @@ export function registerTranskriptKorrigierenTool(server: McpServer): void {
         begruendung: BEGRUENDUNG,
         nurVorschau: z.boolean().optional().describe('true = Diff liefern, nichts schreiben'),
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceId, pfad, ersetzungen, ifVersion, begruendung, nurVorschau }) => {
       try {

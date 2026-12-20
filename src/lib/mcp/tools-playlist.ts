@@ -64,7 +64,6 @@ export function registerPlaylistTool(server: McpServer): void {
         begriffe: z.array(z.string().min(1)).max(100).optional().describe('Namen und Fachwoerter fuer die Transkription, gelten fuer alle Videos'),
         begruendung: BEGRUENDUNG,
       }).strict(),
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, url, modus, ordner, ordnerId, auswahl, ordnernamen, mitDatum, zielsprache, transkript, rueckfall, untertitelSprache, medienEinbetten, kontext, begriffe, begruendung }) => {
       const gewaehlt = modus ?? 'vorschau'

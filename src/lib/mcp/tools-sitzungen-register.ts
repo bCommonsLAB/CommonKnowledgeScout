@@ -58,7 +58,6 @@ export function registerSitzungenRegisterTools(server: McpServer): void {
         gemeldetVon: z.enum(['skill', 'inventar']).describe('skill = beim Abschluss; inventar = aus einer Bestandsliste'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, sitzungen, gemeldetVon, begruendung }) => {
       try {
@@ -102,7 +101,6 @@ export function registerSitzungenRegisterTools(server: McpServer): void {
         sitzungId: KENNUNG.optional(),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, registerId, begruendung, ...eingabe }) => {
       try {

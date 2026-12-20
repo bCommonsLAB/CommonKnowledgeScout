@@ -80,7 +80,6 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
         'ob ein API-Schluessel gesetzt ist (nie sein Wert) ' +
         'und die Adresse /explore/<slug>. Liest nur.',
       inputSchema: { libraryId: LIBRARY_ID },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId }) => {
       try {
@@ -146,7 +145,6 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
           .describe('Fassungen je Sprache { fr: { publicName?, description?, gallery?, story?, mitreden? } }; "" loescht eine Fassung'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, begruendung, siteThemeLoeschen, ...rest }) => {
       // S2: `siteThemeLoeschen` wird zu `null` (loeschen); sonst gilt das Objekt oder `undefined` (unveraendert).

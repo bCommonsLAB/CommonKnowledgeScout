@@ -80,7 +80,6 @@ export function registerUmzugTools(server: McpServer): void {
         neuerOrdnerPfad: z.string().min(1).optional().describe('ALTERNATIVE: library-relativer Pfad des Ziel-Ordners'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceId, quellPfad, sourceIds, neuerName, neuerOrdnerId, neuerOrdnerPfad , begruendung }) => {
       try {
@@ -149,7 +148,6 @@ export function registerUmzugTools(server: McpServer): void {
         quellPfad: z.string().min(1).optional().describe('ALTERNATIVE: library-relativer Pfad der Quelldatei'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceId, quellPfad , begruendung }) => {
       try {

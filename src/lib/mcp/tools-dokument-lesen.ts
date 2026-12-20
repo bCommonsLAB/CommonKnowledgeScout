@@ -37,7 +37,6 @@ export function registerDokumentLesenTool(server: McpServer): void {
         sourceId: z.string().min(1).optional().describe('Storage-Id der Quelle (= fileId des Eintrags)'),
         pfad: z.string().min(1).optional().describe('ALTERNATIVE: library-relativer Pfad der Quelldatei'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, sourceId, pfad }) => {
       try {

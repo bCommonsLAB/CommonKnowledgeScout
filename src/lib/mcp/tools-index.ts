@@ -78,7 +78,6 @@ export function registerIndexTools(server: McpServer): void {
         vorlage: z.string().min(1).optional().describe('nur Transformationen dieser Vorlage (z. B. "vortrag-session-de")'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceIds, ordner, ordnerId, rekursiv, zielsprache, nurPublizierte, vorlage, begruendung }) => {
       try {
@@ -152,7 +151,6 @@ export function registerIndexTools(server: McpServer): void {
         sourceIds: z.array(z.string().min(1)).min(1).max(MAX_STAPEL).describe('Storage-Ids (= fileId der Eintraege)'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceIds, begruendung }) => {
       try {

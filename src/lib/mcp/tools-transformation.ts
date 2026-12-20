@@ -74,7 +74,6 @@ export function registerTransformationTool(server: McpServer): void {
         freigabe: FREIGABE_INPUT,
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, folienAlsTabelle, anhangInSuche, ingest, freigabe, begruendung }) => {
       try {

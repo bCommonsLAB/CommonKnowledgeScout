@@ -44,7 +44,6 @@ export function registerArtefaktTool(server: McpServer): void {
         ohneFrontmatter: z.boolean().optional().describe('Default true: nur der Body; false = ganzes Markdown'),
         maxZeichen: z.number().int().min(100).max(MAX_ZEICHEN_GRENZE).optional().describe(`Default ${MAX_ZEICHEN_VORGABE}`),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, sourceId, pfad, art, sprache, vorlage, ohneFrontmatter, maxZeichen }) => {
       try {

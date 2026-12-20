@@ -72,7 +72,6 @@ export function registerJobAufraeumenTool(server: McpServer): void {
           ),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, mindestStillstandMinuten, begruendung }) => {
       try {

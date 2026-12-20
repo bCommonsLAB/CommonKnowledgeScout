@@ -39,7 +39,6 @@ export function registerBatchNeustartTool(server: McpServer): void {
         status: z.enum(['failed', 'queued', 'completed']).optional().describe('Nur Jobs mit diesem Status (Default failed); gilt nicht mit jobIds'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, batchId, batchName, jobIds, status, begruendung }) => {
       try {

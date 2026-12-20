@@ -47,7 +47,6 @@ export function registerSichtenTools(server: McpServer): void {
           .describe('true = nur rendern und zurueckgeben, nichts schreiben'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sichten, nurVorschau, begruendung }) => {
       try {

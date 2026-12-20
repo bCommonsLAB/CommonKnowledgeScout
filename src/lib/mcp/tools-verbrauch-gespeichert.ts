@@ -17,13 +17,12 @@
 
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { leseErschliessungVerbrauch, leseErschliessungVerbrauchFuerAuswertung } from '@/lib/repositories/erschliessung-verbrauch-repo'
 import { erschliessungAuswerten } from '@/lib/verbrauch/erschliessung-auswerten'
 import { energieGesamt, postenEnergieWh } from '@/lib/verbrauch/energie'
 import { summiereAufrufe } from '@/lib/verbrauch/erschliessung-typen'
 import { rundeUsd } from '@/lib/verbrauch/hochrechnung-typen'
-import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail } from './tool-shared'
+import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 
 const HOECHSTENS = 500
 
@@ -59,20 +58,17 @@ export function registerVerbrauchGespeichertTool(server: McpServer): void {
         'oder Artefakt; neu hochrechnen). Speichern ist nicht enthalten. hinweise sagt, wenn nach der Hochrechnung neue Messwerte dazukamen (veraltet). Gemessen wird seit Welle K4; aeltere Laeufe traegt verbrauch_nachtragen (modus messwerte) nach. ' +
         'secretaryProzessId je Aufruf ist dieselbe Kennung wie dort. Filter: jobId, von/bis. Hoechstens ' +
         `${HOECHSTENS} Eintraege, neueste zuerst; abgeschnitten: true nennt, wenn es mehr gibt. Nur Kennungen und ` +
-        'Zahlen. Owner/Moderator. Liest nur.',
+        'Zahlen. Jede Person mit Zugang zur Library. Liest nur.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         jobId: z.string().trim().min(1).optional().describe('Nur dieser Job (jobId aus quelle_erschliessen, transformation_starten oder job_liste)'),
         von: z.string().trim().min(1).optional().describe('Beginn, ISO-8601, einschliesslich'),
         bis: z.string().trim().min(1).optional().describe('Ende, ISO-8601, ausschliesslich'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, jobId, von, bis }) => {
       try {
-        if (!(await isModeratorOrOwner(libraryId, mcpUserEmail()))) {
-          throw new Error(`Nur Owner oder Moderator der Library ${libraryId} duerfen den Verbrauch lesen`)
-        }
+        await requireLibrary(mcpUserEmail(), libraryId)
         for (const [name, wert] of [['von', von], ['bis', bis]] as const) {
           if (wert !== undefined && Number.isNaN(Date.parse(wert))) throw new Error(`${name} ist kein ISO-8601-Zeitpunkt: "${wert}"`)
         }

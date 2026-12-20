@@ -39,7 +39,6 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
         '„nicht sicher bekannt" — darauf NICHT bauen, sondern die Hinweise lesen. Vor Umlaut- ' +
         'oder Pfadlaengen-kritischen Aktionen zuerst hier nachsehen. Liest nur.',
       inputSchema: { libraryId: LIBRARY_ID },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId }) => {
       try {
@@ -100,7 +99,6 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
           .describe('Muss true sein, um ohne Papierkorb zu loeschen. Nicht widerrufbar.'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, pfad, id, inPapierkorb, endgueltig, begruendung }) => {
       try {

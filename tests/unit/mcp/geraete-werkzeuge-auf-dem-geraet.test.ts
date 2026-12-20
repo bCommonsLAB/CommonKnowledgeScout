@@ -26,6 +26,7 @@ vi.mock('@/lib/services/library-service', () => ({
 
 import { LOCAL_OWNER_EMAIL } from '@/lib/auth/local-owner'
 import { GERAETE_WERKZEUGE } from '@/lib/mcp/geraete-werkzeuge'
+import { WERKZEUG_RECHTE } from '@/lib/mcp/werkzeug-rechte'
 import { fuehreAuftragAus } from '@/lib/verbindung/bruecken-ausfuehrung'
 import { GEPRUEFT, ausfuehren, gemerkt, ordnerAbbauen, ordnerAufbauen, text, verbinden } from './geraet-aufbau'
 
@@ -57,7 +58,7 @@ describe('jedes Werkzeug auf GERAETE_WERKZEUGE traegt auf dem Geraet', () => {
   it('die Liste ist genau die Summe der belegten Werkzeuge; die lesenden haben hier je einen Fall', () => {
     expect([...GERAETE_WERKZEUGE.keys()].sort()).toEqual([...GEPRUEFT.lesen, ...GEPRUEFT.schreiben, ...GEPRUEFT.auftraege, ...GEPRUEFT.twinsUndIndex].sort())
     expect(Object.keys(FAELLE).sort()).toEqual([...GEPRUEFT.lesen].sort())
-    for (const name of GEPRUEFT.lesen) expect(GERAETE_WERKZEUGE.get(name)).toBe('lesen')
+    for (const name of GEPRUEFT.lesen) expect(WERKZEUG_RECHTE.get(name)?.stufe).toBe('lesen')
   })
 
   for (const [werkzeug, fall] of Object.entries(FAELLE)) {

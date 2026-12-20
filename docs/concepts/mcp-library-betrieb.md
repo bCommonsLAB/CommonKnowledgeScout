@@ -70,6 +70,8 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 
 - Rechte und Scopes des Konto-Schlüssels (offene Kante aus ADR 0008): die
   neuen Werkzeuge schreiben mit den vollen Rechten des Besitzers.
+  **Seit 2.131.0 (BR1)** prüft die Brücke die Rechte der Person je Werkzeug,
+  siehe Nachtrag unten; Bereiche am Schlüssel folgen mit BR2/BR3.
 - Automatische Bereinigung: `bestand_pruefen` meldet, der Mensch entscheidet.
 - Veröffentlichung setzen über `konfiguration_setzen`: bleibt bei
   `veroeffentlichung_setzen` (eigene Validierung, eigene Außenwirkung).
@@ -618,3 +620,37 @@ lief danach ins Leere.
 - Die Identität eines Dokuments bleibt die Storage-Id seiner Quelle. Die
   Adresse ist ein Name dafür, den ein Lauf nicht mehr austauscht.
 
+## Nachtrag 2.131.0 (20.12.2026): Recht je Werkzeug (Vorhaben 5, BR1)
+
+Befund der Analyse zu 2.130.0: Viele schreibende Werkzeuge prüften nur, ob
+eine Person die Library **sehen** darf. Eine Leserin einer geteilten Library
+konnte sich einen Schlüssel holen und über die Brücke löschen oder
+publizieren. Grundsatz seither: **Ein Schlüssel darf nie mehr als die Person
+im Browser.**
+
+- **Eine Tabelle** `WERKZEUG_RECHTE` (`src/lib/mcp/werkzeug-rechte.ts`) nennt
+  für jedes Werkzeug aus `TOOL_NAMES` eine Stufe und die vier MCP-Hinweise
+  (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+  In den Werkzeug-Dateien stehen keine Annotationen mehr.
+- **Die Weiche prüft zentral**, vor jedem Aufruf, an jeder Library im Aufruf
+  (`libraryId`, `vonLibraryId`, `nachLibraryId`, `zielLibraryId`,
+  `quellLibraryId`), nicht mehr nur bei Büro-Libraries
+  (`werkzeug-rechte-pruefen.ts`, über `libraryMitRecht` aus `fern-rechte.ts`).
+  `GERAETE_WERKZEUGE` sagt nur noch, was auf dem Gerät läuft.
+- **Die Stufen** sind als Gespräch erklärt in
+  [`rollen-im-dialog.md`](rollen-im-dialog.md): `lesen` (Zuhören),
+  `mitgestalten` (Mitreden, Owner und Co-Creators gleichberechtigt),
+  `einrichten` (das Gespräch begleiten, derzeit Owner), `owner` (Gastgeben),
+  `person` (an keine Library gebunden).
+- **Geändert** gegenüber vorher: Fragen-Log, Antworten verwerfen und
+  Übersetzungen verlangen `mitgestalten` statt „Owner oder Moderator“;
+  Verbrauch lesen geht für jede Person mit Zugang; `speicher_pruefen`
+  verlangt `mitgestalten`; `quelle_suchen` mit `nachrechnen` verlangt
+  `mitgestalten` an der gesuchten Library.
+- **`bibliotheken_auflisten`** zeigt eigene und geteilte Libraries mit
+  `rolle` (`owner`, `co-creator`, `reader`) und `stufen`; Slugs nur für
+  eigene Libraries.
+- **Riegel:** `tests/unit/mcp/werkzeug-rechte-riegel.test.ts` verlangt einen
+  Eintrag je Werkzeug; Stufe `lesen` heißt „liest nur“ (Ausnahme
+  `frage_stellen`, wie der Galerie-Chat); die Weiche wirft beim Registrieren
+  bei fehlendem Eintrag oder eigenen Annotationen.

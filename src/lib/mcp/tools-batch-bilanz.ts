@@ -54,7 +54,6 @@ export function registerBatchBilanzTool(server: McpServer): void {
         batchId: z.string().min(1).optional().describe('batchId aus einer Stapel-Antwort (quelle_erschliessen, index_aktualisieren)'),
         batchName: z.string().min(1).optional().describe('ALTERNATIVE: Batch-Name aus dem Job-Monitor'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, batchId, batchName }) => {
       try {

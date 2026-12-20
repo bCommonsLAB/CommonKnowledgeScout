@@ -55,7 +55,6 @@ export function registerJobAbbrechenTool(server: McpServer): void {
         jobId: z.string().min(1).describe('jobId aus job_liste/job_status'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, jobId, begruendung }) => {
       try {

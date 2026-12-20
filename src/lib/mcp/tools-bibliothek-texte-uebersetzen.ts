@@ -65,7 +65,6 @@ export function registerBibliothekTexteUebersetzenTool(server: McpServer): void 
         probelauf: z.boolean().optional().describe('true = nur auflisten, nichts uebersetzen oder speichern'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, zielsprachen, quellsprache, ueberschreiben, probelauf, begruendung }) => {
       try {

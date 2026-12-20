@@ -63,7 +63,6 @@ export function registerVorlegenTool(server: McpServer): void {
         freigabe: FREIGABE_INPUT,
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceId, quellPfad, vorlage, zielsprache, antwort, antwortPfad, transkriptFingerabdruck, modell, kurzAnnehmen, ingest, freigabe, begruendung }) => {
       try {

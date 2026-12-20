@@ -113,7 +113,6 @@ export function registerVerbrauchNachtragenTool(server: McpServer): void {
         ohneQuelleAbziehen: z.boolean().optional().describe('Nur modus hochrechnen. Vorgabe false: nichts abziehen. true = gemessene Jobs ohne Quell-Kennung je Schritt von der Zahl der zu schaetzenden Stuecke abziehen'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ libraryId, modus, vorschau, von, bis, ohneQuelleAbziehen, begruendung }) => {
       // Nur ein ausdrueckliches false schreibt.

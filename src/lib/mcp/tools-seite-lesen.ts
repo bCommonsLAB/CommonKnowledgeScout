@@ -49,7 +49,6 @@ export function registerSeiteLesenTool(server: McpServer): void {
         linkArten: z.array(z.enum(LINK_ARTEN)).min(1).optional().describe('Nur Links dieser Arten liefern, z. B. ["pdf","medium"]; weglassen = alle'),
         maxLinks: z.number().int().min(0).max(2000).optional().describe(`Hoechstzahl gelieferter Links, Vorgabe ${VORGABE_LINKS}; 0 = keine Linkliste`),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ url, html, htmlDatei, libraryId, ganzeSeite, maxZeichen, offset, linkArten, maxLinks }) => {
       try {

@@ -39,7 +39,6 @@ export function registerWebsitePruefenTool(server: McpServer): void {
         libraryId: LIBRARY_ID,
         fileId: z.string().min(1).optional().describe('Nur diese Seite (Storage-Id der Quelle)'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, fileId }) => {
       try {
