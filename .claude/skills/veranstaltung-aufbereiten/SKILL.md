@@ -3,6 +3,8 @@ name: veranstaltung-aufbereiten
 description: Einen Ordner mit Audio, PDF, Video und Bildern einer Veranstaltung über die KnowledgeScout-MCP-Brücke bis zu publizierten Seiten begleiten — Bestand erfassen, erschließen, Einheiten als Sammeldateien bilden, Haltepunkt für die manuelle Transkriptprüfung, transformieren, Rahmen setzen, publizieren, nach Korrekturen nachziehen. Diesen Skill verwenden, sobald von einer Veranstaltung, Tagung, Schulung, einem Vortrag, Workshop oder Interview die Rede ist, dessen Aufnahmen und Unterlagen zu Seiten werden sollen, oder von Sammeldateien, Vortragsseiten, Sprecherzuordnung oder Nachziehen nach einer Korrektur.
 ---
 
+> braucht: Nachschlagen, Inhalte aufnehmen, Dateien ordnen, Veröffentlichen · bei Bedarf: Library einrichten, Entfernen, Archivpflege (Aufgabenbereiche des Brücken-Schlüssels, siehe `bruecke_info` → `bereiche`)
+
 # Veranstaltung aufbereiten
 
 Stand 12.10.2026, Werkzeugsatz 2.48.1 (Welle I: Ingest als bewusster

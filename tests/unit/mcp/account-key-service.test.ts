@@ -8,11 +8,11 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-interface StoredKey { userEmail: string; keyHash: string; label?: string; umfang?: 'voll' | 'belege'; createdAt: string; updatedAt: string }
+interface StoredKey { userEmail: string; keyHash: string; label?: string; umfang?: 'voll' | 'belege'; bereiche?: string[]; createdAt: string; updatedAt: string }
 const store: StoredKey[] = []
 
 vi.mock('@/lib/repositories/mcp-keys-repo', () => ({
-  insertMcpAccountKey: async (args: { userEmail: string; keyHash: string; label: string; umfang: 'voll' | 'belege' }) => {
+  insertMcpAccountKey: async (args: { userEmail: string; keyHash: string; label: string; umfang: 'voll' | 'belege'; bereiche?: string[] }) => {
     store.push({ ...args, createdAt: `2026-01-01T00:00:0${store.length}Z`, updatedAt: '' })
   },
   listMcpAccountKeyDocs: async (userEmail: string) => store.filter((doc) => doc.userEmail === userEmail),
@@ -27,6 +27,7 @@ vi.mock('@/lib/repositories/mcp-keys-repo', () => ({
 }))
 
 import { sha256Hex } from '@/lib/mcp/account-key'
+import { BEREICH_IDS } from '@/lib/mcp/werkzeug-bereiche'
 import {
   createMcpAccountKey,
   listMcpAccountKeys,
@@ -39,7 +40,7 @@ import {
 
 const OWNER = 'owner@example.org'
 const OTHER = 'cocreator@example.org'
-const VOLL = { userEmail: OWNER, umfang: 'voll' }
+const VOLL = { userEmail: OWNER, umfang: 'voll', bereiche: [...BEREICH_IDS] }
 
 beforeEach(() => {
   store.length = 0
@@ -76,7 +77,7 @@ describe('mehrere Keys pro Konto', () => {
   it('die Liste enthaelt kein Key-Material, nur Kennung, Name und Zeitpunkt', async () => {
     const key = await createMcpAccountKey(OWNER, '  Büro   PC ', 'voll')
     const [info] = await listMcpAccountKeys(OWNER)
-    expect(Object.keys(info).sort()).toEqual(['createdAt', 'id', 'label', 'umfang'])
+    expect(Object.keys(info).sort()).toEqual(['bereiche', 'bereicheGesetzt', 'createdAt', 'id', 'label', 'umfang'])
     expect(info.label).toBe('Büro PC')
     expect((await sha256Hex(key)).startsWith(info.id)).toBe(true)
     expect(info.id).toHaveLength(16)
@@ -112,7 +113,7 @@ describe('Umfang: Beleg-Schluessel (Weg B, 06.12.2026)', () => {
   it('ein Beleg-Schluessel loest mit Umfang belege auf, ein voller bleibt voll', async () => {
     const beleg = await createMcpAccountKey(OWNER, 'Cloud-Sitzungen', 'belege')
     const voll = await createMcpAccountKey(OWNER, 'Konnektor', 'voll')
-    expect(await resolveMcpAccountKey(beleg)).toEqual({ userEmail: OWNER, umfang: 'belege' })
+    expect(await resolveMcpAccountKey(beleg)).toEqual({ userEmail: OWNER, umfang: 'belege', bereiche: [] })
     expect(await resolveMcpAccountKey(voll)).toEqual(VOLL)
     expect((await listMcpAccountKeys(OWNER)).map((k) => k.umfang)).toEqual(['belege', 'voll'])
   })
@@ -120,6 +121,28 @@ describe('Umfang: Beleg-Schluessel (Weg B, 06.12.2026)', () => {
   it('ohne oder mit unbekanntem Umfang entsteht kein Schluessel (kein stiller Vollzugriff)', async () => {
     expect(() => normalizeMcpKeyUmfang(undefined)).toThrow('Umfang')
     await expect(createMcpAccountKey(OWNER, 'x', 'admin')).rejects.toThrow('Umfang')
+    expect(store).toHaveLength(0)
+  })
+})
+
+describe('Bereiche am Schluessel (BR2)', () => {
+  it('ohne Angabe: kein Feld, alle Bereiche wie bisher', async () => {
+    const key = await createMcpAccountKey(OWNER, 'Alt', 'voll')
+    expect(store[0]).not.toHaveProperty('bereiche', expect.anything())
+    expect(await resolveMcpAccountKey(key)).toEqual(VOLL)
+    expect((await listMcpAccountKeys(OWNER))[0]).toMatchObject({ bereicheGesetzt: false })
+  })
+
+  it('mit Auswahl: gespeichert, geordnet, beim Aufloesen dabei', async () => {
+    const key = await createMcpAccountKey(OWNER, 'Lesen', 'voll', ['nachschlagen'])
+    expect(await resolveMcpAccountKey(key)).toEqual({ userEmail: OWNER, umfang: 'voll', bereiche: ['nachschlagen'] })
+    expect((await listMcpAccountKeys(OWNER))[0]).toMatchObject({ bereiche: ['nachschlagen'], bereicheGesetzt: true })
+  })
+
+  it('ungueltige Auswahl und Bereiche am Beleg-Schluessel werden abgelehnt', async () => {
+    await expect(createMcpAccountKey(OWNER, 'x', 'voll', ['aufnehmen'])).rejects.toThrow('Pflicht')
+    await expect(createMcpAccountKey(OWNER, 'x', 'voll', ['zaubern'])).rejects.toThrow('Unbekannte Bereiche')
+    await expect(createMcpAccountKey(OWNER, 'x', 'belege', ['nachschlagen'])).rejects.toThrow('Beleg-Schlüssel')
     expect(store).toHaveLength(0)
   })
 })

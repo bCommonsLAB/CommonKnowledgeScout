@@ -3,6 +3,8 @@ name: archiv-aufraeumen
 description: Einen Vorhabensordner im Wissensarchiv über die KnowledgeScout-MCP-Brücke aufräumen — Abdeckung prüfen, Quellen erschließen, Transformationen nachziehen, Dateien und Ordner sauber benennen, Bericht fortschreiben, Stand setzen. Diesen Skill verwenden, sobald von Aufräumen, Abdeckung, Coverage, Befunden, Twins, Shadow Twins, KnowledgeScout, Erschließen, Transkribieren oder davon die Rede ist, einen Archivordner in Ordnung zu bringen oder die Arbeit von KnowledgeScout gegenzuprüfen.
 ---
 
+> braucht: Nachschlagen, Inhalte aufnehmen, Dateien ordnen, Archivpflege · bei Bedarf: Entfernen (Aufgabenbereiche des Brücken-Schlüssels, siehe `bruecke_info` → `bereiche`)
+
 # Archivordner aufräumen (version 2)
 
 Wie die KnowledgeScout-Brücke bedient wird. **Was** dabei entstehen soll,

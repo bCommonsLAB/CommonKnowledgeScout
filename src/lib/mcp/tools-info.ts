@@ -18,12 +18,13 @@
 
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { bereicheFuerInfo, sichtbareWerkzeuge } from './bruecke-info-bereiche'
 import { geraeteFuerInfo } from './bruecke-info-geraete'
 import { infrastrukturFuerInfo } from './bruecke-info-infrastruktur'
 import { jsonResult, mcpUserEmail } from './tool-shared'
 
 /** Version des Werkzeugsatzes — bei jeder Werkzeug-/Schema-Aenderung erhoehen. */
-export const TOOLSET_VERSION = '2.138.0'
+export const TOOLSET_VERSION = '2.139.0'
 
 /** Soll-Liste der Werkzeuge (Reihenfolge = Registrierung in tools.ts). */
 export const TOOL_NAMES = [
@@ -183,6 +184,7 @@ export const TOOL_NAMES = [
  * Werkzeug, aber vier Schema-Aenderungen).
  */
 export const NEU_IN_VERSION: readonly string[] = [
+  '2.139.0: AUFGABENBEREICHE AM SCHLUESSEL (20.12.2026, Vorhaben 5, Welle BR2). Kein neues Werkzeug, kein Werkzeug umbenannt. (1) Jedes Werkzeug gehoert zu genau einem von sieben Bereichen: nachschlagen (liest nur), aufnehmen (erschliessen, transformieren, Transkripte, Jobs), ordnen (Ordner und Dateien anlegen, schreiben, verschieben, kopieren, umbenennen), veroeffentlichen (publizieren, Felder, Freigabe, Website-Bilder, uebersetzen), entfernen (loeschen, verwerfen, depublizieren, aus dem Index nehmen, aufraeumen), einrichten (Library anlegen und konfigurieren, Vorlagen, Speicher, Library-Datei, Instanzdaten, uebergeben, messen: frage_stellen, golden_set_fahren, fragen_log, nachbarn_berechnen, teppich_berechnen), archivpflege (Stand, Themen, Berichte, Sitzungs-Register). (2) Ein Schluessel kann eine Auswahl von Bereichen tragen; die Bruecke registriert NUR deren Werkzeuge — die anderen sind weder sichtbar noch aufrufbar. Schluessel ohne Auswahl (alle bisherigen) haben alle Bereiche wie bisher. nachschlagen ist Pflicht. archivpflege wirkt nur, wenn die Person eine Library mit archivpflege: true hat. Die Stufe je Library (BR1) gilt unveraendert dazu. (3) bruecke_info: NEUES FELD bereiche (aktiv, fehlend mit grund und werkzeuge, hinweis); werkzeuge nennt nur noch die Werkzeuge der aktiven Bereiche. Fehlt dir ein Werkzeug fuer eine Aufgabe, steht es unter bereiche.fehlend: Sag der Person, welches Kaestchen sie unter „Mein Zugang“ einschalten soll.',
   '2.138.0: ROLLEN-REST (20.12.2026, Vorhaben 5, Sicherheitswelle vor der Schulung). Kein neues Werkzeug, kein neuer Parameter. (1) uebersetzungen_lesen: darfKorrigieren folgt jetzt derselben Stufe wie uebersetzung_korrigieren (mitgestalten: Owner und Co-Creators). Vorher sahen Co-Creators false und Moderation true; die Rechtepruefung beim Korrigieren war schon richtig. (2) Vorlagen in der App folgen der Bruecke: Anlegen, Aendern, Loeschen, Import und Export sind Stufe einrichten (derzeit Owner), wie vorlage_schreiben und vorlage_uebernehmen; lesen darf, wer die Library lesen darf. (3) Die Migration der Chat-Konfiguration (collectionName, dimensions) speichert nur noch im Konto des Owners; vorher konnte eine Library beim ersten Oeffnen durch eine andere Person in deren Konto landen.',
   '2.135.0: ORIGINALE PRUEFBAR (20.12.2026, Welle Q2-Sichtbarkeit, vor der Abnahme Q2). Kein neues Werkzeug, kein neuer Parameter. (1) dokument_lesen: NEUES FELD original nach derselben Regel wie Buch- und Sitzungsansicht — anzeige (link | copy | none; ohne Eintrag im Meta-Dokument copy), originalOeffnen (Adresse des Knopfs „Original öffnen“, nur bei link, sonst null), url { adresse, art: pdf | quelle } (der Knopf „PDF öffnen“ bzw. „Quelle öffnen“) und fundstelle { beschriftung, adresse } oder null (bei Freigabe intern ohne Adresse). dokumente_auflisten mit lesersicht: true nennt je Zeile originalOeffnen und fundstelle (ja/nein). (2) job_status: NEUES FELD originale — storage und display mit Herkunft (datei | library | vorgabe), freigabe, kopieInWebSpeicher, seitenbilderInWebSpeicher, linkZumOriginal, pdf { hochgeladen, grund, warum, adresse, meldung } und anhaengeZurueckgehalten; null, wenn der Job keinen Ingest hatte oder vor 2.135.0 lief. Gruende fuer pdf: hochgeladen, bereits_vorhanden, ablage_regel (warum nennt Freigabe, original_display oder original_storage), bestandsregel (url gesetzt, nichts eingestellt), kein_speicher_zugang, nicht_gefunden, kein_pdf (Quelle ist kein PDF, z. B. eine Katalogseite), geraet, kein_web_speicher, fehler. Neue Ereignisse originale_entscheidung, original_pdf, originale_anhaenge. befunde nennt die Befunde der Entscheidung („Original: …“) und ein PDF, das hochgeladen werden sollte und es nicht wurde (kein_web_speicher, nicht_gefunden, fehler); gewollte Ergebnisse sind kein Befund.',
   '2.134.1: VOLLTEXT-EREIGNISSE VOLLSTAENDIG (20.12.2026, Befund der Abnahme Q1-Sichtbarkeit). Kein neues Werkzeug, kein neuer Parameter. (1) job_status eines GELUNGENEN Volltext-Laufs nennt jetzt original_ueber_adresse (host, bytes, sha256, versuche); bisher loeschte der Trace-Start der Start-Route das Ereignis wieder. (2) fehlerCode eines gescheiterten Abrufs ist der Code des Abrufs (z. B. original_http_status) statt start_route_422. Gilt fuer neue Jobs; alte bleiben, wie sie sind.',
@@ -335,7 +337,9 @@ export function registerInfoTool(server: McpServer): void {
         'bitten, die Erweiterung aus- und wieder einzuschalten. tuer nennt die Domaene, ueber die diese Bruecke laeuft; ' +
         'infrastruktur nennt Datenbank (Name, Fingerabdruck kennung) und Secretary dahinter — gleiche kennung an zwei Tueren = dieselbe Datenbank. geraete nennt die verbundenen Geraete der Person ' +
         '(online, letzter Kontakt, bediente Buero-Libraries). neuInDieserVersion nennt die letzten ' +
-        `${NEU_IN_VERSION_KURZ} Versionen; die ganze Geschichte nur mit alleVersionen=true (gross). Liest nur.`,
+        `${NEU_IN_VERSION_KURZ} Versionen; die ganze Geschichte nur mit alleVersionen=true (gross). ` +
+        'bereiche nennt die aktiven und fehlenden Aufgabenbereiche des Schluessels; werkzeuge sind nur die der aktiven. ' +
+        'Fehlt fuer eine Aufgabe ein Bereich, sag der Person, welches Kaestchen sie unter „Mein Zugang“ einschalten muss. Liest nur.',
       inputSchema: {
         alleVersionen: z.boolean().optional().describe('true = ganze Versionsgeschichte (rund 50 kB); weglassen = die letzten Versionen'),
       },
@@ -348,7 +352,9 @@ export function registerInfoTool(server: McpServer): void {
         infrastruktur: infrastrukturFuerInfo(),
         // Welle H6: verbundene Geraete der Person und was auf ihnen laeuft.
         geraete: await geraeteFuerInfo(mcpUserEmail()),
-        werkzeuge: TOOL_NAMES,
+        // BR2: nur die Werkzeuge der aktiven Bereiche; die fehlenden nennt bereiche.fehlend.
+        werkzeuge: sichtbareWerkzeuge(TOOL_NAMES),
+        bereiche: bereicheFuerInfo(),
         neuInDieserVersion: alle ? NEU_IN_VERSION : NEU_IN_VERSION.slice(0, NEU_IN_VERSION_KURZ),
         aeltereVersionen: alle ? 0 : Math.max(0, NEU_IN_VERSION.length - NEU_IN_VERSION_KURZ),
         hinweis:
