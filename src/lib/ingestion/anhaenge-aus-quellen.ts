@@ -29,18 +29,23 @@ export interface AnhangQuelle {
   name: string
 }
 
-export type AnhangReihenfolge = 'slides_first' | 'source_files'
+export type AnhangReihenfolge = 'slides_first' | 'source_files' | 'none'
+
+const ERLAUBTE_REIHENFOLGEN: ReadonlySet<string> = new Set<AnhangReihenfolge>(['slides_first', 'source_files', 'none'])
 
 /**
  * Schalter `attachments_order` im Frontmatter: `slides_first` (Vorgabe: Folien zuerst,
- * Flyer zuletzt — richtig fuer einen Vortrag) oder `source_files` (Reihenfolge der
- * Sammeldatei — richtig fuer viele gleichrangige PDFs). Ein anderer Wert ist ein Fehler.
+ * Flyer zuletzt — richtig fuer einen Vortrag), `source_files` (Reihenfolge der
+ * Sammeldatei — richtig fuer viele gleichrangige PDFs) oder `none` (keine Anhaenge
+ * aus den Quellen, nichts in die Medienablage — fuer Libraries, die ihre Originale
+ * nicht speichern duerfen; `attachments_url` traegt dann die Original-Adressen).
+ * Ein anderer Wert ist ein Fehler.
  */
 export function anhangReihenfolge(meta: Record<string, unknown>): AnhangReihenfolge {
   const wert = meta['attachments_order']
   if (wert === undefined || wert === null || wert === '') return 'slides_first'
-  if (wert === 'slides_first' || wert === 'source_files') return wert
-  throw new Error(`attachments_order: "${String(wert)}" ist unbekannt — erlaubt: slides_first, source_files`)
+  if (typeof wert === 'string' && ERLAUBTE_REIHENFOLGEN.has(wert)) return wert as AnhangReihenfolge
+  throw new Error(`attachments_order: "${String(wert)}" ist unbekannt — erlaubt: slides_first, source_files, none`)
 }
 
 /** `_source_files` aus dem Frontmatter als Namensliste (Liste oder JSON-Text); wirft, wenn sie fehlt. */

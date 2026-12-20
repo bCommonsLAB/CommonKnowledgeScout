@@ -78,10 +78,13 @@ describe('Reihenfolge der Sammeldatei (attachments_order: source_files)', () => 
     expect(anhaengeAusQuellen(quellen).map((a) => a.sourceId)).toEqual(['c', 'b', 'a', 'x'])
   })
 
-  it('kennt nur zwei Werte und verlangt die Quellenliste', async () => {
+  it('kennt nur drei Werte und verlangt die Quellenliste', async () => {
     const { anhangReihenfolge, quelldateienAusMeta } = await import('@/lib/ingestion/anhaenge-aus-quellen')
     expect(anhangReihenfolge({})).toBe('slides_first')
-    expect(() => anhangReihenfolge({ attachments_order: 'alphabetisch' })).toThrow('unbekannt')
+    expect(anhangReihenfolge({ attachments_order: 'none' })).toBe('none')
+    expect(() => anhangReihenfolge({ attachments_order: 'alphabetisch' })).toThrow('erlaubt: slides_first, source_files, none')
+    expect(() => anhangReihenfolge({ attachments_order: 'None' })).toThrow('unbekannt')
+    expect(() => anhangReihenfolge({ attachments_order: true })).toThrow('unbekannt')
     expect(() => quelldateienAusMeta({})).toThrow('nennt keine _source_files')
     expect(quelldateienAusMeta({ _source_files: ['a.pdf'] })).toEqual(['a.pdf'])
   })

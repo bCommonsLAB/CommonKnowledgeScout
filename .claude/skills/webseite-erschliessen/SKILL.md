@@ -106,6 +106,10 @@ mit `=` beginnt: `=quellen("* - Statement.pdf")`,
 `=quellenarten(statement: "* - Statement.*"; programme: "*Programme*")`.
 Für eine Seite aus vielen gleichrangigen PDFs: `cover_from_sources: false`
 und `attachments_order: source_files` als feste Felder der Vorlage.
+Darf die Library die Originale nicht speichern: `attachments_order: none`
+(nichts aus den Quellen in die Medienablage) und `attachments_url` mit den
+Original-Adressen aus dem Material — eine Adresse gilt nur, wenn sie wörtlich
+im Material steht (ab 2.131.0).
 
 ## Ablauf über die Brücke
 

@@ -23,6 +23,7 @@
  */
 
 import { VIEW_TYPE_REGISTRY, type DetailViewType, type ViewTypeMediaConfig } from '@/lib/detail-view-types/registry'
+import { istBelegteExterneAdresse } from '@/lib/templates/externe-anhang-adresse'
 
 /**
  * Eintrag in der Liste der real existierenden Medien.
@@ -61,6 +62,8 @@ export interface MediaValidationReport {
   rejected: Record<string, string[]>
   /** Snapshot der verfuegbaren Medien zum Validierungszeitpunkt */
   available: string[]
+  /** Pro Feld: externe Adressen, die woertlich im Quelltext stehen und deshalb bleiben */
+  externAngenommen: Record<string, string[]>
   /** Zeitstempel der Validierung */
   validatedAt: string
 }
@@ -126,6 +129,7 @@ export function buildMediaFieldsConfig(detailViewType: string): MediaFieldsConfi
  *
  * Ungueltige Faelle:
  * - absolute URL (http/https/blob:) — Verstoss gegen media-lifecycle.mdc
+ *   (Ausnahme nur `attachments_url` mit Beleg im Quelltext, siehe validateMediaExistence)
  * - leerer String / nur Whitespace
  * - kein Match in der Liste
  */
@@ -154,15 +158,20 @@ function isAvailable(value: string, availableMedia: AvailableMediaEntry[]): bool
  * @param meta             Roh-Frontmatter (z.B. aus LLM-Antwort)
  * @param availableMedia   Liste real existierender Medien (Snapshot)
  * @param mediaConfig      Welche Felder zu validieren sind (typischerweise via `buildMediaFieldsConfig`)
+ * @param quelltext        Material, das an die Vorlage ging. Eine Web-Adresse in
+ *                         `attachments_url` bleibt nur, wenn sie hier woertlich steht
+ *                         (`externe-anhang-adresse.ts`); ohne Quelltext gilt keine.
  * @returns                Bereinigtes Frontmatter + Diagnose-Report
  */
 export function validateMediaExistence(
   meta: Record<string, unknown>,
   availableMedia: AvailableMediaEntry[],
   mediaConfig: MediaFieldsConfig,
+  quelltext?: string,
 ): MediaValidationResult {
   const cleanedMeta: Record<string, unknown> = { ...meta }
   const rejected: Record<string, string[]> = {}
+  const externAngenommen: Record<string, string[]> = {}
   let hasChanges = false
 
   // String-Felder pruefen
@@ -200,6 +209,9 @@ export function validateMediaExistence(
       }
       if (isAvailable(trimmed, availableMedia)) {
         validEntries.push(entry)
+      } else if (istBelegteExterneAdresse(fieldKey, trimmed, quelltext)) {
+        validEntries.push(entry)
+        externAngenommen[fieldKey] = [...(externAngenommen[fieldKey] ?? []), trimmed]
       } else {
         rejectedEntries.push(trimmed)
       }
@@ -218,6 +230,7 @@ export function validateMediaExistence(
   const report: MediaValidationReport = {
     rejected,
     available: availableMedia.map(e => e.name),
+    externAngenommen,
     validatedAt: new Date().toISOString(),
   }
 

@@ -1046,7 +1046,15 @@ export async function runTemplatePhase(args: TemplatePhaseArgs): Promise<Templat
         const availableMedia = Array.isArray(sourceContext.availableMedia)
           ? (sourceContext.availableMedia as Parameters<typeof validateMediaExistence>[1])
           : []
-        const validationResult = validateMediaExistence(rawMetaFromLlm, availableMedia, mediaConfig)
+        // Quelltext: Eine Original-Adresse in attachments_url bleibt nur, wenn sie woertlich im Material steht.
+        const validationResult = validateMediaExistence(rawMetaFromLlm, availableMedia, mediaConfig, extractedText || '')
+        if (Object.keys(validationResult.report.externAngenommen).length > 0) {
+          bufferLog(jobId, {
+            phase: 'transform_validate',
+            message: 'Externe Anhang-Adressen aus dem Quelltext uebernommen',
+            details: validationResult.report.externAngenommen,
+          })
+        }
         if (validationResult.hasChanges) {
           bufferLog(jobId, {
             phase: 'transform_validate',

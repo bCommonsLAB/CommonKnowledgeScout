@@ -758,14 +758,19 @@ export class IngestionService {
           // Welle J4: Keine Anhaenge im Frontmatter → alle PDF-Quellen der Sammeldatei
           // (Folien, Unterlagen, Flyer zuletzt) als Dateinamen eintragen; STUFE-2 hebt
           // sie ueber die sourceId in den Blob. Ohne PDF-Quelle bleibt das Feld leer, gemeldet.
+          // Schalter attachments_order: none (20.12.2026) — keine Anhaenge aus den Quellen,
+          // nichts in die Medienablage; Adressen in attachments_url bleiben, wie sie sind.
           try {
             const vorhandeneAnhaenge = docMetaJsonObj.attachments_url
             const anhaengeLeer = vorhandeneAnhaenge == null
               || (Array.isArray(vorhandeneAnhaenge) && vorhandeneAnhaenge.length === 0)
               || (typeof vorhandeneAnhaenge === 'string' && vorhandeneAnhaenge.trim() === '')
-            if (anhaengeLeer) {
+            const reihenfolge = anhangReihenfolge(metaEffective)
+            if (reihenfolge === 'none') {
+              FileLogger.info('ingestion', 'Anhaenge aus Quellen abgeschaltet (attachments_order: none)', { fileId })
+              if (jobId) await emitIngestTraceEvent(repo, jobId, 'attachments_source', { anzahl: 0, grund: 'attachments_order: none' })
+            } else if (anhaengeLeer) {
               // Schalter attachments_order: source_files — Reihenfolge der Sammeldatei statt „Folien zuerst".
-              const reihenfolge = anhangReihenfolge(metaEffective)
               const anhaenge = anhaengeAusQuellen(await ladeQuellenTwins(), reihenfolge === 'source_files' ? quelldateienAusMeta(metaEffective) : undefined)
               for (const a of anhaenge) anhangIdByName.set(a.name, a.sourceId)
               if (anhaenge.length > 0) {

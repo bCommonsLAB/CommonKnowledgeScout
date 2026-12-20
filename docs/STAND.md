@@ -316,6 +316,18 @@ Owner-Entscheidungen im Wortlaut, Dialogfall): Archiv
 5. Adressen bleiben (2.92.0, Owner-Entscheid 26.11.): Template-Phase und
    Ingest behalten die Adresse, die ein Dokument im Index schon trägt.
 
+**Gemacht (20.12., Werkzeugsatz 2.131.0), Anhänge als externe Adressen:**
+
+1. Ingest-Schalter `attachments_order: none`: keine Anhänge aus den Quellen
+   der Sammeldatei, nichts in die Medienablage; Ereignis `attachments_source`
+   mit `{ anzahl: 0, grund: "attachments_order: none" }`. Für Libraries, die
+   ihre Originale nicht speichern dürfen.
+2. `attachments_url` nimmt Original-Adressen (`http(s)`), wenn sie wörtlich im
+   Material stehen; Cover und Bildfelder bleiben streng (Ausnahme im Contract
+   `media-lifecycle`). Der Such-Anhang mit dem Volltext bleibt.
+3. Geplant: Abnahme an einer Library mit Katalog-Sammeldateien (Anhänge =
+   Adressen, nichts unter `books/`, `frage_stellen` aus dem PDF-Volltext).
+
 **Abnahme durch Nutzung (Owner 29.11.):** eine ganze Website ist am
 Testmaterial des Vorhabens in eine Library geholt worden, ebenso
 Video-Playlists. Welche der Abnahme-Punkte unten dabei im Einzelnen belegt

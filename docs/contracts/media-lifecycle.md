@@ -12,6 +12,16 @@ die sich auf Dateien im selben Verzeichnis oder in `binaryFragments` des Shadow-
 **NIEMALS** Azure-Blob-URLs oder andere externe URLs in Frontmatter-Medienfeldern speichern.
 In der **Lesersicht** (`docMetaJson`) entstehen Blob-URLs erst bei Ingestion & Publishing (Phase 3).
 
+**Einzige Ausnahme: Original-Adressen in `attachments_url`** (Owner 20.12.2026). Darf eine
+Library die Originale ihrer Quellen nicht speichern, trägt `attachments_url` die Adresse des
+Originals im Netz, zusammen mit dem Ingest-Schalter `attachments_order: none` (keine Anhänge
+aus den Quellen, nichts in die Medienablage). Gültig ist eine `http(s)`-Adresse nur, wenn sie
+**wörtlich im Material** steht, das an die Vorlage ging; sonst bleibt sie ein Phantom
+(`externe-anhang-adresse.ts`, `validateMediaExistence(…, quelltext)`). Der Ingest lässt solche
+Einträge unverändert und lädt sie nicht hoch. Cover, Galerie- und Personenbilder bleiben streng:
+Dort ist jede Adresse ein Phantom. Der unsichtbare Such-Anhang mit den Transkripten
+(`anhangInSuche`) bleibt davon unberührt.
+
 ## Frühes Hochladen in Phase 1 (Ist-Stand) und Freigabe je Datei
 
 Berichtigt am 08.12.2026: Die Medienablage bekommt Bilder schon in Phase 1. Die Extraktion legt
