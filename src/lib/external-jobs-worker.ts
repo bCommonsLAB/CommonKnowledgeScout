@@ -312,10 +312,16 @@ class ExternalJobsWorkerSingleton {
             // Job als failed markieren, da Start-Route einen Fehler zurückgegeben hat
             try {
               let errorMessage = `Start-Route Fehler: ${startResponse.status} ${startResponse.statusText}`;
+              // Nennt die Start-Route einen eigenen Code (z. B. `original_http_status` beim
+              // Volltext), bleibt er am Job stehen statt `start_route_<status>` (Abnahme 20.12.2026).
+              let errorCode = `start_route_${startResponse.status}`;
               try {
                 const errorData = JSON.parse(errorText);
                 if (typeof errorData === 'object' && errorData?.error) {
                   errorMessage = String(errorData.error);
+                }
+                if (typeof errorData === 'object' && typeof errorData?.errorCode === 'string' && errorData.errorCode.length > 0) {
+                  errorCode = errorData.errorCode;
                 }
               } catch {
                 // Fehlertext ist kein JSON - verwende Originaltext
@@ -326,7 +332,7 @@ class ExternalJobsWorkerSingleton {
               
               await repo.setStatus(claimed.jobId, 'failed', {
                 error: { 
-                  code: `start_route_${startResponse.status}`, 
+                  code: errorCode,
                   message: errorMessage 
                 }
               });
