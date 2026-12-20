@@ -29,6 +29,13 @@ vi.mock('@/lib/services/library-service', () => ({
 vi.mock('@/lib/repositories/shadow-twin-repo', () => ({
   getShadowTwinBinaryFragments: vi.fn(async () => fragmenteVorhanden),
 }))
+// Welle Q2: Einstellungen der Quelle; Vorgabe keep/copy, je Test umstellbar.
+const originale = vi.hoisted(() => ({ storage: 'keep', display: 'copy' }))
+vi.mock('@/lib/originale/originale-der-quelle', () => ({
+  originaleDerQuelle: vi.fn(async () => ({
+    storage: { wert: originale.storage, herkunft: 'library' }, display: { wert: originale.display, herkunft: 'library' },
+  })),
+}))
 vi.mock('@/lib/debug/logger', () => ({
   FileLogger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }))
@@ -107,6 +114,24 @@ describe('registerCompositeMediaFragments', () => {
     })
     expect(r.registered).toEqual(['karte-01_front.pdf'])
     expect(uploads).toEqual([{ fileName: 'karte-01_front.pdf', mimeType: 'application/pdf', size: 8 }])
+  })
+
+  it('Welle Q2: bei link bzw. process_only kein PDF im Web-Speicher, Bilder (Cover) weiter', async () => {
+    for (const [storage, display] of [['keep', 'link'], ['process_only', 'copy'], ['keep', 'none']] as const) {
+      uploads.length = 0
+      originale.storage = storage
+      originale.display = display
+      const r = await registerCompositeMediaFragments({
+        libraryId: 'lib-1', userEmail: 'u@e.com', provider: stummelProvider(),
+        compositeSourceId: 'karte', compositeFileName: 'karte-01.md', parentId: 'mk',
+        mediaFiles: ['pdfs-pngs/previews/karte-01_front.pdf', 'pdfs-pngs/previews/k1.png'],
+      })
+      expect(r.zurueckgehalten).toEqual(['karte-01_front.pdf'])
+      expect(r.registered).toEqual(['k1.png'])
+      expect(uploads.map((u) => u.fileName)).toEqual(['k1.png'])
+    }
+    originale.storage = 'keep'
+    originale.display = 'copy'
   })
 
   it('meldet Unbekanntes und Nicht-Bilder als unresolved, statt sie zu uebergehen', async () => {

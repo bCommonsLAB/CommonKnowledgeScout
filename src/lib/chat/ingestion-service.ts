@@ -14,6 +14,7 @@ import type { StorageProvider } from '@/lib/storage/types'
 import { ImageProcessor } from '@/lib/ingestion/image-processor'
 import { medienFreigabeDerQuelle } from '@/lib/freigabe/freigabe-start'
 import { publiziereInterneMedien } from '@/lib/ingestion/interne-medien'
+import { originaleImIngest, originalPdfHochladen, wendeOriginaleAufLesersichtAn } from '@/lib/ingestion/originale-im-ingest'
 import { bildUeberWeiche, ingestMedienWeiche, meldungNichtHochgeladen, nichtBildGesperrt } from '@/lib/ingestion/ingest-medien-geraet'
 import { einbettungsSenderFuer, pruefeEinbettungPasst } from '@/lib/external-jobs/einbettung-vom-geraet'
 import { resolveSlideImagesFromTwinFragments } from '@/lib/ingestion/slide-image-resolver'
@@ -142,6 +143,8 @@ export class IngestionService {
     slideImages?: { resolved: number; unresolved: string[] }
     /** ADR 0015: Embedding-Datei und Frontmatter im Twin-Ordner nachgezogen? */
     verzeichnis?: VerzeichnisNachzug
+    /** Welle Q2: Befunde zu Ablage und Anzeige des Originals (leer = nichts zu melden). */
+    originalBefunde?: string[]
   }> {
     const repo = new ExternalJobsRepository()
     const retrieverCtx = await getRetrieverContext(userEmail, libraryId)
@@ -182,6 +185,19 @@ export class IngestionService {
     const medienWeiche = await ingestMedienWeiche(libraryId)
     if (!medienOeffentlich && jobId) {
       bufferLog(jobId, { phase: 'freigabe_intern', message: `Interne Datei: nur Text, Metadaten und Vektoren; freigegebene Bilder: ${medienFreigabe.freigegebeneBilder.size}` })
+    }
+    // Welle Q2: Ablage und Anzeige des Originals — EINE Entscheidung fuer alle Upload-Stellen
+    // unten (src/lib/originale/ablage-entscheidung.ts). Ohne Einstellung = Verhalten vor Q2.
+    const originale = originaleImIngest({ libraryConfig, meta: metaEffective, freigabe: medienFreigabe.freigabe, wo: `„${fileName}“` })
+    if (jobId && (originale.einstellungen.storage.herkunft !== 'vorgabe' || originale.einstellungen.display.herkunft !== 'vorgabe')) {
+      bufferLog(jobId, {
+        phase: 'originale_einstellungen',
+        message: `Original: ${originale.einstellungen.storage.wert} (${originale.einstellungen.storage.herkunft}), Anzeige ${originale.einstellungen.display.wert} (${originale.einstellungen.display.herkunft}); Kopie im Web-Speicher: ${originale.originalKopie ? 'ja' : 'nein'}, Seitenbilder: ${originale.seitenbilder ? 'ja' : 'nein'}`,
+      })
+    }
+    for (const befund of originale.befunde) {
+      FileLogger.warn('ingestion', 'Befund Original', { fileId, befund })
+      if (jobId) bufferLog(jobId, { phase: 'originale_befund', message: befund })
     }
     // Facetten-validierung und Parsing: fehlende Felder warnen, Typen parse/prüfen
     try {
@@ -271,7 +287,11 @@ export class IngestionService {
       // Slide-Bilder auf Azure Storage hochladen (vor docMetaJsonObj Erstellung)
       // imageErrors wurde bereits außerhalb des try-Blocks initialisiert
       // E16/F3: nur bei „oeffentlich"; interne Dateien → publiziereInterneMedien unten.
-      if (provider && medienOeffentlich) {
+      // Welle Q2 (O-Q2): Folienbilder sind Seitenbilder — bei process_only nicht in den Web-Speicher.
+      if (provider && medienOeffentlich && !originale.seitenbilder && jobId) {
+        bufferLog(jobId, { phase: 'originale_seitenbilder', message: 'original_storage process_only: Folienbilder werden nicht in den Web-Speicher geladen' })
+      }
+      if (provider && medienOeffentlich && originale.seitenbilder) {
         const slidesRaw = metaEffective && typeof metaEffective === 'object' ? (metaEffective as { slides?: unknown }).slides : undefined
         const slidesInput = Array.isArray(slidesRaw) ? slidesRaw as Array<Record<string, unknown>> : []
         
@@ -367,6 +387,12 @@ export class IngestionService {
       // Basis: metaEffective mit allen Frontmatter-Feldern
       // Merge: Facetten-validierte Werte aus __jsonClean haben Priorität
       const docMetaJsonObj = { ...metaEffective, ...jsonClean } as Record<string, unknown>
+      // Welle Q2: Anzeige-Wert in die Lesersicht; Anhaenge, die nicht hochgeladen werden
+      // duerfen, vor der Medien-Aufloesung zurueckhalten (laut im Job-Log).
+      const zurueckgehalteneAnhaenge = wendeOriginaleAufLesersichtAn(docMetaJsonObj, originale)
+      if (zurueckgehalteneAnhaenge.length > 0 && jobId) {
+        bufferLog(jobId, { phase: 'originale_anhaenge', message: `Anhaenge nicht in den Web-Speicher (original_display ${originale.einstellungen.display.wert}, original_storage ${originale.einstellungen.storage.wert}): ${zurueckgehalteneAnhaenge.join(', ')}` })
+      }
       // Entferne interne Felder
       delete (docMetaJsonObj as Record<string, unknown>)['__jsonClean']
       delete (docMetaJsonObj as Record<string, unknown>)['__sanitized']
@@ -743,7 +769,11 @@ export class IngestionService {
             const fmAudio = typeof metaEffective['audio_url'] === 'string' ? (metaEffective['audio_url'] as string).trim() : ''
             if (!/^https?:\/\//i.test(fmAudio)) {
               const eigenesAudio = (await ladeEigeneMedien()).audio
-              if (eigenesAudio && (!fmAudio || eigenesAudio.name === fmAudio)) {
+              // Welle Q2: Das Tonspur-Fragment ist eine Kopie des Originals — nur bei erlaubter Kopie.
+              if (eigenesAudio && !originale.originalKopie && jobId) {
+                await emitIngestTraceEvent(repo, jobId, 'audio_source', { source: 'none', grund: `original_display ${originale.einstellungen.display.wert}: keine Kopie des Originals` })
+              }
+              if (eigenesAudio && originale.originalKopie && (!fmAudio || eigenesAudio.name === fmAudio)) {
                 docMetaJsonObj.audio_url = eigenesAudio.url
                 FileLogger.info('ingestion', 'audio_url aus eigenem Fragment', { fileId, name: eigenesAudio.name })
                 if (jobId) await emitIngestTraceEvent(repo, jobId, 'audio_source', { source: 'own_fragment', sourceId: fileId, sourceName: eigenesAudio.name })
@@ -763,7 +793,8 @@ export class IngestionService {
             const anhaengeLeer = vorhandeneAnhaenge == null
               || (Array.isArray(vorhandeneAnhaenge) && vorhandeneAnhaenge.length === 0)
               || (typeof vorhandeneAnhaenge === 'string' && vorhandeneAnhaenge.trim() === '')
-            if (anhaengeLeer) {
+            // Welle Q2: Anhaenge aus den Quellen sind Originale — nur bei erlaubter Kopie.
+            if (anhaengeLeer && originale.originalKopie) {
               // Schalter attachments_order: source_files — Reihenfolge der Sammeldatei statt „Folien zuerst".
               const reihenfolge = anhangReihenfolge(metaEffective)
               const anhaenge = anhaengeAusQuellen(await ladeQuellenTwins(), reihenfolge === 'source_files' ? quelldateienAusMeta(metaEffective) : undefined)
@@ -1050,6 +1081,8 @@ export class IngestionService {
                 const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)
 
                 if (isPdf) {
+                  // Welle Q2: Ein PDF in einem Medienfeld ist ein Original (Anhang) — nur bei erlaubter Kopie.
+                  if (!originale.originalKopie) return value
                   if (nichtBildGesperrt(medienWeiche, value)) return value
                   const pdfUrl = await azureStorage.uploadPdfToScope(
                     azureConfig.containerName,
@@ -1295,9 +1328,13 @@ export class IngestionService {
         docMetaJsonObj.slides = metaEffective.slides
       }
       
-      // PDF-Upload: Wenn docMetaJson.url fehlt, lade Original-PDF hoch
-      // E16/F3: bei „intern" nie (kein Original in der Medienablage).
-      if (medienOeffentlich && provider && !docMetaJsonObj.url) {
+      // PDF-Upload des Originals. Welle Q2 schliesst N7: Es entscheidet `original_display`
+      // (mit Freigabe und original_storage, `ablage-entscheidung.ts`), nicht mehr `url`.
+      // Bestandsschutz: Ist nichts eingestellt (Vorgabe) und `url` gesetzt, bleibt es beim
+      // alten Verhalten (kein Upload) — laut im Job-Log, siehe `originalPdfHochladen`.
+      const pdfUpload = originalPdfHochladen({ originale, url: docMetaJsonObj.url })
+      if (pdfUpload.hinweis && jobId) bufferLog(jobId, { phase: 'originale_pdf', message: pdfUpload.hinweis })
+      if (pdfUpload.hochladen && provider) {
         try {
           // Bestimme Scope basierend auf Dokumenttyp
           const scope: 'books' | 'sessions' = isSessionMode ? 'sessions' : 'books'
@@ -1685,7 +1722,7 @@ export class IngestionService {
       if (!baseMarkdown || baseMarkdown.length === 0) {
         FileLogger.warn('ingestion', 'Kein Markdown für Embedding verfügbar', { fileId })
         if (jobId) bufferLog(jobId, { phase: 'ingest_no_markdown', message: 'Kein Markdown für Embedding verfügbar' })
-        return { chunksUpserted: 0, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages }
+        return { chunksUpserted: 0, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages, originalBefunde: originale.befunde }
       }
       
       // Metadaten als Text-Präfix vor das Markdown setzen, um Embedding-Qualität zu verbessern
@@ -1978,7 +2015,7 @@ export class IngestionService {
       if (jobId) bufferLog(jobId, { phase: 'ingest_completed', message: `Upsert abgeschlossen: ${chunksUpserted} Chunks (${vectors.length} Vektoren)` })
       // ADR 0015: Embedding-Datei und Veroeffentlichungsstand im Twin-Ordner nachziehen. Wirft nicht; der Grund steht im Ergebnis.
       // Beim Aufbau aus dem Ordner (vorberechnet) nicht: Die Dateien sind dort die Quelle.
-      if (vorberechnet) return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages }
+      if (vorberechnet) return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages, originalBefunde: originale.befunde }
       const verzeichnis = await zieheVerzeichnisNach({ library: retrieverCtx.ctx.library, userEmail, fileIds: [fileId], anlass: 'ingest', provider })
       if (jobId) {
         bufferLog(jobId, {
@@ -1986,7 +2023,7 @@ export class IngestionService {
           message: verzeichnis.nachgezogen ? `Verzeichnis nachgezogen (offen: ${verzeichnis.offen})` : `Verzeichnis nicht nachgezogen: ${verzeichnis.grund}`,
         })
       }
-      return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages, verzeichnis }
+      return { chunksUpserted, docUpserted: true, index: libraryKey, imageErrors: imageErrors ?? undefined, slideImages, verzeichnis, originalBefunde: originale.befunde }
     } catch (err) {
       FileLogger.warn('ingestion', 'Doc‑Meta finales Update fehlgeschlagen', { fileId, err: String(err) })
       if (jobId) {

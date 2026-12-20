@@ -10,12 +10,16 @@
 
 import type { Freigabe } from '@/lib/freigabe/freigabe'
 import { freigabeDerQuelle } from '@/lib/freigabe/freigabe-start'
+import { originaleDerQuelle } from '@/lib/originale/originale-der-quelle'
+import { darfSeitenbilderInWebSpeicher } from '@/lib/originale/ablage-entscheidung'
+import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { alsInterneFragmente, schreibeInterneBildpfade, vaultRelativeShadowTwinImagePath } from '@/lib/freigabe/interne-bilder'
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import { LibraryService } from '@/lib/services/library-service'
 import { FileLogger } from '@/lib/debug/logger'
+import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { persistOcrImages, freezeMarkdownImageUrls } from '@/lib/shadow-twin/media-persistence-service'
 import { stampTwinCoreFrontmatter } from '@/lib/shadow-twin/twin-core-stamp'
 import path from 'path'
@@ -238,6 +242,17 @@ export async function persistShadowTwinToMongo(args: {
   }
   // E16/F2: Freigabe vor jeder Bild-Persistenz — „intern“ schreibt nichts in die Medienablage.
   const freigabe = args.freigabe ?? await freigabeDerQuelle({ libraryId, libraryConfig: library.config, sourceId: sourceItem.id })
+  // Welle Q2 (O-Q2): Bei original_storage process_only gehen Seiten- und OCR-Bilder nicht
+  // in den Web-Speicher. Sie nehmen denselben Weg wie bei „intern“ (Twin-Ordner, keine
+  // Adresse); die Freigabe der Datei selbst bleibt, wie sie ist (Stempel unten).
+  const einstellungen = await originaleDerQuelle({
+    libraryId, libraryConfig: library.config, sourceId: sourceItem.id, zusaetzlich: parseFrontmatter(markdown).meta,
+  })
+  const bilderWeg: Freigabe = darfSeitenbilderInWebSpeicher({ freigabe, einstellungen }) || freigabe === 'intern' ? freigabe : 'intern'
+  if (bilderWeg !== freigabe) {
+    FileLogger.info('shadow-twin-mongo-writer', 'original_storage process_only: Bilder bleiben im Twin-Ordner', { libraryId, sourceId: sourceItem.id })
+    if (jobId) bufferLog(jobId, { phase: 'originale_seitenbilder', message: 'original_storage process_only: Seiten- und OCR-Bilder bleiben im Twin-Ordner, nichts im Web-Speicher' })
+  }
 
   // Bild-Persistenz ist seit Phase 2 vollstaendig in `persistOcrImages` zentralisiert.
   // Die Funktion entscheidet auf Basis der `MediaStorageStrategy` (azure-only, azure-with-fs-backup,
@@ -251,7 +266,7 @@ export async function persistShadowTwinToMongo(args: {
     shadowTwinFolderId,
     zipArchives,
     jobId,
-    freigabe,
+    freigabe: bilderWeg,
   })
 
   const directUploadMetadata = mediaResult.imageMetadata.length > 0 ? mediaResult.imageMetadata : undefined
@@ -413,7 +428,7 @@ export async function persistShadowTwinToMongo(args: {
   let freezeReplacedCount = 0
   let freezeUnresolvedCount = 0
   let freezeUnresolvedSample: string[] = []
-  if (freigabe === 'intern') {
+  if (bilderWeg === 'intern') {
     // F2: relative Pfade in den Twin-Ordner; nichts wird eingefroren, es gibt keine Adressen.
     markdownToPersist = schreibeInterneBildpfade(processed.markdown, mediaResult.interneBilder, sourceItem.metadata.name)
   } else if (mediaResult.strategy.writeToAzure) {
@@ -481,7 +496,7 @@ export async function persistShadowTwinToMongo(args: {
     // WICHTIG: variant und pageNumber müssen mitwandern, damit page-render-Fragmente in Mongo
     // landen und vom Locator (page-images-locator.ts) gefunden werden können.
     // F2: interne Bilder als Fragmente mit Datei-Kennung, ohne Adresse.
-    const serviceBinaryFragments = freigabe === 'intern' ? alsInterneFragmente(mediaResult.interneBilder) : binaryFragments.map((f) => ({
+    const serviceBinaryFragments = bilderWeg === 'intern' ? alsInterneFragmente(mediaResult.interneBilder) : binaryFragments.map((f) => ({
       name: f.name,
       originalName: f.originalName,
       url: f.url,
@@ -513,7 +528,7 @@ export async function persistShadowTwinToMongo(args: {
 
   return {
     markdown: markdownToPersist,
-    imageCount: freigabe === 'intern' ? mediaResult.interneBilder.length : imageUrls.length,
+    imageCount: bilderWeg === 'intern' ? mediaResult.interneBilder.length : imageUrls.length,
     imageErrorsCount: processed.imageErrors.length,
     diagnostics: {
       strategyMode: mediaResult.strategy.mode,
@@ -524,7 +539,7 @@ export async function persistShadowTwinToMongo(args: {
       ranImageProcessor: mediaResult.diagnostics.ranImageProcessor,
       directUploadCount: mediaResult.imageMetadata.length,
       imageUrlsInMarkdown: imageUrls.length,
-      binaryFragmentsCount: freigabe === 'intern' ? mediaResult.interneBilder.length : binaryFragments.length,
+      binaryFragmentsCount: bilderWeg === 'intern' ? mediaResult.interneBilder.length : binaryFragments.length,
       freezeReplacedCount,
       freezeUnresolvedCount,
       freezeUnresolvedSample,
