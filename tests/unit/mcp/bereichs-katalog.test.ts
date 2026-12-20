@@ -23,6 +23,8 @@ describe('bereichsKatalog', () => {
       expect(b.darf.length, b.id).toBeGreaterThan(10)
       expect(b.schlimmstenfalls.length, b.id).toBeGreaterThan(5)
     }
-    expect(katalog.bereiche.find((b) => b.id === 'nachschlagen')?.werkzeuge.every((w) => w.liestNur)).toBe(true)
+    // Ausnahme (Owner 20.12.2026): frage_stellen schreibt nur ins Fragen-Log.
+    const schreibend = katalog.bereiche.find((b) => b.id === 'nachschlagen')?.werkzeuge.filter((w) => !w.liestNur).map((w) => w.name)
+    expect(schreibend).toEqual(['frage_stellen'])
   })
 })

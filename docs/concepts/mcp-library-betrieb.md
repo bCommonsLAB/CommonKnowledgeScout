@@ -696,7 +696,9 @@ Auswahl hängt am Schlüssel.
 
 ## Nachtrag BR3 (20.12.2026): Zuschnitte in „Mein Zugang“ (Vorhaben 5)
 
-Werkzeugsatz unverändert (2.139.0); neu sind Oberfläche und Konto-API.
+Werkzeugsatz 2.140.0: neu sind Oberfläche und Konto-API, dazu die
+Owner-Entscheide vom 20.12. (`frage_stellen` in Nachschlagen, Archivarbeit
+ohne Entfernen).
 
 - **„Was darf ein neuer Schlüssel?“** auf der Seite „Mein Zugang“ über den
   beiden Wegen (Konnektor, Desktop-Erweiterung): je Bereich ein Kästchen mit
