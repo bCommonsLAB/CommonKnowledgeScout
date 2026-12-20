@@ -370,7 +370,13 @@ export async function listMembers(libraryId: string): Promise<LibraryMember[]> {
 /**
  * Prüft ob Benutzer Moderator oder Owner einer Library ist.
  * Nur aktive Mitgliedschaften (status: 'active') zaehlen.
- * 
+ *
+ * Owner heisst Eigentuemerschaft (`isLibraryOwner`), nicht Lesezugriff
+ * (Sicherheitswelle 20.12.2026): Bis dahin stand hier `getLibrary`, das die
+ * Library auch Leserinnen mit freigegebener Zugriffsanfrage und Mitgliedern
+ * jeder Rolle herausgibt. Damit galten sie hier als Owner — derselbe Fehler
+ * wie bei `isCoCreatorOrOwner` vor E14.
+ *
  * @param libraryId Library-ID
  * @param userEmail Benutzer-E-Mail
  * @returns true wenn Benutzer Owner oder aktiver Moderator ist
@@ -380,29 +386,8 @@ export async function isModeratorOrOwner(
   userEmail: string
 ): Promise<boolean> {
   const normalizedUserEmail = normalizeEmail(userEmail);
+  if (await isLibraryOwner(libraryId, normalizedUserEmail)) return true;
 
-  const isDebug = process.env.NODE_ENV === 'development';
-  if (isDebug) {
-    console.log('[isModeratorOrOwner] Start:', { libraryId, userEmail, normalizedUserEmail });
-  }
-
-  // Prüfe zuerst ob Benutzer Owner ist (über Library-Struktur)
-  const libraryService = LibraryService.getInstance();
-  
-  try {
-    const library = await libraryService.getLibrary(normalizedUserEmail, libraryId);
-    if (library) {
-      if (isDebug) {
-        console.log('[isModeratorOrOwner] Owner erkannt:', { libraryId, normalizedUserEmail });
-      }
-      return true;
-    }
-  } catch (err) {
-    if (isDebug) {
-      console.log('[isModeratorOrOwner] Owner-Check fehlgeschlagen:', { libraryId, normalizedUserEmail, error: err instanceof Error ? err.message : String(err) });
-    }
-  }
-  
   // Prüfe ob Benutzer aktiver Moderator ist.
   // Alte Eintraege ohne status-Feld gelten als active (Abwaertskompatibilitaet).
   const col = await getMembersCollection();
@@ -421,12 +406,7 @@ export async function isModeratorOrOwner(
       ...activeStatusFilter,
     }));
   
-  const isModerator = member !== null;
-  if (isDebug) {
-    console.log('[isModeratorOrOwner] Ergebnis:', { libraryId, normalizedUserEmail, isModerator, memberFound: !!member });
-  }
-  
-  return isModerator;
+  return member !== null;
 }
 
 /**
