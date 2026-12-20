@@ -28,6 +28,7 @@ import {
   findMcpAccountKeyDoc,
   insertMcpAccountKey,
   listMcpAccountKeyDocs,
+  updateMcpAccountKeyBereiche,
 } from '@/lib/repositories/mcp-keys-repo'
 
 /** Obergrenze je Konto — genug fuer Geraete, klein genug zum Ueberblicken. */
@@ -88,12 +89,15 @@ export function normalizeMcpKeyUmfang(umfang: unknown): McpKeyUmfang {
 }
 
 /**
- * Prueft die gewuenschten Bereiche (BR2). `undefined` = kein Feld (alle
- * Bereiche, wie bisher); bei einem Beleg-Schluessel sind Bereiche ein Fehler.
+ * Prueft die gewuenschten Bereiche. Ein voller Schluessel braucht seit BR3
+ * eine Auswahl (kein stilles „Alles“ fuer neue Schluessel, E4); ein
+ * Beleg-Schluessel hat keine. Nur der Bestand vor BR2 traegt kein Feld.
  */
 export function normalizeMcpKeyBereiche(bereiche: unknown, umfang: McpKeyUmfang): BereichId[] | undefined {
-  if (bereiche === undefined) return undefined
-  if (umfang === 'belege') throw new McpKeyInputError('Ein Beleg-Schlüssel hat keine Bereiche (er nutzt die Werkzeuge nicht)')
+  if (umfang === 'belege') {
+    if (bereiche !== undefined) throw new McpKeyInputError('Ein Beleg-Schlüssel hat keine Bereiche (er nutzt die Werkzeuge nicht)')
+    return undefined
+  }
   try {
     return normalisiereBereiche(bereiche)
   } catch (error) {
@@ -153,13 +157,30 @@ export async function listMcpAccountKeys(userEmail: string): Promise<McpAccountK
   }))
 }
 
+/**
+ * Aendert die Bereiche EINES Schluessels, ohne ihn neu auszugeben (BR3).
+ * `false` = unter diesem Konto nicht vorhanden. Wirkt ab der naechsten Anfrage.
+ */
+export async function setMcpAccountKeyBereiche(userEmail: string, keyId: string, bereiche: unknown): Promise<boolean> {
+  const kennung = pruefeKeyId(keyId)
+  const match = (await listMcpAccountKeyDocs(userEmail)).find((doc) => doc.keyHash.startsWith(kennung))
+  if (!match) return false
+  const sauber = normalizeMcpKeyBereiche(bereiche, umfangAusEintrag(match))
+  if (sauber === undefined) throw new McpKeyInputError('Ein Beleg-Schlüssel hat keine Bereiche')
+  return updateMcpAccountKeyBereiche(userEmail, match.keyHash, sauber)
+}
+
+/** Prueft die oeffentliche Kennung eines Schluessels. */
+function pruefeKeyId(keyId: string): string {
+  if (!new RegExp(`^[0-9a-f]{${KEY_ID_LENGTH}}$`).test(keyId)) throw new McpKeyInputError('Ungültige Schlüssel-Kennung')
+  return keyId
+}
+
 /** Widerruft EINEN Key ueber seine Kennung; `false` = unter diesem Konto nicht vorhanden. */
 export async function revokeMcpAccountKey(userEmail: string, keyId: string): Promise<boolean> {
-  if (!new RegExp(`^[0-9a-f]{${KEY_ID_LENGTH}}$`).test(keyId)) {
-    throw new McpKeyInputError('Ungültige Schlüssel-Kennung')
-  }
+  const kennung = pruefeKeyId(keyId)
   const docs = await listMcpAccountKeyDocs(userEmail)
-  const match = docs.find((doc) => doc.keyHash.startsWith(keyId))
+  const match = docs.find((doc) => doc.keyHash.startsWith(kennung))
   if (!match) return false
   return deleteMcpAccountKey(userEmail, match.keyHash)
 }
