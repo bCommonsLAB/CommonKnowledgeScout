@@ -46,9 +46,11 @@ export interface AktionsProtokollEintrag {
   /**
    * Woher die Aktion kam (Cowork-Befund 27.08.2026: „Der Akteur sagt nicht,
    * wer gehandelt hat"). `bruecke` = ein Agent ueber MCP; die Knoepfe der
-   * Werkbank schreiben hier gar nicht.
+   * Werkbank schreiben hier gar nicht. `app` (Welle BR4) = der Mensch am Knopf
+   * der Oberflaeche (z. B. „Seite veroeffentlichen“), mit derselben Funktion
+   * wie die Bruecke.
    */
-  kanal: 'bruecke'
+  kanal: 'bruecke' | 'app'
   /**
    * `vorschau` = die Aktion hat NICHTS geaendert (z. B. `nurVorschau: true`).
    * Ohne diese Unterscheidung behauptet das Protokoll Aenderungen, die es

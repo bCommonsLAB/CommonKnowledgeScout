@@ -30,6 +30,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger, Alert, AlertDescription, Butt
 import { FileLogger } from '@/lib/debug/logger'
 import { MarkdownPreview } from '@/components/library/markdown-preview'
 import { extractFrontmatter } from '@/components/library/markdown-metadata'
+import { WebsiteSeiteKnoepfe } from '@/components/library/website-seite/website-seite-knoepfe'
 import { ArtifactInfoPanel } from '@/components/library/shared/artifact-info-panel'
 import { ArtifactMarkdownPanel } from '@/components/library/shared/artifact-markdown-panel'
 import { ArtifactEditDialog } from '@/components/library/shared/artifact-edit-dialog'
@@ -134,6 +135,8 @@ export function MarkdownView(props: PreviewViewProps) {
   const docModifiedAt = shadowTwinState?.transformed?.metadata.modifiedAt
     ? new Date(shadowTwinState.transformed.metadata.modifiedAt).toISOString()
     : undefined
+  // Welle BR4: Markdown mit detailViewType website ist eine Website-Seite (Knoepfe nur mit Recht mitgestalten).
+  const istWebsiteSeite = extractFrontmatter(content ?? '')?.['detailViewType'] === 'website'
   const textStep = getStoryStep(storySteps, 'text')
   const transformStep = getStoryStep(storySteps, 'transform')
   const publishStep = getStoryStep(storySteps, 'publish')
@@ -170,7 +173,8 @@ export function MarkdownView(props: PreviewViewProps) {
         </TabsList>
 
         <TabsContent value="original" className="min-h-0 flex-1 overflow-hidden p-3">
-          <div className="h-full overflow-hidden rounded border p-3">
+          <div className="h-full overflow-auto rounded border p-3">
+            {istWebsiteSeite && activeLibraryId ? <WebsiteSeiteKnoepfe libraryId={activeLibraryId} sourceId={item.id} /> : null}
             <div className="flex items-center justify-between mb-3">
               <div className="text-xs text-muted-foreground font-normal">
                 Original (Markdown-Datei)

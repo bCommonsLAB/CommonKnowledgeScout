@@ -15,6 +15,7 @@ import { ImageProcessor } from '@/lib/ingestion/image-processor'
 import { medienFreigabeDerQuelle } from '@/lib/freigabe/freigabe-start'
 import { publiziereInterneMedien } from '@/lib/ingestion/interne-medien'
 import { originaleImIngest, originalPdfHochladen, wendeOriginaleAufLesersichtAn } from '@/lib/ingestion/originale-im-ingest'
+import { entscheidungAttribute, pdfAttribute, pdfAusgangslage, warumKeineKopie, type OriginalPdfErgebnis } from '@/lib/ingestion/originale-ereignisse'
 import { bildUeberWeiche, ingestMedienWeiche, meldungNichtHochgeladen, nichtBildGesperrt } from '@/lib/ingestion/ingest-medien-geraet'
 import { einbettungsSenderFuer, pruefeEinbettungPasst } from '@/lib/external-jobs/einbettung-vom-geraet'
 import { resolveSlideImagesFromTwinFragments } from '@/lib/ingestion/slide-image-resolver'
@@ -195,6 +196,9 @@ export class IngestionService {
         message: `Original: ${originale.einstellungen.storage.wert} (${originale.einstellungen.storage.herkunft}), Anzeige ${originale.einstellungen.display.wert} (${originale.einstellungen.display.herkunft}); Kopie im Web-Speicher: ${originale.originalKopie ? 'ja' : 'nein'}, Seitenbilder: ${originale.seitenbilder ? 'ja' : 'nein'}`,
       })
     }
+    // Welle Q2-Sichtbarkeit: bufferLog kommt nicht in den Job — das Ereignis macht die
+    // Entscheidung ueber job_status pruefbar.
+    if (jobId) await emitIngestTraceEvent(repo, jobId, 'originale_entscheidung', entscheidungAttribute(originale))
     for (const befund of originale.befunde) {
       FileLogger.warn('ingestion', 'Befund Original', { fileId, befund })
       if (jobId) bufferLog(jobId, { phase: 'originale_befund', message: befund })
@@ -392,6 +396,7 @@ export class IngestionService {
       const zurueckgehalteneAnhaenge = wendeOriginaleAufLesersichtAn(docMetaJsonObj, originale)
       if (zurueckgehalteneAnhaenge.length > 0 && jobId) {
         bufferLog(jobId, { phase: 'originale_anhaenge', message: `Anhaenge nicht in den Web-Speicher (original_display ${originale.einstellungen.display.wert}, original_storage ${originale.einstellungen.storage.wert}): ${zurueckgehalteneAnhaenge.join(', ')}` })
+        await emitIngestTraceEvent(repo, jobId, 'originale_anhaenge', { zurueckgehalten: zurueckgehalteneAnhaenge, warum: warumKeineKopie(originale) })
       }
       // Entferne interne Felder
       delete (docMetaJsonObj as Record<string, unknown>)['__jsonClean']
@@ -1334,6 +1339,8 @@ export class IngestionService {
       // alten Verhalten (kein Upload) — laut im Job-Log, siehe `originalPdfHochladen`.
       const pdfUpload = originalPdfHochladen({ originale, url: docMetaJsonObj.url })
       if (pdfUpload.hinweis && jobId) bufferLog(jobId, { phase: 'originale_pdf', message: pdfUpload.hinweis })
+      // Welle Q2-Sichtbarkeit: EIN Ergebnis je Lauf (hochgeladen ja/nein mit Grund) als Ereignis original_pdf.
+      let pdfErgebnis: OriginalPdfErgebnis | null = pdfAusgangslage({ originale, hochladen: pdfUpload.hochladen, hinweis: pdfUpload.hinweis, providerDa: Boolean(provider) })
       if (pdfUpload.hochladen && provider) {
         try {
           // Bestimme Scope basierend auf Dokumenttyp
@@ -1348,7 +1355,10 @@ export class IngestionService {
             const istPdf = pdfMimeType === 'application/pdf' || fileName.toLowerCase().endsWith('.pdf')
             if (istPdf && nichtBildGesperrt(medienWeiche, 'Original-PDF (url)')) {
               // H4b-4: Das Original geht vom Geraet nicht in die Medienablage; vermerkt, Meldung am Ende.
+              pdfErgebnis = { hochgeladen: false, grund: 'geraet' }
             } else if (istPdf) {
+              // Bleibt stehen, wenn unten Konfiguration oder Container fehlen.
+              pdfErgebnis = { hochgeladen: false, grund: 'kein_web_speicher' }
               FileLogger.info('ingestion', 'Lade Original-PDF für Azure-Upload', {
                 fileId,
                 fileName: pdfItem.metadata?.name || fileName,
@@ -1522,6 +1532,7 @@ export class IngestionService {
                     
                     // Setze URL in docMetaJsonObj
                     docMetaJsonObj.url = pdfUrl
+                    pdfErgebnis = { hochgeladen: true, grund: pdfExists ? 'bereits_vorhanden' : 'hochgeladen', adresse: pdfUrl }
                     FileLogger.info('ingestion', 'PDF-URL in docMetaJson gesetzt', {
                       fileId,
                       url: pdfUrl,
@@ -1549,6 +1560,7 @@ export class IngestionService {
                 })
               }
             } else {
+              pdfErgebnis = { hochgeladen: false, grund: 'kein_pdf' }
               FileLogger.debug('ingestion', 'Item ist kein PDF, überspringe PDF-Upload', {
                 fileId,
                 mimeType: pdfMimeType,
@@ -1556,6 +1568,7 @@ export class IngestionService {
               })
             }
           } else {
+            pdfErgebnis = { hochgeladen: false, grund: 'nicht_gefunden' }
             FileLogger.warn('ingestion', 'PDF-Item nicht gefunden oder kein File', {
               fileId,
               itemType: pdfItem?.type,
@@ -1563,6 +1576,7 @@ export class IngestionService {
           }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error)
+          pdfErgebnis = { hochgeladen: false, grund: 'fehler', meldung: errorMessage }
           FileLogger.warn('ingestion', 'Fehler beim PDF-Upload (nicht kritisch)', {
             fileId,
             error: errorMessage,
@@ -1585,6 +1599,7 @@ export class IngestionService {
           existingUrl: docMetaJsonObj.url,
         })
       }
+      if (jobId && pdfErgebnis) await emitIngestTraceEvent(repo, jobId, 'original_pdf', pdfAttribute(pdfErgebnis))
       
       // chunksUpserted wird später nach dem Embedding gesetzt, initialisiere mit 0
       let chunksUpserted = 0
