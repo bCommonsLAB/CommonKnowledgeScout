@@ -101,6 +101,10 @@ export interface ClientLibrary {
     ingestSourceAppendix?: boolean;
     /** E16/F1: Mindest-Freigabe der Dateien (`oeffentlich` Vorgabe, `intern`); je Datei nur strenger (kein Secret). */
     mindestFreigabe?: 'oeffentlich' | 'intern';
+    /** Welle Q2: Vorgabe `keep` (fehlt) oder `process_only`; je Datei abweichend (kein Secret). */
+    originalStorage?: 'keep' | 'process_only';
+    /** Welle Q2: Vorgabe `copy` (fehlt), `link` oder `none`; je Datei abweichend (kein Secret). */
+    originalDisplay?: 'link' | 'copy' | 'none';
     /** Agentensicht-Konventionen (Welle 1/3) — kein Secret, siehe StorageConfig.agentView. */
     agentView?: {
       enabled?: boolean;

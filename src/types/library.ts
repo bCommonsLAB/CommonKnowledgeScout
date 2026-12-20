@@ -190,6 +190,23 @@ export interface StorageConfig {
   mindestFreigabe?: 'oeffentlich' | 'intern';
 
   /**
+   * Welle Q2 (Konzept v6 §2, O-Q1): Vorgabe, ob das Original nach der
+   * Verarbeitung lokal bleibt (`keep`) oder nur verarbeitet wird
+   * (`process_only`). Fehlt das Feld, gilt `keep` (dokumentierte Vorgabe).
+   * Je Datei abweichend ueber `original_storage` im Frontmatter. Regeln:
+   * `src/lib/originale/originale.ts`. Steht in `library.json`. KEIN Secret.
+   */
+  originalStorage?: 'keep' | 'process_only';
+
+  /**
+   * Welle Q2: Vorgabe, was die Seite vom Original zeigt — `link` (Link zum
+   * Original), `copy` (unsere Kopie im Web-Speicher) oder `none`. Fehlt das
+   * Feld, gilt `copy`. Eine Kopie entsteht nur bei Freigabe `oeffentlich`.
+   * Je Datei abweichend ueber `original_display`. KEIN Secret.
+   */
+  originalDisplay?: 'link' | 'copy' | 'none';
+
+  /**
    * Agentensicht (Welle 1): Archiv-Konventionen sind ARCHIV-Wissen, nicht
    * Plattform-Wissen — deshalb pro Library konfigurierbar statt hartkodiert
    * (Projektauftrag F2). Fehlt das Feld, gelten die dokumentierten Defaults:

@@ -30,6 +30,8 @@ import { modelleSicht, wendeModelleAn } from './konfiguration-modelle'
 import { listeAlleModelle } from '@/lib/db/llm-models-admin-repo'
 import type { ListenModell } from '@/lib/llm-models/modell-verwendung'
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
+import { originaleSicht, wendeOriginaleAn } from './konfiguration-originale'
+import type { OriginalDisplay, OriginalStorage } from '@/lib/originale/originale'
 
 /** KS-Liste der Sprachmodelle (aktive und abgeschaltete) — nur ID und Stand. */
 async function modellListe(): Promise<ListenModell[]> {
@@ -49,7 +51,8 @@ export function registerKonfigurationTools(server: McpServer): void {
         '(Platzhalter, Sprache, Charakter, Perspektive; Embeddings und Vektor-Store nur lesbar), galerie ' +
         '(detailViewType, Sortierung, Gruppierung), veroeffentlichung (wie veroeffentlichung_lesen), modelle ' +
         '({ transformation, chat } je { gespeichert, status: aktiv|abgeschaltet|fehlt|ungueltig|leer }, vorgaben, waehlbar: IDs der aktiven ' +
-        'Modelle der KS-Liste; transformation = secretaryService.llmModel, chat = chat.models.chat). Ohne bereich alle sechs. Liest nur.',
+        'Modelle der KS-Liste; transformation = secretaryService.llmModel, chat = chat.models.chat), originale ' +
+        '({ originalStorage, originalDisplay } je { gespeichert, gilt, herkunft: library|vorgabe, erlaubt }: Vorgabe fuer Ablage und Anzeige des Originals, Welle Q2). Ohne bereich alle sieben. Liest nur.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         bereich: z.enum(BEREICHE).optional().describe('Ein Bereich; weglassen = alle'),
@@ -67,6 +70,7 @@ export function registerKonfigurationTools(server: McpServer): void {
           galerie: chatSicht(chat, 'galerie'),
           veroeffentlichung: veroeffentlichungSicht(library.config?.publicPublishing),
           modelle: modelleSicht(library.config, liste),
+          originale: originaleSicht(library.config),
         }
         return jsonResult(bereich ? { libraryId, bereich, [bereich]: alle[bereich] } : { libraryId, ...alle })
       } catch (error) {
@@ -89,7 +93,9 @@ export function registerKonfigurationTools(server: McpServer): void {
         `(Teil-Update: ${[...CHAT_SETZBAR].join(', ')}), galerie (Teil-Update: ${[...GALERIE_SETZBAR].join(', ')}). ` +
         'modelle ({ transformation?, chat? }: Sprachmodell der Library fuer Transformation = secretaryService.llmModel bzw. Chat = ' +
         'chat.models.chat; nur die ID eines AKTIVEN Modells der KS-Liste, sonst Abweisung mit den waehlbaren IDs; "" entfernt das Feld, ' +
-        'dann greift die Vorgabe; Antwort nennt vorher/nachher). Fassungen je Oberflaechensprache (ADR 0014; en, de, it, fr, es): ' +
+        'dann greift die Vorgabe; Antwort nennt vorher/nachher). originale ({ originalStorage?: keep|process_only, originalDisplay?: link|copy|none }: ' +
+        'Vorgabe der Library fuer Ablage und Anzeige des Originals; "" entfernt das Feld, dann gilt keep bzw. copy; je Datei abweichend ueber ' +
+        'dokument_felder_setzen mit original_storage / original_display). Fassungen je Oberflaechensprache (ADR 0014; en, de, it, fr, es): ' +
         'chat.localized { fr: { placeholder, maxCharsWarningMessage, footerText } } ersetzt die Fassungen als Ganzes; in facetten je Facette ' +
         'localized { fr: { label } } und je Woerterbuch-Wert localized { fr: { label, bedeutung } } — wert und metaKey bleiben, Filter-Adressen ' +
         'und Index aendern sich nicht. Besucher sehen die Fassung ihrer Sprache, sonst den Grundtext. Embeddings, Temperatur und Vektor-Store sind nicht setzbar; Veroeffentlichung ueber ' +
@@ -117,14 +123,18 @@ export function registerKonfigurationTools(server: McpServer): void {
           transformation: z.string().optional().describe('modelId eines aktiven Modells fuer Transformationen; "" entfernt'),
           chat: z.string().optional().describe('modelId eines aktiven Modells fuer den Chat; "" entfernt'),
         }).strict().optional().describe('Sprachmodelle der Library (aus konfiguration_lesen bereich modelle, waehlbar)'),
+        originale: z.object({
+          originalStorage: z.string().optional().describe('keep | process_only; "" entfernt (Vorgabe keep)'),
+          originalDisplay: z.string().optional().describe('link | copy | none; "" entfernt (Vorgabe copy)'),
+        }).strict().optional().describe('Vorgabe fuer Ablage und Anzeige des Originals (Welle Q2)'),
         begruendung: BEGRUENDUNG,
       },
     },
-    async ({ libraryId, facetten, antwortregeln, varianten, bezeichnungen, chat, galerie, modelle, begruendung }) => {
+    async ({ libraryId, facetten, antwortregeln, varianten, bezeichnungen, chat, galerie, modelle, originale, begruendung }) => {
       try {
         return await mitProtokoll({ werkzeug: 'konfiguration_setzen', libraryId, akteur: mcpUserEmail(), begruendung }, async () => {
-          if (facetten === undefined && antwortregeln === undefined && varianten === undefined && bezeichnungen === undefined && chat === undefined && galerie === undefined && modelle === undefined) {
-            throw new Error('facetten, antwortregeln, varianten, bezeichnungen, chat, galerie oder modelle ist Pflicht')
+          if ([facetten, antwortregeln, varianten, bezeichnungen, chat, galerie, modelle, originale].every((w) => w === undefined)) {
+            throw new Error('facetten, antwortregeln, varianten, bezeichnungen, chat, galerie, modelle oder originale ist Pflicht')
           }
           const userEmail = mcpUserEmail()
           const service = LibraryService.getInstance()
@@ -135,7 +145,8 @@ export function registerKonfigurationTools(server: McpServer): void {
           // Modelle zuletzt, auf den neuen Chat-Stand; secretaryService nur mit geaendertem llmModel (apiKey bleibt)
           const m = modelle ? wendeModelleAn({ ...library.config, chat: bereiche.chat }, modelle, await modellListe()) : undefined
           const neuChat = m?.chat ?? bereiche.chat
-          const geaendert = [...bereiche.geaendert, ...(m?.geaendert ?? [])]
+          const o = originale ? wendeOriginaleAn(library.config, originale) : undefined
+          const geaendert = [...bereiche.geaendert, ...(m?.geaendert ?? []), ...(o?.geaendert ?? [])]
           const pruefung = validiereChatKonfiguration(neuChat)
           if (!pruefung.ok) throw new Error(formatiereChatKonfigurationFehler(pruefung.fehler))
           if (geaendert.length === 0) return jsonResult({ geaendert: [], modelle: m?.felder, hinweis: 'Nichts geaendert' })
@@ -145,6 +156,7 @@ export function registerKonfigurationTools(server: McpServer): void {
               ...library.config,
               chat: neuChat as LibraryChatConfig,
               ...(m?.geaendert.includes('modelle.transformation') ? { secretaryService: m.secretaryService as SecretaryKonfig } : {}),
+              ...(o ? { originalStorage: o.originalStorage as OriginalStorage | undefined, originalDisplay: o.originalDisplay as OriginalDisplay | undefined } : {}),
             },
           })
           if (!ok) throw new Error('Library konnte nicht gespeichert werden')
@@ -156,6 +168,7 @@ export function registerKonfigurationTools(server: McpServer): void {
             chat: geaendert.some((g) => g.startsWith('chat.')) ? chatSicht(neuChat, 'chat') : undefined,
             galerie: geaendert.some((g) => g.startsWith('galerie.')) ? chatSicht(neuChat, 'galerie') : undefined,
             modelle: m?.felder,
+            originale: o?.geaendert.length ? originaleSicht({ originalStorage: o.originalStorage, originalDisplay: o.originalDisplay }) : undefined,
             hinweis: geaendert.includes('facetten')
               ? 'Facetten geaendert: Meta-Dokumente und Chunks tragen eine neue Facette erst nach index_aktualisieren; der Facetten-Cache der App laeuft bis zu 5 Minuten nach.'
               : null,
