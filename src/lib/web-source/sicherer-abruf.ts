@@ -58,6 +58,11 @@ export class AbrufZuGrossError extends Error {
   readonly name = 'AbrufZuGrossError'
 }
 
+/** Die Zeitgrenze des ganzen Abrufs ist abgelaufen (Meldung unveraendert wie bisher). */
+export class AbrufZeitgrenzeError extends Error {
+  readonly name = 'AbrufZeitgrenzeError'
+}
+
 function kopfzeilen(res: http.IncomingMessage): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [k, v] of Object.entries(res.headers)) {
@@ -143,7 +148,7 @@ export async function sichererAbruf(adresse: string, optionen: AbrufOptionen, ri
       url = naechste
     }
   } catch (fehler) {
-    if (abbruch.signal.aborted) throw new Error(`Abruf nach ${Math.round(timeoutMs / 1000)} s abgebrochen (Zeitgrenze): ${adresse.slice(0, 200)}`)
+    if (abbruch.signal.aborted) throw new AbrufZeitgrenzeError(`Abruf nach ${Math.round(timeoutMs / 1000)} s abgebrochen (Zeitgrenze): ${adresse.slice(0, 200)}`)
     throw fehler
   } finally {
     clearTimeout(uhr)

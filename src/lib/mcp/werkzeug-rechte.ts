@@ -154,6 +154,10 @@ export const WERKZEUG_RECHTE: ReadonlyMap<string, WerkzeugEintrag> = new Map<str
   ['antworten_verwerfen', e('mitgestalten', SI)],
   ['sammeldatei_anlegen', e('mitgestalten', S)],
   ['webseite_erschliessen', e('mitgestalten', SN)],
+  // Welle Q1: Erschliessen ist Mitreden; holt das Original aus dem Netz.
+  // Unumkehrbar wie quelle_erschliessen: erzwingen ersetzt ein vorhandenes Transkript.
+  ['volltext_erschliessen', e('mitgestalten', art(false, true, false, true))],
+  ['transkript_umhaengen', e('mitgestalten', SI)],
   ['playlist_erschliessen', e('mitgestalten', SN)],
   ['speicher_pruefen', e('mitgestalten', L)],
   ['abdeckung_scannen', e('mitgestalten', SI)],

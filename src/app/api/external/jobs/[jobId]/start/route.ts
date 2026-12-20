@@ -499,8 +499,25 @@ export async function POST(
       fileName: src.name
     });
     
+    // Welle Q1 (Volltext ueber die Adresse): Die Quelle ist eine Markdown-Datei mit
+    // `original_url`; das Original kommt nur in den Arbeitsspeicher, nichts wird abgelegt.
+    // Ein Fehlschlag ist am Job und an der Datei vermerkt (`original-fuer-job.ts`).
+    const volltextUrl = job.correlation?.source?.originalUrl
+    let volltextOriginal: { blob: Blob; mimeType: string; dateiname: string } | null = null
+    if (volltextUrl !== undefined) {
+      const { originalUrlDesJobs } = await import('@/lib/volltext/volltext-job')
+      const { ladeOriginalFuerJob } = await import('@/lib/volltext/original-fuer-job')
+      const geladen = await ladeOriginalFuerJob({ jobId, job, url: originalUrlDesJobs(job) as string, repo, provider })
+      if (!geladen.ok) {
+        return NextResponse.json({ error: geladen.meldung, errorCode: geladen.code }, { status: 422 })
+      }
+      volltextOriginal = geladen
+    }
+
     let bin: Awaited<ReturnType<typeof provider.getBinary>>
-    try {
+    if (volltextOriginal) {
+      bin = { blob: volltextOriginal.blob, mimeType: volltextOriginal.mimeType }
+    } else try {
       FileLogger.info('start-route', 'Starte getBinary-Aufruf', {
         jobId,
         itemId: src.itemId,
@@ -592,13 +609,15 @@ export async function POST(
       }, { status: 500 })
     }
     
-    const filename = src.name || 'document.pdf'
+    const filename = volltextOriginal?.dateiname || src.name || 'document.pdf'
     const file = new File([bin.blob], filename, { type: src.mimeType || bin.mimeType || 'application/pdf' })
 
     // Wunschliste 8, W8-1: Quellkennung aus dem Blob, der ohnehin zum
     // Secretary geht — am Job gemerkt, beim Abschluss ans Twin-Dokument
     // geschrieben. Ein Fehler hier bricht den Job nicht ab, bleibt aber laut.
-    try {
+    // Volltext: Die Quellkennung gehoert zur Quelldatei (der Markdown-Datei), nicht zum
+    // Original — dessen Pruefsumme steht im Trace (`original_ueber_adresse`).
+    if (!volltextOriginal) try {
       const { quellkennungAusBlob } = await import('@/lib/shadow-twin/quellkennung')
       const quellkennung = await quellkennungAusBlob(bin.blob, new Date().toISOString())
       await repo.setQuellkennung(jobId, quellkennung)

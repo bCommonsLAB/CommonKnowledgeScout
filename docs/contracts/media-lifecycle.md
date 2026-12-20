@@ -159,6 +159,25 @@ entstehen erst in Phase 3 und stehen nur in `docMetaJson`. Neuer Code spricht
 die Ablage über `createMediaStore` / `resolveMediaConfig` an, nie direkt
 `@azure/storage-blob`, und fragt den Modus nicht selbst ab.
 
+## Volltext über die Adresse (Welle Q1)
+
+Eine Markdown-Datei kann für ein Original stehen, das nicht im Ordner liegt:
+Feld `original_url` mit **genau einer** `http(s)`-Adresse. Liste, mehrere
+Adressen, leerer Wert oder das alte `original_urls` sind Befunde, kein Raten.
+
+- Das Transkript des Originals liegt am Twin **dieser Markdown-Datei**, mit dem
+  bestehenden Schlüssel `(Quelle, transcript)` — kein eigener Schlüssel,
+  Spiegel `_<Datei>.md/<Datei>.md`.
+- Das Original wird nur in den Arbeitsspeicher geladen (`sichererAbruf`),
+  an Mistral OCR geschickt und verworfen; weder Ordner noch Medienablage.
+- Zustand im Frontmatter der Datei selbst: `fulltext_status`
+  (`requested` | `done` | `failed`), bei `failed` `fulltext_error` mit Grund.
+  Geschrieben wird zeilengenau (`setzeVolltextStatus`), nicht über den
+  Serializer. `done` steht in der Datei, **bevor** das Transkript
+  gespeichert wird — sonst wäre die Datei jünger als ihr Transkript.
+- Transformation: Material ist die Datei, dahinter `## Volltext des
+  Originals`. Ingestion: der Volltext ist Such-Anhang, auch bei 1:1-Ingest.
+
 ## 3 Phasen (kanonische Benennung)
 
 1. **Transkription** (Extract) – Quelldatei → maschinenlesbare Artefakte (PDF→Bilder+Text, Audio→Transkript-Markdown)

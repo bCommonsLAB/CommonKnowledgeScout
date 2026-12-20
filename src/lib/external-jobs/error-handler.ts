@@ -14,6 +14,16 @@ import { FileLogger } from '@/lib/debug/logger'
 import { istVonHandAbgebrochen } from '@/lib/external-jobs/job-abbruch-waechter'
 import { fehlerFuerAnwender } from '@/lib/external-jobs/fehler-fuer-anwender'
 
+/**
+ * Welle Q1: Bei Volltext-Jobs (Datei mit `original_url`) steht der Fehlschlag
+ * auch an der Datei (`fulltext_status: failed`, `fulltext_error`). Fuer alle
+ * anderen Jobs tut das nichts; es wirft nie.
+ */
+async function volltextFehlschlagVermerken(repo: ExternalJobsRepository, jobId: string, errorCode: string, errorMessage: string): Promise<void> {
+  const { vermerkeVolltextFehlschlagFuerJob } = await import('@/lib/volltext/volltext-abschluss')
+  await vermerkeVolltextFehlschlagFuerJob(repo, jobId, `${errorCode}: ${errorMessage}`)
+}
+
 export interface JobErrorContext {
   jobId: string
   userEmail: string
@@ -63,6 +73,7 @@ export async function handleJobError(
           message: errorMessage,
         },
       })
+      await volltextFehlschlagVermerken(repo, jobId, errorCode, errorMessage)
     }
   } catch (statusError) {
     FileLogger.error('error-handler', 'Fehler beim Setzen des Status', {
@@ -143,6 +154,7 @@ export async function handleJobErrorWithDetails(
           details,
         },
       })
+      await volltextFehlschlagVermerken(repo, jobId, errorCode, errorMessage)
     }
   } catch (statusError) {
     FileLogger.error('error-handler', 'Fehler beim Setzen des Status', {

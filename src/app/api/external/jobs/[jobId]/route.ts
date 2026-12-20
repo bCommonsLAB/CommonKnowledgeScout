@@ -681,6 +681,16 @@ export async function POST(
 
     // Kurzschluss: Extract‑Only (Template und Ingest deaktiviert)
     if (!templatePhaseEnabled && !ingestPhaseEnabled) {
+      // Welle Q1: Volltext-Job — `done` an die Datei VOR dem Transkript (sonst waere die
+      // Quelle juenger als ihr Transkript → falsches twin_stale), danach pruefen.
+      const volltext = job.correlation?.source?.originalUrl !== undefined && !!extractedText?.trim()
+      const volltextProvider = volltext
+        ? await buildProvider({ userEmail: job.userEmail, libraryId: job.libraryId, jobId, repo, providerScope: job.providerScope })
+        : null
+      if (volltextProvider) {
+        const { vermerkeVolltextFertig } = await import('@/lib/volltext/volltext-abschluss')
+        await vermerkeVolltextFertig({ job, provider: volltextProvider })
+      }
       const result = await runExtractOnly(
         ctx,
         repo,
@@ -695,6 +705,10 @@ export async function POST(
         imagesPhaseEnabled,
         secretaryOverride
       )
+      if (volltextProvider) {
+        const { pruefeVolltextTranskript } = await import('@/lib/volltext/volltext-abschluss')
+        await pruefeVolltextTranskript({ job, provider: volltextProvider })
+      }
       return NextResponse.json({ status: 'ok', jobId, kind: 'extract_only', savedItemId: result.savedItemId })
     }
 

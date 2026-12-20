@@ -19,6 +19,13 @@ export interface ExternalJobCorrelationSource {
   mediaType?: string; // e.g. 'pdf'
   mimeType?: string;
   name?: string;
+  /**
+   * Welle Q1 (Volltext ueber die Adresse): Die Quelle ist eine Markdown-Datei
+   * mit `original_url`; das Original wird ueber diese Adresse nur in den
+   * Arbeitsspeicher geladen statt ueber `itemId` aus dem Speicher. Das
+   * Transkript haengt am Twin von `itemId` (bestehender Schluessel).
+   */
+  originalUrl?: string;
 }
 
 export interface ExternalJobCorrelation {

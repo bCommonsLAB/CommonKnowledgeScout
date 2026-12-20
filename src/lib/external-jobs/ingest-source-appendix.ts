@@ -17,6 +17,8 @@
  * - Einzelquelle (PDF, Audio …), deren Transformation ingestiert wird: ein
  *   Anhang mit dem eigenen Transkript. Ist der ingestierte Text schon das
  *   Transkript, gibt es keinen Anhang (keine Dopplung).
+ * - Markdown-Datei mit `original_url` (Welle Q1), auch 1:1 ohne Transformation
+ *   ingestiert: ein Anhang mit dem Transkript ihres Originals.
  * - Quellen in Unterordnern: Der Twin fuehrt nur Dateinamen; der Pfad kommt aus
  *   der Sammeldatei selbst (`ingest-appendix-quellen.ts`).
  * - Fehlt der Text einer gelisteten Quelle, ist das ein Fehler, kein Skip
@@ -35,6 +37,7 @@ import { getShadowTwinArtifact, toArtifactKey } from '@/lib/repositories/shadow-
 import { stripAllFrontmatter } from '@/lib/markdown/frontmatter'
 import { isImageMediaFromName } from '@/lib/media-types'
 import { FileLogger } from '@/lib/debug/logger'
+import { leseTraegerAdresse } from '@/lib/volltext/traeger-adressen'
 
 /** Trennzeile vor dem Anhang — analog zu `DOKUMENT_BODY_MARKER`. */
 export const ANHANG_MARKER = '--- Anhang beginnt hier ---'
@@ -174,7 +177,10 @@ export async function buildSourceAppendix(args: BuildSourceAppendixArgs): Promis
     return ausgelassen.length > 0 ? { ...appendix, ausgelassen } : appendix
   }
 
-  if (!args.ingestedIsTransformation) return null
+  // Welle Q1: Eine Datei mit `original_url`, die 1:1 ingestiert wird, bekommt den
+  // Volltext ihres Originals (Transkript am eigenen Twin) als Anhang.
+  const volltextTraeger = leseTraegerAdresse(args.meta).adresse !== null
+  if (!args.ingestedIsTransformation && !volltextTraeger) return null
 
   const transcript = await ladeTranskript(args.libraryId, args.sourceId, args.targetLanguage)
   const body = transcript ? stripAllFrontmatter(transcript).trim() : ''
