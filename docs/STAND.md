@@ -365,8 +365,31 @@ ablegen und zeigen" v6 im Archiv, 20.12.2026) — gebaut, Abnahme offen (PR #634
   und Such-Anhang lesen den Volltext mit (`src/lib/volltext/`).
 - Befund: `POST /api/pdf/process-url` des Secretary kennt kein Mistral OCR;
   KnowledgeScout holt das Original selbst (Trace `original_ueber_adresse`).
-- Geplant: Abnahme laut Handover an der Test-Library; Owner-Entscheide im
-  PR; danach Welle Q2.
+- Abgenommen 20.12. abends, mit zwei Befunden (B1, B2) für Q2.
+
+**Originale ablegen und zeigen (Welle Q2, Konzept v6) — gebaut 20.12.2026,
+Abnahme offen:**
+
+- Nachtrag Q1: B1 (1:1-Kopie wird erneuert, wenn sich die Datei geändert hat;
+  Abgleich am Gate des Loaders) und B2 (`dokument_publizieren` baut den
+  Such-Anhang wie der Ingest, `ingest-anhang.ts`).
+- Zwei Einstellungen `original_storage` (keep | process_only) und
+  `original_display` (link | copy | none): Vorgabe der Library
+  (Einstellungen „Erweitert", `konfiguration_setzen` Bereich `originale`,
+  Library-Datei), Abweichung im Frontmatter der Datei. Ohne Wert wie bisher.
+- Eine Entscheidung für den Web-Speicher, alle Upload-Stellen gebunden
+  (Riegel-Test). N7 geschlossen mit Bestandsschutz (`url` gesetzt, nichts
+  eingestellt → kein Upload, Hinweis im Job-Log). Nicht über die Brücke
+  gemessen, wie viele Dokumente das betrifft.
+- Anzeige: Link zum Original bei `link`, Fundstelle immer (N5), auch im Kopf
+  des Galerie-Overlays. Freigabe `intern` entfernt `original_url` und
+  `source_url` (O-Q6). Befunde im Ingest-Ergebnis und in `seite_pruefen`;
+  Hinweise in `volltext_erschliessen` (O-Q11) und `webseite_erschliessen`
+  (O-Q12). Brücke 2.133.0.
+- Geplant: Abnahme laut Handover; Welle Q3 (ordnerweise veröffentlichen,
+  Erschließungsstand, Aktion „Volltext erschließen" im Frontend); eigene Welle
+  für die Tonspur über die Adresse; Bestand der Kopien aufräumen nur mit
+  Owner-Freigabe.
 
 ## Zwischenschnitt · Speicher-Verbindungen und Library-Anlage — erledigt, A4 in „Zusammenarbeit in Stufen"
 

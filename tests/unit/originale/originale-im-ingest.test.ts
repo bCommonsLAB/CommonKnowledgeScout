@@ -3,6 +3,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { originaleImIngest, originalPdfHochladen, wendeOriginaleAufLesersichtAn } from '@/lib/ingestion/originale-im-ingest'
+import { originaleBefundeDerLibrary, originaleBefundeDerSeite } from '@/lib/originale/originale-befunde-seite'
 
 const URL_ORIGINAL = 'https://example.org/dekret.pdf'
 
@@ -80,5 +81,27 @@ describe('originalPdfHochladen (N7)', () => {
   it('intern: nie hochladen', () => {
     const o = originaleImIngest({ libraryConfig: undefined, meta: {}, freigabe: 'intern', wo: 'a' })
     expect(originalPdfHochladen({ originale: o, url: undefined }).hochladen).toBe(false)
+  })
+})
+
+describe('Befunde fuer seite_pruefen (Welle Q2)', () => {
+  it('Library: process_only + copy ist ein Widerspruch, keep + link nicht', () => {
+    expect(originaleBefundeDerLibrary({ originalStorage: 'process_only', originalDisplay: 'copy' })).toHaveLength(1)
+    expect(originaleBefundeDerLibrary({ originalStorage: 'process_only' })).toHaveLength(1)
+    expect(originaleBefundeDerLibrary({ originalDisplay: 'link' })).toEqual([])
+    expect(originaleBefundeDerLibrary(undefined)).toEqual([])
+  })
+
+  it('Seite: link ohne original_url ist ein Befund, bei intern nicht (O-Q6)', () => {
+    const lib = { originalStorage: 'process_only', originalDisplay: 'link' }
+    expect(originaleBefundeDerSeite({ libraryConfig: lib, docMetaJson: { original_display: 'link' }, wo: 'a.md' })).toHaveLength(1)
+    expect(originaleBefundeDerSeite({ libraryConfig: lib, docMetaJson: { original_display: 'link', freigabe: 'intern' }, wo: 'a.md' })).toEqual([])
+    expect(originaleBefundeDerSeite({ libraryConfig: lib, docMetaJson: { original_url: 'https://example.org/a.pdf' }, wo: 'a.md' })).toEqual([])
+  })
+
+  it('Seite: ungueltiger Wert wird Befund statt Abbruch', () => {
+    const b = originaleBefundeDerSeite({ libraryConfig: undefined, docMetaJson: { original_storage: 'behalten' }, wo: 'a.md' })
+    expect(b).toHaveLength(1)
+    expect(b[0]).toContain('behalten')
   })
 })

@@ -21,6 +21,8 @@ import { MAX_HTML_ZEICHEN } from '@/lib/web-source/seite-lesen'
 import { TRANSKRIPT_WEGE } from '@/lib/web-source/untertitel'
 import { webseiteErschliessen } from '@/lib/web-source/webseite-erschliessen'
 import { AUDIO_TRANSKRIPTION_HINWEIS, audioOptionenAusEingabe } from './erschliessen-wege'
+import { originalEinstellungen } from '@/lib/originale/originale'
+import { tonspurHinweis } from '@/lib/originale/ablage-entscheidung'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { leseHtmlDatei } from './html-datei'
 import { ordnerSicherstellen } from './storage/pfad-helfer'
@@ -98,9 +100,15 @@ export function registerWebseiteTool(server: McpServer): void {
             seitenModus: seitenModus ?? 'artikel', ohneSpeicher,
             seitenHtml: htmlDatei ? await leseHtmlDatei(provider, htmlDatei) : html,
           })
+          // O-Q12: bei process_only laut sagen, dass die Tonspur noch im Ordner liegt
+          const ablage = tonspurHinweis({
+            einstellungen: originalEinstellungen({ libraryConfig: library.config, frontmatter: [], wo: 'webseite_erschliessen' }),
+            tonspurAbgelegt: ergebnis.medium !== null,
+          })
           return jsonResult({
             ...ergebnis,
             ...(ergebnis.medium ? { transkription: AUDIO_TRANSKRIPTION_HINWEIS } : {}),
+            ...(ablage ? { ablage } : {}),
             naechsterSchritt: ergebnis.medium
               ? `job_status ${ergebnis.medium.jobId} abwarten (Transkript des Mediums), dann transformation_starten auf die Sammeldatei (Vorlage artikel-de), ingest bewusst setzen.`
               : ergebnis.untertitel

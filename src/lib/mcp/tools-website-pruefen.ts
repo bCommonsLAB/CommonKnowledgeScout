@@ -15,7 +15,8 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { findDocs, getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
-import { baueSeitenBericht } from './website-seite'
+import { baueSeitenBericht, type SeitenBericht } from './website-seite'
+import { originaleBefundeDerLibrary, originaleBefundeDerSeite } from '@/lib/originale/originale-befunde-seite'
 import type { KopfFelder } from './website-kopf-befunde'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { f, type IndexFilter } from '@/lib/repositories/index-filter'
@@ -51,12 +52,15 @@ export function registerWebsitePruefenTool(server: McpServer): void {
         const markdownJeFileId = new Map<string, string | undefined>()
         const bannerSortJeFileId = new Map<string, unknown>()
         const kopfJeFileId = new Map<string, KopfFelder>()
+        const originaleJeFileId = new Map<string, string[]>()
         for (const doc of items) {
           if (!doc.fileId) continue
           const meta = await getMetaByFileId(ort, doc.fileId)
           const md = meta?.docMetaJson?.['markdown']
           markdownJeFileId.set(doc.fileId, typeof md === 'string' ? md : undefined)
           bannerSortJeFileId.set(doc.fileId, meta?.docMetaJson?.['banner_sort'])
+          // Welle Q2: Befunde zu Original und Anzeige (process_only + copy, link ohne Adresse)
+          originaleJeFileId.set(doc.fileId, originaleBefundeDerSeite({ libraryConfig: library.config, docMetaJson: meta?.docMetaJson, wo: doc.fileName ?? doc.fileId }))
           kopfJeFileId.set(doc.fileId, {
             heroTone: meta?.docMetaJson?.['hero_tone'],
             heroLayout: meta?.docMetaJson?.['hero_layout'],
@@ -81,11 +85,20 @@ export function registerWebsitePruefenTool(server: McpServer): void {
               ? null
               : 'siteEnabled ist aus — /explore/<slug> zeigt die Galerie, nicht die Website',
           },
-          ...baueSeitenBericht(items, markdownJeFileId, { starCountsPublic, bannerSortJeFileId, kopfJeFileId, regelsaetze, regelsaetzeMitBezeichnung }),
+          ...mitOriginaleBefunden(
+            baueSeitenBericht(items, markdownJeFileId, { starCountsPublic, bannerSortJeFileId, kopfJeFileId, regelsaetze, regelsaetzeMitBezeichnung }),
+            originaleJeFileId,
+          ),
+          originale: { befunde: originaleBefundeDerLibrary(library.config) },
         })
       } catch (error) {
         return errorResult(error)
       }
     },
   )
+}
+
+/** Haengt die Befunde zu Original und Anzeige an die Warnungen der Seiten (Welle Q2). */
+function mitOriginaleBefunden(bericht: SeitenBericht, jeFileId: Map<string, string[]>): SeitenBericht {
+  return { ...bericht, seiten: bericht.seiten.map((s) => ({ ...s, warnungen: [...s.warnungen, ...(jeFileId.get(s.fileId) ?? [])] })) }
 }

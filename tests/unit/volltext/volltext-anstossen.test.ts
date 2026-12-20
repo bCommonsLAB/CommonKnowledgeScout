@@ -16,13 +16,15 @@ vi.mock('@/lib/volltext/volltext-status', () => ({
 const enqueue = vi.fn(async (a: { source: { itemId: string } }) => ({ jobId: `job-${a.source.itemId}` }))
 vi.mock('@/lib/volltext/volltext-job', () => ({ enqueueVolltextJob: (a: { source: { itemId: string } }) => enqueue(a) }))
 
-import { jeEintrag, markdownDateienImOrdner, stosseVolltextAn } from '@/lib/volltext/volltext-anstossen'
+import { HINWEIS_KEEP_NICHT_ABGELEGT, jeEintrag, markdownDateienImOrdner, stosseVolltextAn } from '@/lib/volltext/volltext-anstossen'
 import type { StorageProvider } from '@/lib/storage/types'
 
 const dateien: Record<string, string> = {
   a: '---\ntitle: A\noriginal_url: https://example.org/a.pdf\n---\nA',
   b: '---\ntitle: B\noriginal_url:\n  - https://example.org/b1.pdf\n  - https://example.org/b2.pdf\n---\nB',
   c: '---\ntitle: C\n---\nC',
+  k: '---\ntitle: K\noriginal_url: https://example.org/k.pdf\noriginal_storage: keep\n---\nK',
+  f: '---\ntitle: F\noriginal_url: https://example.org/f.pdf\noriginal_storage: behalten\n---\nF',
 }
 const provider = {
   getBinary: vi.fn(async (id: string) => ({ blob: new Blob([dateien[id]]), mimeType: 'text/markdown' })),
@@ -35,7 +37,7 @@ const provider = {
   ]),
 } as unknown as StorageProvider
 
-const basis = { libraryId: 'lib', userEmail: 'person@example.org', provider }
+const basis = { libraryId: 'lib', userEmail: 'person@example.org', provider, libraryConfig: undefined }
 const datei = (id: string, name = `${id}.md`) => ({ itemId: id, parentId: 'ordner', name })
 
 beforeEach(() => { status.length = 0; enqueue.mockClear() })
@@ -105,5 +107,30 @@ describe('jeEintrag', () => {
     })
     expect(r).toEqual([50, 10, 30, 20])
     expect(hoechstens).toBe(2)
+  })
+})
+
+describe('stosseVolltextAn: Ablage des Originals (Welle Q2, O-Q11)', () => {
+  it('keep ausdruecklich an der Datei: Job laeuft, Hinweis „Original nicht abgelegt“', async () => {
+    const zeile = await stosseVolltextAn({ ...basis, datei: datei('k'), twin: undefined })
+    expect(zeile.jobId).toBe('job-k')
+    expect(zeile.hinweis).toBe(HINWEIS_KEEP_NICHT_ABGELEGT)
+  })
+
+  it('keep als Library-Vorgabe: derselbe Hinweis', async () => {
+    const zeile = await stosseVolltextAn({ ...basis, libraryConfig: { originalStorage: 'keep' }, datei: datei('a'), twin: undefined })
+    expect(zeile.hinweis).toBe(HINWEIS_KEEP_NICHT_ABGELEGT)
+  })
+
+  it('process_only und ohne Einstellung: kein Hinweis', async () => {
+    expect((await stosseVolltextAn({ ...basis, libraryConfig: { originalStorage: 'process_only' }, datei: datei('a'), twin: undefined })).hinweis).toBeUndefined()
+    expect((await stosseVolltextAn({ ...basis, datei: datei('a'), twin: undefined })).hinweis).toBeUndefined()
+  })
+
+  it('ungueltiger Wert an der Datei: Befund, nichts geschrieben, kein Job', async () => {
+    const zeile = await stosseVolltextAn({ ...basis, datei: datei('f'), twin: undefined })
+    expect(zeile.befund?.grund).toBe('original_einstellung')
+    expect(status).toEqual([])
+    expect(enqueue).not.toHaveBeenCalled()
   })
 })

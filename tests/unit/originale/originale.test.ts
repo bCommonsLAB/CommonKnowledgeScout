@@ -15,6 +15,8 @@ import {
   darfSeitenbilderInWebSpeicher,
   linkZumOriginal,
   originalBefunde,
+  tonspurHinweis,
+  HINWEIS_TONSPUR_ABGELEGT,
 } from '@/lib/originale/ablage-entscheidung'
 import { originaleSicht, wendeOriginaleAn } from '@/lib/mcp/konfiguration-originale'
 
@@ -122,5 +124,16 @@ describe('Bruecke: Bereich originale', () => {
       .toEqual({ originalStorage: undefined, originalDisplay: undefined, geaendert: ['originale.originalDisplay'] })
     expect(wendeOriginaleAn({ originalDisplay: 'link' }, { originalDisplay: 'link' }).geaendert).toEqual([])
     expect(() => wendeOriginaleAn({}, { originalDisplay: 'kopie' })).toThrow(/original_display/)
+  })
+})
+
+describe('tonspurHinweis (Welle Q2, O-Q12)', () => {
+  const e = (storage: 'keep' | 'process_only') => originalEinstellungen({ libraryConfig: { originalStorage: storage }, frontmatter: [], wo: 'test' })
+  it('process_only und Tonspur im Ordner: Hinweis', () => {
+    expect(tonspurHinweis({ einstellungen: e('process_only'), tonspurAbgelegt: true })).toBe(HINWEIS_TONSPUR_ABGELEGT)
+  })
+  it('keep oder ohne Tonspur: kein Hinweis', () => {
+    expect(tonspurHinweis({ einstellungen: e('keep'), tonspurAbgelegt: true })).toBeUndefined()
+    expect(tonspurHinweis({ einstellungen: e('process_only'), tonspurAbgelegt: false })).toBeUndefined()
   })
 })

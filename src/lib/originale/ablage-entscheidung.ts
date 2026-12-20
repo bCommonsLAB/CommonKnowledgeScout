@@ -41,6 +41,13 @@ export function darfCoverInWebSpeicher(frage: Pick<AblageFrage, 'freigabe'>): bo
   return darfInMedienablage(frage.freigabe)
 }
 
+/** `process_only` + `copy`: es gibt keine Kopie, also keinen Link (gilt auch fuer die Library-Vorgabe). */
+export function widerspruchBefund(einstellungen: OriginalEinstellungen): string | null {
+  return einstellungen.display.wert === 'copy' && einstellungen.storage.wert === 'process_only'
+    ? 'original_display ist "copy", original_storage aber "process_only": Es gibt keine Kopie, also auch keinen Link. Einen der beiden Werte aendern.'
+    : null
+}
+
 /**
  * Logische Folgen, laut statt still (Konzept v6 §2). Jeder Befund ist ein Satz
  * in einfacher Sprache; leer = nichts zu melden.
@@ -50,13 +57,10 @@ export function originalBefunde(args: {
   /** `original_url` des Traegers, falls bekannt. */
   originalUrl: string | null
 }): string[] {
-  const { storage, display } = args.einstellungen
+  const { display } = args.einstellungen
   const befunde: string[] = []
-  if (display.wert === 'copy' && storage.wert === 'process_only') {
-    befunde.push(
-      'original_display ist "copy", original_storage aber "process_only": Es gibt keine Kopie, also auch keinen Link. Einen der beiden Werte aendern.',
-    )
-  }
+  const widerspruch = widerspruchBefund(args.einstellungen)
+  if (widerspruch) befunde.push(widerspruch)
   if (display.wert === 'link' && !args.originalUrl) {
     befunde.push('original_display ist "link", die Datei hat aber kein original_url: Es erscheint kein Link zum Original.')
   }
@@ -66,4 +70,16 @@ export function originalBefunde(args: {
 /** Adresse fuer den Link zum Original — nur bei `link` und bekannter Adresse. */
 export function linkZumOriginal(args: { einstellungen: OriginalEinstellungen; originalUrl: string | null }): string | null {
   return args.einstellungen.display.wert === 'link' && args.originalUrl ? args.originalUrl : null
+}
+
+/**
+ * O-Q12 (Owner 20.12.2026): Die Tonspur geht heute noch als Datei in den Ordner,
+ * auch bei `process_only` — das Ablegen ueber die Adresse ist eine eigene Welle.
+ * Bis dahin sagt `webseite_erschliessen` es laut.
+ */
+export const HINWEIS_TONSPUR_ABGELEGT =
+  'Tonspur wird noch abgelegt: original_storage ist "process_only", die Tonspur liegt aber als Datei im Ordner. Das Transkribieren ueber die Adresse ohne Ablage folgt in einer eigenen Welle.'
+
+export function tonspurHinweis(args: { einstellungen: OriginalEinstellungen; tonspurAbgelegt: boolean }): string | undefined {
+  return args.tonspurAbgelegt && args.einstellungen.storage.wert === 'process_only' ? HINWEIS_TONSPUR_ABGELEGT : undefined
 }
