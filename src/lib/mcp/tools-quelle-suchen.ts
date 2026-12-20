@@ -30,6 +30,7 @@ import { quellkennungAusBlob } from '@/lib/shadow-twin/quellkennung'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { loeseTrefferAuf, MAX_NACHRECHNEN_BYTES, providerJeLibrary, rechneNach, type ProviderJeLibrary, type TrefferZeile } from './quelle-suchen-speicher'
 import { errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
+import { libraryMitStufe } from './werkzeug-rechte-pruefen'
 
 interface Eingabe {
   hash?: string
@@ -120,12 +121,15 @@ export function registerQuelleSuchenTool(server: McpServer): void {
         nachrechnen: z.boolean().optional().describe('Kennungen nachrechnen und schreiben (Vorgabe false)'),
         begruendung: BEGRUENDUNG.optional(),
       },
-      annotations: { readOnlyHint: false },
     },
     async (eingabe) => {
       try {
         pruefeEingabe(eingabe)
         const userEmail = mcpUserEmail()
+        // BR1: nachrechnen schreibt die Kennung ans Twin-Dokument der gesuchten Quelle — Mitreden, nicht nur Zuhoeren.
+        if (eingabe.nachrechnen && eingabe.vonLibraryId !== undefined) {
+          await libraryMitStufe('mitgestalten', userEmail, eingabe.vonLibraryId, 'quelle_suchen mit nachrechnen')
+        }
         const ausfuehren = async () => {
           const provider = providerJeLibrary(userEmail)
           const libraries = suchLibrariesAus(await LibraryService.getInstance().getUserLibraries(userEmail))

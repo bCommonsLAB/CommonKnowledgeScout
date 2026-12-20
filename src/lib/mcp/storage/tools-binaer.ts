@@ -104,7 +104,6 @@ export function registerStorageBinaerTools(server: McpServer): void {
         id: ADRESSE_ID,
         maxBytes: z.number().int().min(1024).max(MAX_BINAER_BYTES).optional(),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, pfad, id, maxBytes }) => {
       try {
@@ -160,7 +159,6 @@ export function registerStorageBinaerTools(server: McpServer): void {
         elternAnlegen: z.boolean().optional().describe('Vorgabe false'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, pfad, inhaltBase64, mimeType, nichtUeberschreiben, elternAnlegen, begruendung }) => {
       try {

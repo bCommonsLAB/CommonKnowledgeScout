@@ -43,7 +43,6 @@ export function registerFreigabeTools(server: McpServer): void {
         bestaetigt: z.boolean().optional().describe('true erst, nachdem der Mensch die Rueckfrage bestaetigt hat'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceId, freigabe, bestaetigt, begruendung }) => {
       try {

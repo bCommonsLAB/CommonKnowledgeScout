@@ -45,7 +45,6 @@ export function registerOrdnerTools(server: McpServer): void {
         name: z.string().min(1).describe('Name des neuen Ordners'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ libraryId, elternOrdnerId, elternPfad, name , begruendung }) => {
       try {
@@ -86,7 +85,6 @@ export function registerOrdnerTools(server: McpServer): void {
         neuerName: z.string().min(1).describe('Neuer Ordnername'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, folderId, pfad, neuerName , begruendung }) => {
       try {

@@ -58,7 +58,6 @@ export function registerVorlageTextTools(server: McpServer): void {
         maxZeichen: z.number().int().min(100).max(400_000).optional().describe(`Vorgabe ${VORGABE_ZEICHEN}`),
         offset: z.number().int().min(0).optional(),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, name, maxZeichen, offset }) => {
       try {
@@ -107,7 +106,6 @@ export function registerVorlageTextTools(server: McpServer): void {
         ueberschreiben: z.boolean().optional().describe('vorhandene Vorlage ersetzen; Vorgabe false'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, name, inhalt, ueberschreiben, begruendung }) => {
       try {

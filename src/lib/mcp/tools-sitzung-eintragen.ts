@@ -57,7 +57,6 @@ export function registerSitzungEintragenTool(server: McpServer): void {
           .describe('Folgeaufgaben aus der Sitzung als kurzer Markdown-Text (nur das Modell kennt sie); weglassen = "keine" in der Mail'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sitzungId, mail, folgeaufgaben, begruendung }) => {
       try {

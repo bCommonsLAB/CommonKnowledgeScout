@@ -51,7 +51,6 @@ export function registerJobTools(server: McpServer): void {
         '(chapters_from_source: true), sobald die Antwort chapters traegt — auch wenn das Werk in EINEN Aufruf passte. Damit ' +
         'ist ein Fehlschlag OHNE Blick in die Datenbank zu analysieren. Liest nur.',
       inputSchema: { jobId: z.string().min(1).describe('jobId aus der Start-Antwort'), libraryId: JOB_LIBRARY_ID },
-      annotations: { readOnlyHint: true },
     },
     async ({ jobId, libraryId }) => {
       try {
@@ -130,7 +129,6 @@ export function registerJobTools(server: McpServer): void {
           .describe('Nur dieser Status; ohne Angabe queued + running'),
         maxJobs: z.number().int().min(1).max(100).optional(),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, status, maxJobs }) => {
       try {

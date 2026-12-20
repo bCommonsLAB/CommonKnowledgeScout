@@ -67,7 +67,6 @@ export function registerWebsiteBilderTools(server: McpServer): void {
         ueberschreiben: z.boolean().optional().describe('true = vorhandene Blobs ersetzen (Vorgabe false)'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, quellPfad, ordnerPfad, ueberschreiben, begruendung }) => {
       try {
@@ -128,7 +127,6 @@ export function registerWebsiteBilderTools(server: McpServer): void {
         'Listet die im oeffentlichen Blob liegenden Website-Bilder der Library mit URL und Groesse — ' +
         'die Kandidaten fuer hero_image und Sektions-Bilder. Liest nur.',
       inputSchema: { libraryId: LIBRARY_ID },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId }) => {
       try {

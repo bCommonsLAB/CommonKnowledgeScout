@@ -47,7 +47,6 @@ export function registerStorageKopierenTool(server: McpServer): void {
         vorschau: z.boolean().optional().describe('nur Plan zeigen, nichts schreiben'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, von, nach, nurQuellen, ausschliessen, vorschau, begruendung }) => {
       try {

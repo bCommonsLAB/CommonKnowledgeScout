@@ -71,7 +71,6 @@ export function registerMessenTools(server: McpServer): void {
         regelsatz: z.string().regex(REGELSATZ_NAME_RE, 'Name klein: a-z, 0-9, - und _').optional().describe('Benannter Regelsatz statt antwortregeln (wie rules=<name> der Website)'),
         ohneDokumente: z.boolean().optional().describe('true = Dokumentliste weglassen (Vorgabe false)'),
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, frage, ohneCache, baseline, retriever, temperature, targetLanguage, character, accessPerspective, socialContext, genderInclusive, answerLength, regelsatz, ohneDokumente }) => {
       try {
@@ -115,7 +114,6 @@ export function registerMessenTools(server: McpServer): void {
         temperature: TEMPERATUR,
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, setSourceId, setPfad, titel, baseline, richterModel, nur, retriever, temperature, begruendung }) => {
       try {
@@ -158,7 +156,6 @@ export function registerMessenTools(server: McpServer): void {
         queryId: z.string().min(1).describe('queryId aus frage_stellen, golden_set_fahren (ergebnis.queryIds) oder dem Story-Modus'),
         mitPrompt: z.boolean().optional(),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, queryId, mitPrompt }) => {
       try {

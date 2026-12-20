@@ -86,7 +86,6 @@ export function registerErschliessenTools(server: McpServer): void {
         freigabe: FREIGABE_INPUT,
         begruendung: BEGRUENDUNG,
       }).strict(),
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceId, quellPfad, sourceIds, template, zielsprache, erzwingen, kontext, begriffe, seitenbilder, ohneSpeicher, folienAlsTabelle, anhangInSuche, ingest, freigabe: freigabeWunsch, begruendung }) => {
       try {

@@ -44,7 +44,6 @@ export function registerStorageOrdnerTools(server: McpServer): void {
         zusammenfassung: z.boolean().optional()
           .describe('true = statt der Eintraege je direktem Unterordner eine verdichtete Zeile.'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, pfad, id, tiefe, muster, limit, cursor, maxBytes, zusammenfassung }) => {
       try {
@@ -89,7 +88,6 @@ export function registerStorageOrdnerTools(server: McpServer): void {
         pfad: z.string().min(1).describe('Library-relativer Pfad, z. B. "26.01 Klima/BERICHT.md"'),
         erwartet: z.enum(['datei', 'ordner']).describe('Was am Ende des Pfades stehen muss'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, pfad, erwartet }) => {
       try {

@@ -15,7 +15,6 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { SUPPORTED_LOCALES } from '@ks/i18n'
 import { getMetaByFileId, setDocPublication } from '@/lib/repositories/vector-repo'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-translations'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
@@ -48,7 +47,7 @@ export function registerDokumentUebersetzenTool(server: McpServer): void {
         'Nach einer Textaenderung `erzwingen: true`, sonst kann eine vorhandene Uebersetzung stehen bleiben. ' +
         'Hand-Korrekturen (uebersetzung_korrigieren, Reiter „Uebersetzungen" im Archiv) bleiben dabei stehen. ' +
         'Kostet Sprachmodell-Aufrufe (einer je Dokument und Sprache). Stapel via sourceIds (bis 30), Fehler je ' +
-        'Zeile. Ergebnis mit job_status je Job. Nur Owner und Moderation, nur nach Bestaetigung durch den Menschen.',
+        'Zeile. Ergebnis mit job_status je Job. Owner und Co-Creators, nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         sourceId: z.string().min(1).optional().describe('Storage-Id der Quelle (= fileId des Eintrags)'),
@@ -59,7 +58,6 @@ export function registerDokumentUebersetzenTool(server: McpServer): void {
         erzwingen: z.boolean().optional().describe('true = vorhandene Uebersetzungen neu erzeugen (Vorgabe false)'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, sourceId, sourceIds, zielsprachen, erzwingen, begruendung }) => {
       try {
@@ -68,9 +66,6 @@ export function registerDokumentUebersetzenTool(server: McpServer): void {
           async () => {
             const userEmail = mcpUserEmail()
             const library = await requireLibrary(userEmail, libraryId)
-            if (!(await isModeratorOrOwner(libraryId, userEmail))) {
-              throw new Error(`Nur Owner und Moderation der Library ${libraryId} duerfen uebersetzen lassen`)
-            }
             const stapel = Array.isArray(sourceIds) && sourceIds.length > 0
             if (sourceId && stapel) throw new Error('Entweder sourceId ODER sourceIds — nicht beides')
             const ids = stapel ? sourceIds ?? [] : sourceId ? [sourceId] : []

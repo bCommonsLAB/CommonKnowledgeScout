@@ -116,7 +116,6 @@ export function registerStorageAdresseHolenTool(server: McpServer): void {
         })).min(1).max(MAX_ADRESSEN).describe(`1 bis ${MAX_ADRESSEN} Adressen`),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, ordner, elternAnlegen, dateien, begruendung }) => {
       try {

@@ -83,7 +83,6 @@ function registerLesenTool(server: McpServer): void {
         ordner: FOLDER_ID,
         pfad: SCOPE_PFAD,
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, ordner, pfad }) => {
       try {
@@ -169,7 +168,6 @@ function registerMeldenTool(server: McpServer): void {
           .describe('PFLICHT bei kind=transformation; beim Transkript leer lassen'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, sourceId, kind, templateName, zielsprache, begruendung }) => {
       try {

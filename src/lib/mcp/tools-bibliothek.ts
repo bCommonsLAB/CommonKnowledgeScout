@@ -46,7 +46,6 @@ export function registerBibliothekTools(server: McpServer): void {
         'Geheimnis hinterlegt ist) — nie dessen Wert. Ist die Wurzel nicht lesbar, sagt diagnose, ob die Verbindung ' +
         'selbst antwortet oder nur das Verzeichnis fehlt (verzeichnisFehlt). Ohne Verbindung: speicher_verbindung_zuweisen. Liest nur.',
       inputSchema: { libraryId: LIBRARY_ID },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId }) => {
       try {
@@ -86,7 +85,6 @@ export function registerBibliothekTools(server: McpServer): void {
         libraryId: LIBRARY_ID,
         audioErwartet: z.boolean().optional().describe('kommen Aufnahmen? Weglassen = aus Inhaltstyp und Transkriptions-Einstellungen'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, audioErwartet }) => {
       try {
@@ -117,7 +115,6 @@ export function registerBibliothekTools(server: McpServer): void {
         ueberschreiben: z.boolean().optional().describe('vorhandene Vorlage ersetzen; Vorgabe false'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, vonLibraryId, namen, datei, ueberschreiben, begruendung }) => {
       try {

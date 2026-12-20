@@ -18,9 +18,7 @@ import { registerProtokollTool } from './tools-protokoll'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { scanneUndSpeichere } from '@/lib/agent-view/scan-speichern'
 import { getCoverageReport } from '@/lib/repositories/agent-view-coverage-repo'
-import { archivpflegeAktiv } from './archivpflege'
-import { BUERO_SPEICHERTYP } from './geraete-werkzeuge'
-import { LibraryService } from '@/lib/services/library-service'
+import { bibliothekenDerPerson } from './bibliotheken-liste'
 import { runLibrarySync } from '@/lib/shadow-twin/sync-engine/run-library-sync'
 import { findeKnoten } from '@/lib/agent-view/teilbaum'
 import { summarizeCoverageReport } from './coverage-view'
@@ -60,7 +58,6 @@ import { registerArtefaktTool } from './tools-artefakt'
 import { registerBibliothekTools } from './tools-bibliothek'
 import { registerAdresseTools } from './tools-adresse'
 import { registerQuelleSuchenTool } from './tools-quelle-suchen'
-import { bestimmeSlugs } from '@/lib/library-adresse/slug'
 import { registerJobAufraeumenTool } from './tools-jobs-aufraeumen'
 import { registerJobAbbrechenTool } from './tools-job-abbrechen'
 import { registerTeppichTool } from './tools-teppich'
@@ -179,35 +176,20 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
     {
       title: 'Bibliotheken auflisten',
       description:
-        'Listet die KnowledgeScout-Libraries des Users (Id + Name + archivpflege + Adress-Slug). archivpflege=false: ' +
-        'die Library fuehrt keine Archiv-Konventionen — stand_setzen, themen_setzen, ' +
+        'Listet die KnowledgeScout-Libraries der Person: eigene UND geteilte (seit 2.131.0). Je Library: id, name, ' +
+        'rolle (owner | co-creator | reader) und stufen — was die Person dort darf: lesen (Zuhoeren), mitgestalten ' +
+        '(Mitreden: Inhalte aufnehmen, aendern, veroeffentlichen, entfernen), einrichten (Begleiten: Facetten, Regeln, ' +
+        'Vorlagen, Index; derzeit nur Owner), owner (Gastgeben: Speicher, Zugaenge, Adresse). Jedes Werkzeug verlangt ' +
+        'eine dieser Stufen. archivpflege=false: die Library fuehrt keine Archiv-Konventionen — stand_setzen, themen_setzen, ' +
         'erschliessung_block_schreiben, sitzungen_block_schreiben und sichten_regenerieren sind dort gesperrt. slug ist der Teil von ' +
-        '[[@<slug>/<pfad>]], mit dem Dokumente auf diese Library verweisen; slugHerkunft gesetzt | ' +
+        '[[@<slug>/<pfad>]], mit dem Dokumente auf diese Library verweisen (nur eigene Libraries); slugHerkunft gesetzt | ' +
         'veroeffentlicht | abgeleitet (abgeleitet = aus dem Namen, aendert sich mit ihm — stabil machen mit ' +
-        'adresse_setzen); slug null = Konflikt, Grund in slugKonflikt. dateienLiegen web | helfer: bei helfer (Buero-Library) ' +
+        'adresse_setzen); slug null = Konflikt (Grund in slugKonflikt) oder geteilte Library (slugHinweis). dateienLiegen web | helfer: bei helfer (Buero-Library) ' +
         'liegen die Dateien auf den Rechnern der Helfer; Speicher-Werkzeuge laufen dann ueber ein verbundenes Geraet (bruecke_info). Liest nur.',
-      annotations: { readOnlyHint: true },
     },
     async () => {
       try {
-        const libraries = await LibraryService.getInstance().getUserLibraries(mcpUserEmail())
-        // Wunschliste 8 (G1): Slugs ueber die GANZE Liste bestimmen — Kollisionen
-        // zwischen eigenen Libraries werden benannt, nicht still nummeriert.
-        const slugs = new Map(bestimmeSlugs(libraries).map((eintrag) => [eintrag.libraryId, eintrag]))
-        return jsonResult(libraries.map((library) => {
-          const eintrag = slugs.get(library.id)
-          return {
-            id: library.id,
-            name: library.label,
-            archivpflege: archivpflegeAktiv(library),
-            slug: eintrag?.slug ?? null,
-            slugHerkunft: eintrag?.herkunft ?? null,
-            // Welle H6: helfer = Dateien bei den Helfern (Buero-Library); manche Werkzeuge laufen dann auf einem Geraet.
-            dateienLiegen: library.type === BUERO_SPEICHERTYP ? 'helfer' : 'web',
-            ...(eintrag?.konflikt ? { slugKonflikt: eintrag.konflikt } : {}),
-            ...(eintrag && eintrag.frueher.length > 0 ? { frueherSlugs: eintrag.frueher } : {}),
-          }
-        }))
+        return jsonResult(await bibliothekenDerPerson(mcpUserEmail()))
       } catch (error) {
         return errorResult(error)
       }
@@ -235,7 +217,6 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
         maxBefunde: z.number().int().min(1).max(1000).optional(),
         maxFamilien: z.number().int().min(1).max(1000).optional(),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, pfad, akteur, zyklusSchritt, nurZaehler, maxBefunde, maxFamilien }) => {
       try {
@@ -346,7 +327,6 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
         'Der MCP-Client bricht nach ~60 Sekunden ab: IMMER auf einen Teilbaum begrenzen — per ' +
         'folderId ODER per pfad (braucht keinen Report).',
       inputSchema: { libraryId: LIBRARY_ID, folderId: FOLDER_ID, pfad: SCOPE_PFAD, erzwingen: ERZWINGEN },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, folderId, pfad, erzwingen }) => {
       try {
@@ -381,7 +361,6 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
         pfad: SCOPE_PFAD,
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, preset, folderId, pfad , begruendung }) => {
       try {

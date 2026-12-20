@@ -82,7 +82,6 @@ export function registerStorageLeseTools(server: McpServer): void {
         maxBytes: z.number().int().min(1).max(1024 * 1024).optional(),
         offset: z.number().int().min(0).optional(),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, pfad, id, bereich, maxBytes, offset }) => {
       try {
@@ -132,7 +131,6 @@ export function registerStorageLeseTools(server: McpServer): void {
         'groesse, version, id, pfad, existiert. Fuer Zeitstempel-Vergleiche (bericht_veraltet, ' +
         'verweis_veraltet) gedacht — dafuer Dateien zu lesen ist Verschwendung. Liest nur.',
       inputSchema: { libraryId: LIBRARY_ID, pfad: ADRESSE_PFAD, id: ADRESSE_ID },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, pfad, id }) => {
       try {

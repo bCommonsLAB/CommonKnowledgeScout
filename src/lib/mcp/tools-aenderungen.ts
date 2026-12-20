@@ -61,7 +61,6 @@ export function registerAenderungenTools(server: McpServer): void {
         pfad: SCOPE_PFAD,
         maxEintraege: z.number().int().min(1).max(1000).optional(),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, seit, folderId, pfad, maxEintraege }) => {
       try {
@@ -99,7 +98,6 @@ export function registerAenderungenTools(server: McpServer): void {
         nurVorschau: z.boolean().optional(),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, folderId, pfad, nurVorschau , begruendung }) => {
       try {

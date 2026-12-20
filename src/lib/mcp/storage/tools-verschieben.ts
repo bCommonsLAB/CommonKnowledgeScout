@@ -36,7 +36,6 @@ export function registerStorageVerschiebenTool(server: McpServer): void {
         ueberschreiben: z.boolean().optional().describe('Vorgabe false'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, von, nach, ueberschreiben, begruendung }) => {
       try {

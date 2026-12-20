@@ -10,14 +10,14 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { mitGeraeteWeiche, type WeicheDienste } from '@/lib/mcp/geraete-weiche'
-import type { GeraeteRecht } from '@/lib/mcp/geraete-werkzeuge'
+import type { LibraryStufe } from '@/lib/mcp/werkzeug-rechte'
 import { runWithMcpUser } from '@/lib/mcp/request-context'
 import { jsonResult } from '@/lib/mcp/tool-shared'
 
 const RECHNER = { kennung: 'aaaaaaaaaaaaaaaa', geraetName: 'Rechner', letzterKontakt: new Date(), online: true, libraries: ['buero'] }
 
-async function aufbau(darf: GeraeteRecht[]) {
-  const gefragt: GeraeteRecht[] = []
+async function aufbau(darf: LibraryStufe[]) {
+  const gefragt: LibraryStufe[] = []
   const einstellen = vi.fn(async () => 'auftrag-1')
   const protokollieren = vi.fn(async () => undefined)
   const d: WeicheDienste = {

@@ -109,7 +109,6 @@ export function registerSitzungenTool(server: McpServer): void {
           .describe('true = handgeschriebene Bloecke "(nachgetragen …)" durch den erzeugten Block ersetzen (Altbestand, einmalig)'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, folderId, pfad, nurVorschau, alteBloeckeUebernehmen, begruendung }) => {
       try {

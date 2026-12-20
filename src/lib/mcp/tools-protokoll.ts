@@ -31,7 +31,6 @@ export function registerProtokollTool(server: McpServer): void {
         limit: z.number().int().min(1).max(200).optional()
           .describe('Wie viele Eintraege (Default 50, Maximum 200)'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, folderId, limit }) => {
       try {

@@ -60,7 +60,6 @@ export function registerSammeldateiTools(server: McpServer): void {
         ...INGEST_INPUT,
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, dateiname, quellenIds, ordner, ordnerId, medien, titel, includeSelf, zielsprache, transformieren, vorlage, ingest, begruendung }) => {
       try {
@@ -128,7 +127,6 @@ export function registerSammeldateiTools(server: McpServer): void {
         'Transkript (derselbe Nur-Pruefen-Modus wie vor transformation_starten), ist die Abhaengigkeit ' +
         'am Twin vermerkt, welche Transformationen haengen daran. Meldet fehlende Quellen mit Namen. Liest nur.',
       inputSchema: { libraryId: LIBRARY_ID, ...QUELLE, zielsprache: z.string().min(2).max(5).optional() },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, sourceId, pfad, zielsprache }) => {
       try {
@@ -168,7 +166,6 @@ export function registerSammeldateiTools(server: McpServer): void {
         'Mongo-Abfrage ueber compositeSources — gefunden werden Sammeldateien, die seit Welle E einmal ' +
         'transformiert wurden; aeltere einmal mit transformation_starten erzwingen nachziehen. Liest nur.',
       inputSchema: { libraryId: LIBRARY_ID, ...QUELLE },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, sourceId, pfad }) => {
       try {

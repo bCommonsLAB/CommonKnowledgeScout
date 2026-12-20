@@ -81,7 +81,6 @@ export function registerThemenTool(server: McpServer): void {
           .describe('true = fehlendes _INDEX.md nach Vorlage anlegen (ohne bearbeitungsstand), statt mit kein_index abzubrechen; Vorgabe false'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, folderId, folderIds, themen, erwarteteThemen, neuesThemaErlauben, indexAnlegen, begruendung }) => {
       try {

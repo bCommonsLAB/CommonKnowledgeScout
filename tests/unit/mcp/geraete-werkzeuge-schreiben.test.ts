@@ -24,7 +24,7 @@ vi.mock('@/lib/services/library-service', () => ({
   },
 }))
 
-import { GERAETE_WERKZEUGE } from '@/lib/mcp/geraete-werkzeuge'
+import { WERKZEUG_RECHTE } from '@/lib/mcp/werkzeug-rechte'
 import { GEPRUEFT, ausfuehren, ordnerAbbauen, ordnerAufbauen, text } from './geraet-aufbau'
 
 let ordner: string
@@ -96,7 +96,7 @@ const FAELLE: Record<string, { argumente: Argumente; danach: () => Promise<void>
 describe('schreibende Speicher-Werkzeuge tragen auf dem Geraet', () => {
   it('jedes schreibende Werkzeug der Liste hat einen Fall und verlangt Mitgestalten', () => {
     expect(Object.keys(FAELLE).sort()).toEqual([...GEPRUEFT.schreiben].sort())
-    for (const name of GEPRUEFT.schreiben) expect(GERAETE_WERKZEUGE.get(name)).toBe('mitgestalten')
+    for (const name of GEPRUEFT.schreiben) expect(WERKZEUG_RECHTE.get(name)?.stufe).toBe('mitgestalten')
   })
 
   for (const [werkzeug, fall] of Object.entries(FAELLE)) {

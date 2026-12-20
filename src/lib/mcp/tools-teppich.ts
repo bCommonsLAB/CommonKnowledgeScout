@@ -35,7 +35,6 @@ export function registerTeppichTool(server: McpServer): void {
         'Dokumenten erneut aufrufen; bestehende Plaetze bleiben dabei nah. Owner und Co-Creator. ' +
         'SCHREIBT; nur nach Bestaetigung.',
       inputSchema: { libraryId: LIBRARY_ID, begruendung: BEGRUENDUNG },
-      annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ libraryId, begruendung }) => {
       try {
@@ -77,7 +76,6 @@ export function registerTeppichTool(server: McpServer): void {
         'tausenden Dokumenten bis zu einer Stunde. Fortschritt und Ergebnis mit job_status; ' +
         'danach teppich_berechnen. Nur Owner. SCHREIBT; nur nach Bestaetigung.',
       inputSchema: { libraryId: LIBRARY_ID, begruendung: BEGRUENDUNG },
-      annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ libraryId, begruendung }) => {
       try {

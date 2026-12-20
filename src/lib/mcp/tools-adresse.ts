@@ -41,7 +41,6 @@ export function registerAdresseTools(server: McpServer): void {
         slug: z.string().min(1).max(64).describe('Neuer Adress-Slug, z. B. "klima-archiv"'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, slug, begruendung }) => {
       try {

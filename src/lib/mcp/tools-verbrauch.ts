@@ -8,7 +8,8 @@
  * Erschliessung mitschickt (`src/lib/secretary/korrelation.ts`).
  *
  * Nichts wird gespeichert und nichts geschaetzt: Ist kein Preis bekannt, steht
- * `kostenUsd: null` mit `kostenStatus: "unbekannt"` da. Owner oder Moderator.
+ * `kostenUsd: null` mit `kostenStatus: "unbekannt"` da. Jede Person mit Zugang
+ * zur Library (Stufe `lesen`, BR1): Kosten sind fuer alle Beteiligten sichtbar.
  *
  * @module mcp
  */
@@ -16,7 +17,6 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { LibraryService } from '@/lib/services/library-service'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { resolveLibrarySecretaryConfig } from '@/lib/external-jobs/secretary-url'
 import {
   leseSecretaryMesswerte,
@@ -25,7 +25,7 @@ import {
   type SecretaryMesswertSumme,
 } from '@/lib/secretary/metrics'
 import { dekodiereQuellKennung } from '@/lib/secretary/korrelation'
-import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail } from './tool-shared'
+import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { registerVerbrauchGespeichertTool } from './tools-verbrauch-gespeichert'
 import { registerVerbrauchNachtragenTool } from './tools-verbrauch-nachtragen'
 
@@ -98,7 +98,7 @@ export function registerVerbrauchTools(server: McpServer): void {
         'job_id, source_item_id), geblaettert ueber ab/proSeite. Ein Job-Lauf mit mehreren Modellen ist EIN Eintrag und ' +
         'bildet eine Gruppe mit allen seinen Modellen. Erfasst sind Aufrufe, seit KnowledgeScout die Kennungen sendet und ' +
         'der Secretary sie am Job ablegt (Welle K1); aeltere Laeufe tragen keine Library. Nur Kennungen und Zahlen, ' +
-        'keine Inhalte. Owner/Moderator. Liest nur.',
+        'keine Inhalte. Jede Person mit Zugang zur Library. Liest nur.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         von: z.string().trim().min(1).optional().describe('Beginn, ISO-8601, einschliesslich (z. B. 2026-11-01 oder 2026-11-01T00:00:00Z)'),
@@ -109,13 +109,10 @@ export function registerVerbrauchTools(server: McpServer): void {
         proSeite: z.number().int().min(1).max(PRO_SEITE_MAX).optional().describe(`Eintraege je Seite, Vorgabe ${PRO_SEITE_VORGABE}`),
         ab: z.number().int().min(0).optional().describe('Uebersprungene Eintraege (naechstesAb der vorigen Antwort)'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, von, bis, jobId, prozessor, mitEintraegen, proSeite, ab }) => {
       try {
-        if (!(await isModeratorOrOwner(libraryId, mcpUserEmail()))) {
-          throw new Error(`Nur Owner oder Moderator der Library ${libraryId} duerfen die Messwerte lesen`)
-        }
+        await requireLibrary(mcpUserEmail(), libraryId)
         const library = await LibraryService.getInstance().getLibraryById(libraryId)
         if (!library) throw new Error(`Bibliothek nicht gefunden: ${libraryId}`)
         const { override, source } = resolveLibrarySecretaryConfig(library)

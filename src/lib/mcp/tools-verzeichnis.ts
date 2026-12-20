@@ -72,7 +72,6 @@ export function registerVerzeichnisTools(server: McpServer): void {
         altRestePruefen: z.boolean().optional().describe('true = Alt-Reste neben den Quellen suchen (eigene Seiten ueber alle Twins). Vorgabe false'),
         ...INDEX_AUSWAHL,
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, twinsPruefen, embeddingsPruefen, veroeffentlichungPruefen, uebersetzungenPruefen, medienPruefen, altRestePruefen, fileIds, ab, anzahl }) => {
       try {

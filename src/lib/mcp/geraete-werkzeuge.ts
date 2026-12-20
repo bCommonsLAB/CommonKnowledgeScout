@@ -30,41 +30,37 @@
  */
 
 /**
- * Welches Recht die Web-Instanz VOR dem Weiterleiten prueft (E22): `lesen`
- * wie `requireLibrary`, `mitgestalten` fuer Besitzerin und Co-Creators, wie
- * die Fern-Route (`fern-rechte.ts`) und wie das Geraet beim Anlegen eines
- * Auftrags (`geraet-auftrag-pruefen.ts`). Ein Geraet darf nie mehr als die
- * Person im Browser.
+ * Das Recht, das die Web-Instanz VOR dem Weiterleiten prueft (E22), steht seit
+ * Welle BR1 in der zentralen Tabelle `WERKZEUG_RECHTE` (`werkzeug-rechte.ts`),
+ * wie fuer jedes andere Werkzeug. Ein Geraet darf nie mehr als die Person im Browser.
  */
-export type GeraeteRecht = 'lesen' | 'mitgestalten'
-
-export const GERAETE_WERKZEUGE: ReadonlyMap<string, GeraeteRecht> = new Map<string, GeraeteRecht>([
+export const GERAETE_WERKZEUGE: ReadonlySet<string> = new Set<string>([
   // H6a: lesende Speicher-Werkzeuge.
-  ['ordner_listen', 'lesen'],
-  ['pfad_aufloesen', 'lesen'],
-  ['stat', 'lesen'],
-  ['datei_lesen', 'lesen'],
-  ['datei_binaer_lesen', 'lesen'],
-  ['speicher_info', 'lesen'],
+  'ordner_listen',
+  'pfad_aufloesen',
+  'stat',
+  'datei_lesen',
+  'datei_binaer_lesen',
+  'speicher_info',
   // H6b: schreibende Speicher-Werkzeuge.
-  ['datei_anlegen', 'mitgestalten'],
-  ['datei_schreiben', 'mitgestalten'],
-  ['datei_patchen', 'mitgestalten'],
-  ['datei_binaer_anlegen', 'mitgestalten'],
-  ['ordner_anlegen', 'mitgestalten'],
-  ['verschieben', 'mitgestalten'],
-  ['kopieren', 'mitgestalten'],
+  'datei_anlegen',
+  'datei_schreiben',
+  'datei_patchen',
+  'datei_binaer_anlegen',
+  'ordner_anlegen',
+  'verschieben',
+  'kopieren',
   // H6b: Auftraege, die das Geraet nach H4b selbst ausfuehrt, und ihre Sicht.
-  ['quelle_erschliessen', 'mitgestalten'],
-  ['job_status', 'lesen'],
-  ['job_liste', 'lesen'],
-  ['job_abbrechen', 'mitgestalten'],
+  'quelle_erschliessen',
+  'job_status',
+  'job_liste',
+  'job_abbrechen',
   // H6c: Transformation mit dem Auftragsbauer des Dialogs (Art der Quelle, nur Vorlage).
-  ['transformation_starten', 'mitgestalten'],
+  'transformation_starten',
   // H6c: Twins lesen und pruefen (Twins ueber die Leitung, Ordner dieses Rechners), Index-Auftrag (H4b-4).
-  ['artefakt_lesen', 'lesen'],
-  ['twins_pruefen', 'lesen'],
-  ['index_aktualisieren', 'mitgestalten'],
+  'artefakt_lesen',
+  'twins_pruefen',
+  'index_aktualisieren',
 ])
 
 /** Speichertyp „Dateien bei den Helfern“: Die Web-Instanz liest die Dateien nicht selbst. */

@@ -47,7 +47,6 @@ export function registerStoragePatchTool(server: McpServer): void {
         ifVersion: z.string().min(1).describe('version aus datei_lesen/stat — Pflicht'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, pfad, id, modus, modi, ifVersion, begruendung }) => {
       try {

@@ -59,7 +59,6 @@ export function registerSitzungAbschliessenTool(server: McpServer): void {
         erzwingen: z.boolean().optional().describe('Weglassen = bei ersetztem Beleg erzwingen, sonst entscheidet der Server'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ begruendung, ...roh }) => {
       try {

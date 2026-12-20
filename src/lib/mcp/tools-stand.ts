@@ -56,7 +56,6 @@ export function registerStandTool(server: McpServer): void {
           .describe('true = gleicher Stand, nur das Datum neu (loest einen Widerspruch nach Pruefung auf)'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ libraryId, folderId, stand, erwarteterStand, bestaetigen , begruendung }) => {
       try {

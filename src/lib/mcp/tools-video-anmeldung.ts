@@ -28,7 +28,6 @@ export function registerVideoAnmeldungTool(server: McpServer): void {
         'automatisch mitgegeben; fehlt sie oder ist sie abgelaufen, weist YouTube den Abruf ab (Fehlerdeutung youtube_anmeldung). ' +
         'Hinterlegen nur in der Oberflaeche: Einstellungen → Mein Zugang. Liest nur.',
       inputSchema: {},
-      annotations: { readOnlyHint: true },
     },
     async () => {
       try {

@@ -54,7 +54,6 @@ export function registerKonfigurationTools(server: McpServer): void {
         libraryId: LIBRARY_ID,
         bereich: z.enum(BEREICHE).optional().describe('Ein Bereich; weglassen = alle'),
       },
-      annotations: { readOnlyHint: true },
     },
     async ({ libraryId, bereich }) => {
       try {
@@ -120,7 +119,6 @@ export function registerKonfigurationTools(server: McpServer): void {
         }).strict().optional().describe('Sprachmodelle der Library (aus konfiguration_lesen bereich modelle, waehlbar)'),
         begruendung: BEGRUENDUNG,
       },
-      annotations: { readOnlyHint: false },
     },
     async ({ libraryId, facetten, antwortregeln, varianten, bezeichnungen, chat, galerie, modelle, begruendung }) => {
       try {
