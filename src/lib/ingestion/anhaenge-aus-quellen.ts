@@ -48,6 +48,16 @@ export function anhangReihenfolge(meta: Record<string, unknown>): AnhangReihenfo
   throw new Error(`attachments_order: "${String(wert)}" ist unbekannt — erlaubt: slides_first, source_files, none`)
 }
 
+/**
+ * True bei `attachments_order: none`: Dann geht kein Original in die Medienablage —
+ * weder Anhaenge aus den Quellen noch das Dokument selbst, wenn es ein PDF ist
+ * (sonst stuende es als `url` im Blob). Wirft nicht: Ein unbekannter Wert meldet
+ * `anhangReihenfolge` im Ereignis `attachments_source`.
+ */
+export function originaleAbgeschaltet(meta: Record<string, unknown>): boolean {
+  return meta['attachments_order'] === 'none'
+}
+
 /** `_source_files` aus dem Frontmatter als Namensliste (Liste oder JSON-Text); wirft, wenn sie fehlt. */
 export function quelldateienAusMeta(meta: Record<string, unknown>): string[] {
   let roh: unknown = meta['_source_files']

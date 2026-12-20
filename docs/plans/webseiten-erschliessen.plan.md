@@ -276,7 +276,7 @@ Eine bewusst kleine, feste Menge von Funktionen, keine Ausdruckssprache.
   Sammeldatei. Vorgabe bleibt „Folien zuerst", weil das für einen Vortrag
   richtig ist.
 - `attachments_order: none` (20.12.2026): keine Anhänge aus den Quellen,
-  nichts in die Medienablage; `attachments_url` darf dann Original-Adressen
+  kein Original-PDF als `url` in der Medienablage; `attachments_url` darf dann Original-Adressen
   tragen, die wörtlich im Material stehen.
 - `sammeldatei_anlegen` erklärt `medienErkannt` mit `medienHerkunft`.
 

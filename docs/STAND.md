@@ -320,8 +320,9 @@ Owner-Entscheidungen im Wortlaut, Dialogfall): Archiv
 
 1. Ingest-Schalter `attachments_order: none`: keine Anhänge aus den Quellen
    der Sammeldatei, nichts in die Medienablage; Ereignis `attachments_source`
-   mit `{ anzahl: 0, grund: "attachments_order: none" }`. Für Libraries, die
-   ihre Originale nicht speichern dürfen.
+   mit `{ anzahl: 0, grund: "attachments_order: none" }`. Ist das Dokument
+   selbst ein PDF, bleibt auch das Original draußen (`pdf_upload_skipped`).
+   Für Libraries, die ihre Originale nicht speichern dürfen.
 2. `attachments_url` nimmt Original-Adressen (`http(s)`), wenn sie wörtlich im
    Material stehen; Cover und Bildfelder bleiben streng (Ausnahme im Contract
    `media-lifecycle`). Der Such-Anhang mit dem Volltext bleibt.

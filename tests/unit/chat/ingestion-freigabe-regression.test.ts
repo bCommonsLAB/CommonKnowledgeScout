@@ -86,12 +86,15 @@ const provider = {
 
 const vorberechnet = { chunks: [{ text: 'Text', embedding: [0, 1, 0] }], dimension: 3, modell: 'm', herkunft: 'test', dokumentVektor: null, kapitel: [] }
 
-function markdown(freigabe?: string): string {
+interface Zusatz { attachmentsOrder?: string; anhaenge?: string }
+
+function markdown(freigabe?: string, zusatz: Zusatz = {}): string {
   const feld = freigabe === undefined ? '' : `freigabe: ${freigabe}\n`
-  return `---\ntitle: Vortrag\nsummary: Kurz\n${feld}coverImageUrl: cover.jpeg\nattachments_url: '["Flyer.pdf"]'\nslides: '[{"title":"F1","image_url":"page_001.jpeg"}]'\n---\n\nText ![Abb](img-0.jpeg)\n`
+  const reihenfolge = zusatz.attachmentsOrder === undefined ? '' : `attachments_order: ${zusatz.attachmentsOrder}\n`
+  return `---\ntitle: Vortrag\nsummary: Kurz\n${feld}${reihenfolge}coverImageUrl: cover.jpeg\nattachments_url: '${zusatz.anhaenge ?? '["Flyer.pdf"]'}'\nslides: '[{"title":"F1","image_url":"page_001.jpeg"}]'\n---\n\nText ![Abb](img-0.jpeg)\n`
 }
 
-async function lauf(freigabe?: string) {
+async function lauf(freigabe?: string, zusatz: Zusatz = {}) {
   vi.clearAllMocks()
   stub.twins.mockResolvedValue(new Map())
   stub.slides.mockImplementation(async (slides: Array<Record<string, unknown>>) => ({
@@ -102,7 +105,7 @@ async function lauf(freigabe?: string) {
   }))
   stub.cover.mockResolvedValue('https://blob/lib/books/q1/cover.jpeg')
   stub.pdf.mockImplementation(async (_c: string, _l: string, _s: string, _o: string, name: string) => `https://blob/lib/books/q1/${name}`)
-  await IngestionService.upsertMarkdown('o@x', 'lib', 'q1', 'Q.pdf', markdown(freigabe), undefined, undefined, provider, 'twin', 'p', undefined, vorberechnet as never)
+  await IngestionService.upsertMarkdown('o@x', 'lib', 'q1', 'Q.pdf', markdown(freigabe, zusatz), undefined, undefined, provider, 'twin', 'p', undefined, vorberechnet as never)
   const metaDoc = (stub.meta.mock.calls.at(-1)?.[1] ?? {}) as { docMetaJson?: Record<string, unknown> }
   const docMeta = metaDoc.docMetaJson ?? {}
   return {
@@ -160,5 +163,17 @@ describe('Online-Verhalten unverändert: Ingest bei „öffentlich" und ohne Fel
     expect(r.docMeta.url).toBeUndefined()
     expect(r.docMeta.attachments_url).toEqual(['Flyer.pdf'])
     expect(r.docMeta.coverImageUrl).toBe('cover.jpeg')
+  })
+})
+
+describe('attachments_order: none — kein Original in die Medienablage (20.12.2026)', () => {
+  it('einzelnes PDF: weder Original (url) noch Anhang hochgeladen, Original-Adresse bleibt', async () => {
+    const adresse = 'https://cdn.example.org/doc/Q.pdf'
+    const r = await lauf('oeffentlich', { attachmentsOrder: 'none', anhaenge: `["${adresse}"]` })
+    expect(r.uploads.pdf).toEqual([])
+    expect(r.docMeta.url).toBeUndefined()
+    expect(r.docMeta.attachments_url).toEqual([adresse])
+    // Bilder (Cover aus Seite 1, Folien) sind keine Originale und gehen weiter hoch.
+    expect(r.docMeta.coverImageUrl).toBe('https://blob/lib/books/q1/cover.jpeg')
   })
 })

@@ -15,7 +15,8 @@ In der **Lesersicht** (`docMetaJson`) entstehen Blob-URLs erst bei Ingestion & P
 **Einzige Ausnahme: Original-Adressen in `attachments_url`** (Owner 20.12.2026). Darf eine
 Library die Originale ihrer Quellen nicht speichern, trägt `attachments_url` die Adresse des
 Originals im Netz, zusammen mit dem Ingest-Schalter `attachments_order: none` (keine Anhänge
-aus den Quellen, nichts in die Medienablage). Gültig ist eine `http(s)`-Adresse nur, wenn sie
+aus den Quellen und kein Original-PDF als `url` in der Medienablage; Bilder wie Cover und Folien
+sind keine Originale und gehen weiter hoch). Gültig ist eine `http(s)`-Adresse nur, wenn sie
 **wörtlich im Material** steht, das an die Vorlage ging; sonst bleibt sie ein Phantom
 (`externe-anhang-adresse.ts`, `validateMediaExistence(…, quelltext)`). Der Ingest lässt solche
 Einträge unverändert und lädt sie nicht hoch. Cover, Galerie- und Personenbilder bleiben streng:

@@ -24,7 +24,7 @@ import { COVER_QUELLE_TEXT, coverAufloesung, coverAusQuellenErlaubt, istCoverAus
 import { coverKandidatAusMedienliste } from '@/lib/ingestion/cover-aus-medienliste'
 import { frontmatterDateiHerkunft } from '@/lib/ingestion/cover-herkunft'
 import { medienVerzeichnisAusFragmenten } from '@/lib/ingestion/medien-verzeichnis'
-import { anhaengeAusQuellen, anhangReihenfolge, ersetzePdfLinks, quelldateienAusMeta } from '@/lib/ingestion/anhaenge-aus-quellen'
+import { anhaengeAusQuellen, anhangReihenfolge, ersetzePdfLinks, originaleAbgeschaltet, quelldateienAusMeta } from '@/lib/ingestion/anhaenge-aus-quellen'
 import { haengeAnhaengeAn, ladeUntertitelAnhaenge, untertitelAnhangErlaubt } from '@/lib/ingestion/untertitel-anhang'
 import { entscheideSlug, ladeBestehendenSlug } from '@/lib/ingestion/adresse-bewahren'
 import { anhangPageSpans, markiereAnhangChunks } from '@/lib/ingestion/source-appendix-chunks'
@@ -1302,7 +1302,13 @@ export class IngestionService {
       
       // PDF-Upload: Wenn docMetaJson.url fehlt, lade Original-PDF hoch
       // E16/F3: bei „intern" nie (kein Original in der Medienablage).
-      if (medienOeffentlich && provider && !docMetaJsonObj.url) {
+      // attachments_order: none (20.12.2026): auch nicht — die Library speichert keine Originale.
+      const originalAbgeschaltet = originaleAbgeschaltet(metaEffective)
+      if (originalAbgeschaltet && !docMetaJsonObj.url && fileName.toLowerCase().endsWith('.pdf')) {
+        FileLogger.info('ingestion', 'Original-PDF nicht hochgeladen (attachments_order: none)', { fileId, fileName })
+        if (jobId) await emitIngestTraceEvent(repo, jobId, 'pdf_upload_skipped', { grund: 'attachments_order: none', fileName })
+      }
+      if (medienOeffentlich && provider && !docMetaJsonObj.url && !originalAbgeschaltet) {
         try {
           // Bestimme Scope basierend auf Dokumenttyp
           const scope: 'books' | 'sessions' = isSessionMode ? 'sessions' : 'books'
