@@ -60,6 +60,7 @@ import { galerieZeilenSql, kurztitelListeSql } from './index-sql-galerie'
 import { gruppenFilter, gruppenSchluesselSql } from './index-sql-gruppen'
 import { ansichtsTypenSql, facettenSql } from './index-sql-facetten'
 import { vektorSucheSql } from './index-sql-vektoren'
+import { pruefeIndexDimension } from './vektor-index-dimension'
 
 /**
  * Konstante für den Vector Search Index-Namen.
@@ -76,7 +77,8 @@ const colCache = new Map<string, Collection<Document>>()
  * Ingest gelesen wurde, nie einen Suchindex (Befund 16.10.2026: sechs
  * Collections in Prod ohne `vector_search_idx`, Story-Modus ohne Treffer).
  */
-const vectorSetupDone = new Set<string>()
+/** Sammlung → Dimension, mit der das Index-Setup in diesem Prozess gelaufen ist. */
+const vectorSetupDone = new Map<string, number>()
 const ensuredIndexKeys = new Set<string>()
 // Cache für Index-Erstellung in findDocs, um wiederholte Index-Checks zu vermeiden
 const ensuredIndexesForCollections = new Set<string>()
@@ -87,12 +89,20 @@ const ensuredIndexesForCollections = new Set<string>()
  * @param libraryKey Collection-Name
  */
 export function clearVectorSearchIndexCache(libraryKey: string): void {
-  const cacheKey = `${libraryKey}::${VECTOR_SEARCH_INDEX_NAME}`
-  ensuredIndexKeys.delete(cacheKey)
+  // Schluessel tragen die Dimension (vektorIndexCacheKey) — alle Dimensionen der Sammlung leeren.
+  const praefix = `${libraryKey}::${VECTOR_SEARCH_INDEX_NAME}::`
+  for (const key of [...ensuredIndexKeys]) {
+    if (key.startsWith(praefix)) ensuredIndexKeys.delete(key)
+  }
   // Setup-Marke ebenfalls leeren, damit getVectorCollection() das Index-Setup
   // erneut ausfuehrt.
   vectorSetupDone.delete(libraryKey)
   colCache.delete(libraryKey)
+}
+
+/** Cache-Schluessel des Vektor-Suchindex — mit Dimension, damit eine geaenderte Konfiguration neu prueft. */
+function vektorIndexCacheKey(libraryKey: string, dimension: number): string {
+  return `${libraryKey}::${VECTOR_SEARCH_INDEX_NAME}::${dimension}`
 }
 
 /**
@@ -237,7 +247,9 @@ export async function getVectorCollection(
   validateLibrary(library)
 
   const col = await getCollectionOnly(libraryKey)
-  if (vectorSetupDone.has(libraryKey)) {
+  // Welle Q1-Sichtbarkeit: je Dimension merken — aendert sich die Konfiguration
+  // im laufenden Prozess, wird der Index erneut gegen sie geprueft.
+  if (vectorSetupDone.get(libraryKey) === dimension) {
     return col
   }
 
@@ -265,7 +277,7 @@ export async function getVectorCollection(
   // Vector Search Index erstellen mit expliziter Dimension und Library
   await ensureVectorSearchIndex(col, libraryKey, dimension, library)
 
-  vectorSetupDone.add(libraryKey)
+  vectorSetupDone.set(libraryKey, dimension)
   return col
 }
 
@@ -284,14 +296,14 @@ async function checkIndexExists(
   
   const indexName = VECTOR_SEARCH_INDEX_NAME
   
+  let gefunden: unknown
   try {
     // Versuche Index-Liste zu holen (präferierte Methode)
     const indexes = await col.listSearchIndexes().toArray()
     const names = indexes.map((idx: { name?: string }) => idx.name ?? '(unnamed)')
-    const exists = indexes.some((idx: { name: string }) => idx.name === indexName)
+    gefunden = indexes.find((idx: { name: string }) => idx.name === indexName)
     console.log(`[vector-repo] listSearchIndexes Ergebnis: ${indexes.length} Index(es) für Collection "${col.collectionName}": [${names.join(', ')}]`)
-    console.log(`[vector-repo] checkIndexExists via listSearchIndexes: ${exists ? 'gefunden' : 'nicht gefunden'} für Index "${indexName}"`)
-    return exists
+    console.log(`[vector-repo] checkIndexExists via listSearchIndexes: ${gefunden ? 'gefunden' : 'nicht gefunden'} für Index "${indexName}"`)
   } catch (listError) {
     // Fallback: Test-Query wenn listSearchIndexes nicht verfügbar (z. B. M0-Cluster)
     const err = listError as { message?: string; code?: number; codeName?: string; name?: string }
@@ -350,6 +362,11 @@ async function checkIndexExists(
       throw new Error(`Index-Prüfung fehlgeschlagen: ${errorMsg}`)
     }
   }
+  if (!gefunden) return false
+  // Welle Q1-Sichtbarkeit: Name allein reicht nicht — ein Index mit anderer
+  // Dimension nimmt die neuen Vektoren nicht auf (Befund 20.12.2026).
+  pruefeIndexDimension({ index: gefunden, erwartet: dimension, collectionName: col.collectionName })
+  return true
 }
 
 /**
@@ -507,7 +524,7 @@ async function ensureVectorSearchIndex(
   validateLibrary(library)
   
   const indexName = VECTOR_SEARCH_INDEX_NAME
-  const cacheKey = `${libraryKey}::${indexName}`
+  const cacheKey = vektorIndexCacheKey(libraryKey, dimension)
   
   if (ensuredIndexKeys.has(cacheKey)) {
     console.log(`[vector-repo] Cache-Hit: Index "${indexName}" bereits im Cache für Collection "${libraryKey}"`)
