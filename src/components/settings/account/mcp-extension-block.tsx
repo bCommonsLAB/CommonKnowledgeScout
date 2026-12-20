@@ -10,9 +10,9 @@
 
 import { useState } from "react"
 import { Button, Input } from '@ks/ui'
-import { readApiError, type McpBlockProps } from "./mcp-key-types"
+import { readApiError, type McpNeuerSchluesselProps } from "./mcp-key-types"
 
-export function McpExtensionBlock({ disabled, onWorkingChange, onError, onChanged }: McpBlockProps) {
+export function McpExtensionBlock({ disabled, onWorkingChange, onError, onChanged, bereiche }: McpNeuerSchluesselProps) {
   const [label, setLabel] = useState("Claude Desktop")
 
   const handleDownload = async () => {
@@ -22,7 +22,7 @@ export function McpExtensionBlock({ disabled, onWorkingChange, onError, onChange
       const response = await fetch("/api/account/mcp-extension", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label }),
+        body: JSON.stringify({ label, bereiche }),
       })
       if (!response.ok) throw new Error(await readApiError(response, "Download fehlgeschlagen"))
       const blob = await response.blob()
@@ -51,7 +51,7 @@ export function McpExtensionBlock({ disabled, onWorkingChange, onError, onChange
           aria-label="Name der Verbindung"
           placeholder="Name der Verbindung, z. B. Büro-PC"
         />
-        <Button variant="outline" onClick={handleDownload} disabled={disabled || label.trim() === ""}>
+        <Button variant="outline" onClick={handleDownload} disabled={disabled || bereiche === null || label.trim() === ""}>
           Erweiterung herunterladen (.mcpb)
         </Button>
       </div>
