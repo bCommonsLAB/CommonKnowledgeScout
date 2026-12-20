@@ -4,6 +4,7 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { canSeeDrafts } from '@/lib/chat/publication-filter'
 import { explorerGate } from '@ks/module-explorer'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
@@ -82,17 +83,19 @@ export async function GET(
       : undefined
 
     // Wenn Library nicht public ist, ist diese Route ohnehin auth-protected (siehe oben).
-    // Für public: nur Owner/Moderator dürfen Secrets sehen.
-    const isOwnerOrMod = (userId && userEmail)
-      ? await isModeratorOrOwner(libraryId, userEmail)
-      : false
+    // Für public: nur Owner/Moderator dürfen Secrets sehen (Event-Moderation, QR-Code).
+    const angemeldet = Boolean(userId && userEmail)
+    const isOwnerOrMod = angemeldet ? await isModeratorOrOwner(libraryId, userEmail) : false
     const canSeeSecrets = !ctx.library.config?.publicPublishing?.isPublic || isOwnerOrMod
+    // Entwuerfe sehen, wer mitgestaltet (Owner, Co-Creators) — dieselbe Regel
+    // wie alle Lese-Endpunkte (`canSeeDrafts`, Sicherheitswelle 20.12.2026).
+    const darfEntwuerfe = angemeldet ? await canSeeDrafts(libraryId, userEmail) : false
 
     // Doc-Publication: Drafts werden bei nicht-Owner-Sichten als „nicht vorhanden“
     // ausgeliefert. So fuehren auch Direkt-Links auf Drafts zu einer 200-mit-`exists:false`
     // Antwort statt versehentlich Inhalte zu leaken.
     // E16/F3: interne Dateien ebenso (`publicationStatusAus` kennt beide Regeln).
-    if (publicationStatusAus(docMetaJsonRaw) === 'draft' && !isOwnerOrMod) {
+    if (publicationStatusAus(docMetaJsonRaw) === 'draft' && !darfEntwuerfe) {
       return NextResponse.json({ exists: false })
     }
 

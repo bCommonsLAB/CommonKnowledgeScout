@@ -84,14 +84,16 @@ class Cursor {
 
 export class AttrappenSammlung {
   docs: Doc[] = []
-  private eindeutig: string[][] = [['_id']]
+  private eindeutig: Array<{ felder: string[]; sparse: boolean }> = [{ felder: ['_id'], sparse: false }]
 
-  async createIndex(spec: Record<string, number>, optionen?: { unique?: boolean }) {
-    if (optionen?.unique) this.eindeutig.push(Object.keys(spec))
+  async createIndex(spec: Record<string, number>, optionen?: { unique?: boolean; sparse?: boolean }) {
+    if (optionen?.unique) this.eindeutig.push({ felder: Object.keys(spec), sparse: optionen.sparse === true })
     return 'index'
   }
+  /** Wie MongoDB: Ein `sparse`-Index erfasst nur Dokumente, die alle seine Felder haben. */
   private pruefeEindeutig(neu: Doc, ohne?: Doc) {
-    for (const felder of this.eindeutig) {
+    for (const { felder, sparse } of this.eindeutig) {
+      if (sparse && felder.some((f) => neu[f] === undefined)) continue
       const konflikt = this.docs.some((d) => d !== ohne && felder.every((f) => gleich(d[f], neu[f])))
       if (konflikt) throw Object.assign(new Error(`E11000 duplicate key (${felder.join(', ')})`), { code: 11000 })
     }

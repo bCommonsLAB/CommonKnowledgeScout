@@ -19,6 +19,7 @@
  * - listMembershipsByEmail: Lists active memberships for a user
  * - isModeratorOrOwner: Checks if user is active moderator or owner
  * - isCoCreatorOrOwner: Checks if user is active co-creator or owner
+ * - canReadLibrary: Checks if user may read (owner, active member, approved request)
  * 
  * @dependencies
  * - @/lib/mongodb-service: MongoDB connection and collection access
@@ -370,7 +371,13 @@ export async function listMembers(libraryId: string): Promise<LibraryMember[]> {
 /**
  * Prüft ob Benutzer Moderator oder Owner einer Library ist.
  * Nur aktive Mitgliedschaften (status: 'active') zaehlen.
- * 
+ *
+ * Owner heisst Eigentuemerschaft (`isLibraryOwner`), nicht Lesezugriff
+ * (Sicherheitswelle 20.12.2026): Bis dahin stand hier `getLibrary`, das die
+ * Library auch Leserinnen mit freigegebener Zugriffsanfrage und Mitgliedern
+ * jeder Rolle herausgibt. Damit galten sie hier als Owner — derselbe Fehler
+ * wie bei `isCoCreatorOrOwner` vor E14.
+ *
  * @param libraryId Library-ID
  * @param userEmail Benutzer-E-Mail
  * @returns true wenn Benutzer Owner oder aktiver Moderator ist
@@ -380,29 +387,8 @@ export async function isModeratorOrOwner(
   userEmail: string
 ): Promise<boolean> {
   const normalizedUserEmail = normalizeEmail(userEmail);
+  if (await isLibraryOwner(libraryId, normalizedUserEmail)) return true;
 
-  const isDebug = process.env.NODE_ENV === 'development';
-  if (isDebug) {
-    console.log('[isModeratorOrOwner] Start:', { libraryId, userEmail, normalizedUserEmail });
-  }
-
-  // Prüfe zuerst ob Benutzer Owner ist (über Library-Struktur)
-  const libraryService = LibraryService.getInstance();
-  
-  try {
-    const library = await libraryService.getLibrary(normalizedUserEmail, libraryId);
-    if (library) {
-      if (isDebug) {
-        console.log('[isModeratorOrOwner] Owner erkannt:', { libraryId, normalizedUserEmail });
-      }
-      return true;
-    }
-  } catch (err) {
-    if (isDebug) {
-      console.log('[isModeratorOrOwner] Owner-Check fehlgeschlagen:', { libraryId, normalizedUserEmail, error: err instanceof Error ? err.message : String(err) });
-    }
-  }
-  
   // Prüfe ob Benutzer aktiver Moderator ist.
   // Alte Eintraege ohne status-Feld gelten als active (Abwaertskompatibilitaet).
   const col = await getMembersCollection();
@@ -421,12 +407,7 @@ export async function isModeratorOrOwner(
       ...activeStatusFilter,
     }));
   
-  const isModerator = member !== null;
-  if (isDebug) {
-    console.log('[isModeratorOrOwner] Ergebnis:', { libraryId, normalizedUserEmail, isModerator, memberFound: !!member });
-  }
-  
-  return isModerator;
+  return member !== null;
 }
 
 /**
@@ -475,6 +456,27 @@ export async function isLibraryOwner(
   userEmail: string
 ): Promise<boolean> {
   return LibraryService.getInstance().isOwner(normalizeEmail(userEmail), libraryId);
+}
+
+/**
+ * Darf der Nutzer die Library LESEN (Zuhoeren)? Ja fuer den Owner, fuer
+ * aktive Mitglieder jeder Rolle und fuer Leserinnen mit freigegebener
+ * Zugriffsanfrage — dieselbe Regel wie `LibraryService.getLibrary`, aber ohne
+ * die Library zu laden (fuer Lese-Gates bei Libraries mit Anmeldepflicht).
+ *
+ * Ohne geteilten Zugang (SQL-Datenhaltung) ausdruecklich nur der Owner.
+ * Sicherheitswelle 20.12.2026: Die Lese-Gates fragten vorher
+ * `isModeratorOrOwner || hasUserAccess` und liessen Co-Creators nur durch
+ * den Fehler im Owner-Teil von `isModeratorOrOwner` durch.
+ */
+export async function canReadLibrary(
+  libraryId: string,
+  userEmail: string
+): Promise<boolean> {
+  if (await isLibraryOwner(libraryId, userEmail)) return true;
+  const zugang = await geteilterZugang(libraryId);
+  if (!zugang.moeglich(libraryId)) return false;
+  return zugang.hatZugang(libraryId, normalizeEmail(userEmail));
 }
 
 /**

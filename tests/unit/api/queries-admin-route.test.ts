@@ -1,7 +1,7 @@
 /**
  * Routen-Tests der Verwaltungssicht „Fragen & Antworten":
  * GET /api/chat/[libraryId]/queries/admin und POST .../queries/invalidate.
- * Berechtigung (401 ohne Anmeldung, 403 ohne Owner/Moderator, 404 ohne
+ * Berechtigung (401 ohne Anmeldung, 403 ohne Owner/Co-Creator, 404 ohne
  * Library), Parameter-Pruefung (400) und der Happy-Path mit gemockter
  * Verwaltungsschicht. Clerk, Members-Repo, LibraryService, Verwaltungs-Repo
  * und Aktualitaets-Pruefer sind gemockt.
@@ -12,7 +12,7 @@ import { NextRequest } from 'next/server'
 const h = vi.hoisted(() => ({
   auth: vi.fn(),
   currentUser: vi.fn(),
-  isModeratorOrOwner: vi.fn(),
+  isCoCreatorOrOwner: vi.fn(),
   getLibraryById: vi.fn(),
   listeFragenLogGruppen: vi.fn(),
   zaehleGueltigeAntworten: vi.fn(),
@@ -20,7 +20,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
-vi.mock('@/lib/repositories/library-members-repo', () => ({ isModeratorOrOwner: h.isModeratorOrOwner }))
+vi.mock('@/lib/repositories/library-members-repo', () => ({ isCoCreatorOrOwner: h.isCoCreatorOrOwner }))
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: { getInstance: () => ({ getLibraryById: h.getLibraryById }) },
 }))
@@ -57,7 +57,7 @@ const GRUPPE = {
 function angemeldetAlsOwner(): void {
   h.auth.mockResolvedValue({ userId: 'user-1' })
   h.currentUser.mockResolvedValue({ emailAddresses: [{ emailAddress: 'owner@example.com' }] })
-  h.isModeratorOrOwner.mockResolvedValue(true)
+  h.isCoCreatorOrOwner.mockResolvedValue(true)
   h.getLibraryById.mockResolvedValue({ id: 'lib-1', config: { chat: {} } })
   h.listeFragenLogGruppen.mockResolvedValue([GRUPPE])
   h.zaehleGueltigeAntworten.mockResolvedValue(1)
@@ -74,9 +74,9 @@ describe('Berechtigung (beide Routen)', () => {
     expect((await POST(post({ alle: true }), { params })).status).toBe(401)
   })
 
-  it('403, wenn weder Owner noch Moderator', async () => {
+  it('403, wenn weder Owner noch Co-Creator', async () => {
     angemeldetAlsOwner()
-    h.isModeratorOrOwner.mockResolvedValue(false)
+    h.isCoCreatorOrOwner.mockResolvedValue(false)
     expect((await GET(get(), { params })).status).toBe(403)
     expect((await POST(post({ alle: true }), { params })).status).toBe(403)
     expect(h.verwerfeAntworten).not.toHaveBeenCalled()

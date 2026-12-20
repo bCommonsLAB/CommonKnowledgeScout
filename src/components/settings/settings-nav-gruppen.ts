@@ -117,8 +117,9 @@ export const moderatorGroup: SidebarNavGroup = {
   title: "Moderation",
   description: "Zugriffsanfragen dieser Bibliothek verwalten und Leser einladen.",
   items: [
+    // „Fragen & Antworten“ gehoert seit der Sicherheitswelle 20.12.2026 zum
+    // Mitgestalten (Owner, Co-Creators; Route prueft isCoCreatorOrOwner), nicht
+    // mehr zur Moderation.
     { title: "Zugriffsanfragen", href: "/settings/public/access-requests" },
-    // Moderatoren duerfen gespeicherte Antworten sehen und verwerfen (Route prueft isModeratorOrOwner).
-    { title: "Fragen & Antworten", href: "/settings/story/fragen" },
   ],
 }

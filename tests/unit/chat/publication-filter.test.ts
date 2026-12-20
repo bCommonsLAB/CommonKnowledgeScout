@@ -2,9 +2,8 @@
  * @fileoverview Unit-Tests fuer publication-filter Helper.
  *
  * Getestet wird ausschliesslich das pure Filter-Fragment (`publicationVisibilityFilter`).
- * `canSeeDrafts` und `maybePublicationFilter` rufen `isModeratorOrOwner` auf,
- * das wiederum auf den `LibraryService` zugreift – das ist Integrationsumfang
- * und wird ueber die manuelle E2E-Sequenz abgedeckt, nicht hier.
+ * `canSeeDrafts` und `maybePublicationFilter` rufen `isCoCreatorOrOwner` auf;
+ * die Rollen dazu prueft `tests/unit/api/entwuerfe-lesezugang-routen.test.ts`.
  *
  * Wichtigster invarianter Check:
  *  - Das Fragment muss `$ne: 'draft'` verwenden, NICHT `'published'` oder

@@ -29,8 +29,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import { findOwnerEmailByLibraryId } from '@/lib/repositories/libraries-repo'
 import { normalizeChatConfig } from '@/lib/chat/config'
 import { computeDocMetaCollectionName } from '@/lib/repositories/doc-meta-repo'
-import { hasUserAccess } from '@/lib/repositories/library-access-repo'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { canReadLibrary } from '@/lib/repositories/library-members-repo'
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 
 export interface LibraryChatContext {
@@ -309,15 +308,10 @@ export async function loadLibraryChatContext(
 
   // Prüfe Zugriff für requiresAuth Libraries
   if (library.config?.publicPublishing?.requiresAuth === true) {
-    // Prüfe ob Benutzer Owner ist (bereits geprüft durch getUserLibraries)
-    // oder Moderator/Owner über Members-Collection
-    const isOwnerOrModerator = await isModeratorOrOwner(libraryId, userEmail)
-    if (!isOwnerOrModerator) {
-      // Prüfe ob Benutzer approved Access Request hat
-      const hasAccess = await hasUserAccess(libraryId, userEmail)
-      if (!hasAccess) {
-        return null // Kein Zugriff
-      }
+    // Lesezugang: Owner, aktives Mitglied jeder Rolle oder freigegebene Anfrage
+    // (Sicherheitswelle 20.12.2026; vorher Moderation/Owner oder Anfrage).
+    if (!(await canReadLibrary(libraryId, userEmail))) {
+      return null // Kein Zugriff
     }
   }
 
@@ -353,13 +347,9 @@ export async function loadPublicLibraryById(
       return null // Kein Zugriff ohne Authentifizierung
     }
     
-    // Prüfe ob Benutzer Owner/Moderator ist oder approved Access Request hat
-    const isOwnerOrModerator = await isModeratorOrOwner(library.id, userEmail)
-    if (!isOwnerOrModerator) {
-      const hasAccess = await hasUserAccess(library.id, userEmail)
-      if (!hasAccess) {
-        return null // Kein Zugriff
-      }
+    // Lesezugang: Owner, aktives Mitglied jeder Rolle oder freigegebene Anfrage
+    if (!(await canReadLibrary(library.id, userEmail))) {
+      return null // Kein Zugriff
     }
   }
 
@@ -393,13 +383,9 @@ export async function loadPublicLibraryBySlug(
       return null // Kein Zugriff ohne Authentifizierung
     }
     
-    // Prüfe ob Benutzer Owner/Moderator ist oder approved Access Request hat
-    const isOwnerOrModerator = await isModeratorOrOwner(library.id, userEmail)
-    if (!isOwnerOrModerator) {
-      const hasAccess = await hasUserAccess(library.id, userEmail)
-      if (!hasAccess) {
-        return null // Kein Zugriff
-      }
+    // Lesezugang: Owner, aktives Mitglied jeder Rolle oder freigegebene Anfrage
+    if (!(await canReadLibrary(library.id, userEmail))) {
+      return null // Kein Zugriff
     }
   }
 

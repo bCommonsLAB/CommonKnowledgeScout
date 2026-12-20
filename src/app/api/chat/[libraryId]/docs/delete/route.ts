@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { deleteVectorsByFileId } from '@/lib/repositories/vector-repo'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 
@@ -43,8 +43,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
     }
 
-    // Owner-Berechtigung prüfen
-    const hasPermission = await isModeratorOrOwner(libraryId, userEmail)
+    // Entfernen ist Mitgestalten: Owner und Co-Creators (Sicherheitswelle 20.12.2026)
+    const hasPermission = await isCoCreatorOrOwner(libraryId, userEmail)
     if (!hasPermission) {
       return NextResponse.json({ error: 'Keine Berechtigung zum Löschen' }, { status: 403 })
     }
