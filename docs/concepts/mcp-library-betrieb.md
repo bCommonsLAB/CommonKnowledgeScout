@@ -398,7 +398,7 @@ und hinterlässt in A eine Verweis-Datei.
 
 | Schritt | Was | Bei Fehler |
 |---|---|---|
-| Vorbedingungen | verschiedene Libraries, Owner beider, Quelle keine Datei im Twin-Ordner, Ziel kein Twin-Ordner, kein gleichnamiges Ziel, keine vorhandene Verweis-Datei, höchstens 250 MB | Abbruch, nichts geschrieben |
+| Vorbedingungen | verschiedene Libraries, Rechte (seit 2.142.0: mitgestalten in A und B, bei `verwerfen` Owner von A), Quelle keine Datei im Twin-Ordner, Ziel kein Twin-Ordner, kein gleichnamiges Ziel, keine vorhandene Verweis-Datei, höchstens 250 MB | Abbruch, nichts geschrieben |
 | `import_herkunft` | Spiegel von A nach MongoDB (wie `moveFamily`) | Abbruch |
 | `quelle_kopiert` | Datei A → B, Quellkennung aus demselben Blob | Abbruch |
 | `twin_angelegt` | Twin-Dokument in B: Artefakte und Kennung; ohne `checkStand`, `compositeSources`, `binaryFragments` | Kopie in B wird entfernt, A unverändert |
@@ -744,3 +744,37 @@ Rolle, sondern ein **Zusatz an einer aktiven Co-Creator-Mitgliedschaft**
 - **Riegel:** `tests/unit/mcp/einrichten-riegel.test.ts` — kein Werkzeug der
   Stufe `einrichten` prüft nur Besitz (`requireOwner`, `isOwner`,
   `isLibraryOwner`).
+
+## Nachtrag 2.142.0 (21.12.2026): Übergeben als Co-Creator (Vorhaben 5, BR7)
+
+Owner-Entscheid 21.12.2026: Ein Co-Creator darf eine Quelle samt Aufbereitung
+in eine Library geben, in der er mitredet, und zwar als **Kopie**. Beispiel
+aus der Schulung: Eine Teilnehmerin hat in ihrer eigenen Library (Ich-Raum)
+ein Interview aufbereitet und gibt es der Gruppe in den Wir-Raum.
+
+- **Rechte, an einer Stelle** (`src/lib/uebergabe/uebergabe-rechte.ts`):
+  Ziel B braucht `mitgestalten`; Herkunft A braucht bei `herkunft: behalten`
+  `mitgestalten` (Quelle lesen, Verweis-Datei schreiben), bei
+  `herkunft: verwerfen` `owner` (das Original zieht nach „zu klären“).
+  Kein stilles Herabstufen von verwerfen auf behalten; der Fehler nennt
+  Library, fehlende Stufe und Rolle.
+- **Stufe und Bereich:** `familie_uebergeben` hat in `WERKZEUG_RECHTE` die
+  Stufe `mitgestalten` (die Weiche prüft sie an `vonLibraryId` und
+  `nachLibraryId`) und liegt im Bereich „Dateien ordnen“ statt „Library
+  einrichten“. Mit dem Zuschnitt „Redaktion“ ist es damit sichtbar.
+- **Ein Weg für Brücke und App** (ADR 0007):
+  `uebergibFamilieAlsPerson` in `src/lib/uebergabe/familie-uebergeben-service.ts`
+  — Rechte, Ports, Protokoll. Das Protokoll steht in **beiden** Libraries
+  (eine Ablehnung nur in A). Die App ruft denselben Weg über
+  `POST /api/library/[libraryId]/in-library-kopieren` (fest `behalten`,
+  `kanal: 'app'`); `GET` liefert die Ziele.
+- **Ziele finden:** `bibliotheken_auflisten` nennt je Library `stufen`; Ziel
+  ist jede Library mit `mitgestalten`. In der App listet der Dialog „Kopieren
+  nach …“ im Kopf der Datei-Vorschau nur diese Libraries.
+- **Grenzen:** Ist B eine geteilte Library, kennt die Person ihren Slug nicht
+  (wie in `bibliotheken_auflisten`); die Verweis-Datei nennt dann Library und
+  Pfad, aber keine `@`-Adresse. In Galerie und Suche von B steht die Kopie erst
+  nach `index_aktualisieren` mit `nurPublizierte: false` — das ist Begleiten
+  (Owner oder Prozessbegleitung von B). Urheberschaft `erstellt_von` (ADR 0011)
+  gibt es am Artefakt noch nicht; das Twin-Dokument in B trägt die handelnde
+  Person als `userEmail`.
