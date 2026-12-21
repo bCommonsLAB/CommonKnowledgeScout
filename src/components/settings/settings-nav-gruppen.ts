@@ -129,8 +129,8 @@ export const moderatorGroup: SidebarNavGroup = {
  * Rolle vom Server: `accessRole` + `prozessbegleitung` aus GET /api/libraries).
  * Nur Begleiten (Stufe `einrichten`): Galerie, Chat-Regeln, Suche, Extraktion,
  * DIVA, Agentensicht; dazu „Fragen & Antworten“ (Mitreden). Library-Grundlagen,
- * Speicher, Verarbeitung (Secretary-Zugang), Wartung, Personen und
- * Veroeffentlichen bleiben beim Owner — diese Seiten zeigen einen gesperrten
+ * Speicher, Verarbeitung (Secretary-Zugang), Wartung und Veroeffentlichen
+ * bleiben beim Owner; „Personen“ zeigt Begleitenden nur den Begleit-Schalter — diese Seiten zeigen einen gesperrten
  * Hinweis. Die Routen pruefen selbst (`darfEinrichten`, `einrichten-felder.ts`).
  */
 export const begleitungGroup: SidebarNavGroup = {
@@ -141,6 +141,8 @@ export const begleitungGroup: SidebarNavGroup = {
     { title: "Explore", href: "/settings/explore" },
     { title: "Story", href: "/settings/story" },
     { title: "Fragen & Antworten", href: "/settings/story/fragen" },
+    // Owner-Entscheid 21.12.2026: nur der Schalter „begleitet das Gespräch“, keine Verwaltung.
+    { title: "Personen", href: "/settings/public/members" },
     {
       title: "Erweitert",
       href: "/settings/advanced/suche-ki",

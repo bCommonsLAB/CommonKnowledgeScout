@@ -127,6 +127,7 @@ export class AttrappenSammlung {
       for (const [feld, wert] of Object.entries(felder as Doc)) {
         if (op === '$set' && feld.includes('.')) setzePfad(neu, feld, wert, filter, passt)
         else if (op === '$set' || (op === '$setOnInsert' && eingefuegt)) neu[feld] = structuredClone(wert)
+        else if (op === '$unset' && !feld.includes('.')) delete neu[feld]
         else if (op === '$push') neu[feld] = [...((neu[feld] as unknown[]) ?? []), structuredClone(wert)]
         else if (op !== '$setOnInsert') throw new Error(`Attrappe kennt das Update ${op} nicht`)
       }

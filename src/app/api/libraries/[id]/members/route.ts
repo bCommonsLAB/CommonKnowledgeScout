@@ -15,10 +15,19 @@ import { addMember, removeMember, listMembers, updateMemberInviteToken } from '@
 import { LibraryService } from '@/lib/services/library-service';
 import { MailjetService } from '@/lib/services/mailjet-service';
 import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
+import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung';
+import { mitgliederFuerBegleitung } from '@/lib/library-access/mitglieder-fuer-begleitung';
 
 /**
  * GET /api/libraries/[id]/members
- * Listet alle Mitglieder einer Library (pending + active)
+ * Listet alle Mitglieder einer Library (pending + active).
+ *
+ * Owner: `verwaltung: 'voll'`. Prozessbegleitung (BR6, Owner-Entscheid
+ * 21.12.2026): liest die Liste, um den Zusatz „begleitet das Gespräch“ zu
+ * setzen — `verwaltung: 'nur-prozessbegleitung'`, dann OHNE E-Mail-Adressen:
+ * Anzeigename und undurchsichtige Kennung je Mitglied (Owner-Entscheid
+ * 21.12.2026). Einladen, Rollen aendern und entfernen bleiben beim Owner
+ * (POST/DELETE pruefen weiter Besitz).
  */
 export async function GET(
   request: NextRequest,
@@ -44,19 +53,20 @@ export async function GET(
       );
     }
 
-    // Nur Owner koennen Mitglieder sehen
+    // Owner verwaltet alles; die Prozessbegleitung sieht die Liste nur fuer ihren Schalter.
     const libraryService = LibraryService.getInstance();
     const ownerCheck = await libraryService.isOwner(userEmail, libraryId);
-    if (!ownerCheck) {
+    if (!ownerCheck && !(await darfEinrichten(libraryId, userEmail))) {
       return NextResponse.json(
-        { error: 'Keine Berechtigung. Nur Owner koennen Mitglieder verwalten.' },
+        { error: 'Keine Berechtigung. Mitglieder sehen der Owner und die Prozessbegleitung.' },
         { status: 403 }
       );
     }
 
     const members = await listMembers(libraryId);
 
-    return NextResponse.json({ members });
+    if (ownerCheck) return NextResponse.json({ members, verwaltung: 'voll' });
+    return NextResponse.json({ members: await mitgliederFuerBegleitung(members), verwaltung: 'nur-prozessbegleitung' });
   } catch (error) {
     console.error('[API] Fehler beim Laden der Mitglieder:', error);
     return NextResponse.json(

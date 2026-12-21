@@ -77,16 +77,22 @@ export class ProzessbegleitungFehler extends Error {
  * Setzt oder entfernt den Zusatz an einer Mitgliedschaft. Nur bei aktiver
  * Rolle `co-creator`; bei jeder anderen Rolle oder offener Einladung laut
  * abgelehnt (`ProzessbegleitungFehler`), nicht still ignoriert. Wer den
- * Zusatz setzen darf (nur der Owner), prueft der Aufrufer.
+ * Zusatz setzen darf (Owner und Prozessbegleitung), prueft der Aufrufer.
  */
-export async function setzeProzessbegleitung(libraryId: string, userEmail: string, wert: boolean): Promise<LibraryMember> {
+export async function setzeProzessbegleitung(
+  libraryId: string,
+  userEmail: string,
+  wert: boolean,
+  /** Wie die Person in Fehlermeldungen heisst; fuer die Begleitung nie die E-Mail (Owner-Entscheid 21.12.2026). */
+  bezeichnung: string = userEmail,
+): Promise<LibraryMember> {
   verlangeMongoDb('library_members')
   const mitglied = await getMember(libraryId, userEmail)
-  if (!mitglied) throw new ProzessbegleitungFehler(`${userEmail} ist kein Mitglied dieser Library`, 404)
+  if (!mitglied) throw new ProzessbegleitungFehler(`${bezeichnung} ist kein Mitglied dieser Library`, 404)
   const status = mitglied.status ?? 'active'
   if (mitglied.role !== 'co-creator' || status !== 'active') {
     throw new ProzessbegleitungFehler(
-      `Prozessbegleitung gibt es nur an einer aktiven Co-Creator-Mitgliedschaft — ${userEmail} ist ${mitglied.role} (${status}).`,
+      `Prozessbegleitung gibt es nur an einer aktiven Co-Creator-Mitgliedschaft — ${bezeichnung} ist ${mitglied.role} (${status}).`,
       400,
     )
   }

@@ -3,7 +3,9 @@
  * 
  * @description
  * Seite fuer die Verwaltung von Library-Mitgliedern (Co-Creators und Moderatoren).
- * Nur Owner haben Zugriff auf diese Seite.
+ * Owner verwalten alles. Die Prozessbegleitung (BR6, Owner-Entscheid
+ * 21.12.2026) sieht nur die Liste mit dem Schalter „begleitet das Gespräch“;
+ * welche Ansicht, sagt der Server (`verwaltung`).
  * 
  * @module settings
  */
@@ -13,6 +15,8 @@
 import { useEffect, useState } from "react"
 import { useActiveLibraryId } from '@ks/shell/react'
 import { MembersList } from "@/components/settings/members-list"
+import { MembersBegleitungListe } from "@/components/settings/members-begleitung-liste"
+import type { BegleitMitglied } from "@/lib/library-access/begleit-mitglied"
 import { ReadersList } from "@/components/settings/readers-list"
 import { Alert, AlertDescription, AlertTitle, Separator } from '@ks/ui'
 import { AlertCircle, Loader2 } from "lucide-react"
@@ -28,6 +32,10 @@ export default function MembersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [hasPermission, setHasPermission] = useState<boolean | null>(null)
+  // Vom Server: 'voll' (Owner) oder 'nur-prozessbegleitung' (BR6); null = noch unbekannt.
+  const [verwaltung, setVerwaltung] = useState<'voll' | 'nur-prozessbegleitung' | null>(null)
+  const [begleitMitglieder, setBegleitMitglieder] = useState<BegleitMitglied[]>([])
+  const [neuLaden, setNeuLaden] = useState(0)
 
   useEffect(() => {
     async function checkPermission() {
@@ -47,6 +55,12 @@ export default function MembersPage() {
         } else if (!response.ok) {
           setError('Fehler beim Laden der Mitglieder')
         } else {
+          const data = (await response.json()) as { members?: BegleitMitglied[]; verwaltung?: unknown }
+          if (data.verwaltung !== 'voll' && data.verwaltung !== 'nur-prozessbegleitung') {
+            throw new Error(`Unbekannter Verwaltungsumfang: ${String(data.verwaltung)}`)
+          }
+          setVerwaltung(data.verwaltung)
+          setBegleitMitglieder(data.members ?? [])
           setHasPermission(true)
         }
       } catch (err) {
@@ -58,7 +72,7 @@ export default function MembersPage() {
     }
 
     checkPermission()
-  }, [activeLibraryId])
+  }, [activeLibraryId, neuLaden])
 
   if (loading) {
     return (
@@ -115,6 +129,26 @@ export default function MembersPage() {
             {error || 'Nur Owner koennen Mitglieder verwalten.'}
           </AlertDescription>
         </Alert>
+      </div>
+    )
+  }
+
+  if (verwaltung === 'nur-prozessbegleitung') {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h3 className="text-lg font-medium">Personen</h3>
+          <p className="text-sm text-muted-foreground">
+            Als Prozessbegleitung kannst du aktiven Co-Creators den Zusatz „begleitet das Gespräch“ geben
+            oder wieder nehmen. Einladen, Rollen und Entfernen macht die Gastgeberin (Owner).
+          </p>
+        </div>
+        <Separator />
+        <MembersBegleitungListe
+          libraryId={activeLibraryId}
+          members={begleitMitglieder}
+          onGeaendert={async () => setNeuLaden((n) => n + 1)}
+        />
       </div>
     )
   }

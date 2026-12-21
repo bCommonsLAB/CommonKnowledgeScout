@@ -257,8 +257,12 @@ export function MembersList({ libraryId }: MembersListProps) {
                         Moderator
                       </Badge>
                     )}
-                    {/* BR6: Zusatz an aktiven Co-Creators, nur der Owner sieht diese Liste. */}
-                    <ProzessbegleitungSchalter libraryId={libraryId} member={member} onGeaendert={loadMembers} />
+                    {/* BR6: Zusatz an aktiven Co-Creators (Verwaltungsliste des Owners). */}
+                    <ProzessbegleitungSchalter
+                      libraryId={libraryId}
+                      member={{ ziel: { email: member.userEmail }, name: member.userEmail, role: member.role, status: member.status, prozessbegleitung: member.prozessbegleitung }}
+                      onGeaendert={loadMembers}
+                    />
                   </TableCell>
                   <TableCell>
                     {member.status === 'active' ? (

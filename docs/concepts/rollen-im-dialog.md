@@ -50,9 +50,26 @@ mit dem Satz „Redet mit und hält zusätzlich den Rahmen: Themen, Regeln,
 Vorlagen.“ Einschalten genügt; ein neuer Brücken-Schlüssel ist nicht nötig,
 die Brücke prüft bei jedem Aufruf die Person. Wer begleitet, sieht in den
 Einstellungen die Seiten zum Begleiten (Explore, Story, Fragen & Antworten,
-Suche & KI, Extraktion, DIVA, Agentensicht); die Seiten zum Gastgeben zeigen
-„Das macht die Gastgeberin (Owner)“. Eine neue Einladung der Person nimmt den
-Zusatz wieder weg.
+Personen, Suche & KI, Extraktion, DIVA, Agentensicht); die Seiten zum
+Gastgeben zeigen „Das macht die Gastgeberin (Owner)“. Eine neue Einladung der
+Person nimmt den Zusatz wieder weg.
+
+Den Zusatz setzen und entfernen **Owner und Prozessbegleitung** (Owner-Entscheid
+21.12.2026), immer nur an aktiven Co-Creators. Unter **Personen** sieht die
+Begleitung deshalb die Liste mit diesem Schalter — und nur ihn: Einladen,
+Rollen ändern und Entfernen bleiben bei Owner bzw. Moderation. Welche Ansicht
+erscheint, sagt der Server. Die Begleitung sieht dort **nur Namen, keine
+E-Mail-Adressen** (Owner-Entscheid 21.12.2026): den Namen aus dem Konto der
+Person, sonst eine neutrale Bezeichnung wie „Mitglied 3“. Der Schalter nennt
+das Mitglied über eine undurchsichtige Kennung; der Owner sieht weiter alles.
+
+Auch das **Logo und das Hintergrundbild** hochladen gehört zum Begleiten
+(Owner-Entscheid 21.12.2026). Im „Öffentlichen Auftritt“ gilt dieselbe
+Feldtrennung wie in den übrigen Einstellungen: Name, Beschreibung, Texte und
+Bilder für Besucher sind Begleiten; ob die Library öffentlich ist, ihre
+Adresse, die Website, die Startseite und der Schlüssel bleiben Gastgeben.
+Ändert die Begleitung dort ein Owner-Feld, lehnt der Server mit Klartext ab
+und speichert nichts. Das Formular selbst sieht vorerst nur der Owner.
 
 ## 3. Eine kleine Szene
 
@@ -104,9 +121,10 @@ nennt je Library die Rolle und die Stufen, die die Person dort hat.
 ## 6. Was noch fehlt (ehrlich)
 
 - **Prozessbegleitung** ist seit Welle BR6 gebaut (Zusatz an der
-  Co-Creator-Mitgliedschaft, siehe §2). Offen: an einer verbundenen Library
-  (Desktop-Gerät) richtet weiter nur ein, wem sie gehört; die Mindest-Freigabe
-  zählt vorerst zum Gastgeben (Owner-Prüfpunkt).
+  Co-Creator-Mitgliedschaft, siehe §2; Prüfpunkte am 21.12.2026 entschieden).
+  Bekannter Rest: An einer verbundenen Library (Desktop-Gerät) richtet vorerst
+  nur ein, wem sie gehört. Die Mindest-Freigabe bleibt Gastgeben. Den Zusatz
+  zu vergeben wirkt über die Brücke sofort.
 - **Moderator** und **Mitwirkende** kommen über die Brücke heute nur durch
   `lesen`; `bibliotheken_auflisten` zeigt ihre Libraries noch nicht.
 - **Aufgabenbereiche am Schlüssel** (Welle BR2/BR3): Dann sieht eine Person,

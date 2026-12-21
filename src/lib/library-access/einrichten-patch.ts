@@ -14,7 +14,8 @@ import { LibraryService, preserveMaskedSecrets } from '@/lib/services/library-se
 import { canReadLibrary } from '@/lib/repositories/library-members-repo'
 import { darfEinrichten, speicherEmailFuerEinrichten } from '@/lib/repositories/library-prozessbegleitung'
 import type { Library } from '@/types/library'
-import { geaenderteOwnerFelder } from './einrichten-felder'
+import type { PublicPublishing } from '@/lib/services/public-publishing-validation'
+import { CONFIG_FELDER, geaenderteOwnerFelder } from './einrichten-felder'
 
 export interface PatchZiel {
   library: Library
@@ -58,4 +59,23 @@ export function begleitungsSperre(ziel: PatchZiel, neu: Library): NextResponse |
     },
     { status: 403 },
   )
+}
+
+/**
+ * `PUT …/public` fuer die Prozessbegleitung: Owner-Felder von `publicPublishing`,
+ * die der Aufruf NICHT sendet, bleiben auf dem alten Wert. Das Owner-Formular
+ * setzt fehlende Schalter auf false und normalisiert leere Werte; das darf bei
+ * der Begleitung nicht als Aenderung eines Owner-Felds zaehlen. Gesendete
+ * Owner-Felder bleiben, wie sie sind — die prueft danach `begleitungsSperre`.
+ */
+export function ownerFelderBehalten(alt: PublicPublishing | undefined, neu: PublicPublishing, gesendet: string[]): PublicPublishing {
+  const einrichten = CONFIG_FELDER.publicPublishing.einrichten
+  const ergebnis: Record<string, unknown> = { ...neu }
+  const altWerte = (alt ?? {}) as Record<string, unknown>
+  for (const key of new Set([...Object.keys(ergebnis), ...Object.keys(altWerte)])) {
+    if (einrichten.has(key) || gesendet.includes(key)) continue
+    if (key in altWerte) ergebnis[key] = altWerte[key]
+    else delete ergebnis[key]
+  }
+  return ergebnis as unknown as PublicPublishing
 }
