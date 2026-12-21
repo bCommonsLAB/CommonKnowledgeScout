@@ -10,8 +10,12 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/mongodb-service', async () => (await import('../db/mongo-attrappe')).mongoServiceAttrappe())
 
-const h = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn(), upload: vi.fn() }))
-vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
+const h = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn(), upload: vi.fn(), nutzerListe: vi.fn() }))
+vi.mock('@/lib/auth/server', () => ({
+  auth: h.auth,
+  currentUser: h.currentUser,
+  clerkClient: async () => ({ users: { getUserList: h.nutzerListe } }),
+}))
 vi.mock('@/lib/library/library-datei-nachziehen', () => ({
   libraryDateiNachSpeichern: vi.fn(async () => ({ geschrieben: true, aktion: 'unveraendert' })),
 }))
@@ -109,11 +113,34 @@ describe('GET …/members: Umfang kommt vom Server', () => {
     expect((await (await lesen()).json()).verwaltung).toBe('voll')
   })
 
-  it('Prozessbegleitung: nur-prozessbegleitung', async () => {
+  it('Prozessbegleitung: nur-prozessbegleitung, Namen statt E-Mail-Adressen', async () => {
     anmelden(BEGLEITUNG)
+    // Clerk kennt nur fuer CO einen Namen; die anderen heissen neutral „Mitglied <n>“.
+    h.nutzerListe.mockResolvedValue({ data: [{ firstName: 'Kim', lastName: 'Beispiel', emailAddresses: [{ emailAddress: CO }] }] })
     const antwort = await lesen()
     expect(antwort.status).toBe(200)
-    expect((await antwort.json()).verwaltung).toBe('nur-prozessbegleitung')
+    const text = await antwort.text()
+    expect(text).not.toContain('@')
+    expect(text).not.toMatch(/userEmail|addedBy|inviteToken/)
+    const daten = JSON.parse(text) as { verwaltung: string; members: Array<{ kennung: string; name: string }> }
+    expect(daten.verwaltung).toBe('nur-prozessbegleitung')
+    expect(daten.members.map((m) => m.name)).toContain('Kim Beispiel')
+    expect(daten.members.filter((m) => m.name.startsWith('Mitglied ')).length).toBe(daten.members.length - 1)
+    expect(daten.members.every((m) => m.kennung.length > 0)).toBe(true)
+  })
+
+  it('Clerk nicht erreichbar: neutrale Bezeichnungen, nie die Adresse', async () => {
+    anmelden(BEGLEITUNG)
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    h.nutzerListe.mockRejectedValue(new Error('Clerk weg'))
+    const text = await (await lesen()).text()
+    expect(text).not.toContain('@')
+    expect(text).toContain('Mitglied 1')
+  })
+
+  it('Owner sieht weiter die E-Mail-Adressen', async () => {
+    anmelden(OWNER)
+    expect(await (await lesen()).text()).toContain(CO)
   })
 
   it.each([CO, MODERATION])('%s: 403', async (email) => {

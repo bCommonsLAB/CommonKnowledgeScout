@@ -58,7 +58,10 @@ Den Zusatz setzen und entfernen **Owner und Prozessbegleitung** (Owner-Entscheid
 21.12.2026), immer nur an aktiven Co-Creators. Unter **Personen** sieht die
 Begleitung deshalb die Liste mit diesem Schalter — und nur ihn: Einladen,
 Rollen ändern und Entfernen bleiben bei Owner bzw. Moderation. Welche Ansicht
-erscheint, sagt der Server.
+erscheint, sagt der Server. Die Begleitung sieht dort **nur Namen, keine
+E-Mail-Adressen** (Owner-Entscheid 21.12.2026): den Namen aus dem Konto der
+Person, sonst eine neutrale Bezeichnung wie „Mitglied 3“. Der Schalter nennt
+das Mitglied über eine undurchsichtige Kennung; der Owner sieht weiter alles.
 
 Auch das **Logo und das Hintergrundbild** hochladen gehört zum Begleiten
 (Owner-Entscheid 21.12.2026). Im „Öffentlichen Auftritt“ gilt dieselbe

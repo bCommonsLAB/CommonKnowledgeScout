@@ -3,7 +3,8 @@
  * Owner-Entscheid 21.12.2026).
  *
  * Begleitende sehen die Mitglieder nur, um den Zusatz „begleitet das
- * Gespräch“ an aktiven Co-Creators zu setzen oder zu entfernen. Keine
+ * Gespräch“ an aktiven Co-Creators zu setzen oder zu entfernen — mit Namen,
+ * nie mit E-Mail-Adressen (Owner-Entscheid 21.12.2026). Keine
  * Einladung, keine Rollenwahl, kein Entfernen — das bleibt beim Owner bzw.
  * der Moderation. Welche Liste erscheint, entscheidet der Server
  * (`verwaltung` aus `GET /api/libraries/[id]/members`), nicht die Oberflaeche.
@@ -13,11 +14,13 @@
 
 import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ks/ui"
 import type { LibraryMember } from "@/types/library-members"
+import type { BegleitMitglied } from "@/lib/library-access/begleit-mitglied"
 import { ProzessbegleitungSchalter } from "@/components/settings/prozessbegleitung-schalter"
 
 interface MembersBegleitungListeProps {
   libraryId: string
-  members: LibraryMember[]
+  /** Vom Server ohne E-Mail-Adressen (Owner-Entscheid 21.12.2026). */
+  members: BegleitMitglied[]
   /** Nach dem Umschalten: Liste neu laden. */
   onGeaendert: () => Promise<void>
 }
@@ -45,18 +48,22 @@ export function MembersBegleitungListe({ libraryId, members, onGeaendert }: Memb
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>E-Mail</TableHead>
+            <TableHead>Name</TableHead>
             <TableHead>Rolle</TableHead>
             <TableHead>Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {members.map((member) => (
-            <TableRow key={`${member.libraryId}-${member.userEmail}`}>
-              <TableCell className="font-medium">{member.userEmail}</TableCell>
+            <TableRow key={member.kennung}>
+              <TableCell className="font-medium">{member.name}</TableCell>
               <TableCell>
                 <Badge variant="outline">{rollenText(member.role)}</Badge>
-                <ProzessbegleitungSchalter libraryId={libraryId} member={member} onGeaendert={onGeaendert} />
+                <ProzessbegleitungSchalter
+                  libraryId={libraryId}
+                  member={{ ziel: { kennung: member.kennung }, name: member.name, role: member.role, status: member.status, prozessbegleitung: member.prozessbegleitung }}
+                  onGeaendert={onGeaendert}
+                />
               </TableCell>
               <TableCell>{member.status === "active" ? "Aktiv" : "Ausstehend"}</TableCell>
             </TableRow>

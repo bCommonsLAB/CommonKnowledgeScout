@@ -15,9 +15,22 @@ import { useState } from "react"
 import { Label, Switch, useToast } from "@ks/ui"
 import type { LibraryMember } from "@/types/library-members"
 
+/**
+ * Wen der Schalter betrifft. Der Owner nennt die E-Mail; die Begleitung kennt
+ * keine Adressen und nennt die Kennung aus `GET …/members` (Owner-Entscheid
+ * 21.12.2026). `name` ist nur fuer die Anzeige.
+ */
+export interface SchalterMitglied {
+  ziel: { email: string } | { kennung: string }
+  name: string
+  role: LibraryMember["role"]
+  status: LibraryMember["status"]
+  prozessbegleitung?: boolean
+}
+
 interface ProzessbegleitungSchalterProps {
   libraryId: string
-  member: LibraryMember
+  member: SchalterMitglied
   /** Nach dem Speichern: Liste neu laden. */
   onGeaendert: () => Promise<void>
 }
@@ -28,7 +41,7 @@ export const PROZESSBEGLEITUNG_ERKLAERUNG = "Redet mit und hält zusätzlich den
 export function ProzessbegleitungSchalter({ libraryId, member, onGeaendert }: ProzessbegleitungSchalterProps) {
   const { toast } = useToast()
   const [speichert, setSpeichert] = useState(false)
-  const id = `prozessbegleitung-${member.userEmail}`
+  const id = `prozessbegleitung-${"email" in member.ziel ? member.ziel.email : member.ziel.kennung}`
 
   // Nur an aktiven Co-Creators; Moderation und Mitwirkende bekommen den Zusatz nicht.
   if (member.role !== "co-creator" || member.status !== "active") return null
@@ -39,15 +52,15 @@ export function ProzessbegleitungSchalter({ libraryId, member, onGeaendert }: Pr
       const response = await fetch(`/api/libraries/${encodeURIComponent(libraryId)}/members/prozessbegleitung`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: member.userEmail, prozessbegleitung: wert }),
+        body: JSON.stringify({ ...member.ziel, prozessbegleitung: wert }),
       })
       const data = (await response.json().catch(() => ({}))) as { error?: string }
       if (!response.ok) throw new Error(data.error ?? `Fehler ${response.status}`)
       toast({
         title: wert ? "Prozessbegleitung vergeben" : "Prozessbegleitung entfernt",
         description: wert
-          ? `${member.userEmail} kann jetzt Facetten, Regeln, Vorlagen und den Suchindex pflegen.`
-          : `${member.userEmail} redet weiter mit, hält aber nicht mehr den Rahmen.`,
+          ? `${member.name} kann jetzt Facetten, Regeln, Vorlagen und den Suchindex pflegen.`
+          : `${member.name} redet weiter mit, hält aber nicht mehr den Rahmen.`,
       })
       await onGeaendert()
     } catch (err) {

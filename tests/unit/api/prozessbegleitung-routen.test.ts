@@ -21,6 +21,7 @@ import { PATCH as zusatzSetzen } from '@/app/api/libraries/[id]/members/prozessb
 import { PATCH as einstellungen } from '@/app/api/libraries/[id]/route'
 import { POST as libraryAnlegen } from '@/app/api/libraries/route'
 import { LibraryService } from '@/lib/services/library-service'
+import { getMember, listMembers } from '@/lib/repositories/library-members-repo'
 import { BEGLEITUNG, CO, LIB, MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
 
 function anmelden(email: string): void {
@@ -59,19 +60,39 @@ describe('Zusatz setzen: Owner und Prozessbegleitung, nur an aktiven Co-Creators
     expect((await antwort.json()).error).toMatch(/nur an einer aktiven Co-Creator-Mitgliedschaft/)
   })
 
-  it('Prozessbegleitung setzt und entfernt den Zusatz bei einem anderen Co-Creator', async () => {
+  // Die Begleitung kennt keine Adressen: Kennung aus der Datenbank (wie GET …/members sie liefert).
+  const kennung = async (email: string) => String(((await listMembers(LIB)).find((m) => m.userEmail === email) as { _id?: unknown })._id)
+  const perKennung = (k: string, wert: unknown) =>
+    zusatzSetzen(json('PATCH', `http://localhost/api/libraries/${LIB}/members/prozessbegleitung`, { kennung: k, prozessbegleitung: wert }), params)
+
+  it('Prozessbegleitung setzt und entfernt den Zusatz per Kennung — Antwort ohne E-Mail', async () => {
     anmelden(BEGLEITUNG)
-    const gesetzt = await setzen(CO, true)
+    const k = await kennung(CO)
+    const gesetzt = await perKennung(k, true)
     expect(gesetzt.status).toBe(200)
-    expect((await gesetzt.json()).member).toMatchObject({ userEmail: CO, prozessbegleitung: true })
-    const entfernt = await setzen(CO, false)
-    expect(entfernt.status).toBe(200)
-    expect((await entfernt.json()).member.prozessbegleitung).toBeUndefined()
+    const text = await gesetzt.text()
+    expect(JSON.parse(text)).toEqual({ kennung: k, prozessbegleitung: true })
+    expect(text).not.toContain('@')
+    expect((await perKennung(k, false)).status).toBe(200)
+    expect((await getMember(LIB, CO))?.prozessbegleitung).toBeUndefined()
   })
 
-  it('Prozessbegleitung macht die Moderation nicht zur Begleitung — 400', async () => {
+  it('Prozessbegleitung darf kein Mitglied per E-Mail ansprechen — 400', async () => {
     anmelden(BEGLEITUNG)
-    expect((await setzen(MODERATION, true)).status).toBe(400)
+    expect((await setzen(CO, true)).status).toBe(400)
+    expect((await getMember(LIB, CO))?.prozessbegleitung).toBeUndefined()
+  })
+
+  it('Prozessbegleitung macht die Moderation nicht zur Begleitung — 400 ohne Adresse im Text', async () => {
+    anmelden(BEGLEITUNG)
+    const antwort = await perKennung(await kennung(MODERATION), true)
+    expect(antwort.status).toBe(400)
+    expect(await antwort.text()).not.toContain('@')
+  })
+
+  it('unbekannte Kennung → 404', async () => {
+    anmelden(BEGLEITUNG)
+    expect((await perKennung('gibt-es-nicht', true)).status).toBe(404)
   })
 
   it.each([CO, MODERATION])('%s (ohne Zusatz) darf den Zusatz nicht vergeben (403)', async (email) => {
