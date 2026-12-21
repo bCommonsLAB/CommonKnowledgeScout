@@ -23,6 +23,7 @@ import { FASSUNGEN_SCHEMA } from '@/lib/services/public-publishing-fassungen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
+import { linkSichtText, linkSichtWirkung } from '@/lib/website/link-sicht'
 
 const TEXT = z.string().max(2000)
 const GALLERY = z.object({
@@ -62,6 +63,9 @@ export function veroeffentlichungSicht(pub: PublicPublishing | undefined) {
     siteTheme: pub?.siteTheme ?? null,
     starCountsPublic: pub?.starCountsPublic === true,
     carpetEnabled: pub?.carpetEnabled === true,
+    // BR8: Website eines Wir-Raums ueber den Link; `siteLinkSicht` sagt, ob und wie der Schalter wirkt.
+    siteLinkVisible: pub?.siteLinkVisible === true,
+    siteLinkSicht: { wirkung: linkSichtWirkung(pub), text: linkSichtText(linkSichtWirkung(pub)) },
     apiKeyGesetzt: Boolean(pub?.apiKey),
     adresse: slug ? `/explore/${slug}` : null,
     domainZuordnung: process.env.PUBLIC_DOMAIN_LIBRARY_MAP ? 'im Deployment konfiguriert (Wert nicht lesbar)' : 'keine',
@@ -114,6 +118,8 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
         'weiterhin nur Mitglieder. ' +
         'carpetEnabled: true legt hinter die Fragen-Sektion der Website (layout=story) den Teppich der Dokumente — jedes ' +
         'Dokument als Punkt an seinem festen Platz; die Plaetze rechnet teppich_berechnen. Vorgabe false. ' +
+        'siteLinkVisible (BR8): true zeigt bei NICHT oeffentlicher Library mit siteEnabled die Seiten der Website jedem, der ' +
+        'den Link kennt, auch ohne Konto (nicht gelistet, noindex); Galerie, Dokumente und Fragen bleiben den Teilnehmenden. Vorgabe false. ' +
         'fassungen (ADR 0014): Texte je Oberflaechensprache (en, de, it, fr, es) als { <sprache>: { publicName, description, ' +
         'gallery: {…}, story: {…}, mitreden: { headline, text, buttonLabel } } } — dieselben Felder wie oben, href nicht; ' +
         'feldweise, "" loescht die Fassung eines Feldes (dann gilt der Grundtext). Besucher sehen die Fassung ihrer Sprache, ' +
@@ -141,6 +147,7 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
         siteThemeLoeschen: z.boolean().optional().describe('true = Design-Profil loeschen, die Website rendert wieder die Vorlage'),
         starCountsPublic: z.boolean().optional().describe('true = Sterne-Zahl auch fuer Besucher sichtbar (Namen nie); sort=stars und starred=<k> oeffentlich'),
         carpetEnabled: z.boolean().optional().describe('true = Teppich der Dokumente hinter der Fragen-Sektion der Website; false oder fehlend = kein Hintergrund'),
+        siteLinkVisible: z.boolean().optional().describe('BR8: true = Website-Seiten eines nicht oeffentlichen Raums ueber den Link sichtbar (ohne Konto); Vorgabe false'),
         fassungen: FASSUNGEN_SCHEMA.optional()
           .describe('Fassungen je Sprache { fr: { publicName?, description?, gallery?, story?, mitreden? } }; "" loescht eine Fassung'),
         begruendung: BEGRUENDUNG,
@@ -180,9 +187,8 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
               geaendert,
               libraryDatei: await libraryDateiNachSpeichern(userEmail, libraryId),
               veroeffentlichung: veroeffentlichungSicht(neu),
-              hinweis: neu.isPublic && !alt?.isPublic
-                ? 'Die Library ist jetzt OEFFENTLICH: Galerie und Dokumente sind anonym lesbar.'
-                : null,
+              hinweis: neu.isPublic && !alt?.isPublic ? 'Die Library ist jetzt OEFFENTLICH: Galerie und Dokumente sind anonym lesbar.'
+                : geaendert.includes('siteLinkVisible') ? linkSichtText(linkSichtWirkung(neu)) : null,
             })
           },
         )
