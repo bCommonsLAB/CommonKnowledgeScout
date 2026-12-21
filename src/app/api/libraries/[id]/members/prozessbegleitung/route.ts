@@ -5,16 +5,18 @@
  * PATCH /api/libraries/[id]/members/prozessbegleitung
  * Body: { email: string, prozessbegleitung: boolean }
  *
- * Nur der Owner (Gastgeben) vergibt den Zusatz — auch eine Begleiterin
- * nicht (Vorschlag, Owner-Pruefpunkt im PR). Nur an aktiven Co-Creators;
- * jede andere Rolle oder eine offene Einladung → 400 mit Klartext.
+ * Owner-Entscheid 21.12.2026: Owner UND Prozessbegleitung (`darfEinrichten`)
+ * setzen und entfernen den Zusatz — nur an aktiven Co-Creators; jede andere
+ * Rolle oder eine offene Einladung → 400 mit Klartext. Rollen aendern,
+ * einladen, entfernen bleibt bei Owner bzw. Moderation (eigene Routen); die
+ * Moderation selbst vergibt den Zusatz nicht.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
-import { isLibraryOwner } from '@/lib/repositories/library-members-repo'
-import { ProzessbegleitungFehler, setzeProzessbegleitung } from '@/lib/repositories/library-prozessbegleitung'
+import { canReadLibrary } from '@/lib/repositories/library-members-repo'
+import { darfEinrichten, ProzessbegleitungFehler, setzeProzessbegleitung } from '@/lib/repositories/library-prozessbegleitung'
 
 interface ProzessbegleitungBody {
   email?: unknown
@@ -28,9 +30,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const userEmail = getPreferredUserEmail(await currentUser())
   if (!userEmail) return NextResponse.json({ error: 'Keine E-Mail-Adresse gefunden' }, { status: 401 })
 
-  if (!(await isLibraryOwner(libraryId, userEmail))) {
+  if (!(await darfEinrichten(libraryId, userEmail))) {
+    if (!(await canReadLibrary(libraryId, userEmail))) {
+      return NextResponse.json({ error: 'Kein Zugriff auf diese Library' }, { status: 403 })
+    }
     return NextResponse.json(
-      { error: 'Die Prozessbegleitung vergibt nur der Owner der Library (Gastgeben).', code: 'stufe_owner' },
+      { error: 'Die Prozessbegleitung vergeben der Owner und die Prozessbegleitung der Library.', code: 'stufe_einrichten' },
       { status: 403 },
     )
   }

@@ -2,9 +2,10 @@
  * @fileoverview Schalter „begleitet das Gespräch (Prozessbegleitung)“ an
  * einem aktiven Co-Creator (Vorhaben 5, Welle BR6).
  *
- * Nur in der Mitgliederverwaltung, die nur der Owner sieht (Gastgeben). Der
- * Server prueft selbst (`PATCH /api/libraries/[id]/members/prozessbegleitung`:
- * nur Owner, nur aktive Co-Creators). Erklaertext aus
+ * In der Mitgliederverwaltung des Owners und in der Liste fuer die
+ * Prozessbegleitung (Owner-Entscheid 21.12.2026). Der Server prueft selbst
+ * (`PATCH /api/libraries/[id]/members/prozessbegleitung`: Owner oder
+ * Prozessbegleitung, nur aktive Co-Creators). Erklaertext aus
  * `docs/concepts/rollen-im-dialog.md` §4.
  */
 

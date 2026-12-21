@@ -257,7 +257,7 @@ export function MembersList({ libraryId }: MembersListProps) {
                         Moderator
                       </Badge>
                     )}
-                    {/* BR6: Zusatz an aktiven Co-Creators, nur der Owner sieht diese Liste. */}
+                    {/* BR6: Zusatz an aktiven Co-Creators (Verwaltungsliste des Owners). */}
                     <ProzessbegleitungSchalter libraryId={libraryId} member={member} onGeaendert={loadMembers} />
                   </TableCell>
                   <TableCell>

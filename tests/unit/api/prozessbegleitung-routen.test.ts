@@ -41,7 +41,7 @@ beforeEach(async () => {
   await rollenAnlegen({}, { publicPublishing: { slugName: 'lib-a', publicName: 'Lib A', isPublic: false } })
 })
 
-describe('Zusatz setzen: nur der Owner, nur an aktiven Co-Creators', () => {
+describe('Zusatz setzen: Owner und Prozessbegleitung, nur an aktiven Co-Creators (Owner-Entscheid 21.12.)', () => {
   const setzen = (email: string, wert: unknown) =>
     zusatzSetzen(json('PATCH', `http://localhost/api/libraries/${LIB}/members/prozessbegleitung`, { email, prozessbegleitung: wert }), params)
 
@@ -59,9 +59,26 @@ describe('Zusatz setzen: nur der Owner, nur an aktiven Co-Creators', () => {
     expect((await antwort.json()).error).toMatch(/nur an einer aktiven Co-Creator-Mitgliedschaft/)
   })
 
-  it.each([CO, BEGLEITUNG])('%s darf den Zusatz nicht vergeben (403)', async (email) => {
+  it('Prozessbegleitung setzt und entfernt den Zusatz bei einem anderen Co-Creator', async () => {
+    anmelden(BEGLEITUNG)
+    const gesetzt = await setzen(CO, true)
+    expect(gesetzt.status).toBe(200)
+    expect((await gesetzt.json()).member).toMatchObject({ userEmail: CO, prozessbegleitung: true })
+    const entfernt = await setzen(CO, false)
+    expect(entfernt.status).toBe(200)
+    expect((await entfernt.json()).member.prozessbegleitung).toBeUndefined()
+  })
+
+  it('Prozessbegleitung macht die Moderation nicht zur Begleitung — 400', async () => {
+    anmelden(BEGLEITUNG)
+    expect((await setzen(MODERATION, true)).status).toBe(400)
+  })
+
+  it.each([CO, MODERATION])('%s (ohne Zusatz) darf den Zusatz nicht vergeben (403)', async (email) => {
     anmelden(email)
-    expect((await setzen(CO, true)).status).toBe(403)
+    const antwort = await setzen(BEGLEITUNG, false)
+    expect(antwort.status).toBe(403)
+    expect((await antwort.json()).code).toBe('stufe_einrichten')
   })
 
   it('kein Wahrheitswert → 400', async () => {
