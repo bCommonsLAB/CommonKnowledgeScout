@@ -45,8 +45,8 @@ export const BEREICHE: readonly BereichText[] = [
   {
     id: 'nachschlagen',
     titel: 'Nachschlagen',
-    darf: 'Ordner, Dateien, Dokumente, Vorlagen, Jobs und Prüfberichte lesen',
-    schlimmstenfalls: 'nichts, liest nur',
+    darf: 'Ordner, Dateien, Dokumente, Vorlagen, Jobs und Prüfberichte lesen, Fragen an die Library stellen',
+    schlimmstenfalls: 'nichts; eine gestellte Frage landet im Fragen-Log',
     rolle: 'lesen',
     hinweis: 'Immer dabei: Ohne Lesen kann ein Agent nichts sinnvoll tun.',
   },
@@ -83,7 +83,7 @@ export const BEREICHE: readonly BereichText[] = [
     id: 'einrichten',
     titel: 'Library einrichten',
     darf: 'Libraries anlegen und konfigurieren, Vorlagen, Speicher-Verbindung, Library-Datei, Instanzdaten, '
-      + 'übergeben; messen: Testfragen, Golden Set, Fragen-Log, Nachbarn und Teppich',
+      + 'übergeben; messen: Golden Set, Fragen-Log, Nachbarn und Teppich',
     schlimmstenfalls: 'ändert, wie die ganze Library arbeitet; Kosten für Rechenläufe',
     rolle: 'owner',
   },
@@ -127,7 +127,7 @@ export const ZUSCHNITTE: readonly Zuschnitt[] = [
     id: 'archivarbeit',
     titel: 'Archivarbeit',
     fuer: 'ein Wissensarchiv aufräumen und fortschreiben',
-    bereiche: ['nachschlagen', 'aufnehmen', 'ordnen', 'veroeffentlichen', 'entfernen', 'archivpflege'],
+    bereiche: ['nachschlagen', 'aufnehmen', 'ordnen', 'veroeffentlichen', 'archivpflege'],
   },
   { id: 'alles', titel: 'Alles', fuer: 'wie bisher, alle Werkzeuge', bereiche: BEREICH_IDS },
 ]

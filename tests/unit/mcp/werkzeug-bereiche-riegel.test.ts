@@ -8,7 +8,7 @@ import { TOOL_NAMES } from '@/lib/mcp/tools-info'
 import {
   BEREICHE, BEREICH_IDS, VORGABE_ZUSCHNITT, ZUSCHNITTE, normalisiereBereiche, zuschnitt, zuschnittFuer,
 } from '@/lib/mcp/werkzeug-bereiche'
-import { WERKZEUG_RECHTE, type WerkzeugStufe } from '@/lib/mcp/werkzeug-rechte'
+import { LESEN_MIT_BEITRAG, WERKZEUG_RECHTE, type WerkzeugStufe } from '@/lib/mcp/werkzeug-rechte'
 
 const RANG: Record<WerkzeugStufe, number> = { person: 0, lesen: 1, mitgestalten: 2, einrichten: 3, owner: 4 }
 
@@ -26,10 +26,15 @@ describe('jedes Werkzeug genau ein Bereich', () => {
 })
 
 describe('Bereich und Recht passen zusammen', () => {
-  it('ein Bereich mit Rolle lesen enthaelt nur lesende Werkzeuge', () => {
+  it('ein Bereich mit Rolle lesen enthaelt nur lesende Werkzeuge, ausser benannten Beitraegen', () => {
+    // Ausnahme LESEN_MIT_BEITRAG (Owner 20.12.2026): frage_stellen liegt in Nachschlagen,
+    // „Zuhoeren heisst auch nachfragen“ — es schreibt nur einen Eintrag ins Fragen-Log, wie der Story-Modus.
     const lesend = new Set(BEREICHE.filter((b) => b.rolle === 'lesen').map((b) => b.id))
-    const falsch = [...WERKZEUG_RECHTE].filter(([, e]) => lesend.has(e.bereich) && !e.art.readOnlyHint).map(([n]) => n)
+    const falsch = [...WERKZEUG_RECHTE]
+      .filter(([n, e]) => lesend.has(e.bereich) && !e.art.readOnlyHint && !LESEN_MIT_BEITRAG.has(n))
+      .map(([n]) => n)
     expect(falsch).toEqual([])
+    expect(WERKZEUG_RECHTE.get('frage_stellen')?.bereich).toBe('nachschlagen')
   })
 
   it('das Recht eines Werkzeugs liegt nie ueber der Rolle seines Bereichs', () => {
@@ -55,9 +60,9 @@ describe('Zuschnitte', () => {
     expect(zuschnitt('alles').bereiche).toEqual(BEREICH_IDS)
   })
 
-  it('Vorgabe ist Redaktion, ohne Entfernen (E4, E2)', () => {
+  it('Vorgabe ist Redaktion; Entfernen nur in „Alles“ (E4, E2, Owner 20.12.)', () => {
     expect(VORGABE_ZUSCHNITT).toBe('redaktion')
-    expect(zuschnitt('redaktion').bereiche).not.toContain('entfernen')
+    for (const z of ZUSCHNITTE) expect(z.bereiche.includes('entfernen'), z.id).toBe(z.id === 'alles')
   })
 
   it('Redaktion traegt Schulung Tag 1, Schritt 6 (Startseite im Wir-Raum)', () => {

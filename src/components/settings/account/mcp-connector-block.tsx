@@ -14,7 +14,7 @@
 import { useState } from "react"
 import { Button, Input } from '@ks/ui'
 import { CopyRow } from "./mcp-copy-row"
-import { readApiError, type McpBlockProps } from "./mcp-key-types"
+import { readApiError, type McpNeuerSchluesselProps } from "./mcp-key-types"
 
 interface ConnectorCredentials {
   serverUrl: string
@@ -32,7 +32,7 @@ function isCredentials(value: unknown): value is ConnectorCredentials {
   )
 }
 
-export function McpConnectorBlock({ disabled, onWorkingChange, onError, onChanged }: McpBlockProps) {
+export function McpConnectorBlock({ disabled, onWorkingChange, onError, onChanged, bereiche }: McpNeuerSchluesselProps) {
   const [credentials, setCredentials] = useState<ConnectorCredentials | null>(null)
   const [label, setLabel] = useState("Claude-Konnektor")
 
@@ -43,7 +43,7 @@ export function McpConnectorBlock({ disabled, onWorkingChange, onError, onChange
       const response = await fetch("/api/account/mcp-key", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label, umfang: "voll" }),
+        body: JSON.stringify({ label, umfang: "voll", bereiche }),
       })
       if (!response.ok) throw new Error(await readApiError(response, "Erzeugen fehlgeschlagen"))
       const body: unknown = await response.json()
@@ -74,7 +74,7 @@ export function McpConnectorBlock({ disabled, onWorkingChange, onError, onChange
           aria-label="Name der Verbindung"
           placeholder="Name der Verbindung, z. B. Claude-Konnektor"
         />
-        <Button onClick={handleCreate} disabled={disabled || label.trim() === ""}>
+        <Button onClick={handleCreate} disabled={disabled || bereiche === null || label.trim() === ""}>
           Zugangsdaten für Konnektor erzeugen
         </Button>
       </div>
@@ -107,8 +107,8 @@ export function McpConnectorBlock({ disabled, onWorkingChange, onError, onChange
         <li>Speichern und den Konnektor im Gespräch über „+“ → Konnektoren einschalten.</li>
       </ol>
       <p className="text-xs text-muted-foreground">
-        Der Schlüssel handelt mit deinen vollen Rechten in allen deinen Bibliotheken. Gib ihn nicht weiter;
-        bei Verdacht oben in der Liste widerrufen.
+        Der Schlüssel handelt mit deinen Rechten in allen deinen Bibliotheken, aber nur in den oben gewählten
+        Bereichen. Gib ihn nicht weiter; bei Verdacht oben in der Liste widerrufen.
       </p>
     </div>
   )

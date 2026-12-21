@@ -93,7 +93,7 @@ export async function insertMcpAccountKey(args: {
   keyHash: string
   label: string
   umfang: McpKeyUmfang
-  /** `undefined` = kein Feld (alle Bereiche, wie bisher). */
+  /** `undefined` nur fuer Beleg-Schluessel; volle Schluessel tragen seit BR3 immer eine Auswahl. */
   bereiche?: BereichId[]
 }): Promise<void> {
   const userEmail = requireEmail(args.userEmail)
@@ -121,6 +121,16 @@ export async function findMcpAccountKeyDoc(
 ): Promise<McpAccountKeyDoc | null> {
   const col = await getCol()
   return col.findOne({ userEmail: requireEmail(userEmail), keyHash: requireHash(keyHash) })
+}
+
+/** Setzt die Bereiche EINES Keys (BR3); `false` = Eintrag nicht gefunden. */
+export async function updateMcpAccountKeyBereiche(userEmail: string, keyHash: string, bereiche: BereichId[]): Promise<boolean> {
+  const col = await getCol()
+  const result = await col.updateOne(
+    { userEmail: requireEmail(userEmail), keyHash: requireHash(keyHash) },
+    { $set: { bereiche, updatedAt: new Date().toISOString() } },
+  )
+  return result.matchedCount === 1
 }
 
 /** Widerruft EINEN Key (Eintrag entfernen). */
