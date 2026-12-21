@@ -72,7 +72,7 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
   neuen Werkzeuge schreiben mit den vollen Rechten des Besitzers.
   **Seit 2.131.0 (BR1)** prüft die Brücke die Rechte der Person je Werkzeug,
   siehe Nachtrag unten; **seit 2.139.0 (BR2)** trägt der Schlüssel
-  Aufgabenbereiche (Nachtrag unten), die Auswahl in „Mein Zugang“ folgt mit BR3.
+  Aufgabenbereiche (Nachtrag unten), seit BR3 in „Mein Zugang“ wählbar.
 - Automatische Bereinigung: `bestand_pruefen` meldet, der Mensch entscheidet.
 - Veröffentlichung setzen über `konfiguration_setzen`: bleibt bei
   `veroeffentlichung_setzen` (eigene Validierung, eigene Außenwirkung).
@@ -683,10 +683,37 @@ Auswahl hängt am Schlüssel.
   `werkzeuge`), `werkzeuge` nur noch die der aktiven Bereiche.
 - **Zuschnitte** als Vorauswahl: Nur lesen, Redaktion (Vorgabe neuer
   Schlüssel, E4: Nachschlagen, Aufnehmen, Dateien ordnen, Veröffentlichen),
-  Archivarbeit (Redaktion + Entfernen + Archivpflege), Alles.
+  Archivarbeit (Redaktion + Archivpflege), Alles. „Entfernen“ steht in
+  keinem Zuschnitt außer „Alles“ und wird bei Bedarf von Hand angehakt
+  (Owner 20.12.). `frage_stellen` liegt in Nachschlagen: Zuhören heißt auch
+  nachfragen (Owner 20.12.).
 - **Skills:** Jeder Repo-Skill, der Werkzeuge nennt, trägt oben
   `> braucht: …` mit seinen Bereichen. Riegel:
   `tests/unit/mcp/werkzeug-bereiche-riegel.test.ts` (ein Bereich je
   Werkzeug, lesender Bereich nur Lesendes, Stufe ≤ Rolle des Bereichs) und
   `tests/unit/mcp/skills-bereiche.test.ts` (unbekannte Werkzeugnamen,
   Bereiche der genannten Werkzeuge).
+
+## Nachtrag BR3 (20.12.2026): Zuschnitte in „Mein Zugang“ (Vorhaben 5)
+
+Werkzeugsatz 2.140.0: neu sind Oberfläche und Konto-API, dazu die
+Owner-Entscheide vom 20.12. (`frage_stellen` in Nachschlagen, Archivarbeit
+ohne Entfernen).
+
+- **„Was darf ein neuer Schlüssel?“** auf der Seite „Mein Zugang“ über den
+  beiden Wegen (Konnektor, Desktop-Erweiterung): je Bereich ein Kästchen mit
+  „darf …“ und „schlimmstenfalls …“, aufklappbar die Werkzeuge mit ihrem
+  Titel. Zuschnitte als Knöpfe; Vorgabe „Redaktion“ (E4). „Nachschlagen“ ist
+  fest an, „Entfernen“ aus und zeigt eingeschaltet einen Warnsatz.
+- **Katalog** `GET /api/account/mcp-key/bereiche` (`bereichs-katalog.ts`):
+  Texte aus `werkzeug-bereiche.ts`, Titel aus den Werkzeugen selbst
+  (eingesammelt beim Registrieren), also eine Quelle mit Brücke und
+  `bruecke_info`.
+- **Pflicht:** Ein neuer voller Schlüssel braucht eine Bereichsauswahl
+  (`POST /api/account/mcp-key`, `POST /api/account/mcp-extension`); ohne
+  Auswahl 400 statt stillem „Alles“. Bestand ohne Feld behält alle Bereiche
+  und steht in der Liste als „Alles (vor den Aufgabenbereichen erzeugt)“.
+- **Nachträglich ändern:** `PATCH /api/account/mcp-key/[keyId]` mit
+  `{ bereiche }`, in der Liste „Bereiche ändern“. Der Schlüssel bleibt
+  derselbe; Claude zeigt die neue Werkzeugliste nach dem Neuladen der
+  Verbindung.

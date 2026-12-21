@@ -46,7 +46,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const userEmail = user?.emailAddresses?.[0]?.emailAddress || ''
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
-    const body = (await request.json().catch(() => null)) as { label?: unknown } | null
+    const body = (await request.json().catch(() => null)) as { label?: unknown; bereiche?: unknown } | null
     const serverUrl = requireMcpServerUrl()
     const [rawManifest, proxySource] = await Promise.all([
       readFile(path.join(EXTENSION_DIR, 'manifest.json'), 'utf-8'),
@@ -56,7 +56,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     // Key erst NACH dem Einsammeln der Bundle-Teile — scheitert das Lesen,
     // entsteht kein verwaister Key.
     // Die Erweiterung ist die volle Bruecke — Beleg-Schluessel gibt es nur ueber ../mcp-key.
-    const apiKey = await createMcpAccountKey(userEmail, body?.label, 'voll')
+    // BR3: Bereiche sind Pflicht (Vorgabe in der UI: Redaktion).
+    const apiKey = await createMcpAccountKey(userEmail, body?.label, 'voll', body?.bereiche)
 
     const zip = new JSZip()
     zip.file('manifest.json', bakeManifest(rawManifest, serverUrl, apiKey))
