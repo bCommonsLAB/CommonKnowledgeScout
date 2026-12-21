@@ -9,6 +9,10 @@
  * als `reader`. Dazu je Library die Stufen, die die Person dort hat (wie die
  * Weiche sie prueft, `werkzeug-rechte.ts`).
  *
+ * BR6: Ein Co-Creator mit Zusatz Prozessbegleitung bleibt `rolle: co-creator`,
+ * bekommt die Stufe `einrichten` und das Feld `prozessbegleitung: true` —
+ * gefragt ueber dieselbe Pruefung wie die Weiche (`darfEinrichten`).
+ *
  * Slugs nur fuer eigene Libraries, wie bisher: `[[@slug/…]]` loest nur eigene
  * Libraries auf (`bestimmeSlugs` ueber `getUserLibraries`), und ein gleicher
  * Name einer geteilten Library soll den Slug einer eigenen nicht kippen.
@@ -16,6 +20,7 @@
 import 'server-only'
 import { bestimmeSlugs } from '@/lib/library-adresse/slug'
 import { LibraryService } from '@/lib/services/library-service'
+import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung'
 import type { Library } from '@/types/library'
 import { archivpflegeAktiv } from './archivpflege'
 import { BUERO_SPEICHERTYP } from './geraete-werkzeuge'
@@ -23,12 +28,15 @@ import type { LibraryStufe } from './werkzeug-rechte'
 
 export type ListenRolle = 'owner' | 'co-creator' | 'reader'
 
-/** Stufen je Rolle; `einrichten` hat bis zur Rolle „Prozessbegleitung“ nur der Owner. */
+/** Stufen je Rolle; `einrichten` hat ausser dem Owner nur die Prozessbegleitung (`STUFEN_PROZESSBEGLEITUNG`). */
 export const STUFEN_JE_ROLLE: Readonly<Record<ListenRolle, readonly LibraryStufe[]>> = {
   owner: ['lesen', 'mitgestalten', 'einrichten', 'owner'],
   'co-creator': ['lesen', 'mitgestalten'],
   reader: ['lesen'],
 }
+
+/** Co-Creator mit Zusatz Prozessbegleitung (BR6): redet mit und haelt den Rahmen, gibt nie Gast. */
+export const STUFEN_PROZESSBEGLEITUNG: readonly LibraryStufe[] = ['lesen', 'mitgestalten', 'einrichten']
 
 const SLUG_NUR_EIGENE = 'geteilte Library: [[@slug/…]] verweist nur auf eigene Libraries'
 
@@ -61,6 +69,15 @@ export async function bibliothekenDerPerson(userEmail: string) {
         ...(eintrag && eintrag.frueher.length > 0 ? { frueherSlugs: eintrag.frueher } : {}),
       }
     }),
-    ...geteilte.map((library) => ({ ...grunddaten(library, library.accessRole), slug: null, slugHerkunft: null, slugHinweis: SLUG_NUR_EIGENE })),
+    ...(await Promise.all(geteilte.map(async (library) => {
+      const begleitet = library.accessRole === 'co-creator' && (await darfEinrichten(library.id, userEmail))
+      return {
+        ...grunddaten(library, library.accessRole),
+        ...(begleitet ? { stufen: STUFEN_PROZESSBEGLEITUNG, prozessbegleitung: true } : {}),
+        slug: null,
+        slugHerkunft: null,
+        slugHinweis: SLUG_NUR_EIGENE,
+      }
+    }))),
   ]
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useLibraries } from '@ks/shell/react'
 import { useLibraryRole } from './use-library-role'
 
 /**
@@ -11,8 +12,11 @@ import { useLibraryRole } from './use-library-role'
  * Zugriffsanfrage). Bis 20.12.2026 galt hier jede Person mit der Library in
  * der Liste als Owner und sah Publizieren und Loeschen.
  *
- * - `isOwner`: Gastgeben/Begleiten (Graph-Voreinstellung, Beziehungen neu
- *   berechnen) — nur Owner.
+ * - `isOwner`: Gastgeben — nur Owner.
+ * - `darfEinrichten`: Begleiten (Graph-Voreinstellung, Beziehungen und
+ *   Berichte neu berechnen) — Owner und Prozessbegleitung (Co-Creator mit
+ *   Zusatz `prozessbegleitung` vom Server, BR6), wie `darfEinrichten` in
+ *   den Routen.
  * - `darfMitgestalten`: Mitreden (Publizieren, Loeschen, Status- und
  *   Sprachspalten) — Owner und Co-Creators, wie `isCoCreatorOrOwner` in den
  *   Routen `docs/publish`, `publish-bulk`, `docs/delete`.
@@ -21,8 +25,11 @@ import { useLibraryRole } from './use-library-role'
  */
 export function useIsLibraryOwner(libraryId?: string) {
   const { role, isMember, isLoading } = useLibraryRole(libraryId)
+  const libraries = useLibraries()
+  const begleitet = role === 'co-creator' && libraries.find((l) => l.id === libraryId)?.prozessbegleitung === true
   return {
     isOwner: role === 'owner',
+    darfEinrichten: role === 'owner' || begleitet,
     darfMitgestalten: isMember,
     isLoading,
   }

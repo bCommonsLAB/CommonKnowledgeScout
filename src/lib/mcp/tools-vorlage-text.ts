@@ -26,7 +26,8 @@ import { parseTemplate } from '@/lib/templates/template-parser'
 import { listTemplatesFromMongoDB, serializeTemplateToMarkdown } from '@/lib/templates/template-service-mongodb'
 import type { TemplateDocument } from '@/lib/templates/template-types'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
-import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireOwner, requireProvider } from './tool-shared'
+import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
+import { verlangeEinrichten } from '@/lib/repositories/library-prozessbegleitung'
 import { schreibeVorlage } from './vorlage-uebernahme'
 
 const NAME = z.string().min(1).max(120).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/, 'Name: Buchstaben, Ziffern, - _ . (ohne Leerzeichen, ohne .md)')
@@ -97,7 +98,7 @@ export function registerVorlageTextTools(server: McpServer): void {
         'Woerterbuchs werden bei der Transformation verworfen und als Befund gemeldet). In Feldbeschreibungen ausserdem: ' +
         '<<max:N>> (Liste, hinten gekuerzt + Befund), <<maxWoerter:N>> (Text, Befund) und berechnete Felder, deren Beschreibung mit = ' +
         'beginnt: =quellen("muster"), =zeilen("abschnitt", "text"), =quellenarten(wert: "muster"; …). Vorhandene Vorlage nur mit ' +
-        'ueberschreiben: true — immer der GANZE Text, kein Teil-Update; vorher vorlage_lesen. Nur der Owner. Bestehende ' +
+        'ueberschreiben: true — immer der GANZE Text, kein Teil-Update; vorher vorlage_lesen. Owner und Prozessbegleitung. Bestehende ' +
         'Transformationen aendern sich nicht, erst ein neuer Lauf. Nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
@@ -111,7 +112,7 @@ export function registerVorlageTextTools(server: McpServer): void {
       try {
         return await mitProtokoll({ werkzeug: 'vorlage_schreiben', libraryId, akteur: mcpUserEmail(), begruendung, pfad: name }, async () => {
           const userEmail = mcpUserEmail()
-          await requireOwner(userEmail, libraryId)
+          await verlangeEinrichten(libraryId, userEmail, 'Vorlagen schreiben')
           const { template, errors } = parseTemplate(inhalt, name)
           if (errors.length > 0) throw new Error(`Vorlage "${name}" laesst sich nicht lesen: ${errors.map((e) => e.message).join('; ')} — nichts geschrieben`)
           if ((template.metadata?.fields?.length ?? 0) === 0) throw new Error(`Vorlage "${name}" traegt kein Frontmatter-Feld — nichts geschrieben`)

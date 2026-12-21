@@ -43,6 +43,7 @@ import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
 import { Loader2, Trash2, Shield, Users, AlertCircle, Mail, Clock, CheckCircle2 } from "lucide-react"
 import type { LibraryRole } from "@/types/library-members"
 import { useMembersActions } from "@/components/settings/hooks/use-members-actions"
+import { ProzessbegleitungSchalter } from "@/components/settings/prozessbegleitung-schalter"
 
 interface MembersListProps {
   libraryId: string
@@ -57,6 +58,7 @@ export function MembersList({ libraryId }: MembersListProps) {
     members,
     loading,
     error,
+    loadMembers,
     isDialogOpen,
     setIsDialogOpen,
     newMemberEmail,
@@ -255,6 +257,8 @@ export function MembersList({ libraryId }: MembersListProps) {
                         Moderator
                       </Badge>
                     )}
+                    {/* BR6: Zusatz an aktiven Co-Creators, nur der Owner sieht diese Liste. */}
+                    <ProzessbegleitungSchalter libraryId={libraryId} member={member} onGeaendert={loadMembers} />
                   </TableCell>
                   <TableCell>
                     {member.status === 'active' ? (

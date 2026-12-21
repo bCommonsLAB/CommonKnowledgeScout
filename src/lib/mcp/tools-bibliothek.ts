@@ -29,7 +29,8 @@ import { registerSpeicherVerbindungenTools } from './tools-speicher-verbindungen
 import { LibraryService } from '@/lib/services/library-service'
 import { hatSpeicherVerbindung } from '@/lib/storage/server-provider-wurzel'
 import { diagnoseVerzeichnis } from './bibliothek-zielordner'
-import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireOwner, requireProvider } from './tool-shared'
+import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
+import { verlangeEinrichten } from '@/lib/repositories/library-prozessbegleitung'
 import { uebernimmAusDatei, uebernimmAusLibrary } from './vorlage-uebernahme'
 
 export function registerBibliothekTools(server: McpServer): void {
@@ -122,9 +123,9 @@ export function registerBibliothekTools(server: McpServer): void {
           if (Boolean(vonLibraryId) === Boolean(datei)) throw new Error('Genau eines angeben: vonLibraryId ODER datei')
           if (namen && !vonLibraryId) throw new Error('namen gilt nur mit vonLibraryId')
           const userEmail = mcpUserEmail()
-          await requireOwner(userEmail, libraryId)
+          await verlangeEinrichten(libraryId, userEmail, 'Vorlagen übernehmen')
           if (vonLibraryId) {
-            await requireOwner(userEmail, vonLibraryId)
+            await verlangeEinrichten(vonLibraryId, userEmail, 'Vorlagen aus einer anderen Library übernehmen')
             const zeilen = await uebernimmAusLibrary({ vonLibraryId, zielLibraryId: libraryId, userEmail, namen, ueberschreiben: ueberschreiben === true })
             return jsonResult({ ok: zeilen.every((z) => !('fehler' in z)), zeilen })
           }

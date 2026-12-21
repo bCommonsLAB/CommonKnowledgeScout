@@ -386,7 +386,7 @@ export function GalleryRoot({
     sortByColumn: tableSortForApi,
     starred: onlyStarredActive,
   })
-  const { isOwner, darfMitgestalten } = useIsLibraryOwner(libraryId)
+  const { darfEinrichten, darfMitgestalten } = useIsLibraryOwner(libraryId)
 
   // Prioritaets-Indikator-Sortierung nur anbieten, wenn die geladenen Docs das
   // persistierte Feld tragen (Klimamassnahmen-Feature) — sonst ist der Toggle
@@ -554,11 +554,12 @@ export function GalleryRoot({
   }, [allGraphDocs.docs, anyEngagementFilterActive, matchesEngagementFilters])
 
   // Owner speichert die aktuelle Graph-Einstellung als Library-Default
-  // (config.chat.gallery.graph). Gilt fuer ALLE Nutzer der Library -> nur Owner.
+  // (config.chat.gallery.graph). Gilt fuer ALLE Nutzer der Library -> Begleiten
+  // (Owner und Prozessbegleitung, BR6).
   // chat wird serverseitig flach gemergt -> die VOLLSTAENDIGE gallery senden,
   // damit detailViewType/facets nicht verloren gehen.
   const handleSaveGraphDefault = React.useCallback(async (nextGraph: import('@ks/contracts').GalleryGraphConfig) => {
-    if (!libraryId || !activeLibrary || !isOwner) return
+    if (!libraryId || !activeLibrary || !darfEinrichten) return
     const existingGallery = (activeLibrary.config?.chat?.gallery ?? {}) as Record<string, unknown>
     const galleryPayload = { ...existingGallery, graph: nextGraph }
     const res = await instanz.fetch(`/api/libraries/${encodeURIComponent(libraryId)}`, {
@@ -575,7 +576,7 @@ export function GalleryRoot({
       ? ({ ...l, config: { ...l.config, chat: { ...l.config?.chat, gallery: galleryPayload } } } as typeof l)
       : l))
     toast({ title: t('gallery.graph.saved') })
-  }, [libraryId, activeLibrary, isOwner, sessionHeaders, setLibraries, libraries, t, instanz])
+  }, [libraryId, activeLibrary, darfEinrichten, sessionHeaders, setLibraries, libraries, t, instanz])
 
   // Dynamischer Platzhalter für das Suchfeld basierend auf den tatsächlich durchsuchten Feldern
   // Die Suche durchsucht: title, shortTitle + alle String/String[]-Facetten
@@ -1118,8 +1119,8 @@ export function GalleryRoot({
                 onOpenDocument={handleOpenDocument}
                 fieldLabels={facetFieldLabels}
                 libraryId={libraryId || undefined}
-                onSaveDefault={isOwner ? handleSaveGraphDefault : undefined}
-                canManageRelations={isOwner}
+                onSaveDefault={darfEinrichten ? handleSaveGraphDefault : undefined}
+                canManageRelations={darfEinrichten}
               />
             </Suspense>
           )}

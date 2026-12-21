@@ -39,7 +39,7 @@ vi.mock('@/lib/templates/template-import-export', () => ({
 import { DELETE, GET, POST, PUT } from '@/app/api/templates/route'
 import { POST as importieren } from '@/app/api/templates/import/route'
 import { POST as exportieren } from '@/app/api/templates/export/route'
-import { CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
+import { BEGLEITUNG, CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
 
 const FREMD = 'fremd@example.org'
 const URL_BASIS = 'http://localhost/api/templates'
@@ -73,9 +73,14 @@ beforeEach(async () => {
   await rollenAnlegen()
 })
 
-describe('Vorlagen schreiben: nur Stufe einrichten (Owner)', () => {
+describe('Vorlagen schreiben: nur Stufe einrichten (Owner und Prozessbegleitung, BR6)', () => {
   it.each(SCHREIBEN)('%s: Owner darf', async (_name, aufruf) => {
     anmelden(OWNER)
+    expect((await aufruf()).status).toBe(200)
+  })
+
+  it.each(SCHREIBEN)('%s: Prozessbegleitung darf', async (_name, aufruf) => {
+    anmelden(BEGLEITUNG)
     expect((await aufruf()).status).toBe(200)
   })
 

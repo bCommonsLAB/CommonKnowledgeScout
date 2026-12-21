@@ -143,7 +143,7 @@ export function VirtualizedItemsView({
 }: VirtualizedItemsViewProps) {
   const { t, locale } = useTranslation()
   const { openDocument } = useGalleryNavigation()
-  const { isOwner, darfMitgestalten } = useIsLibraryOwner(libraryId)
+  const { darfEinrichten, darfMitgestalten } = useIsLibraryOwner(libraryId)
   const { isSignedIn, isMember } = useLibraryRole(libraryId)
   // Liefert die aktuell sichtbaren fileIds fuer Bulk-Counts.
   const visibleFileIds = React.useMemo(
@@ -643,7 +643,7 @@ export function VirtualizedItemsView({
                                 onChanged={onPublishChanged}
                               />
                               {/* Quelle A: ausgehende Beziehungen DIESER Maßnahme neu berechnen */}
-                              {relationsEnabled && isOwner && (
+                              {relationsEnabled && darfEinrichten && (
                                 <DocRelationsButton
                                   doc={doc}
                                   libraryId={libraryId}
@@ -730,7 +730,7 @@ export function VirtualizedItemsView({
             pendingFields={getSumPlaceholderFields(libraryDetailViewType)}
             libraryId={libraryId}
             showReport={isMember}
-            canManageReport={isOwner}
+            canManageReport={darfEinrichten}
           />
         </div>
       )}

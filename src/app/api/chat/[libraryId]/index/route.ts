@@ -4,10 +4,11 @@ import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getVectorSearchIndexDefinition, getVectorCollectionName, VECTOR_SEARCH_INDEX_NAME, clearVectorSearchIndexCache } from '@/lib/repositories/vector-repo'
 import { dropVectorIndex, ensureVectorIndex, HINWEIS_EXAKTE_SUCHE, vektorSuchArt } from '@/lib/repositories/vector-index-verwaltung'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
+import { einrichtenRechtAntwort } from '@/lib/library-access/einrichten-recht'
 
 /**
  * DELETE /api/chat/[libraryId]/index
- * Löscht den Vector Search Index für die Library.
+ * Löscht den Vector Search Index für die Library. Stufe einrichten (BR6).
  * Der Index kann anschließend mit POST neu erstellt werden.
  */
 export async function DELETE(
@@ -23,6 +24,10 @@ export async function DELETE(
     if (!userId || !userEmail) {
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
+
+    // BR6: Index loeschen ist Begleiten (Stufe einrichten); vorher reichte Lesezugang.
+    const verweigert = await einrichtenRechtAntwort(userEmail, libraryId, 'Den Suchindex löschen')
+    if (verweigert) return verweigert
 
     // Library-Kontext laden
     const ctx = await loadLibraryChatContext(userEmail, libraryId)
@@ -92,6 +97,10 @@ export async function POST(
     if (!userId || !userEmail) {
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
+
+    // BR6: Index anlegen ist Begleiten (Stufe einrichten); vorher reichte Lesezugang.
+    const verweigert = await einrichtenRechtAntwort(userEmail, libraryId, 'Den Suchindex anlegen')
+    if (verweigert) return verweigert
 
     // Library-Kontext laden
     const ctx = await loadLibraryChatContext(userEmail, libraryId)

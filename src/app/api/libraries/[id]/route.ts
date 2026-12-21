@@ -10,6 +10,7 @@ import { pruefeMindestFreigabeAenderung } from '@/lib/freigabe/freigabe-auftrag'
 import { grundGegenSpeichertyp } from '@/lib/storage/supported-types';
 import { getAuthCapabilities } from '@/lib/auth/capabilities';
 import { OriginalEinstellungFehler, pruefeOriginalLibraryConfig } from '@/lib/originale/originale';
+import { begleitungsSperre, ladePatchZiel } from '@/lib/library-access/einrichten-patch';
 
 /**
  * E16/F1: Prueft `mindestFreigabe`, wenn der Aufruf sie mitschickt. Antwort 400
@@ -242,7 +243,12 @@ export async function PUT(
 
 /**
  * PATCH /api/libraries/[id]
- * Aktualisiert teilweise eine vorhandene Bibliothek anhand ihrer ID
+ * Aktualisiert teilweise eine vorhandene Bibliothek anhand ihrer ID.
+ *
+ * BR6: Der Owner darf alles. Die Prozessbegleitung (Co-Creator mit Zusatz)
+ * darf nur Felder der Stufe `einrichten` aendern (`einrichten-felder.ts`);
+ * Owner-Felder → 403 mit den Feldnamen. Gespeichert wird immer im Dokument
+ * des Owners (`ladePatchZiel`).
  */
 export async function PATCH(
   request: NextRequest,
@@ -333,16 +339,11 @@ export async function PATCH(
       if (typGrund) return NextResponse.json({ error: typGrund }, { status: 400 });
     }
 
-    // Bibliotheken des Benutzers laden
+    // Library des Owners (eigene) oder — fuer die Prozessbegleitung — aus dem Dokument des Owners.
     const libraryService = LibraryService.getInstance();
-    const libraries = await libraryService.getUserLibraries(userEmail);
-    
-    // Gesuchte Bibliothek finden
-    const existingLibrary = libraries.find(lib => lib.id === libraryId);
-    
-    if (!existingLibrary) {
-      return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 });
-    }
+    const ziel = await ladePatchZiel(userEmail, libraryId);
+    if ('antwort' in ziel) return ziel.antwort;
+    const existingLibrary = ziel.library;
     
     // E16/F1: Mindest-Freigabe auf dem Server pruefen (bekannt, „intern" erst ab F3).
     const freigabeFehler = mindestFreigabeFehler(existingLibrary.config, patchData.config);
@@ -410,11 +411,15 @@ export async function PATCH(
       config: updatedConfig,
     };
     if (storageConnectionId === undefined) delete updatedLibrary.storageConnectionId;
+
+    // BR6: Prozessbegleitung aendert keine Owner-Felder — laut abgelehnt, nicht still weggelassen.
+    const sperre = begleitungsSperre(ziel, updatedLibrary);
+    if (sperre) return sperre;
     
     console.log(`[API] Rufe updateLibrary auf...`);
     
-    // Bibliothek aktualisieren
-    const success = await libraryService.updateLibrary(userEmail, updatedLibrary);
+    // Bibliothek aktualisieren (im Dokument des Owners)
+    const success = await libraryService.updateLibrary(ziel.speicherEmail, updatedLibrary);
     
     if (!success) {
       return NextResponse.json({ error: 'Fehler beim Aktualisieren der Bibliothek' }, { status: 500 });
