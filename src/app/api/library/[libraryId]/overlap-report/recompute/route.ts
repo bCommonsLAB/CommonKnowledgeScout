@@ -1,7 +1,7 @@
 import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
-import { isLibraryOwner } from '@/lib/repositories/library-members-repo'
+import { einrichtenRechtAntwort } from '@/lib/library-access/einrichten-recht'
 import { enqueueOverlapReportJob } from '@/lib/external-jobs/enqueue-overlap-report'
 import { ExternalJobsWorker } from '@/lib/external-jobs-worker'
 import { FileLogger } from '@/lib/debug/logger'
@@ -37,8 +37,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const userEmail = getPreferredUserEmail(user)
     if (!userEmail) return NextResponse.json({ error: 'Benutzer-E-Mail nicht verfügbar' }, { status: 403 })
 
-    const allowed = await isLibraryOwner(libraryId, userEmail)
-    if (!allowed) return NextResponse.json({ error: 'Nur der Owner darf den Bericht berechnen' }, { status: 403 })
+    // BR6: Stufe einrichten — Owner oder Prozessbegleitung.
+    const verweigert = await einrichtenRechtAntwort(userEmail, libraryId, 'Den Überschneidungs-Bericht berechnen')
+    if (verweigert) return verweigert
 
     let body: RecomputeBody = {}
     try {

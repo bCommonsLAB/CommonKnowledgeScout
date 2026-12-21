@@ -16,7 +16,7 @@ vi.mock('@/lib/geraete/fern-rechte', () => ({
   libraryMitRecht: async (recht: FernRecht, userEmail: string) => {
     const rolle = h.rollen.get(userEmail)
     if (!rolle) return null
-    if (recht === 'library-mitgestalten') return rolle === 'owner' || rolle === 'co-creator' ? LIB : null
+    if (recht === 'library-mitgestalten') return ['owner', 'co-creator', 'begleitung'].includes(rolle) ? LIB : null
     return LIB
   },
 }))
@@ -26,10 +26,17 @@ vi.mock('@/lib/services/library-service', () => ({
 vi.mock('@/lib/repositories/library-members-repo', () => ({
   getActiveMemberRole: async (_id: string, userEmail: string) => {
     const rolle = h.rollen.get(userEmail)
+    if (rolle === 'begleitung') return 'co-creator'
     return rolle === 'reader' || rolle === 'owner' || rolle === undefined ? null : rolle
   },
 }))
-vi.mock('@/lib/repositories/library-geteilter-zugang', () => ({ geteilterZugang: async () => ({ moeglich: () => true }) }))
+vi.mock('@/lib/repositories/library-geteilter-zugang', () => ({
+  geteilterZugang: async () => ({ moeglich: () => true, begleitet: async (_id: string, userEmail: string) => h.rollen.get(userEmail) === 'begleitung' }),
+}))
+// BR6: dieselbe Regel wie `darfEinrichten` — Owner oder Co-Creator mit Zusatz.
+vi.mock('@/lib/repositories/library-prozessbegleitung', () => ({
+  darfEinrichten: async (_id: string, userEmail: string) => ['owner', 'begleitung'].includes(h.rollen.get(userEmail) ?? ''),
+}))
 
 import { libraryMitStufe } from '@/lib/mcp/werkzeug-rechte-pruefen'
 
@@ -39,6 +46,7 @@ beforeEach(() => {
   h.rollen.set('cc@example.org', 'co-creator')
   h.rollen.set('mod@example.org', 'moderator')
   h.rollen.set('leserin@example.org', 'reader')
+  h.rollen.set('begleitung@example.org', 'begleitung')
 })
 
 describe('Leserin', () => {
@@ -53,15 +61,25 @@ describe('Co-Creator', () => {
   it('gestaltet mit, richtet aber nicht ein', async () => {
     await expect(libraryMitStufe('mitgestalten', 'cc@example.org', 'lib', 'dokument_publizieren')).resolves.toBe(LIB)
     await expect(libraryMitStufe('einrichten', 'cc@example.org', 'lib', 'konfiguration_setzen'))
-      .rejects.toThrow(/konfiguration_setzen braucht .* „einrichten“ .* derzeit beim Owner\. Deine Rolle dort: Co-Creator\./)
+      .rejects.toThrow(/konfiguration_setzen braucht .* „einrichten“ .* das dürfen Owner und Prozessbegleitung\. Deine Rolle dort: Co-Creator\./)
     await expect(libraryMitStufe('owner', 'cc@example.org', 'lib', 'adresse_setzen')).rejects.toThrow(/das darf nur der Owner\. Deine Rolle dort: Co-Creator/)
   })
 })
 
+describe('Co-Creator mit Prozessbegleitung (BR6)', () => {
+  it('gestaltet mit und richtet ein, gibt aber nie Gast', async () => {
+    await expect(libraryMitStufe('mitgestalten', 'begleitung@example.org', 'lib', 'datei_anlegen')).resolves.toBe(LIB)
+    await expect(libraryMitStufe('einrichten', 'begleitung@example.org', 'lib', 'vorlage_schreiben')).resolves.toBe(LIB)
+    await expect(libraryMitStufe('owner', 'begleitung@example.org', 'lib', 'adresse_setzen'))
+      .rejects.toThrow(/das darf nur der Owner\. Deine Rolle dort: Co-Creator mit Prozessbegleitung\./)
+  })
+})
+
 describe('Moderator', () => {
-  it('kommt in BR1 nur durch lesen (die Prozessbegleitung kommt spaeter)', async () => {
+  it('kommt nur durch lesen — Moderation bekommt einrichten nicht (BR6)', async () => {
     await expect(libraryMitStufe('lesen', 'mod@example.org', 'lib', 'fragen_log')).resolves.toBe(LIB)
     await expect(libraryMitStufe('mitgestalten', 'mod@example.org', 'lib', 'fragen_log')).rejects.toThrow(/Deine Rolle dort: Moderator\./)
+    await expect(libraryMitStufe('einrichten', 'mod@example.org', 'lib', 'konfiguration_setzen')).rejects.toThrow(/Deine Rolle dort: Moderator\./)
   })
 })
 

@@ -15,6 +15,13 @@ vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({ protokolliereAktio
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: { getInstance: () => ({ isOwner: h.isOwner, updateLibrary: h.updateLibrary }) },
 }))
+// BR6: Stufe einrichten; gespeichert wird im Dokument des Owners.
+vi.mock('@/lib/repositories/library-prozessbegleitung', () => ({
+  verlangeEinrichten: async () => {
+    if (!(await h.isOwner())) throw new Error('Die Texte der Library übersetzen gehört zum Begleiten — das dürfen der Owner und die Prozessbegleitung.')
+  },
+  speicherEmailFuerEinrichten: async (_id: string, email: string) => email,
+}))
 vi.mock('@/lib/chat/common/translate-text-map', () => ({ translateTextMap: h.translate }))
 vi.mock('@/lib/mcp/tool-shared', async () => {
   const { z } = await import('zod')
@@ -119,9 +126,9 @@ describe('bibliothek_texte_uebersetzen', () => {
     expect(cfg.chat.localized).toEqual({ fr: { placeholder: 'Ask [fr]' } })
   })
 
-  it('nur Owner; ohne Zielsprache ein Fehler mit dem Weg', async () => {
+  it('nur mit Stufe einrichten; ohne Zielsprache ein Fehler mit dem Weg', async () => {
     h.isOwner.mockResolvedValueOnce(false)
-    expect((await rufe({ libraryId: 'lib-1', begruendung: 'Test' })).fehler).toMatch(/Nur Owner/)
+    expect((await rufe({ libraryId: 'lib-1', begruendung: 'Test' })).fehler).toMatch(/Owner und die Prozessbegleitung/)
     expect((await rufe({ libraryId: 'lib-1', zielsprachen: ['en'], quellsprache: 'en', begruendung: 'Test' })).fehler).toMatch(/Keine Zielsprache/)
   })
 })

@@ -19,6 +19,7 @@
  */
 
 import type { StorageConfig } from '@/types/library'
+import { originalKurz, originalSichtAusMeta, type OriginalSicht } from './lesersicht-original'
 
 /** Nur die Veroeffentlichung der Library-Konfiguration — mehr braucht die Adresse nicht. */
 export type VeroeffentlichungsSicht = Pick<StorageConfig, 'publicPublishing'> | undefined
@@ -44,6 +45,8 @@ export interface Lesersicht {
   folien: Folien | null
   galerieBilder: number
   upsertedAt: string | null
+  /** Original und Fundstelle, wie Buch- und Sitzungsansicht sie zeigen (Welle Q2-Sichtbarkeit). */
+  original: OriginalSicht
   /** Formen, die die Lesersicht nicht deuten konnte — nie still. */
   hinweise: string[]
 }
@@ -109,6 +112,7 @@ export function lesersichtAusMeta(doc: Record<string, unknown>): Lesersicht {
     folien,
     galerieBilder: Array.isArray(galerieRoh) ? galerieRoh.length : 0,
     upsertedAt: alsText(doc['upsertedAt']),
+    original: originalSichtAusMeta(meta),
     hinweise,
   }
 }
@@ -119,6 +123,8 @@ export function lesersichtKurz(meta: Record<string, unknown>): {
   anhaenge: number
   folienMitAdresse: number | null
   folienAnzahl: number | null
+  originalOeffnen: boolean
+  fundstelle: boolean
 } {
   const { folien } = folienAusMeta(meta)
   return {
@@ -126,6 +132,7 @@ export function lesersichtKurz(meta: Record<string, unknown>): {
     anhaenge: anhaengeAusMeta(meta).length,
     folienMitAdresse: folien ? folien.mitAdresse : null,
     folienAnzahl: folien ? folien.anzahl : null,
+    ...originalKurz(meta),
   }
 }
 

@@ -24,6 +24,7 @@ import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import type { McpKeyUmfang } from '@/lib/mcp/key-umfang'
+import type { BereichId } from '@/lib/mcp/werkzeug-bereiche'
 
 export interface McpAccountKeyDoc {
   userEmail: string
@@ -33,6 +34,8 @@ export interface McpAccountKeyDoc {
   label?: string
   /** Fehlt bei Eintraegen vor dem 06.12.2026 (= voll, siehe `key-umfang.ts`). */
   umfang?: McpKeyUmfang
+  /** Aufgabenbereiche (BR2); fehlt = alle Bereiche (Bestand, siehe `key-umfang.ts`). */
+  bereiche?: BereichId[]
   createdAt: string
   updatedAt: string
 }
@@ -90,13 +93,19 @@ export async function insertMcpAccountKey(args: {
   keyHash: string
   label: string
   umfang: McpKeyUmfang
+  /** `undefined` nur fuer Beleg-Schluessel; volle Schluessel tragen seit BR3 immer eine Auswahl. */
+  bereiche?: BereichId[]
 }): Promise<void> {
   const userEmail = requireEmail(args.userEmail)
   const keyHash = requireHash(args.keyHash)
   await ensureIndexes()
   const col = await getCol()
   const now = new Date().toISOString()
-  await col.insertOne({ userEmail, keyHash, label: args.label, umfang: args.umfang, createdAt: now, updatedAt: now })
+  await col.insertOne({
+    userEmail, keyHash, label: args.label, umfang: args.umfang,
+    ...(args.bereiche === undefined ? {} : { bereiche: args.bereiche }),
+    createdAt: now, updatedAt: now,
+  })
 }
 
 /** Alle Key-Eintraege eines Accounts, aelteste zuerst. */
@@ -112,6 +121,16 @@ export async function findMcpAccountKeyDoc(
 ): Promise<McpAccountKeyDoc | null> {
   const col = await getCol()
   return col.findOne({ userEmail: requireEmail(userEmail), keyHash: requireHash(keyHash) })
+}
+
+/** Setzt die Bereiche EINES Keys (BR3); `false` = Eintrag nicht gefunden. */
+export async function updateMcpAccountKeyBereiche(userEmail: string, keyHash: string, bereiche: BereichId[]): Promise<boolean> {
+  const col = await getCol()
+  const result = await col.updateOne(
+    { userEmail: requireEmail(userEmail), keyHash: requireHash(keyHash) },
+    { $set: { bereiche, updatedAt: new Date().toISOString() } },
+  )
+  return result.matchedCount === 1
 }
 
 /** Widerruft EINEN Key (Eintrag entfernen). */

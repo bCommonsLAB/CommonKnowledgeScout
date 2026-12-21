@@ -21,11 +21,13 @@
  */
 
 import type { McpKeyUmfang } from './key-umfang'
+import { BEREICH_IDS, type BereichId } from './werkzeug-bereiche'
 
 export type McpAuthFailure = 'not_configured' | 'missing_token' | 'invalid_token' | 'scope_denied'
 
 export type McpAuthCheck =
-  | { ok: true; userEmail: string; umfang: McpKeyUmfang }
+  /** `bereiche`: Aufgabenbereiche des Schluessels (BR2); Legacy-Env-Key = alle. */
+  | { ok: true; userEmail: string; umfang: McpKeyUmfang; bereiche: BereichId[] }
   | { ok: false; reason: McpAuthFailure }
 
 /** Liest das Bearer-Token aus einem Authorization-Header (Schema case-insensitiv). */
@@ -48,7 +50,7 @@ export function checkMcpAuth(args: {
   const token = readBearerToken(args.authorizationHeader)
   if (token === null) return { ok: false, reason: 'missing_token' }
   if (token !== key) return { ok: false, reason: 'invalid_token' }
-  return { ok: true, userEmail, umfang: 'voll' }
+  return { ok: true, userEmail, umfang: 'voll', bereiche: [...BEREICH_IDS] }
 }
 
 /** Pruefung gegen die Prozess-Umgebung (nur Legacy-Env-Key, sync). */
@@ -81,14 +83,14 @@ export async function checkMcpRequestAuthWithAccountKeys(
     // Legacy-Pfad: der Env-Key handelt als MCP_USER_EMAIL — ohne die Email
     // ist er unbrauchbar (kein stiller Default-User).
     if (envEmail === '') return { ok: false, reason: 'not_configured' }
-    return erlaubt.includes('voll') ? { ok: true, userEmail: envEmail, umfang: 'voll' } : { ok: false, reason: 'scope_denied' }
+    return erlaubt.includes('voll') ? { ok: true, userEmail: envEmail, umfang: 'voll', bereiche: [...BEREICH_IDS] } : { ok: false, reason: 'scope_denied' }
   }
 
   const { resolveMcpAccountKey } = await import('./account-key-service')
   const inhaber = await resolveMcpAccountKey(token)
   if (inhaber === null) return { ok: false, reason: 'invalid_token' }
   if (!erlaubt.includes(inhaber.umfang)) return { ok: false, reason: 'scope_denied' }
-  return { ok: true, userEmail: inhaber.userEmail, umfang: inhaber.umfang }
+  return { ok: true, userEmail: inhaber.userEmail, umfang: inhaber.umfang, bereiche: inhaber.bereiche }
 }
 
 const FAILURE_RESPONSES: Record<McpAuthFailure, { status: number; error: string }> = {

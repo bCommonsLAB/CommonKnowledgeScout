@@ -123,3 +123,41 @@ export const moderatorGroup: SidebarNavGroup = {
     { title: "Zugriffsanfragen", href: "/settings/public/access-requests" },
   ],
 }
+
+/**
+ * Vorhaben 5, BR6: Seiten fuer die Prozessbegleitung (Co-Creator mit Zusatz,
+ * Rolle vom Server: `accessRole` + `prozessbegleitung` aus GET /api/libraries).
+ * Nur Begleiten (Stufe `einrichten`): Galerie, Chat-Regeln, Suche, Extraktion,
+ * DIVA, Agentensicht; dazu „Fragen & Antworten“ (Mitreden). Library-Grundlagen,
+ * Speicher, Verarbeitung (Secretary-Zugang), Wartung, Personen und
+ * Veroeffentlichen bleiben beim Owner — diese Seiten zeigen einen gesperrten
+ * Hinweis. Die Routen pruefen selbst (`darfEinrichten`, `einrichten-felder.ts`).
+ */
+export const begleitungGroup: SidebarNavGroup = {
+  id: "begleitung",
+  title: "Prozessbegleitung",
+  description: "Den Rahmen halten: Themen, Regeln, Vorlagen und Suche — damit alle gut miteinander reden können.",
+  items: [
+    { title: "Explore", href: "/settings/explore" },
+    { title: "Story", href: "/settings/story" },
+    { title: "Fragen & Antworten", href: "/settings/story/fragen" },
+    {
+      title: "Erweitert",
+      href: "/settings/advanced/suche-ki",
+      children: [
+        { title: "Suche & KI", href: "/settings/advanced/suche-ki" },
+        { title: "Extraktion", href: "/settings/advanced/extraktion" },
+        { title: "DIVA", href: "/settings/advanced/diva" },
+        { title: "Agentensicht", href: "/settings/advanced/agentensicht" },
+      ],
+    },
+  ],
+}
+
+/** Darf die Prozessbegleitung diese Einstellungsseite bearbeiten? Persoenliche Seiten („Mein Konto“) immer. */
+export function seiteFuerBegleitung(pathname: string): boolean {
+  if (pathname === "/settings" || pathname === "/settings/account" || pathname.startsWith("/settings/account/")) return true
+  const erlaubt = (items: SidebarNavItem[]): boolean =>
+    items.some(i => i.href === pathname || erlaubt(i.children ?? []))
+  return erlaubt(begleitungGroup.items)
+}

@@ -1,7 +1,7 @@
 import { auth, currentUser } from '@/lib/auth/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
-import { isLibraryOwner } from '@/lib/repositories/library-members-repo'
+import { einrichtenRechtAntwort } from '@/lib/library-access/einrichten-recht'
 import { enqueueDocRelationsJob } from '@/lib/external-jobs/enqueue-doc-relations'
 import { LibraryService } from '@/lib/services/library-service'
 import { findDocs } from '@/lib/repositories/vector-repo'
@@ -50,8 +50,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     // Bewusst NUR Owner: der Beziehungs-Recompute ist ein teurer, komplexer
     // Batch-LLM-Lauf und soll nur vom Eigentuemer angestossen werden.
-    const allowed = await isLibraryOwner(libraryId, userEmail)
-    if (!allowed) return NextResponse.json({ error: 'Nur der Owner darf Beziehungen neu berechnen' }, { status: 403 })
+    // BR6: Stufe einrichten — Owner oder Prozessbegleitung.
+    const verweigert = await einrichtenRechtAntwort(userEmail, libraryId, 'Die Beziehungen neu berechnen')
+    if (verweigert) return verweigert
 
     let body: RecomputeBody = {}
     try {

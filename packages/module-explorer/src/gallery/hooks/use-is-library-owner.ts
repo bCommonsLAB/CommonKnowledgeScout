@@ -1,41 +1,36 @@
 'use client'
 
-import { useMemo } from 'react'
 import { useLibraries } from '@ks/shell/react'
-import { useGalleryViewer } from '../contexts/gallery-viewer-context'
+import { useLibraryRole } from './use-library-role'
 
 /**
- * Hook zur Prüfung, ob der aktuelle User Owner einer bestimmten Library ist
- * 
- * @param libraryId Die Library-ID, die geprüft werden soll
- * @returns Object mit:
- * - isOwner: boolean - true wenn User Owner der Library ist
- * - isLoading: boolean - true wenn Auth-Status noch geladen wird
+ * Rechte des aktuellen Users in einer Library fuer die Knoepfe der Galerie.
+ *
+ * Quelle ist die Rolle vom Server (`accessRole` aus `GET /api/libraries`,
+ * gelesen ueber `useLibraryRole`), nicht die blosse Tatsache, dass die Library
+ * in der Liste steht: Dort stehen seit E14 auch Leserinnen (freigegebene
+ * Zugriffsanfrage). Bis 20.12.2026 galt hier jede Person mit der Library in
+ * der Liste als Owner und sah Publizieren und Loeschen.
+ *
+ * - `isOwner`: Gastgeben — nur Owner.
+ * - `darfEinrichten`: Begleiten (Graph-Voreinstellung, Beziehungen und
+ *   Berichte neu berechnen) — Owner und Prozessbegleitung (Co-Creator mit
+ *   Zusatz `prozessbegleitung` vom Server, BR6), wie `darfEinrichten` in
+ *   den Routen.
+ * - `darfMitgestalten`: Mitreden (Publizieren, Loeschen, Status- und
+ *   Sprachspalten) — Owner und Co-Creators, wie `isCoCreatorOrOwner` in den
+ *   Routen `docs/publish`, `publish-bulk`, `docs/delete`.
+ *
+ * Nur fuer das Ein- und Ausblenden; die Routen pruefen selbst.
  */
 export function useIsLibraryOwner(libraryId?: string) {
-  // Betrachter hereingereicht statt bei Clerk erfragt (siehe use-library-role).
-  const { isLoaded, isSignedIn } = useGalleryViewer()
+  const { role, isMember, isLoading } = useLibraryRole(libraryId)
   const libraries = useLibraries()
-
-  const isOwner = useMemo(() => {
-    // Wenn Auth noch nicht geladen oder User nicht angemeldet, ist er kein Owner
-    if (!isLoaded || !isSignedIn) {
-      return false
-    }
-
-    // Wenn keine Library-ID angegeben, ist User kein Owner
-    if (!libraryId) {
-      return false
-    }
-
-    // Prüfe ob Library in der Liste der Libraries des Users ist
-    // Wenn Library in Liste, ist User automatisch Owner
-    return libraries.some(lib => lib.id === libraryId)
-  }, [isLoaded, isSignedIn, libraryId, libraries])
-
+  const begleitet = role === 'co-creator' && libraries.find((l) => l.id === libraryId)?.prozessbegleitung === true
   return {
-    isOwner,
-    isLoading: !isLoaded,
+    isOwner: role === 'owner',
+    darfEinrichten: role === 'owner' || begleitet,
+    darfMitgestalten: isMember,
+    isLoading,
   }
 }
-

@@ -82,3 +82,20 @@ Befund im Code (2026-10-16):
   Default.
 - A4 des Speicher-Plans entfällt in seiner bisherigen Form und geht in diesem
   Plan auf.
+
+## Nachtrag 20.12.2026: Prozessbegleitung (Vorhaben 5, Welle BR6)
+
+Punkt 3 („Die Einstellungen der Library bleiben in allen Stufen beim Owner“)
+wird geteilt: Einstellungen zum **Begleiten** (Stufe `einrichten`: Facetten,
+Chat- und Antwortregeln, Galerie-Texte, Vorlagen, Suchindex, Nachbarn und
+Berichte, Golden Set) darf neben dem Owner auch ein aktiver Co-Creator mit dem
+Zusatz **Prozessbegleitung** an seiner Mitgliedschaft
+(`LibraryMember.prozessbegleitung`). Owner-Entscheid 20.12.2026, Weg a: keine
+eigene Rolle, ein Zusatz. **Gastgeben** (Speicher, Zugänge, Adresse, öffentlich
+schalten, Website, Mindest-Freigabe, Instanzdaten, Personen) bleibt beim Owner.
+Moderation bekommt `einrichten` nicht. Den Zusatz vergibt nur der Owner. Eine
+Prüfstelle: `darfEinrichten` (`src/lib/repositories/library-prozessbegleitung.ts`)
+für Brücke, Werkzeuge und App-Routen; Feld-Einordnung der Einstellungs-Route in
+`src/lib/library-access/einrichten-felder.ts`. Erklärt in
+[`rollen-im-dialog`](../concepts/rollen-im-dialog.md).
+

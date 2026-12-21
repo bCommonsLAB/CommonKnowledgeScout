@@ -27,6 +27,7 @@ import { inStuecken, planeLibraryTexte } from '@/lib/library-texte/texte-planen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
+import { speicherEmailFuerEinrichten, verlangeEinrichten } from '@/lib/repositories/library-prozessbegleitung'
 
 /** Texte je Sprachmodell-Aufruf; darueber wird geteilt. */
 const STUECK = 60
@@ -55,7 +56,7 @@ export function registerBibliothekTexteUebersetzenTool(server: McpServer): void 
         'die Quellsprache (`quellsprache`, Sprache der Grundtexte) entfaellt als Ziel. Vorhandene Fassungen bleiben ' +
         'stehen, ausser `ueberschreiben: true`. `probelauf: true` nennt nur, was uebersetzt wuerde (kein Sprachmodell, ' +
         'nichts gespeichert). Ein Sprachmodell-Aufruf je Sprache (je 60 Texte einer); Antwort je Sprache mit Zahl ' +
-        'und Fehler. Nur Owner, nur nach Bestaetigung durch den Menschen.',
+        'und Fehler. Owner und Prozessbegleitung, nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         zielsprachen: z.array(z.enum(SUPPORTED_LOCALES)).min(1).max(SUPPORTED_LOCALES.length).optional()
@@ -71,7 +72,9 @@ export function registerBibliothekTexteUebersetzenTool(server: McpServer): void 
         return await mitProtokoll({ werkzeug: 'bibliothek_texte_uebersetzen', libraryId, akteur: mcpUserEmail(), begruendung }, async () => {
           const userEmail = mcpUserEmail()
           const service = LibraryService.getInstance()
-          if (!(await service.isOwner(userEmail, libraryId))) throw new Error('Nur Owner koennen die Texte der Library uebersetzen')
+          // BR6: Owner oder Prozessbegleitung; gespeichert wird im Dokument des Owners.
+          await verlangeEinrichten(libraryId, userEmail, 'Die Texte der Library übersetzen')
+          const speicherEmail = await speicherEmailFuerEinrichten(libraryId, userEmail)
           const library = await requireLibrary(userEmail, libraryId)
           const ziele = (zielsprachen ?? library.config?.translations?.targetLocales ?? []).filter((l) => l !== quellsprache)
           if (ziele.length === 0) {
@@ -115,7 +118,7 @@ export function registerBibliothekTexteUebersetzenTool(server: McpServer): void 
             const pruefung = validiereChatKonfiguration(chat)
             if (!pruefung.ok) throw new Error(formatiereChatKonfigurationFehler(pruefung.fehler))
           }
-          const ok = await service.updateLibrary(userEmail, {
+          const ok = await service.updateLibrary(speicherEmail, {
             ...library,
             config: { ...library.config, ...(pub ? { publicPublishing: pub } : {}), ...(chat ? { chat } : {}) },
           })

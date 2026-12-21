@@ -20,6 +20,7 @@ import {
   toBuiltinTemplateDocument,
 } from '@/lib/templates/default-templates'
 import { TemplateIntegrityError } from '@/lib/templates/template-integrity'
+import { vorlagenRechtAntwort } from '@/lib/templates/vorlagen-recht'
 
 /**
  * Mappt einen Konsistenz-Contract-Verstoss auf HTTP 422 und einen Konflikt mit
@@ -78,6 +79,9 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    const verweigert = await vorlagenRechtAntwort('lesen', userEmail, libraryId)
+    if (verweigert) return verweigert
+
     // TODO: Admin-Check implementieren
     const isAdmin = false
     
@@ -125,6 +129,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const verweigert = await vorlagenRechtAntwort('einrichten', userEmail, libraryId)
+    if (verweigert) return verweigert
 
     // F11: Reservierte Standard-Vorlagen-Namen sind nicht ueberschreibbar
     if (isBuiltinDefaultTemplateName(name)) {
@@ -193,6 +200,9 @@ export async function PUT(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const verweigert = await vorlagenRechtAntwort('einrichten', userEmail, libraryId)
+    if (verweigert) return verweigert
 
     // F11: Standard-Vorlagen sind read-only
     if (isBuiltinDefaultTemplateName(templateId) || String(templateId).startsWith('builtin:')) {
@@ -266,6 +276,9 @@ export async function DELETE(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const verweigert = await vorlagenRechtAntwort('einrichten', userEmail, libraryId)
+    if (verweigert) return verweigert
 
     // F11: Standard-Vorlagen sind read-only
     if (isBuiltinDefaultTemplateName(templateId) || templateId.startsWith('builtin:')) {

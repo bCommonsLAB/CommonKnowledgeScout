@@ -19,34 +19,49 @@
  * der Hinweis im initialize-Handshake die Tuer nennt; jede Antwort traegt sie
  * zusaetzlich im Feld `tuer` (Weiche).
  *
+ * Bereiche (BR2, Vorhaben 5): Der Schluessel waehlt Aufgabenbereiche; der
+ * Bereichs-Umschlag registriert nur deren Werkzeuge. Darum gibt es einen
+ * Handler je Tuer UND wirksamer Bereichsauswahl (`bereichs-umschlag.ts`).
+ *
  * @module api/mcp
  */
 
 import { createMcpHandler } from 'mcp-handler'
 import { checkMcpRequestAuthWithAccountKeys, mcpAuthFailureResponse } from '@/lib/mcp/auth'
+import { bereichsKontext } from '@/lib/mcp/bereichs-auswahl'
+import { bereichsSchluessel, mitBereichen } from '@/lib/mcp/bereichs-umschlag'
 import { mitGeraeteWeiche } from '@/lib/mcp/geraete-weiche'
 import { runWithMcpUser } from '@/lib/mcp/request-context'
 import { registerKnowledgeScoutTools } from '@/lib/mcp/tools'
 import { TOOLSET_VERSION } from '@/lib/mcp/tools-info'
 import { tuerAusAnfrage, tuerHinweis } from '@/lib/mcp/tuer'
+import type { BereichId } from '@/lib/mcp/werkzeug-bereiche'
 
 /** Grosszuegig: Coverage-Scans und Engine-Laeufe koennen Minuten dauern. */
 export const maxDuration = 600
 
 type McpHandler = (request: Request) => Promise<Response>
 
-/** Obergrenze fuer Handler je Tuer: echte Domaenen sind wenige, der Host-Kopf kommt vom Client. */
+/** Obergrenze fuer Tueren: echte Domaenen sind wenige, der Host-Kopf kommt vom Client. */
 const MAX_TUEREN = 20
-const handlerJeTuer = new Map<string, McpHandler>()
+/** Je Tuer hoechstens 2^7 Bereichsauswahlen; die Obergrenze gilt den Tueren. */
+const handlerJeTuer = new Map<string, Map<string, McpHandler>>()
 
-function handlerFuer(tuer: string): McpHandler | null {
-  const vorhanden = handlerJeTuer.get(tuer)
+function handlerFuer(tuer: string, aktiv: readonly BereichId[]): McpHandler | null {
+  let jeAuswahl = handlerJeTuer.get(tuer)
+  if (!jeAuswahl) {
+    if (handlerJeTuer.size >= MAX_TUEREN) return null
+    jeAuswahl = new Map()
+    handlerJeTuer.set(tuer, jeAuswahl)
+  }
+  const auswahl = bereichsSchluessel(aktiv)
+  const vorhanden = jeAuswahl.get(auswahl)
   if (vorhanden) return vorhanden
-  if (handlerJeTuer.size >= MAX_TUEREN) return null
   const neu = createMcpHandler(
     (server) => {
       // Welle H6: Die Weiche leitet Aufrufe fuer Buero-Libraries an ein Geraet weiter.
-      registerKnowledgeScoutTools(mitGeraeteWeiche(server))
+      // BR2: Der Bereichs-Umschlag registriert nur Werkzeuge der gewaehlten Bereiche.
+      registerKnowledgeScoutTools(mitBereichen(mitGeraeteWeiche(server), aktiv))
     },
     // A2: Version = Werkzeugsatz-Version — macht veraltete Client-Toollisten im Handshake sichtbar.
     { serverInfo: { name: 'knowledgescout', version: TOOLSET_VERSION }, instructions: tuerHinweis(tuer) },
@@ -55,7 +70,7 @@ function handlerFuer(tuer: string): McpHandler | null {
       maxDuration,
     },
   )
-  handlerJeTuer.set(tuer, neu)
+  jeAuswahl.set(auswahl, neu)
   return neu
 }
 
@@ -64,12 +79,13 @@ async function authenticated(request: Request): Promise<Response> {
   const auth = await checkMcpRequestAuthWithAccountKeys(request, ['voll'])
   if (!auth.ok) return mcpAuthFailureResponse(auth.reason)
   const tuer = tuerAusAnfrage(request)
-  const handler = handlerFuer(tuer)
+  const bereiche = await bereichsKontext(auth.userEmail, auth.bereiche)
+  const handler = handlerFuer(tuer, bereiche.aktiv)
   if (!handler) {
     console.error('[MCP] Zu viele verschiedene Tueren (Host-Koepfe), Anfrage abgewiesen', { tuer, max: MAX_TUEREN })
     return Response.json({ error: `Unbekannte Tür ${tuer}: Diese Instanz bedient schon ${MAX_TUEREN} Domänen.` }, { status: 421 })
   }
-  return runWithMcpUser(auth.userEmail, () => handler(request), tuer)
+  return runWithMcpUser(auth.userEmail, () => handler(request), tuer, bereiche)
 }
 
 export { authenticated as GET, authenticated as POST, authenticated as DELETE }

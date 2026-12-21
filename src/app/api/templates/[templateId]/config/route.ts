@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadTemplateFromMongoDB } from '@/lib/templates/template-service-mongodb'
 import { getBuiltinCreationTemplate } from '@/lib/templates/builtin-creation-templates'
+import { vorlagenRechtAntwort } from '@/lib/templates/vorlagen-recht'
 
 async function getUserEmail(): Promise<string | null> {
   const { userId } = await auth()
@@ -39,6 +40,9 @@ export async function GET(
     if (!libraryId) {
       return NextResponse.json({ error: 'libraryId ist erforderlich' }, { status: 400 })
     }
+
+    const verweigert = await vorlagenRechtAntwort('lesen', userEmail, libraryId)
+    if (verweigert) return verweigert
 
     // TODO: Admin-Check implementieren
     const isAdmin = false

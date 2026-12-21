@@ -27,6 +27,9 @@ export function SettingsClient() {
   // E7: Moderatoren einer fremden Bibliothek duerfen die Anfragen verwalten
   const isModerator =
     libraries.find(lib => lib.id === activeLibraryId)?.accessRole === 'moderator'
+  // BR6: Prozessbegleitung einer fremden Bibliothek (Rolle vom Server) hat die Begleiten-Seiten.
+  const activeLib = libraries.find(lib => lib.id === activeLibraryId)
+  const begleitet = activeLib?.accessRole === 'co-creator' && activeLib.prozessbegleitung === true
 
   useEffect(() => {
     // Prüfe, ob der newUser-Parameter in der URL ist oder ob keine Bibliotheken vorhanden sind
@@ -42,10 +45,10 @@ export function SettingsClient() {
   // Cold-Load Creators faelschlich auf '/', weil isCreator anfangs gegen die
   // noch leeren libraries false ist.
   useEffect(() => {
-    if (isRoleLoaded && !isLibrariesLoading && !isCreator && !isModerator && typeof window !== 'undefined') {
+    if (isRoleLoaded && !isLibrariesLoading && !isCreator && !isModerator && !begleitet && typeof window !== 'undefined') {
       router.replace('/')
     }
-  }, [isRoleLoaded, isLibrariesLoading, isCreator, isModerator, router])
+  }, [isRoleLoaded, isLibrariesLoading, isCreator, isModerator, begleitet, router])
 
   // URL bereinigen, wenn Bibliotheken vorhanden sind und newUser-Parameter gesetzt ist
   useEffect(() => {
@@ -59,6 +62,20 @@ export function SettingsClient() {
 
   // Wenn Gast, zeige Hinweis, dass keine Libraries erstellt werden können
   if (!isCreator) {
+    if (begleitet) {
+      return (
+        <Alert>
+          <Info className="h-4 w-4" />
+          <AlertTitle>Prozessbegleitung</AlertTitle>
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>Du hältst den Rahmen dieser Bibliothek: Themen, Regeln, Vorlagen und die Suche.</span>
+            <Button asChild size="sm">
+              <Link href="/settings/explore">Einstellungen öffnen</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )
+    }
     // E7: Moderatoren sehen ihren Verwaltungsbereich statt des Gast-Hinweises
     if (isModerator) {
       return (

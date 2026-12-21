@@ -3,6 +3,8 @@ name: website-publishing
 description: Website-Seiten einer Library über die KnowledgeScout-MCP-Brücke anlegen, prüfen und publizieren (dokument_publizieren, dokument_felder_setzen, bild_veroeffentlichen, veroeffentlichung_setzen, seite_pruefen) und die Website-/Galerie-Einstellungen (Galerie-Texte, Logo, Hintergrundbild) sinnvoll füllen. Verwende diesen Skill, wenn der Benutzer eine Website oder Landingpage für eine Library erstellen, Seiten publizieren, Fokus-Tags setzen, Website-Inhalte, Galerie-Texte, Logo oder Hintergrundbild einrichten oder verbessern will — oder alle öffentlichen Libraries auf die Blob-Bild-Konvention umstellen möchte.
 ---
 
+> braucht: Nachschlagen, Dateien ordnen, Veröffentlichen · bei Bedarf: Inhalte aufnehmen, Entfernen, Library einrichten (Aufgabenbereiche des Brücken-Schlüssels, siehe `bruecke_info` → `bereiche`)
+
 # Website-Publishing: Inhalte einer öffentlichen Library füllen
 
 Stand 12.10.2026, Werkzeugsatz 2.48.1 (Bildspalte, Bildausrichtung,

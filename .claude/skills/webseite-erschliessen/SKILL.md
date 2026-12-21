@@ -3,6 +3,8 @@ name: webseite-erschliessen
 description: Einen Artikel im Netz (Presseseite mit eingebettetem Audio oder Video, YouTube-, Vimeo- oder PeerTube-Seite) oder eine ganze Video-Playlist über die KnowledgeScout-MCP-Brücke als Dokumente in die Galerie bringen — Seite ohne Sprachmodell lesen (bei Videoseiten Metadaten aus yt-dlp), Medium holen und transkribieren, Sammeldatei anlegen, mit der Vorlage artikel-de extraktiv transformieren, bewusst ingestieren und die Lesersicht prüfen; Playlists in zwei Stufen (Vorschau mit Ordnernamen, Anlegen als Stapel). Diesen Skill verwenden, sobald von einer Webseite, einem Link, einem Online-Artikel, einem Interview im Netz, einem Rai-Beitrag, einem YouTube-/Vimeo-/PeerTube-Video, einer Playlist, einer Videoreihe oder davon die Rede ist, eine Seite „zu erfassen", „zu scrapen", „zu übernehmen" oder „als Dokument abzulegen".
 ---
 
+> braucht: Nachschlagen, Inhalte aufnehmen · bei Bedarf: Veröffentlichen, Library einrichten (Aufgabenbereiche des Brücken-Schlüssels, siehe `bruecke_info` → `bereiche`)
+
 # Webseite als Quelle erschließen
 
 Stand 21.10.2026, Werkzeugsatz 2.62.0. Original im Archiv unter

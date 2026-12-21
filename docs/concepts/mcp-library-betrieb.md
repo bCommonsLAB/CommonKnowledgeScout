@@ -71,7 +71,10 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 - Rechte und Scopes des Konto-Schlüssels (offene Kante aus ADR 0008): die
   neuen Werkzeuge schreiben mit den vollen Rechten des Besitzers.
   **Seit 2.131.0 (BR1)** prüft die Brücke die Rechte der Person je Werkzeug,
-  siehe Nachtrag unten; Bereiche am Schlüssel folgen mit BR2/BR3.
+  siehe Nachtrag unten; **seit 2.139.0 (BR2)** trägt der Schlüssel
+  Aufgabenbereiche (Nachtrag unten), seit BR3 in „Mein Zugang“ wählbar;
+  **seit 2.141.0 (BR6)** hat die Stufe `einrichten` auch die Prozessbegleitung
+  (Nachtrag unten).
 - Automatische Bereinigung: `bestand_pruefen` meldet, der Mensch entscheidet.
 - Veröffentlichung setzen über `konfiguration_setzen`: bleibt bei
   `veroeffentlichung_setzen` (eigene Validierung, eigene Außenwirkung).
@@ -654,3 +657,90 @@ im Browser.**
   Eintrag je Werkzeug; Stufe `lesen` heißt „liest nur“ (Ausnahme
   `frage_stellen`, wie der Galerie-Chat); die Weiche wirft beim Registrieren
   bei fehlendem Eintrag oder eigenen Annotationen.
+
+## Nachtrag 2.139.0 (20.12.2026): Aufgabenbereiche am Schlüssel (Vorhaben 5, BR2)
+
+Grundsatz, zweiter Satz: **Ein Schlüssel darf weniger als die Person, wenn
+sie es so einstellt.** Ein Konnektor, die Werkzeugnamen bleiben; die
+Auswahl hängt am Schlüssel.
+
+- **Sieben Bereiche** (`src/lib/mcp/werkzeug-bereiche.ts`, Owner-Entscheid E1):
+  Nachschlagen, Inhalte aufnehmen, Dateien ordnen, Veröffentlichen,
+  Entfernen, Library einrichten (mit Messen), Archivpflege. Je Bereich ein
+  Satz „darf …“, ein Satz „schlimmstenfalls …“ und die höchste Stufe
+  (`rolle`). Dieselben Texte lesen Brücke, `bruecke_info` und „Mein Zugang“.
+- **Spalte `bereich`** in `WERKZEUG_RECHTE`: jedes Werkzeug genau ein Bereich.
+- **Am Schlüssel** (`mcp_account_keys.bereiche`, `key-umfang.ts`): Liste der
+  Bereiche; `nachschlagen` ist Pflicht. Kein Feld (alle Schlüssel vor BR2,
+  Legacy-Env-Key) = alle Bereiche, wie bisher. Ein kaputtes Feld wirft.
+  Setzen in BR2 nur über `POST /api/account/mcp-key` (`bereiche`).
+- **Bereichs-Umschlag** (`bereichs-umschlag.ts`) um `server.registerTool`,
+  außen um die Geräte-Weiche: Werkzeuge anderer Bereiche werden nicht
+  registriert, also weder angezeigt noch aufrufbar. Die Stufe je Library
+  prüft die Weiche unverändert (BR1). Archivpflege wirkt nur, wenn die
+  Person eine Library mit Archivpflege hat (`bereichs-auswahl.ts`, je
+  Person eine Minute gemerkt).
+- **Handler-Cache** der Route je Tür UND wirksamer Bereichsauswahl.
+- **`bruecke_info`**: `bereiche.aktiv`, `bereiche.fehlend` (mit `grund` und
+  `werkzeuge`), `werkzeuge` nur noch die der aktiven Bereiche.
+- **Zuschnitte** als Vorauswahl: Nur lesen, Redaktion (Vorgabe neuer
+  Schlüssel, E4: Nachschlagen, Aufnehmen, Dateien ordnen, Veröffentlichen),
+  Archivarbeit (Redaktion + Archivpflege), Alles. „Entfernen“ steht in
+  keinem Zuschnitt außer „Alles“ und wird bei Bedarf von Hand angehakt
+  (Owner 20.12.). `frage_stellen` liegt in Nachschlagen: Zuhören heißt auch
+  nachfragen (Owner 20.12.).
+- **Skills:** Jeder Repo-Skill, der Werkzeuge nennt, trägt oben
+  `> braucht: …` mit seinen Bereichen. Riegel:
+  `tests/unit/mcp/werkzeug-bereiche-riegel.test.ts` (ein Bereich je
+  Werkzeug, lesender Bereich nur Lesendes, Stufe ≤ Rolle des Bereichs) und
+  `tests/unit/mcp/skills-bereiche.test.ts` (unbekannte Werkzeugnamen,
+  Bereiche der genannten Werkzeuge).
+
+## Nachtrag BR3 (20.12.2026): Zuschnitte in „Mein Zugang“ (Vorhaben 5)
+
+Werkzeugsatz 2.140.0: neu sind Oberfläche und Konto-API, dazu die
+Owner-Entscheide vom 20.12. (`frage_stellen` in Nachschlagen, Archivarbeit
+ohne Entfernen).
+
+- **„Was darf ein neuer Schlüssel?“** auf der Seite „Mein Zugang“ über den
+  beiden Wegen (Konnektor, Desktop-Erweiterung): je Bereich ein Kästchen mit
+  „darf …“ und „schlimmstenfalls …“, aufklappbar die Werkzeuge mit ihrem
+  Titel. Zuschnitte als Knöpfe; Vorgabe „Redaktion“ (E4). „Nachschlagen“ ist
+  fest an, „Entfernen“ aus und zeigt eingeschaltet einen Warnsatz.
+- **Katalog** `GET /api/account/mcp-key/bereiche` (`bereichs-katalog.ts`):
+  Texte aus `werkzeug-bereiche.ts`, Titel aus den Werkzeugen selbst
+  (eingesammelt beim Registrieren), also eine Quelle mit Brücke und
+  `bruecke_info`.
+- **Pflicht:** Ein neuer voller Schlüssel braucht eine Bereichsauswahl
+  (`POST /api/account/mcp-key`, `POST /api/account/mcp-extension`); ohne
+  Auswahl 400 statt stillem „Alles“. Bestand ohne Feld behält alle Bereiche
+  und steht in der Liste als „Alles (vor den Aufgabenbereichen erzeugt)“.
+- **Nachträglich ändern:** `PATCH /api/account/mcp-key/[keyId]` mit
+  `{ bereiche }`, in der Liste „Bereiche ändern“. Der Schlüssel bleibt
+  derselbe; Claude zeigt die neue Werkzeugliste nach dem Neuladen der
+  Verbindung.
+
+## Nachtrag 2.141.0 (20.12.2026): Prozessbegleitung (Vorhaben 5, BR6)
+
+Owner-Entscheid 20.12.2026 (Weg a): Die Prozessbegleitung ist keine eigene
+Rolle, sondern ein **Zusatz an einer aktiven Co-Creator-Mitgliedschaft**
+(`LibraryMember.prozessbegleitung`, Konzept
+[`rollen-im-dialog`](rollen-im-dialog.md)).
+
+- **Eine Prüfung:** `darfEinrichten(libraryId, email)` in
+  `src/lib/repositories/library-prozessbegleitung.ts` = Besitz ODER aktive
+  Co-Creator-Mitgliedschaft mit Zusatz. Die Weiche (`case 'einrichten'` in
+  `werkzeug-rechte-pruefen.ts`), die Werkzeuge selbst (`verlangeEinrichten`)
+  und die App-Routen fragen alle diese Funktion.
+- **Speichern im Owner-Dokument:** `konfiguration_setzen` und
+  `bibliothek_texte_uebersetzen` schreiben über `speicherEmailFuerEinrichten`
+  in das Nutzer-Dokument des Owners; `updateLibrary` mit der eigenen Adresse
+  würde die Library sonst ins Konto der Begleitenden kopieren.
+- **Stufe `owner` unverändert:** Speicher, Zugänge, Adresse,
+  Veröffentlichungs-Einstellungen, Instanzdaten, Library-Datei.
+- **Verbundene Library (Gerät):** Die Fern-Route kennt kein Recht
+  `library-einrichten`; auf dem Gerät richtet weiter nur ein, wem die
+  Library gehört.
+- **Riegel:** `tests/unit/mcp/einrichten-riegel.test.ts` — kein Werkzeug der
+  Stufe `einrichten` prüft nur Besitz (`requireOwner`, `isOwner`,
+  `isLibraryOwner`).

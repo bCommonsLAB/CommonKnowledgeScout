@@ -21,7 +21,13 @@ vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({
 }))
 vi.mock('@/lib/external-jobs/enqueue-doc-similarity', () => ({ enqueueDocSimilarityJob: h.enqueue }))
 vi.mock('@/lib/external-jobs/enqueue-doc-teppich', () => ({ enqueueDocTeppichJob: vi.fn() }))
-vi.mock('@/lib/repositories/library-members-repo', () => ({ isLibraryOwner: h.istOwner, isCoCreatorOrOwner: vi.fn() }))
+vi.mock('@/lib/repositories/library-members-repo', () => ({ isCoCreatorOrOwner: vi.fn() }))
+// BR6: Stufe einrichten — Owner oder Prozessbegleitung, dieselbe Pruefung wie die Weiche.
+vi.mock('@/lib/repositories/library-prozessbegleitung', () => ({
+  verlangeEinrichten: async () => {
+    if (!(await h.istOwner())) throw new Error('Die Nachbarn berechnen gehört zum Begleiten der Library lib-1 (Stufe „einrichten“) — das dürfen der Owner und die Prozessbegleitung.')
+  },
+}))
 vi.mock('@/lib/external-jobs-worker', () => ({ ExternalJobsWorker: { tickNow: h.tick } }))
 vi.mock('@/lib/mcp/tool-shared', async () => {
   const { z } = await import('zod')
@@ -65,11 +71,11 @@ describe('nachbarn_berechnen', () => {
     expect(h.enqueue).toHaveBeenCalledWith({ libraryId: 'lib-1', userEmail: 'owner@beispiel.org' })
   })
 
-  it('verweigert anderen als dem Owner, ohne Job', async () => {
+  it('verweigert ohne Stufe einrichten, ohne Job', async () => {
     h.istOwner.mockResolvedValue(false)
     const r = await aufrufen()
     expect(r).toMatchObject({ ok: false })
-    expect((r as { fehler: string }).fehler).toContain('Nur der Owner')
+    expect((r as { fehler: string }).fehler).toContain('das dürfen der Owner und die Prozessbegleitung')
     expect(h.enqueue).not.toHaveBeenCalled()
   })
 })

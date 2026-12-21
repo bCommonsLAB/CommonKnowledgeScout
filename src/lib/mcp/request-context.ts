@@ -9,25 +9,44 @@
  *
  * Kein stiller Fallback: Ausserhalb eines Request-Kontexts wirft
  * `currentMcpUserEmail` — die Route setzt den Kontext IMMER (auch fuer den
- * Legacy-Env-Key, dort mit `MCP_USER_EMAIL`).
+ * Legacy-Env-Key, dort mit `MCP_USER_EMAIL`). BR2: dazu die Bereiche des
+ * Schluessels, die `bruecke_info` meldet.
  *
  * @module mcp
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks'
+import type { BereichId } from './werkzeug-bereiche'
 
-const storage = new AsyncLocalStorage<{ userEmail: string; tuer?: string }>()
+/** Bereiche der Anfrage (BR2): was der Schluessel hat und was davon registriert ist. */
+export interface McpBereichsKontext {
+  amSchluessel: BereichId[]
+  aktiv: BereichId[]
+}
+
+interface McpKontext { userEmail: string; tuer?: string; bereiche?: McpBereichsKontext }
+
+const storage = new AsyncLocalStorage<McpKontext>()
 
 /**
  * Fuehrt `fn` mit dem handelnden User aus (Route, nach erfolgreicher Auth).
  * `tuer` ist der Host, ueber den die Anfrage kam (`tuer.ts`); die Web-Route
  * setzt ihn immer, der In-Memory-Server auf dem Geraet hat keine Tuer.
  */
-export function runWithMcpUser<T>(userEmail: string, fn: () => T, tuer?: string): T {
+export function runWithMcpUser<T>(userEmail: string, fn: () => T, tuer?: string, bereiche?: McpBereichsKontext): T {
   const email = userEmail.trim()
   if (email === '') throw new Error('MCP-Kontext: userEmail ist leer')
   if (tuer !== undefined && tuer.trim() === '') throw new Error('MCP-Kontext: tuer ist leer')
-  return storage.run(tuer === undefined ? { userEmail: email } : { userEmail: email, tuer: tuer.trim() }, fn)
+  return storage.run({
+    userEmail: email,
+    ...(tuer === undefined ? {} : { tuer: tuer.trim() }),
+    ...(bereiche === undefined ? {} : { bereiche }),
+  }, fn)
+}
+
+/** Bereiche des laufenden Requests; `null` ohne Web-Route (Geraet, Tests): dort gilt keine Auswahl. */
+export function currentMcpBereiche(): McpBereichsKontext | null {
+  return storage.getStore()?.bereiche ?? null
 }
 
 /** Tuer des laufenden Requests; `null` nur ohne Web-Route (Geraet, Tests ohne Tuer). */
