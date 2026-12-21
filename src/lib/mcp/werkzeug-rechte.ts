@@ -23,8 +23,8 @@
  *
  * Werkzeuge mit `libraryId` (und weiteren Library-Feldern, `LIBRARY_FELDER`)
  * werden an jeder genannten Library geprueft; `person`-Werkzeuge mit einem
- * solchen Feld mit `lesen`. Was ein Werkzeug nur mit einer Option zusaetzlich
- * braucht (`quelle_suchen` mit `nachrechnen`), prueft das Werkzeug selbst.
+ * solchen Feld mit `lesen`. Optionen mit Zusatzrecht (`quelle_suchen`
+ * mit `nachrechnen`, `familie_uebergeben` mit `verwerfen`) prueft das Werkzeug.
  */
 import { BEREICH_IDS, type BereichId } from './werkzeug-bereiche'
 
@@ -126,6 +126,7 @@ export const WERKZEUG_RECHTE: ReadonlyMap<string, WerkzeugEintrag> = new Map<str
   ['twins_pruefen', e('lesen', L, NS)],
   // Mitreden: Inhalt aufnehmen, korrigieren, ordnen, veroeffentlichen, entfernen.
   ['familie_umziehen', e('mitgestalten', S, OR)],
+  ['familie_uebergeben', e('mitgestalten', S, OR)], // BR7: Kopie; verwerfen = owner von A (uebergabe-rechte.ts)
   ['quelle_verwerfen', e('mitgestalten', U, EN)],
   ['ordner_erstellen', e('mitgestalten', S, OR)],
   ['ordner_umbenennen', e('mitgestalten', S, OR)],
@@ -188,7 +189,6 @@ export const WERKZEUG_RECHTE: ReadonlyMap<string, WerkzeugEintrag> = new Map<str
   ['nachbarn_berechnen', e('einrichten', SI, EI)],
   ['index_aktualisieren', e('einrichten', S, EI)],
   // Gastgeben: Speicher, Zugaenge, Adresse, Instanzdaten, Library-Datei.
-  ['familie_uebergeben', e('owner', S, EI)],
   ['veroeffentlichung_setzen', e('owner', SI, EI)],
   ['verbrauch_nachtragen', e('owner', S, EI)],
   ['speicher_verbindung_zuweisen', e('owner', SI, EI)],
