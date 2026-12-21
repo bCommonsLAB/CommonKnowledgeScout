@@ -18,6 +18,9 @@ import { buildGallerySort } from '@/lib/documents/gallery-sort'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { sortStarsPruefen, sternFilterAnhaengen, sternFilterAusQuery } from '@/lib/documents/stern-filter'
 import { explorerGate } from '@ks/module-explorer'
+import { ladeLinkWebsiteKontext } from '@/lib/chat/link-website-kontext'
+import { LINK_SICHT_NUR_SEITEN, LINK_SICHT_TYP } from '@/lib/website/link-sicht'
+import { DETAIL_VIEW_TYPE_PATH } from '@/lib/chat/facet-scope'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ libraryId: string }> }) {
   // Site-Gate (Modul-Landkarte §3): Ist `explorer` fuer diese Site
@@ -55,15 +58,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     }
 
     // Chat-Kontext laden (nutzt userEmail für nicht-öffentliche Bibliotheken)
-    const ctx = await loadLibraryChatContext(userEmail, libraryId)
+    let ctx = await loadLibraryChatContext(userEmail, libraryId)
+    // BR8: Ohne Zugang (anonym oder nicht Mitglied) nur die Website-Seiten eines
+    // Wir-Raums, dessen Website ueber den Link sichtbar ist — sonst nichts.
+    let nurWebsite = false
+    if (!ctx) {
+      ctx = await ladeLinkWebsiteKontext(libraryId)
+      nurWebsite = ctx !== null
+    }
     if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
 
-    // Zugriff: wenn nicht public, Auth erforderlich
-    if (!ctx.library.config?.publicPublishing?.isPublic && !userId) {
+    // Zugriff: wenn nicht public, Auth erforderlich (Ausnahme: Link-Sicht, oben)
+    if (!ctx.library.config?.publicPublishing?.isPublic && !userId && !nurWebsite) {
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
 
     const url = new URL(req.url)
+    if (nurWebsite && (url.searchParams.get('detailViewType') ?? '').trim() !== LINK_SICHT_TYP) {
+      return NextResponse.json({ error: LINK_SICHT_NUR_SEITEN }, { status: 403 })
+    }
     const ort = indexOrtFuer(ctx.library)
 
     // A4a — Typ als Leitfilter: optionaler `detailViewType`-Parameter scoped die
@@ -103,6 +116,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     // A4a: strenger Typ-Filter (nur bei gewaehltem Typ). Per $and anhaengen,
     // damit ein eventuelles $or (Default-Typ-Einbezug / Suche) erhalten bleibt.
     if (scope.typeFilter) filter.push(f.und(scope.typeFilter))
+    // BR8: Link-Sicht streng auf Website-Seiten — auch wenn `website` der
+    // Vorgabetyp der Library waere (dann nimmt `typeFilter` Dokumente ohne Typ mit).
+    if (nurWebsite) filter.push(f.gleich(DETAIL_VIEW_TYPE_PATH, LINK_SICHT_TYP))
 
     // Exclude-Filter anhaengen: prueft beide Ablagen (Top-Level + docMetaJson),
     // da der Typ in beiden liegen kann.

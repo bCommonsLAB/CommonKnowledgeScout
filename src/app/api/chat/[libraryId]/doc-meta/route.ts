@@ -7,6 +7,8 @@ import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { canSeeDrafts } from '@/lib/chat/publication-filter'
 import { explorerGate } from '@ks/module-explorer'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { ladeLinkWebsiteKontext } from '@/lib/chat/link-website-kontext'
+import { istWebsiteSeite } from '@/lib/website/link-sicht'
 
 /**
  * GET /api/chat/[libraryId]/doc-meta
@@ -50,11 +52,17 @@ export async function GET(
     const userEmail = user?.emailAddresses?.[0]?.emailAddress || ''
 
     // Chat-Kontext laden (unterstützt auch öffentliche Libraries ohne Email)
-    const ctx = await loadLibraryChatContext(userEmail || '', libraryId)
+    let ctx = await loadLibraryChatContext(userEmail || '', libraryId)
+    // BR8: Link-Sicht eines Wir-Raums — nur Website-Seiten (Pruefung unten).
+    let nurWebsite = false
+    if (!ctx) {
+      ctx = await ladeLinkWebsiteKontext(libraryId)
+      nurWebsite = ctx !== null
+    }
     if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
 
-    // Zugriff: wenn nicht public, Auth erforderlich
-    if (!ctx.library.config?.publicPublishing?.isPublic && !userId) {
+    // Zugriff: wenn nicht public, Auth erforderlich (Ausnahme: Link-Sicht)
+    if (!ctx.library.config?.publicPublishing?.isPublic && !userId && !nurWebsite) {
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
 
@@ -82,11 +90,17 @@ export async function GET(
       ? docMeta.docMetaJson as Record<string, unknown>
       : undefined
 
+    // BR8: Ueber den Link nur Website-Seiten; jedes andere Dokument gilt als nicht vorhanden.
+    if (nurWebsite && !istWebsiteSeite(docMetaJsonRaw)) {
+      return NextResponse.json({ exists: false })
+    }
+
     // Wenn Library nicht public ist, ist diese Route ohnehin auth-protected (siehe oben).
     // Für public: nur Owner/Moderator dürfen Secrets sehen (Event-Moderation, QR-Code).
     const angemeldet = Boolean(userId && userEmail)
     const isOwnerOrMod = angemeldet ? await isModeratorOrOwner(libraryId, userEmail) : false
-    const canSeeSecrets = !ctx.library.config?.publicPublishing?.isPublic || isOwnerOrMod
+    // BR8: Ueber den Link (Fremde) nie — die Library ist dann zwar nicht oeffentlich, aber nicht geschuetzt.
+    const canSeeSecrets = (!ctx.library.config?.publicPublishing?.isPublic && !nurWebsite) || isOwnerOrMod
     // Entwuerfe sehen, wer mitgestaltet (Owner, Co-Creators) — dieselbe Regel
     // wie alle Lese-Endpunkte (`canSeeDrafts`, Sicherheitswelle 20.12.2026).
     const darfEntwuerfe = angemeldet ? await canSeeDrafts(libraryId, userEmail) : false
