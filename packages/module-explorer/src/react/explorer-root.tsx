@@ -43,6 +43,7 @@ export function ExplorerRoot({
   instanz,
   renderGallery,
   renderSignInPrompt,
+  renderSiteOnly,
   renderNotice,
   titelInNavigation = false,
 }: ExplorerRootProps) {
@@ -56,7 +57,7 @@ export function ExplorerRoot({
 
   const {
     library, context, loading, error, accessStatus, requestingAccess, requestAccess,
-  } = useExplorerLibrary(slug, viewer, texts, instanz)
+  } = useExplorerLibrary(slug, viewer, texts, instanz, renderSiteOnly !== undefined)
   // Die Galerie-Wurzel meldet, ob die Webseiten-Ansicht offen ist (`seiten-scroll.tsx`).
   const [fensterScroll, setFensterScroll] = React.useState(false)
 
@@ -128,6 +129,17 @@ export function ExplorerRoot({
           </Button>
         </div>
       </ExplorerNoticePage>
+    )
+  }
+
+  // BR8: Wir-Raum ueber den Link — nur die Seiten; Galerie und Story-Modus gibt es hier nicht.
+  if (context === 'link') {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <ExplorerHeader library={library} renderNotice={renderNotice} titelInNavigation={titelInNavigation} />
+        {/* Ohne Slot laedt `useExplorerLibrary` keine Link-Sicht — hier ist er da. */}
+        {renderSiteOnly?.({ libraryId: library.id })}
+      </div>
     )
   }
 

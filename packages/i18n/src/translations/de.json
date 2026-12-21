@@ -104,6 +104,8 @@
     "publicLibrary": "Öffentliche Wissensbibliothek",
     "error": "Fehler",
     "slugMissing": "Slug fehlt",
+    "fragenNurTeilnehmende": "Fragen stellen können die Teilnehmenden dieses Raums.",
+    "anmelden": "Anmelden",
     "libraryNotFound": "Library nicht gefunden",
     "libraryNotPublic": "Library ist nicht öffentlich verfügbar",
     "errorLoadingLibrary": "Fehler beim Laden der Library",

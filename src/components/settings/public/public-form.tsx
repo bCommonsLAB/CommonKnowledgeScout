@@ -30,6 +30,7 @@ import {
 } from '@ks/ui'
 import { WebsiteImageField } from "@/components/settings/public/website-image-upload"
 import { SiteThemeField } from "@/components/settings/public/site-theme-field"
+import { SiteLinkVisibleField } from "@/components/settings/public/site-link-visible-field"
 import { MitredenFields } from "@/components/settings/public/mitreden-fields"
 import { validiereSiteTheme } from "@ks/module-website"
 import { AlertCircle, CheckCircle2, Copy, Globe, Loader2, Lock, ShieldCheck } from "lucide-react"
@@ -63,6 +64,8 @@ const publicFormSchema = z.object({
   starCountsPublic: z.boolean().default(false),
   // Teppich T2: Teppich der Dokumente hinter der Fragen-Sektion der Website.
   carpetEnabled: z.boolean().default(false),
+  // BR8: Website eines nicht oeffentlichen Raums ueber den Link sichtbar (Vorgabe aus).
+  siteLinkVisible: z.boolean().default(false),
   // Welle S2: Design-Profil als JSON-Text; leer = Vorlage. Geprueft mit denselben Regeln wie die Bruecke.
   siteThemeJson: z.string().optional().superRefine((wert, ctx) => {
     if (!wert?.trim()) return
@@ -151,6 +154,7 @@ export function PublicForm() {
         siteEnabled: false,
         starCountsPublic: false,
         carpetEnabled: false,
+        siteLinkVisible: false,
         siteThemeJson: "",
         showOnHomepage: true,
         backgroundImageUrl: "",
@@ -181,6 +185,7 @@ export function PublicForm() {
       siteEnabled: activeLibrary.config?.publicPublishing?.siteEnabled === true || false,
       starCountsPublic: activeLibrary.config?.publicPublishing?.starCountsPublic === true,
       carpetEnabled: activeLibrary.config?.publicPublishing?.carpetEnabled === true,
+      siteLinkVisible: activeLibrary.config?.publicPublishing?.siteLinkVisible === true,
       siteThemeJson: activeLibrary.config?.publicPublishing?.siteTheme
         ? JSON.stringify(activeLibrary.config.publicPublishing.siteTheme, null, 2)
         : "",
@@ -280,6 +285,7 @@ export function PublicForm() {
       siteEnabled: data.siteEnabled,
       starCountsPublic: data.starCountsPublic,
       carpetEnabled: data.carpetEnabled,
+      siteLinkVisible: data.siteLinkVisible,
       // S2: leeres Feld = Profil loeschen (null), sonst das geparste Profil (Schema hat es geprueft).
       siteTheme: data.siteThemeJson?.trim() ? (JSON.parse(data.siteThemeJson) as unknown) : null,
       showOnHomepage: data.showOnHomepage,
@@ -592,6 +598,7 @@ export function PublicForm() {
                 </FormItem>
               )}
             />
+            {siteEnabled && !isPublic && <SiteLinkVisibleField control={form.control} slugName={slugName} />}
             {siteEnabled && <SiteThemeField control={form.control} />}
             {siteEnabled && (
               <div className="flex flex-wrap gap-2">

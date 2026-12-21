@@ -57,6 +57,8 @@ export function useExplorerLibrary(
   viewer: ExplorerViewer,
   texts: ExplorerLibraryTexts,
   instanz: InstanceApi,
+  /** BR8: Link-Sicht eines Wir-Raums laden? Vorgabe nein — das Embed zeigt nur Oeffentliches (ADR 0008). */
+  linkSichtErlaubt = false,
 ): ExplorerLibraryState {
   const [library, setLibrary] = useState<ExplorerLibraryPayload | null>(null)
   const [context, setContext] = useState<ExplorerContext | null>(null)
@@ -123,10 +125,12 @@ export function useExplorerLibrary(
 
       if (pubRes.ok) {
         const data = await pubRes.json()
-        // Standard: anonyme / fremde Nutzer = public. Eingeloggte Owner/Co-Autoren zusätzlich
+        // Standard: anonyme / fremde Nutzer = public (bzw. link). Eingeloggte Teilnehmende zusätzlich
         // explore-by-slug → "member", damit Startseiten-Toggle + Storage-Draft (web/) sichtbar sind.
-        let loaded: ExplorerLibraryPayload = { ...data.library, exploreContext: 'public' }
-        let ctx: ExplorerContext = 'public'
+        // BR8: Wir-Raum ueber den Link (`nurWebsite`); Teilnehmende laden unten als `member`.
+        const linkSicht = data.library?.nurWebsite === true
+        let ctx: ExplorerContext = linkSicht ? 'link' : 'public'
+        let loaded: ExplorerLibraryPayload = { ...data.library, exploreContext: ctx }
 
         if (viewerLoaded && isSignedIn) {
           const member = await loadMemberLibrary(slug, instanz)
@@ -135,6 +139,11 @@ export function useExplorerLibrary(
             loaded = member
             ctx = 'member'
           }
+        }
+        if (ctx === 'link' && !linkSichtErlaubt) {
+          setError(libraryNotFound)
+          setLoading(false)
+          return
         }
 
         await adopt(loaded, ctx)
@@ -170,7 +179,7 @@ export function useExplorerLibrary(
     }
   }, [
     slug, slugMissing, libraryNotFound, errorLoadingLibrary,
-    viewerLoaded, isSignedIn, setLibraries, setActiveLibraryId, instanz,
+    viewerLoaded, isSignedIn, setLibraries, setActiveLibraryId, instanz, linkSichtErlaubt,
   ])
 
   const requestAccess = useCallback(async () => {

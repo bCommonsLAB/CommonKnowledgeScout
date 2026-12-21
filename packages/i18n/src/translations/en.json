@@ -103,6 +103,8 @@
     "publicLibrary": "Public knowledge library",
     "error": "Error",
     "slugMissing": "Slug missing",
+    "fragenNurTeilnehmende": "Questions can be asked by the participants of this space.",
+    "anmelden": "Sign in",
     "libraryNotFound": "Library not found",
     "libraryNotPublic": "Library is not publicly available",
     "errorLoadingLibrary": "Error loading library",

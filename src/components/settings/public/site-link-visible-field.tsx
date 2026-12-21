@@ -1,0 +1,36 @@
+"use client"
+
+/**
+ * Schalter „Website über den Link sichtbar" (Welle BR8, Owner-Entscheid
+ * 21.12.2026) im Formular „Öffentlich". Nur bei NICHT oeffentlicher Library
+ * mit eingeschalteter Website sinnvoll — das Formular zeigt ihn nur dann.
+ * Gastgeben: Die Einstellungsseite und die Route sind Owner-Sache.
+ */
+
+import * as React from "react"
+import type { Control, FieldValues, Path } from "react-hook-form"
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, Switch } from "@ks/ui"
+
+export function SiteLinkVisibleField<T extends FieldValues & { siteLinkVisible: boolean }>(
+  { control, slugName }: { control: Control<T>; slugName: string },
+): React.ReactElement {
+  return (
+    <FormField
+      control={control}
+      name={"siteLinkVisible" as Path<T>}
+      render={({ field }) => (
+        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+          <div className="space-y-0.5">
+            <FormLabel className="text-base">Website über den Link sichtbar</FormLabel>
+            <FormDescription>
+              Wer den Link <code className="text-xs">/explore/{slugName}</code> kennt, sieht die Seiten der Website auch ohne Konto — nirgends verzeichnet, nicht in Suchmaschinen. Galerie, Dokumente und Detailansichten bleiben verborgen; Fragen stellen nur die Teilnehmenden dieses Raums.
+            </FormDescription>
+          </div>
+          <FormControl>
+            <Switch checked={field.value === true} onCheckedChange={field.onChange} />
+          </FormControl>
+        </FormItem>
+      )}
+    />
+  )
+}
