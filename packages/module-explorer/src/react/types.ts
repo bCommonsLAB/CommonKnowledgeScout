@@ -60,6 +60,8 @@ export interface ExplorerLibraryPayload {
   /** G5: Mitreden-Band des geführten Profils (fehlt = kein Band) */
   mitreden?: { headline?: string; text?: string; buttonLabel?: string; href?: string }
   exploreContext?: ExplorerContext
+  /** BR8: Wir-Raum ueber den Link — nur die Website-Seiten (Antwort der oeffentlichen Route). */
+  nurWebsite?: boolean
   chat?: {
     gallery?: {
       detailViewType?: 'book' | 'session'
@@ -97,10 +99,11 @@ export interface ExplorerLibraryPayload {
 
 /**
  * Aus welcher Sicht die Library geladen wurde: `public` fuer anonyme und
- * fremde Besucher, `member` fuer angemeldete Owner/Co-Autoren (die sehen
- * zusaetzlich den Startseiten-Toggle und den Storage-Entwurf).
+ * fremde Besucher, `member` fuer angemeldete Teilnehmende (Owner, Co-Creators,
+ * Leserinnen), `link` (BR8) fuer Besucher eines Wir-Raums ohne Teilnahme, deren
+ * Website ueber den Link sichtbar ist — sie sehen nur die Seiten.
  */
-export type ExplorerContext = 'public' | 'member'
+export type ExplorerContext = 'public' | 'member' | 'link'
 
 /** Ergebnis von `GET /api/libraries/[id]/access-check`. */
 export interface ExplorerAccessStatus {
@@ -132,6 +135,11 @@ export interface ExplorerRootProps {
    * baut die Anwendung selbst — sie kennt ihre Routen.
    */
   renderSignInPrompt: (opts: { slug: string }) => ReactNode
+  /**
+   * BR8: nur die Website-Seiten (Kontext `link`) — ohne Galerie, Tabs und Story-Modus.
+   * Fehlt der Slot (Embed), laedt der Explorer keine Link-Sicht: „nicht gefunden“ (ADR 0008).
+   */
+  renderSiteOnly?: (opts: { libraryId: string }) => ReactNode
   /** Optionaler Hinweis unter dem Kopf (heute: die Verifikations-Warnung). */
   renderNotice?: (opts: { libraryId: string }) => ReactNode
   /**

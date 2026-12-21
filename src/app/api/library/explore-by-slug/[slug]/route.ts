@@ -2,15 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import { localizePublicTexts, requestLocale } from '@/lib/public-texts/localize-library-texts'
-import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
+import { canReadLibrary } from '@/lib/repositories/library-members-repo'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 /**
  * GET /api/library/explore-by-slug/[slug]
- * Lädt Library-Metadaten für Explore nach Slug, wenn der Nutzer Owner oder Co-Creator ist.
- * Ermöglicht Draft-Test der Startseite, bevor `isPublic` aktiv ist.
+ * Lädt Library-Metadaten für Explore nach Slug für Teilnehmende der Library
+ * (Owner, Co-Creators, Leserinnen — jede Person mit Lesezugang, `canReadLibrary`).
+ * Ermöglicht Draft-Test der Startseite, bevor `isPublic` aktiv ist; seit BR8
+ * sehen auch Leserinnen die Website eines Wir-Raums und dürfen dort fragen.
+ * Entwürfe bleiben Mitgestaltenden vorbehalten (Docs-Routen, `canSeeDrafts`).
  */
 export async function GET(
   request: NextRequest,
@@ -39,7 +42,7 @@ export async function GET(
       return NextResponse.json({ error: 'Library nicht gefunden' }, { status: 404 })
     }
 
-    const allowed = await isCoCreatorOrOwner(library.id, userEmail)
+    const allowed = await canReadLibrary(library.id, userEmail)
     if (!allowed) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }

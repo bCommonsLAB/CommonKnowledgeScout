@@ -26,7 +26,9 @@ export function registerWebsitePruefenTool(server: McpServer): void {
         'Sektionen (layout, bg, Bild; je Seite heroTon, wenn hero_tone gesetzt ist; bei layout=story die Zahl der Beispielfragen, der Facettenfilter filter="…", n des Blocks popular, kartenDarstellung cards=column|inline und regelsatz rules=<name>, bei Kachel-Bloecken die Zahl der Kacheln; layout=topics = Themenuebersicht, braucht eine Story-Sektion) mit Befunden — ungueltige Marker, rules ohne Regelsatz in der Library, fehlendes Markdown, nicht ' +
         'anonym ladbare Bilder, tote ?site=-Links, fehlender menu_order, ungueltiger oder wirkungsloser hero_tone, banner_sort stars ohne ' +
         'starCountsPublic (Banner bliebe leer). Dazu die Veroeffentlichung (isPublic, slug, siteEnabled, ' +
-        'starCountsPublic) und die Adresse der Seite. Liest nur.',
+        'starCountsPublic) und die Adresse der Seite. linkSicht (BR8): ob die Website ueber den Link sichtbar ist (wirkung ' +
+        'wirksam|aus|oeffentlich|ohne_website) und, wenn sie wirkt, je Seite, was Besucher ohne Teilnahme NICHT sehen ' +
+        '(Fragen- und Themen-Sektion als Hinweis, Banner, Wege in Galerie, Dokument oder Story). Liest nur.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         fileId: z.string().min(1).optional().describe('Nur diese Seite (Storage-Id der Quelle)'),

@@ -95,7 +95,13 @@ export function TopNav({ siteRootSlug = null }: TopNavProps) {
   const exploreContext = isDomainRoot
     ? { slug: siteRootSlug as string, siteEnabled: true, homeHref: '/', galleryMenuLabel }
     : exploreSlugFromPath && exploreSlugFromPath !== 'pilot'
-      ? { slug: exploreSlugFromPath, siteEnabled: webViewEnabled, galleryMenuLabel }
+      ? {
+          slug: exploreSlugFromPath,
+          siteEnabled: webViewEnabled,
+          galleryMenuLabel,
+          // BR8: Wir-Raum ueber den Link — die TopNav zeigt nur die Seiten.
+          nurWebsite: activeLibrary?.config?.publicPublishing?.nurWebsite === true,
+        }
       : null
 
   // C1b: Website-Seiten (z. B. Kontakt) als TopNav-Punkte statt zweiter

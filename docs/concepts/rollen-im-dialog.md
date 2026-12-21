@@ -99,6 +99,19 @@ Ein Satz je Rolle, etwa in der Einladung:
   Themen, Regeln, Vorlagen.“
 - **Owner:** „Du stellst den Raum zur Verfügung und lädst ein.“
 
+### Wer zuschaut, ohne dabei zu sein (Welle BR8)
+
+Ein Wir-Raum kann seine **Website über den Link** zeigen (Owner-Entscheid
+21.12.2026). Im Bild: Die Gruppe hängt ein Plakat an die Tür. Wer
+vorbeikommt, liest es — wie eine nicht gelistete Seite, nirgends verzeichnet.
+Ins Gespräch selbst (Galerie, Dokumente) sieht nur, wer dabei ist, und
+**Fragen stellen** an den Bestand nur die Teilnehmenden: Leserinnen,
+Co-Creators und der Owner. Wer nur das Plakat sieht, liest statt des
+Eingabefelds „Fragen stellen können die Teilnehmenden dieses Raums“ mit
+Anmelden. Den Schalter „Website über den Link sichtbar“ setzt der **Owner**
+(Gastgeben: Er bestimmt, wer zuschaut); Vorgabe aus. Leserinnen sehen die
+Website des Raums ebenfalls und dürfen dort fragen.
+
 ## 5. Was das in der Anwendung heißt
 
 Jedes Werkzeug der MCP-Brücke verlangt eine **Stufe**. Die Weiche
@@ -111,7 +124,7 @@ Browser.
 | `lesen` | Zuhören | jede Person mit Zugang | `ordner_listen`, `dokumente_auflisten`, `frage_stellen`, `konfiguration_lesen`, Verbrauch lesen |
 | `mitgestalten` | Mitreden | Owner, Co-Creators | `datei_anlegen`, `dokument_publizieren`, `bild_veroeffentlichen`, `loeschen`, `fragen_log` |
 | `einrichten` | Begleiten | Owner, Prozessbegleitung | `konfiguration_setzen`, `vorlage_schreiben`, `index_aktualisieren`, `golden_set_fahren` |
-| `owner` | Gastgeben | nur Owner | `speicher_verbindung_zuweisen`, `adresse_setzen`, `veroeffentlichung_setzen`, Instanzdaten |
+| `owner` | Gastgeben | nur Owner | `speicher_verbindung_zuweisen`, `adresse_setzen`, `veroeffentlichung_setzen` (auch `siteLinkVisible`, BR8), Instanzdaten |
 | `person` | — | jede angemeldete Person, ohne Library | `bibliotheken_auflisten`, `bruecke_info`, `bibliothek_anlegen` |
 
 Fehlt die Stufe, sagt die Brücke im Klartext, welches Werkzeug welche Stufe

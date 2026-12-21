@@ -28,6 +28,9 @@ const GalleryClient = dynamic(() => import("@/app/library/gallery/client").then(
   )
 })
 
+// BR8: Link-Sicht eines Wir-Raums — nur die Website-Huelle, ebenso faul wie die Galerie.
+const WebsiteLandingLive = dynamic(() => import("@/components/library/website/website-landing-live").then(m => ({ default: m.WebsiteLandingLive })), { ssr: false })
+
 export default function ExplorePage() {
   const params = useParams()
   const { isLoaded, isSignedIn } = useUser()
@@ -46,6 +49,8 @@ export default function ExplorePage() {
           </Button>
         </SignInButton>
       )}
+      // BR8: Wir-Raum ueber den Link — nur die Seiten, die mit dem Fenster scrollen.
+      renderSiteOnly={({ libraryId }) => <WebsiteLandingLive libraryId={libraryId} fensterScroll />}
       renderNotice={({ libraryId }) => (
         <LibraryVerificationWarning context="public-open" libraryId={libraryId} />
       )}

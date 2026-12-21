@@ -512,6 +512,8 @@ export class LibraryService {
           starCountsPublic: lib.config.publicPublishing.starCountsPublic === true,
           // Teppich der Dokumente (T2): fehlend => false
           carpetEnabled: lib.config.publicPublishing.carpetEnabled === true,
+          // BR8: Website ueber den Link (fehlend => false)
+          siteLinkVisible: lib.config.publicPublishing.siteLinkVisible === true,
         } : undefined
       } as Record<string, unknown>;
       
