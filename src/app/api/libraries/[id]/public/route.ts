@@ -3,10 +3,17 @@ import { auth, currentUser } from '@/lib/auth/server';
 import { LibraryService } from '@/lib/services/library-service';
 import { mergePublicPublishing, validierePublicPublishing } from '@/lib/services/public-publishing-validation';
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
+import { begleitungsSperre, ladePatchZiel, ownerFelderBehalten } from '@/lib/library-access/einrichten-patch'
 
 /**
  * PUT /api/libraries/[id]/public
- * Aktualisiert Public-Settings einer Library (Auth erforderlich)
+ * Aktualisiert Public-Settings einer Library (Auth erforderlich).
+ *
+ * Owner und Prozessbegleitung (BR6, Owner-Entscheid 21.12.2026). Die
+ * Prozessbegleitung darf nur die einrichten-Felder von `publicPublishing`
+ * aendern (Feldtrennung wie bei PATCH, `einrichten-felder.ts`); aendert der
+ * Aufruf ein Owner-Feld (z. B. isPublic, slugName), gibt es 403 und nichts
+ * wird gespeichert.
  */
 export async function PUT(
   request: NextRequest,
@@ -64,21 +71,10 @@ export async function PUT(
       }
     }
 
-    // Public-Einstellungen nur für Owner zugänglich
-    const isOwner = await libraryService.isOwner(userEmail, libraryId);
-    if (!isOwner) {
-      return NextResponse.json(
-        { error: 'Keine Berechtigung. Nur Owner koennen Public-Einstellungen aendern.' },
-        { status: 403 }
-      );
-    }
-    const library = await libraryService.getLibrary(userEmail, libraryId);
-    if (!library) {
-      return NextResponse.json(
-        { error: 'Library nicht gefunden' },
-        { status: 404 }
-      );
-    }
+    // Owner oder Prozessbegleitung; die Begleitung schreibt ins Dokument des Owners.
+    const ziel = await ladePatchZiel(userEmail, libraryId);
+    if ('antwort' in ziel) return ziel.antwort;
+    const library = ziel.library;
 
     console.log('[API] Library vor Update:', {
       id: library.id,
@@ -109,11 +105,14 @@ export async function PUT(
     const neuerApiKey = apiKey !== undefined && apiKey !== '' && !apiKey.includes('...') && !apiKey.includes('••••') && (apiKey.match(/\./g)?.length || 0) < 10
       ? apiKey
       : prevPub?.apiKey
+    // Prozessbegleitung (BR6): nicht gesendete Owner-Felder bleiben, wie sie sind
+    // (statt der Formular-Voreinstellung „fehlend => false“); gesendete prueft begleitungsSperre.
+    const publicPublishing = ziel.istOwner ? gemergt : ownerFelderBehalten(prevPub, gemergt, Object.keys(body))
     const updatedLibrary = {
       ...library,
       config: {
         ...library.config,
-        publicPublishing: { ...gemergt, apiKey: neuerApiKey },
+        publicPublishing: { ...publicPublishing, apiKey: neuerApiKey },
       },
     };
 
@@ -127,8 +126,12 @@ export async function PUT(
       requiresAuthFromBody: requiresAuth,
     });
 
+    // Prozessbegleitung: Owner-Felder (Sichtbarkeit, Adresse, Schluessel …) nie still verwerfen — 403.
+    const sperre = begleitungsSperre(ziel, updatedLibrary);
+    if (sperre) return sperre;
+
     // Library speichern
-    const success = await libraryService.updateLibrary(userEmail, updatedLibrary);
+    const success = await libraryService.updateLibrary(ziel.speicherEmail, updatedLibrary);
 
     if (!success) {
       return NextResponse.json(

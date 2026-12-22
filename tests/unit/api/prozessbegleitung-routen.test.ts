@@ -21,6 +21,7 @@ import { PATCH as zusatzSetzen } from '@/app/api/libraries/[id]/members/prozessb
 import { PATCH as einstellungen } from '@/app/api/libraries/[id]/route'
 import { POST as libraryAnlegen } from '@/app/api/libraries/route'
 import { LibraryService } from '@/lib/services/library-service'
+import { getMember, listMembers } from '@/lib/repositories/library-members-repo'
 import { BEGLEITUNG, CO, LIB, MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
 
 function anmelden(email: string): void {
@@ -41,7 +42,7 @@ beforeEach(async () => {
   await rollenAnlegen({}, { publicPublishing: { slugName: 'lib-a', publicName: 'Lib A', isPublic: false } })
 })
 
-describe('Zusatz setzen: nur der Owner, nur an aktiven Co-Creators', () => {
+describe('Zusatz setzen: Owner und Prozessbegleitung, nur an aktiven Co-Creators (Owner-Entscheid 21.12.)', () => {
   const setzen = (email: string, wert: unknown) =>
     zusatzSetzen(json('PATCH', `http://localhost/api/libraries/${LIB}/members/prozessbegleitung`, { email, prozessbegleitung: wert }), params)
 
@@ -59,9 +60,46 @@ describe('Zusatz setzen: nur der Owner, nur an aktiven Co-Creators', () => {
     expect((await antwort.json()).error).toMatch(/nur an einer aktiven Co-Creator-Mitgliedschaft/)
   })
 
-  it.each([CO, BEGLEITUNG])('%s darf den Zusatz nicht vergeben (403)', async (email) => {
+  // Die Begleitung kennt keine Adressen: Kennung aus der Datenbank (wie GET …/members sie liefert).
+  const kennung = async (email: string) => String(((await listMembers(LIB)).find((m) => m.userEmail === email) as { _id?: unknown })._id)
+  const perKennung = (k: string, wert: unknown) =>
+    zusatzSetzen(json('PATCH', `http://localhost/api/libraries/${LIB}/members/prozessbegleitung`, { kennung: k, prozessbegleitung: wert }), params)
+
+  it('Prozessbegleitung setzt und entfernt den Zusatz per Kennung — Antwort ohne E-Mail', async () => {
+    anmelden(BEGLEITUNG)
+    const k = await kennung(CO)
+    const gesetzt = await perKennung(k, true)
+    expect(gesetzt.status).toBe(200)
+    const text = await gesetzt.text()
+    expect(JSON.parse(text)).toEqual({ kennung: k, prozessbegleitung: true })
+    expect(text).not.toContain('@')
+    expect((await perKennung(k, false)).status).toBe(200)
+    expect((await getMember(LIB, CO))?.prozessbegleitung).toBeUndefined()
+  })
+
+  it('Prozessbegleitung darf kein Mitglied per E-Mail ansprechen — 400', async () => {
+    anmelden(BEGLEITUNG)
+    expect((await setzen(CO, true)).status).toBe(400)
+    expect((await getMember(LIB, CO))?.prozessbegleitung).toBeUndefined()
+  })
+
+  it('Prozessbegleitung macht die Moderation nicht zur Begleitung — 400 ohne Adresse im Text', async () => {
+    anmelden(BEGLEITUNG)
+    const antwort = await perKennung(await kennung(MODERATION), true)
+    expect(antwort.status).toBe(400)
+    expect(await antwort.text()).not.toContain('@')
+  })
+
+  it('unbekannte Kennung → 404', async () => {
+    anmelden(BEGLEITUNG)
+    expect((await perKennung('gibt-es-nicht', true)).status).toBe(404)
+  })
+
+  it.each([CO, MODERATION])('%s (ohne Zusatz) darf den Zusatz nicht vergeben (403)', async (email) => {
     anmelden(email)
-    expect((await setzen(CO, true)).status).toBe(403)
+    const antwort = await setzen(BEGLEITUNG, false)
+    expect(antwort.status).toBe(403)
+    expect((await antwort.json()).code).toBe('stufe_einrichten')
   })
 
   it('kein Wahrheitswert → 400', async () => {

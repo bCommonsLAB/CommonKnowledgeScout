@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { createWebsiteMediaStore } from '@/lib/media/create-media-store';
-import { LibraryService } from '@/lib/services/library-service';
+import { einrichtenRechtAntwort } from '@/lib/library-access/einrichten-recht';
 import { websiteBildKopieAblegen } from '@/lib/library/medien-nachziehen';
 
 /**
@@ -14,7 +14,8 @@ import { websiteBildKopieAblegen } from '@/lib/library/medien-nachziehen';
  * `<container>/<libraryId>/website/images/<dateiname>` — gleicher Dateiname
  * überschreibt bewusst (idempotent, wie das Spiegel-Skript).
  *
- * Nur Owner; multipart/form-data mit Feld `file`.
+ * Owner und Prozessbegleitung (Stufe `einrichten`, Owner-Entscheid 21.12.2026);
+ * multipart/form-data mit Feld `file`.
  */
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB — Startseiten-Bilder sollen klein bleiben
@@ -59,15 +60,9 @@ export async function POST(
       return NextResponse.json({ error: 'Keine E-Mail-Adresse gefunden' }, { status: 401 });
     }
 
-    // Nur Owner dürfen öffentliche Website-Bilder hochladen
-    const libraryService = LibraryService.getInstance();
-    const isOwner = await libraryService.isOwner(userEmail, libraryId);
-    if (!isOwner) {
-      return NextResponse.json(
-        { error: 'Keine Berechtigung. Nur Owner können Website-Bilder hochladen.' },
-        { status: 403 }
-      );
-    }
+    // Logo und Hintergrund gehoeren zum Begleiten (BR6, Owner-Entscheid 21.12.2026)
+    const verweigert = await einrichtenRechtAntwort(userEmail, libraryId, 'Ein Website-Bild hochladen');
+    if (verweigert) return verweigert;
 
     const formData = await request.formData();
     const file = formData.get('file');
