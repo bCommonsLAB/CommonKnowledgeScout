@@ -21,34 +21,13 @@ import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
 import { MAX_ORDNER, MAX_STAPEL, quellenAusAufruf, waehleFuerIndex } from './index-quellen'
+import { waehleTransformation } from './transformation-waehlen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 import { JOB_HINWEIS, type BatchRow } from './tools-erschliessen-shared'
 import { depubliziereQuelle } from './website-publizieren'
 import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
-
-interface TransformationsRecord { markdown?: string; updatedAt?: string }
-
-/**
- * Transformation in der Zielsprache: mit `vorlage` genau diese, sonst die
- * juengste (wie `selectShadowTwinArtifact`). Nur Records mit Inhalt zaehlen.
- */
-function waehleTransformation(
-  transformationen: Record<string, Record<string, TransformationsRecord> | undefined>,
-  sprache: string,
-  vorlage?: string,
-): { template: string } | null {
-  let beste: { template: string; updatedAt: string } | null = null
-  for (const [template, sprachen] of Object.entries(transformationen)) {
-    if (vorlage && template.toLowerCase() !== vorlage.toLowerCase()) continue
-    const record = sprachen?.[sprache]
-    if (!record?.markdown?.trim()) continue
-    const updatedAt = record.updatedAt ?? ''
-    if (!beste || updatedAt > beste.updatedAt) beste = { template, updatedAt }
-  }
-  return beste ? { template: beste.template } : null
-}
 
 export function registerIndexTools(server: McpServer): void {
   server.registerTool(

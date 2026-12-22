@@ -36,7 +36,7 @@ export function kopiePlanAlsZeilen(plan: TransferPlan): PlanZeile[] {
   }
   zeilen.push(
     { art: 'ohne', text: 'Seitenbilder: werden nicht kopiert, in der Ziel-Library bei Bedarf neu erzeugen' },
-    { art: 'ohne', text: 'Suchindex (Vektoren): wird nicht kopiert — in der Ziel-Library steht die Kopie erst nach „Index nachziehen“ (Owner oder Prozessbegleitung) in Galerie und Suche' },
+    { art: 'ohne', text: 'Suchindex (Vektoren): wird nicht kopiert — in Galerie und Suche der Ziel-Library steht die Kopie mit dem Häkchen unten oder nach „Index nachziehen“ (Owner oder Prozessbegleitung)' },
     { art: 'hinweis', text: `Das Original bleibt hier. Daneben entsteht „${plan.verweisDatei}“ mit dem Verweis auf die Kopie.` },
   )
   return zeilen

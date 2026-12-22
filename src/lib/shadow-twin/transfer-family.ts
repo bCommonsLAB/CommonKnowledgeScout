@@ -68,7 +68,7 @@ export interface TransferSchritt {
 export interface TransferPlan {
   quelle: { sourceId: string; name: string; pfad: string; groesse: number }
   ziel: { libraryName: string; ordnerPfad: string; pfad: string; adresse: string | null }
-  familie: { twinDokument: boolean; transkript: boolean; transformationen: number }
+  familie: { twinDokument: boolean; transkript: boolean; transformationen: number; sprachen: string[] }
   verweisDatei: string
   herkunft: Herkunft
 }
@@ -119,11 +119,12 @@ async function pruefe(args: TransferArgs, ports: TransferPorts): Promise<{ plan:
   const ordnerPfad = pfadOhneRand(await nach.provider.getPathById(zielOrdnerId))
   const zielPfad = ordnerPfad === '' ? name : `${ordnerPfad}/${name}`
   let transformationen = 0
-  for (const sprachen of Object.values(doc?.artifacts?.transformation ?? {})) transformationen += Object.keys(sprachen ?? {}).length
+  const sprachenSet = new Set<string>()
+  for (const sprachen of Object.values(doc?.artifacts?.transformation ?? {})) for (const s of Object.keys(sprachen ?? {})) { transformationen += 1; sprachenSet.add(s) }
   const plan: TransferPlan = {
     quelle: { sourceId, name, pfad: pfadOhneRand(await von.provider.getPathById(sourceId)), groesse },
     ziel: { libraryName: nach.libraryName, ordnerPfad, pfad: zielPfad, adresse: ports.adresseInZiel(zielPfad) },
-    familie: { twinDokument: doc !== null, transkript: doc?.artifacts?.transcript !== undefined, transformationen },
+    familie: { twinDokument: doc !== null, transkript: doc?.artifacts?.transcript !== undefined, transformationen, sprachen: [...sprachenSet].sort() },
     verweisDatei: verweis,
     herkunft: args.herkunft,
   }

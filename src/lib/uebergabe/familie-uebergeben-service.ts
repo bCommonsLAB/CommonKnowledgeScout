@@ -21,6 +21,7 @@ import { requireProvider } from '@/lib/mcp/tool-shared'
 import { LibraryService } from '@/lib/services/library-service'
 import { uebergibFamilie, type TransferErgebnis } from '@/lib/shadow-twin/transfer-family'
 import type { Herkunft } from '@/lib/shadow-twin/verweis-datei'
+import { nimmKopieAuf, type Aufnahme } from './kopie-aufnehmen'
 import { bauePorts } from './uebergabe-ports'
 import { pruefeUebergabeRechte } from './uebergabe-rechte'
 
@@ -36,12 +37,18 @@ export interface UebergabeAuftrag {
   nachOrdnerPfad?: string
   herkunft: Herkunft
   vorschau: boolean
+  /** P3: die Kopie gleich in Galerie und Suche von B aufnehmen (nur diese Quelle). */
+  aufnehmen: boolean
+  /** Sprache der Transformation fuer die Aufnahme; Pflicht, wenn `aufnehmen`. */
+  sprache?: string
   begruendung: string
   kanal: 'bruecke' | 'app'
 }
 
 export interface UebergabeAntwort extends TransferErgebnis {
   hinweis: string
+  /** Nur gesetzt, wenn `aufnehmen` verlangt war. */
+  aufnahme?: Aufnahme
 }
 
 /** Slug der Ziel-Library — nur fuer eigene Libraries bestimmbar (wie bibliotheken_auflisten). */
@@ -60,6 +67,7 @@ export async function uebergibFamilieAlsPerson(a: UebergabeAuftrag): Promise<Ueb
     async () => {
       if ((a.sourceId === undefined) === (a.quellPfad === undefined)) throw new Error('Genau eines: sourceId ODER quellPfad')
       if ((a.nachOrdnerId === undefined) === (a.nachOrdnerPfad === undefined)) throw new Error('Genau eines: nachOrdnerId ODER nachOrdnerPfad')
+      if (a.aufnehmen && !a.sprache) throw new Error('aufnehmen braucht die Sprache der Transformation (z. B. "de")')
       const { von, nach } = await pruefeUebergabeRechte({ userEmail: a.userEmail, vonLibraryId: a.vonLibraryId, nachLibraryId: a.nachLibraryId, herkunft: a.herkunft })
       return mitProtokoll(
         { ...kopf, libraryId: a.nachLibraryId, ...(a.nachOrdnerPfad ? { pfad: a.nachOrdnerPfad } : {}), ...(a.nachOrdnerId ? { folderId: a.nachOrdnerId } : {}) },
@@ -74,12 +82,18 @@ export async function uebergibFamilieAlsPerson(a: UebergabeAuftrag): Promise<Ueb
             nach: { libraryId: a.nachLibraryId, libraryName: nach.label, provider: providerNach },
             sourceId, zielOrdnerId, herkunft: a.herkunft, vorschau: a.vorschau,
           }, bauePorts({ userEmail: a.userEmail, von, providerVon, slugNach }))
+          const aufnahme = a.aufnehmen && !a.vorschau
+            ? { aufnahme: await nimmKopieAuf({ userEmail: a.userEmail, nachLibraryId: a.nachLibraryId, zielOrdnerId, ergebnis, sprache: a.sprache as string }) }
+            : {}
           return {
             ...ergebnis,
+            ...aufnahme,
             hinweis: ergebnis.vorschau
               ? 'Nur Plan — mit vorschau: false ausfuehren.'
-              : 'Danach in beiden Libraries abdeckung_scannen (Teilbaum). In Galerie und Suche der Ziel-Library steht die Kopie erst nach '
-                + 'index_aktualisieren mit der neuen sourceId und nurPublizierte: false — das ist Begleiten (Owner oder Prozessbegleitung der Ziel-Library).',
+              : a.aufnehmen
+                ? 'Danach in beiden Libraries abdeckung_scannen (Teilbaum). Die Aufnahme in Galerie und Suche laeuft als Job (aufnahme.jobId, job_status).'
+                : 'Danach in beiden Libraries abdeckung_scannen (Teilbaum). In Galerie und Suche der Ziel-Library steht die Kopie erst mit '
+                  + 'aufnehmen: true bei der Uebergabe oder nach index_aktualisieren (Owner oder Prozessbegleitung der Ziel-Library).',
           }
         },
       )
