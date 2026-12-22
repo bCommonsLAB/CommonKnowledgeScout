@@ -31,6 +31,12 @@ export interface HochrechnungErsetzt {
 export interface ErschliessungVerbrauchSpeicher {
   /** Haengt den Aufruf an den gemessenen Eintrag von Job und Schritt; idempotent je `prozessId`. */
   haengeAufrufAn(schluessel: VerbrauchSchluessel, aufruf: VerbrauchAufruf, jetzt: string): Promise<'gespeichert' | 'schon_vorhanden'>
+  /**
+   * Ersetzt die Aufrufe eines GEMESSENEN Eintrags (Korrektur des OCR-Preises).
+   * `false`, wenn der Eintrag seit `stand` (`updatedAt` beim Lesen) geaendert
+   * wurde: Dann ist nichts geschrieben, ein neuer Aufruf geht nicht verloren.
+   */
+  ersetzeAufrufe(ort: { libraryId: string; jobId: string; schritt: VerbrauchSchluessel['schritt'] }, aufrufe: VerbrauchAufruf[], stand: string, jetzt: string): Promise<boolean>
   /** Eintraege ohne `_id`, neueste `zeit` zuerst. */
   lese(libraryId: string, filter: VerbrauchLesenFilter, limit: number): Promise<ErschliessungVerbrauchDocument[]>
   /** Gemessene und hochgerechnete Eintraege, neueste zuerst, hoechstens `limit`. */
