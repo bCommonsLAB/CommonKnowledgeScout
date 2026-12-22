@@ -34,7 +34,7 @@ vi.mock('@/lib/repositories/library-prozessbegleitung', () => ({
   darfEinrichten: async (libraryId: string, userEmail: string) => rolle(userEmail, libraryId) === 'owner',
 }))
 
-import { pruefeUebergabeRechte, stufeInHerkunft } from '@/lib/uebergabe/uebergabe-rechte'
+import { pruefeAufnahmeRecht, pruefeUebergabeRechte, stufeInHerkunft } from '@/lib/uebergabe/uebergabe-rechte'
 
 const TN = 'teilnehmerin@example.org'
 
@@ -104,5 +104,25 @@ describe('Grenzen', () => {
     expect(stufeInHerkunft('behalten')).toBe('mitgestalten')
     expect(stufeInHerkunft('verwerfen')).toBe('owner')
     expect(() => stufeInHerkunft('loeschen' as never)).toThrow('Unbekannte Herkunft')
+  })
+})
+
+describe('P3: die eben uebergebene Kopie aufnehmen (ohne Stufe einrichten)', () => {
+  const aufnehmen = (sourceId: string) =>
+    pruefeAufnahmeRecht({ userEmail: TN, nachLibraryId: 'wir', sourceId, uebergebeneSourceIds: ['kopie-1'] })
+
+  it('Co-Creator in B nimmt die eigene Kopie auf: geht', async () => {
+    h.rollen.set(`${TN}|wir`, 'co-creator')
+    await expect(aufnehmen('kopie-1')).resolves.toBeUndefined()
+  })
+
+  it('Co-Creator in B will eine ANDERE Datei aufnehmen: abgelehnt, mit dem Weg ueber index_aktualisieren', async () => {
+    h.rollen.set(`${TN}|wir`, 'co-creator')
+    await expect(aufnehmen('fremd-7')).rejects.toThrow(/nur für die eben übergebene Kopie — fremd-7 gehört nicht zu dieser Übergabe.*index_aktualisieren/)
+  })
+
+  it('Leserin in B: abgelehnt, auch fuer die Kopie', async () => {
+    h.rollen.set(`${TN}|wir`, 'reader')
+    await expect(aufnehmen('kopie-1')).rejects.toThrow(/aufnehmen \(Ziel-Library\) braucht in der Library wir die Stufe „mitgestalten“.*Leserin/)
   })
 })

@@ -54,23 +54,31 @@ describe('GET: Ziele', () => {
 
 describe('POST: kopieren', () => {
   it('Vorschau: fest herkunft behalten, Kanal app, "" = oberste Ebene', async () => {
-    const antwort = await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: '', vorschau: true })
+    const antwort = await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: '', vorschau: true, aufnehmen: false })
     expect(antwort.status).toBe(200)
     expect(h.rechte).toHaveBeenCalledWith({ userEmail: 'tn@example.org', vonLibraryId: 'ich', nachLibraryId: 'wir', herkunft: 'behalten' })
     expect(h.uebergib).toHaveBeenCalledWith(expect.objectContaining({ herkunft: 'behalten', kanal: 'app', nachOrdnerId: 'root', vorschau: true, sourceId: 'q1' }))
   })
 
   it('Ordnerpfad wird durchgereicht', async () => {
-    await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: ' Interviews/2026 ', vorschau: false })
+    await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: ' Interviews/2026 ', vorschau: false, aufnehmen: false })
     expect(h.uebergib).toHaveBeenCalledWith(expect.objectContaining({ nachOrdnerPfad: 'Interviews/2026', vorschau: false }))
   })
 
   it('Leserin im Ziel: 403, nichts kopiert', async () => {
     h.rechte.mockRejectedValue(new Error('Übergeben in eine andere Library (Ziel-Library) braucht in der Library wir die Stufe „mitgestalten“'))
-    const antwort = await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: '', vorschau: false })
+    const antwort = await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: '', vorschau: false, aufnehmen: false })
     expect(antwort.status).toBe(403)
     expect((await antwort.json()).error).toMatch(/Ziel-Library.*mitgestalten/)
     expect(h.uebergib).not.toHaveBeenCalled()
+  })
+
+  it('P3: aufnehmen mit Sprache wird durchgereicht; aufnehmen ohne Sprache ist 400', async () => {
+    await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: '', vorschau: false, aufnehmen: true, sprache: 'de' })
+    expect(h.uebergib).toHaveBeenCalledWith(expect.objectContaining({ aufnehmen: true, sprache: 'de' }))
+    const ohne = await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: '', vorschau: false, aufnehmen: true })
+    expect(ohne.status).toBe(400)
+    expect((await ohne.json()).error).toMatch(/aufnehmen braucht sprache/)
   })
 
   it('fehlende Felder: 400 mit Feldnamen, kein stilles Ergaenzen', async () => {
@@ -81,7 +89,7 @@ describe('POST: kopieren', () => {
 
   it('Vorbedingung im Ablauf (Name am Ziel belegt): 422 mit Klartext', async () => {
     h.uebergib.mockRejectedValue(new Error('Am Ziel liegt bereits "Interview.m4a" — nichts uebergeben'))
-    const antwort = await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: '', vorschau: false })
+    const antwort = await post({ sourceId: 'q1', nachLibraryId: 'wir', nachOrdnerPfad: '', vorschau: false, aufnehmen: false })
     expect(antwort.status).toBe(422)
     expect((await antwort.json()).error).toMatch(/Am Ziel liegt bereits/)
   })
