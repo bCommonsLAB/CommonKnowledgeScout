@@ -2,11 +2,12 @@
  * @fileoverview MCP-Werkzeug `verbrauch_nachtragen` (Welle K5, schreibt).
  *
  * @description
- * Zwei Modi fuer den Altbestand einer Library:
+ * Drei Modi fuer den Altbestand einer Library:
  * - `messwerte`: alle Eintraege des Secretary (`GET /api/metrics`) als
  *   `gemessen` nachtragen, soweit sie eine Job-Kennung tragen;
  * - `hochrechnen`: was ohne Messwert erschlossen wurde, aus gemessenen Laeufen
- *   gleicher Art schaetzen und als `hochgerechnet` ablegen.
+ *   gleicher Art schaetzen und als `hochgerechnet` ablegen;
+ * - `ocr_preis`: gespeicherte OCR-Betraege vom alten auf den richtigen Seitenpreis umrechnen.
  *
  * `vorschau` ist die Vorgabe: Sie rechnet alles und schreibt nichts. Nur der
  * Owner; jede Ausfuehrung steht mit Begruendung im Aktions-Protokoll.
@@ -22,9 +23,10 @@ import { resolveLibrarySecretaryConfig } from '@/lib/external-jobs/secretary-url
 import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { leseSecretaryMesswerte } from '@/lib/secretary/metrics'
 import { rechneAltbestandHoch } from '@/lib/verbrauch/hochrechnung-lauf'
+import { korrigiereOcrPreise } from '@/lib/verbrauch/ocr-preis-korrektur'
 import { trageMesswerteNach, type MesswertSeite } from '@/lib/verbrauch/nachtrag-messwerte-lauf'
 import type { Library } from '@/types/library'
-import { hochrechnungAntwort, messwerteAntwort } from './verbrauch-nachtrag-antwort'
+import { hochrechnungAntwort, messwerteAntwort, ocrPreisAntwort } from './verbrauch-nachtrag-antwort'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireOwner } from './tool-shared'
 
@@ -77,6 +79,10 @@ const BESCHREIBUNG =
   'Stichprobe ist plattformweit (gemessene Laeufe aller Libraries, nur Zahlen — Kosten, Mengen, Textlaengen; nie Text) und kurz nach ' +
   'Beginn der Messung klein — die Antwort nennt je Preis Jobs, Menge und Zahl der Libraries. Ein neuer Lauf ersetzt die hochgerechneten ' +
   'Eintraege des vorigen (erst schreiben, dann entfernen), nie gemessene. Laufende Jobs werden nie geschaetzt. Kosten in USD. Nur Owner. ' +
+  'modus "ocr_preis" (seit 2.142.0): Der Secretary rechnete Mistral-OCR bis Dezember 2026 mit 0,001 USD je Seite, Mistral berechnet ' +
+  '0,004 USD (0,0034 EUR beim Kurs 0,85). Rechnet die GEMESSENEN OCR-Betraege der Library um: korrigiert, seiten, vorherUsd, nachherUsd. ' +
+  'Nur was genau dem alten Preis entspricht; ein zweiter Lauf aendert nichts, anderes steht unter abweichend. Danach ist eine ' +
+  'Hochrechnung veraltet: erst ALLE Libraries korrigieren (die Stichprobe ist plattformweit), dann "hochrechnen". ' +
   'SCHREIBT mit vorschau: false.'
 
 function zeitpunkt(name: string, wert: string | undefined): string | undefined {
@@ -106,7 +112,7 @@ export function registerVerbrauchNachtragenTool(server: McpServer): void {
       description: BESCHREIBUNG,
       inputSchema: {
         libraryId: LIBRARY_ID,
-        modus: z.enum(['messwerte', 'hochrechnen']).describe('messwerte = Eintraege des Secretary als gemessen nachtragen; hochrechnen = den Rest schaetzen (danach)'),
+        modus: z.enum(['messwerte', 'hochrechnen', 'ocr_preis']).describe('messwerte = Eintraege des Secretary als gemessen nachtragen; hochrechnen = den Rest schaetzen (danach); ocr_preis = gespeicherte OCR-Betraege auf den richtigen Seitenpreis umrechnen'),
         vorschau: z.boolean().optional().describe('Vorgabe true: rechnet und meldet alles, schreibt nichts. false = schreiben'),
         von: z.string().trim().min(1).optional().describe('Nur modus messwerte: Beginn, ISO-8601, einschliesslich'),
         bis: z.string().trim().min(1).optional().describe('Nur modus messwerte: Ende, ISO-8601, ausschliesslich'),
@@ -133,7 +139,11 @@ export function registerVerbrauchNachtragenTool(server: McpServer): void {
             })
             return jsonResult(messwerteAntwort({ libraryId, vorschau: nurVorschau, von, bis }, ergebnis))
           }
-          if (von !== undefined || bis !== undefined) throw new Error('von/bis gelten nur fuer modus "messwerte" — die Hochrechnung zaehlt immer den ganzen Bestand')
+          if (von !== undefined || bis !== undefined) throw new Error('von/bis gelten nur fuer modus "messwerte" — die anderen Modi nehmen immer den ganzen Bestand')
+          if (modus === 'ocr_preis') {
+            if (ohneQuelleAbziehen !== undefined) throw new Error('ohneQuelleAbziehen gilt nur fuer modus "hochrechnen"')
+            return jsonResult(ocrPreisAntwort({ libraryId, vorschau: nurVorschau }, await korrigiereOcrPreise({ libraryId, vorschau: nurVorschau, jetzt })))
+          }
 
           // Stichprobe plattformweit: aus fremden Libraries kommen nur Zahlen (Kosten, Mengen, Textlaengen) in die Preise.
           const alle = await listeLibraryKennungen()

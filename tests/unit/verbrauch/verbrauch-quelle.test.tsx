@@ -13,17 +13,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import type { ReactNode } from 'react'
 
-const h = vi.hoisted(() => ({ fetch: vi.fn() }))
+const h = vi.hoisted(() => ({ fetch: vi.fn(), angemeldet: true }))
 
 vi.mock('@ks/api-client', () => ({
-  SAME_ORIGIN_API: { fetch: h.fetch },
   useSessionHeaders: () => ({}),
 }))
-// Seit O1 laedt die Anmelde-Schicht (@/lib/auth/client) beide Hooks aus Clerk.
-vi.mock('@clerk/nextjs', () => ({
-  useUser: () => ({ isLoaded: true, isSignedIn: true }),
-  useAuth: () => ({ isLoaded: true, isSignedIn: true }),
-}))
+vi.mock('@/lib/auth/client', () => ({ useUser: () => ({ isLoaded: true, isSignedIn: h.angemeldet }) }))
+// Wie die Instanz den Sitzungs-Token mitschickt, prueft `use-angemeldete-instanz.test.tsx`.
+vi.mock('@/hooks/use-angemeldete-instanz', () => ({ useAngemeldeteInstanz: () => ({ fetch: h.fetch }) }))
 vi.mock('@ks/i18n/react', async () => {
   const { t } = await vi.importActual<typeof import('@ks/i18n')>('@ks/i18n')
   return { useTranslation: () => ({ locale: 'de', t: (key: string, params?: Record<string, string | number>) => t('de', key, params) }) }
@@ -60,6 +57,25 @@ describe('useVerbrauchLibrary', () => {
     const { result } = renderHook(() => useVerbrauchLibrary(OEFFENTLICH), { wrapper: mitQuery() })
     await waitFor(() => expect(result.current.data).toEqual({ id: 'lib-k', label: 'Klimarat' }))
     expect(h.fetch).toHaveBeenCalledWith('/api/public/libraries/klimarat', { cache: 'no-store' })
+    expect(h.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('nicht oeffentliche Library: Angemeldete finden sie ueber explore-by-slug', async () => {
+    h.fetch
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'Library nicht gefunden' }), { status: 404 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ library: { id: 'lib-k', label: 'Klimarat' } }), { status: 200 }))
+    const { result } = renderHook(() => useVerbrauchLibrary(OEFFENTLICH), { wrapper: mitQuery() })
+    await waitFor(() => expect(result.current.data).toEqual({ id: 'lib-k', label: 'Klimarat' }))
+    expect(h.fetch).toHaveBeenLastCalledWith('/api/library/explore-by-slug/klimarat', { cache: 'no-store' })
+  })
+
+  it('nicht oeffentliche Library ohne Anmeldung: Fehler, kein zweiter Aufruf', async () => {
+    h.angemeldet = false
+    h.fetch.mockResolvedValue(new Response(JSON.stringify({ error: 'Library nicht gefunden' }), { status: 404 }))
+    const { result } = renderHook(() => useVerbrauchLibrary(OEFFENTLICH), { wrapper: mitQuery() })
+    await waitFor(() => expect(result.current.error?.message).toBe('Library nicht gefunden'))
+    expect(h.fetch).toHaveBeenCalledTimes(1)
+    h.angemeldet = true
   })
 })
 

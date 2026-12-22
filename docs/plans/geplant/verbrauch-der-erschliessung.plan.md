@@ -237,7 +237,7 @@ Preis je Einheit für die Hochrechnung in K5:
 
 | Schritt | Einheit | Preis | Beleg |
 |---|---|---|---|
-| PDF über OCR | Seite | 0,001 USD | 5 Läufe, genau |
+| PDF über OCR | Seite | 0,004 USD (bis 22.12.2026 falsch mit 0,001 gerechnet) | Preisliste des Anbieters, 0,0034 EUR beim Kurs 0,85 |
 | Transkription ohne Sprechererkennung (Datei und Web) | Minute | 0,0045 USD | 5 Läufe, genau |
 | Einbettung | Million Tokens | 0,18 USD | 5 Läufe, genau |
 | Transformation, Übersetzung | Million Tokens | 0,18 bis 0,49 USD | 6 Läufe, kein fester Preis |
@@ -275,7 +275,7 @@ gemessen.
   Token-Preis bewusst weg. Die Dauer der Aufnahme steht im Ergebnis, nicht in
   der Metrik.
 - **Tokens „1“ bei PDF.** Ein Platzhalter aus der Zeit, als das Datenmodell 0
-  nicht zuließ. Die Seitenzahl kennt der Secretary (Seiten mal 0,001 USD),
+  nicht zuließ. Die Seitenzahl kennt der Secretary (Seiten mal 0,004 USD; bis 22.12.2026 0,001),
   schreibt sie aber nur ins Log.
 - **Keine Einheiten in der Metrik.** Seiten, Sekunden, Eingabe- und
   Ausgabe-Tokens und der Zweck eines Aufrufs werden nicht gespeichert. Die

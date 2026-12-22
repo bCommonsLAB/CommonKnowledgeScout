@@ -72,6 +72,12 @@ export function mongoErschliessungVerbrauch(): ErschliessungVerbrauchSpeicher {
       }
       throw new Error(`Verbrauch speichern: Eintrag ${schluessel.jobId}/${schluessel.schritt} liess sich nicht fortschreiben`)
     },
+    async ersetzeAufrufe({ libraryId, jobId, schritt }, aufrufe, stand, jetzt) {
+      const r = await (await nurLesen(libraryId)).updateOne(
+        { jobId, schritt, herkunft: 'gemessen', updatedAt: stand }, { $set: { aufrufe, updatedAt: jetzt } },
+      )
+      return r.matchedCount === 1
+    },
     async lese(libraryId, filter, limit) {
       const query: Record<string, unknown> = {}
       if (filter.jobId) query.jobId = filter.jobId

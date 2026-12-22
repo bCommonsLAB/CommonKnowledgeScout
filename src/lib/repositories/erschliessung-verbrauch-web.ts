@@ -26,6 +26,7 @@ export function webErschliessungVerbrauch(ort: WebInstanzOrt): ErschliessungVerb
       }
       return ergebnis
     },
+    ersetzeAufrufe: async () => nurAnDerWebInstanz('Verbrauch korrigieren'),
     lese: async () => nurAnDerWebInstanz('Verbrauch lesen'),
     leseFuerAuswertung: async () => nurAnDerWebInstanz('Verbrauch auswerten'),
     leseProzessIds: async () => nurAnDerWebInstanz('Verbrauch hochrechnen'),

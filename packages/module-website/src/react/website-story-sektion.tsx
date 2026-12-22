@@ -19,7 +19,7 @@
  * (`WebsiteStoryGastgeber`), jeder Weg hinaus geht ueber `WebsiteNavigation`.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useSetAtom } from 'jotai'
 import { useTranslation } from '@ks/i18n/react'
 import type { DocCardMeta } from '@ks/contracts'
@@ -40,6 +40,7 @@ import { StoryBeispiele } from './website-story-beispiele'
 import { StoryFrageLeiste } from './website-story-frage-leiste'
 import { useStoryVollbild } from './use-story-vollbild'
 import { useBildschirmFest } from './use-ueberlagerung'
+import { useStoryFragebox } from './use-story-fragebox'
 import { useFrageAuftrag } from './use-story-frage-auftrag'
 import { WebsiteStoryBelege } from './website-story-belege'
 import { wegGehen } from './use-website-story-navigation'
@@ -50,6 +51,7 @@ import { useAntwortArt } from './use-antwort-art'
 import { StoryStatus } from './website-story-status'
 import { StoryEinstellungenZeile } from './website-story-einstellungen'
 import { StoryPopulaereFragen } from './website-story-populaer'
+import { StoryFruehereFragen } from './website-story-fruehere'
 import { WebsiteStoryKonversation } from './website-story-konversation'
 
 export interface WebsiteStorySektionProps {
@@ -70,7 +72,7 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
   const art = useAntwortArt(gastgeber.antwortArten, p.libraryId, p.section.rules)
   const s = useWebsiteStory(gastgeber, p.libraryId, p.section.filter, art.regelsatz)
   const setChatReferences = useSetAtom(chatReferencesAtom)
-  const [text, setText] = useState('')
+  const { text, setText, gestellt, senden, antwortSchliessen } = useStoryFragebox(s)
   const [perspektiveOffen, setPerspektiveOffen] = useState(false)
   const dialogAuf = gastgeber.perspektiveDialog ? () => setPerspektiveOffen(true) : undefined
   const [blatt, setBlatt] = useState<BelegeBlatt | null>(null)
@@ -88,19 +90,6 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
   const bloecke = useMemo(() => storyBloecke(p.section), [p.section])
   // Bezeichnung der Eintraege (Owner 09.11.2026): „Vortraege" statt „Quellen", einsprachig je Library.
   const bezeichnung = useMemo(() => eintragsBezeichnung(p.galleryTexte, t), [p.galleryTexte, t])
-
-  const senden = useCallback((frage: string) => {
-    const f = frage.trim()
-    if (!f || s.k.laeuft) return
-    // Die Frage bleibt in der Box stehen: dort wird sie gelesen, geaendert und neu gestellt.
-    setText(f)
-    void s.k.frageSenden(f)
-  }, [s.k])
-  // Die Box zeigt die Frage zur sichtbaren Antwort — auch nach dem Wiederkommen in die Sitzung.
-  const gestellt = s.sichtbar.paar?.frage.text
-  useEffect(() => {
-    if (gestellt) setText(gestellt)
-  }, [gestellt])
 
   // 18.11.2026: Frage aus der Themen-Sektion (`layout=topics`) — einmal annehmen, hinaufrollen, stellen.
   const anker = useRef<HTMLDivElement>(null)
@@ -130,7 +119,7 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
   if (s.loading) inhalt = <p className="mt-4 text-sm text-neutral-500">{t('website.story.laden')}</p>
   else if (s.error) inhalt = <p className="mt-4 text-sm text-destructive" role="alert">{s.error}</p>
   else {
-    const konversation = anzahl > 0 || s.k.laeuft || s.k.fehler
+    const konversation = s.sichtbar.paar !== null || s.k.laeuft || s.k.fehler
     inhalt = (
       <>
         {(!v.vollbild || !konversation) && (bloecke.fragen.length > 0 || bloecke.populaer !== null) && (
@@ -153,9 +142,11 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
             onDokument={dokumentOeffnen}
             onGraph={teppich.graphZeigen}
             onAnpassen={dialogAuf}
+            onSchliessen={v.vollbild ? undefined : antwortSchliessen}
             artReiter={art.reiter}
           />
         )}
+        {!konversation && <StoryFruehereFragen paare={s.paare} fruehere={s.sichtbar.fruehere} navigation={navigation} />}
       </>
     )
     // R5: Im Vollbild ist die Box gross, solange eine neue Frage entsteht — sonst die schmale Zeile ueber der Antwort.

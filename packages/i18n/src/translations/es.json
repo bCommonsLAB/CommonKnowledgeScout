@@ -1020,6 +1020,8 @@
         "one": "1 pregunta en esta sesión",
         "many": "{count} preguntas en esta sesión"
       },
+      "antwortAuf": "Respuesta a «{frage}»",
+      "antwortSchliessen": "Cerrar respuesta",
       "fruehereFragen": {
         "one": "1 pregunta anterior de esta sesión en el modo Story",
         "many": "{count} preguntas anteriores de esta sesión en el modo Story"

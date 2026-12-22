@@ -398,7 +398,7 @@ und hinterlässt in A eine Verweis-Datei.
 
 | Schritt | Was | Bei Fehler |
 |---|---|---|
-| Vorbedingungen | verschiedene Libraries, Rechte (seit 2.142.0: mitgestalten in A und B, bei `verwerfen` Owner von A), Quelle keine Datei im Twin-Ordner, Ziel kein Twin-Ordner, kein gleichnamiges Ziel, keine vorhandene Verweis-Datei, höchstens 250 MB | Abbruch, nichts geschrieben |
+| Vorbedingungen | verschiedene Libraries, Rechte (seit 2.143.0: mitgestalten in A und B, bei `verwerfen` Owner von A), Quelle keine Datei im Twin-Ordner, Ziel kein Twin-Ordner, kein gleichnamiges Ziel, keine vorhandene Verweis-Datei, höchstens 250 MB | Abbruch, nichts geschrieben |
 | `import_herkunft` | Spiegel von A nach MongoDB (wie `moveFamily`) | Abbruch |
 | `quelle_kopiert` | Datei A → B, Quellkennung aus demselben Blob | Abbruch |
 | `twin_angelegt` | Twin-Dokument in B: Artefakte und Kennung; ohne `checkStand`, `compositeSources`, `binaryFragments` | Kopie in B wird entfernt, A unverändert |
@@ -745,7 +745,7 @@ Rolle, sondern ein **Zusatz an einer aktiven Co-Creator-Mitgliedschaft**
   Stufe `einrichten` prüft nur Besitz (`requireOwner`, `isOwner`,
   `isLibraryOwner`).
 
-## Nachtrag 2.142.0 (21.12.2026): Übergeben als Co-Creator (Vorhaben 5, BR7)
+## Nachtrag 2.143.0 (21.12.2026): Übergeben als Co-Creator (Vorhaben 5, BR7)
 
 Owner-Entscheid 21.12.2026: Ein Co-Creator darf eine Quelle samt Aufbereitung
 in eine Library geben, in der er mitredet, und zwar als **Kopie**. Beispiel

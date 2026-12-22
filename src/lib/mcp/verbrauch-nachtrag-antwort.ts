@@ -10,6 +10,7 @@ import { energieWhJeEinheit, rundeWh } from '@/lib/verbrauch/energie'
 import type { HochrechnungErgebnis } from '@/lib/verbrauch/hochrechnung-lauf'
 import { hochrechnungHinweise } from './verbrauch-hochrechnung-hinweise'
 import { AUSLASS_TEXT, RUECKFALL_TEXT, STUECK_BEDEUTUNG } from '@/lib/verbrauch/hochrechnung-typen'
+import { OCR_PREIS_ALT_USD, OCR_PREIS_USD, type OcrPreisErgebnis } from '@/lib/verbrauch/ocr-preis-korrektur'
 import type { MesswerteNachtragErgebnis } from '@/lib/verbrauch/nachtrag-messwerte-lauf'
 
 export function messwerteAntwort(a: { libraryId: string; vorschau: boolean; von?: string; bis?: string }, e: MesswerteNachtragErgebnis) {
@@ -111,5 +112,18 @@ export function hochrechnungAntwort(a: { libraryId: string; vorschau: boolean },
       ? { wuerdeErsetzen: e.vorgaenger }
       : { neueEintraege: e.geschrieben.geschrieben, entfernteEintraege: e.geschrieben.ersetzt, abgeloesteLaeufe: e.geschrieben.ersetzteLaeufe },
     hinweise: hochrechnungHinweise(a.vorschau, e),
+  }
+}
+
+export function ocrPreisAntwort(a: { libraryId: string; vorschau: boolean }, e: OcrPreisErgebnis) {
+  const hinweise: string[] = []
+  if (a.vorschau) hinweise.push('Vorschau: nichts geschrieben. Die Zahlen nennen, was ein Lauf mit vorschau: false umrechnen wuerde.')
+  if (e.abweichend.length > 0) hinweise.push(`${e.abweichend.length} OCR-Aufrufe passen weder zum alten noch zum neuen Preis: unveraendert (siehe abweichend).`)
+  if (e.inzwischenGeaendert > 0) hinweise.push(`${e.inzwischenGeaendert} Eintraege wurden waehrend des Laufs geaendert und nicht korrigiert: Lauf wiederholen.`)
+  if (e.abgeschnitten) hinweise.push('Obergrenze der Eintraege erreicht: Aeltere Eintraege sind NICHT korrigiert.')
+  if (e.hochrechnungVorhanden && e.korrigiert > 0) hinweise.push('Die Library traegt eine Hochrechnung mit altem OCR-Preis. Nach der Korrektur ALLER Libraries modus "hochrechnen" neu fahren.')
+  return {
+    libraryId: a.libraryId, modus: 'ocr_preis' as const, vorschau: a.vorschau, geschrieben: !a.vorschau, waehrung: 'USD' as const,
+    preisJeSeiteUsd: { alt: OCR_PREIS_ALT_USD, neu: OCR_PREIS_USD }, ...e, hinweise,
   }
 }

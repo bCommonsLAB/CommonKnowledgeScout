@@ -10,11 +10,12 @@ vi.mock('@/lib/mongodb-service', async () => (await import('../db/mongo-attrappe
 vi.mock('@/lib/db/postgres', async (original) => (await import('./pg-zustand')).postgresMitTestDatenbank(await original()))
 
 import {
-  leseErschliessungVerbrauch, leseErschliessungVerbrauchFuerAuswertung, speichereVerbrauchAufruf, type VerbrauchSchluessel,
+  erschliessungVerbrauchSpeicher, leseErschliessungVerbrauch, leseErschliessungVerbrauchFuerAuswertung, speichereVerbrauchAufruf, type VerbrauchSchluessel,
 } from '@/lib/repositories/erschliessung-verbrauch-repo'
 import {
   ersetzeHochrechnung, leseGemessenenVerbrauch, leseGespeicherteProzessIds, leseHochrechnungen,
 } from '@/lib/repositories/erschliessung-hochrechnung-repo'
+import { korrigiereOcrPreise } from '@/lib/verbrauch/ocr-preis-korrektur'
 import type { VerbrauchAufruf } from '@/lib/verbrauch/erschliessung-typen'
 import type { VerbrauchHochrechnung } from '@/lib/verbrauch/hochrechnung-typen'
 import { vertragsTreiber } from './vertrag-treiber'
@@ -68,6 +69,41 @@ describe.each(vertragsTreiber(['erschliessung_verbrauch']))('erschliessung_verbr
     expect((await leseErschliessungVerbrauch('lib-a', { von: '2026-12-02T10:00:00.000Z', bis: '2026-12-03T10:00:00.000Z' })).map((e) => e.jobId)).toEqual(['job-1'])
     expect(await leseErschliessungVerbrauch('lib-a', {}, 1)).toHaveLength(1)
     expect(await leseErschliessungVerbrauch('lib-leer')).toEqual([])
+  })
+
+  it('rechnet OCR-Betraege auf den richtigen Seitenpreis um: Vorschau, Lauf, zweiter Lauf', async () => {
+    const ocr = (id: string, menge: number, kostenUsd: number | null, rest: Partial<VerbrauchAufruf['zeilen'][number]> = {}): VerbrauchAufruf => ({
+      ...aufruf(id, '2026-12-19T10:00:00.000Z'), kostenUsd, tokens: 0,
+      zeilen: [{ zweck: 'mistral_ocr', modell: 'mistral-ocr-latest', einheit: 'seiten', menge, promptTokens: null, completionTokens: null, kostenUsd, gescheitert: false, ...rest }],
+    })
+    await speichereVerbrauchAufruf(schluessel('lib-a', 'job-1', 'extraktion'), ocr('p1', 540, 0.54))
+    await speichereVerbrauchAufruf(schluessel('lib-a', 'job-1', 'extraktion'), ocr('p2', 10, 0.5))
+    // Vor Welle K3: keine Seitenzahl, nur der Betrag.
+    await speichereVerbrauchAufruf(schluessel('lib-a', 'job-2', 'extraktion'), ocr('p3', 0, 0.012, { zweck: 'pdf', einheit: 'tokens' }))
+    await speichereVerbrauchAufruf(schluessel('lib-a', 'job-3', 'extraktion'), ocr('p4', 0, null))
+    await speichereVerbrauchAufruf(schluessel('lib-a', 'job-4'), aufruf('p5', '2026-12-19T10:00:00.000Z'))
+    const soll = { korrigiert: 2, seiten: 552, vorherUsd: 0.552, nachherUsd: 2.208, schonRichtig: 0, ohnePreis: 1, abweichend: [{ jobId: 'job-1', prozessId: 'p2', kostenUsd: 0.5 }], inzwischenGeaendert: 0 }
+    const jetzt = '2026-12-22T10:00:00.000Z'
+    const vorher = await leseErschliessungVerbrauch('lib-a')
+    expect(await korrigiereOcrPreise({ libraryId: 'lib-a', vorschau: true, jetzt })).toMatchObject(soll)
+    expect(await leseErschliessungVerbrauch('lib-a')).toEqual(vorher)
+
+    expect(await korrigiereOcrPreise({ libraryId: 'lib-a', vorschau: false, jetzt })).toMatchObject(soll)
+    const [job1] = await leseErschliessungVerbrauch('lib-a', { jobId: 'job-1' })
+    expect(job1.aufrufe.map((a) => [a.kostenUsd, a.zeilen[0].kostenUsd])).toEqual([[2.16, 2.16], [0.5, 0.5]])
+    const [job2] = await leseErschliessungVerbrauch('lib-a', { jobId: 'job-2' })
+    expect(job2.aufrufe[0]).toMatchObject({ kostenUsd: 0.048, zeilen: [{ zweck: 'mistral_ocr', einheit: 'seiten', menge: 12, kostenUsd: 0.048 }] })
+    expect((await leseErschliessungVerbrauch('lib-a', { jobId: 'job-4' }))[0].aufrufe[0].kostenUsd).toBe(0.01)
+
+    expect(await korrigiereOcrPreise({ libraryId: 'lib-a', vorschau: false, jetzt })).toMatchObject({ korrigiert: 0, schonRichtig: 2, nachherUsd: 0 })
+  })
+
+  it('ueberschreibt keinen Eintrag, der seit dem Lesen geaendert wurde', async () => {
+    await speichereVerbrauchAufruf(schluessel('lib-a', 'job-1'), aufruf('p1', '2026-12-01T10:00:00.000Z'))
+    const speicher = await erschliessungVerbrauchSpeicher('lib-a')
+    const ort = { libraryId: 'lib-a', jobId: 'job-1', schritt: 'transformation' as const }
+    expect(await speicher.ersetzeAufrufe(ort, [], '2000-01-01T00:00:00.000Z', '2026-12-22T10:00:00.000Z')).toBe(false)
+    expect((await leseErschliessungVerbrauch('lib-a'))[0].aufrufe).toHaveLength(1)
   })
 
   it('ersetzt aeltere Hochrechnungen, laesst gemessene stehen und liest beides fuer die Auswertung', async () => {

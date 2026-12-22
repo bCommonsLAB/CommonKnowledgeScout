@@ -53,4 +53,5 @@ export const LOCAL_OWNER_USE_AUTH: UseAuthResult = Object.freeze({
   isLoaded: true,
   isSignedIn: true,
   userId: LOCAL_OWNER_ID,
+  getToken: async () => null,
 })
