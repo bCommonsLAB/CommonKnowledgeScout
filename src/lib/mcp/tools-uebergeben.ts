@@ -36,7 +36,9 @@ export function registerUebergebenTool(server: McpServer): void {
         'in A ziehen nach „zu klären" (wie quelle_verwerfen). Geloescht wird nie. NICHT kopiert: Vektoren (danach ' +
         'index_aktualisieren in B, Stufe einrichten), Seitenbilder (in B neu erzeugen). Am Ziel darf keine Datei gleichen ' +
         'Namens liegen; Grenze 250 MB. Scheitert das Anlegen des Twins in B, wird die Kopie dort wieder entfernt und A ' +
-        'bleibt unveraendert. vorschau: true zeigt nur den Plan. RECHTE: behalten braucht mitgestalten in A und B ' +
+        'bleibt unveraendert. vorschau: true zeigt nur den Plan. aufnehmen: true (mit sprache) nimmt GENAU die neue Kopie gleich ' +
+        'in Galerie und Suche von B auf (Ingest-Job mit der vorhandenen Transformation, Antwortfeld aufnahme mit jobId oder Grund) — ' +
+        'ohne Stufe einrichten, nur fuer diese Quelle; den ganzen Index baut weiter nur index_aktualisieren. RECHTE: behalten braucht mitgestalten in A und B ' +
         '(Owner oder Co-Creator; Beispiel: Beitrag aus der eigenen Library in eine Gruppen-Library, in der du mitredest); ' +
         'verwerfen braucht zusaetzlich Owner von A. Moegliche Ziele: bibliotheken_auflisten, Libraries mit stufen ' +
         'mitgestalten. Protokoll in beiden Libraries. Nur nach Bestaetigung durch den Menschen.',
@@ -49,6 +51,8 @@ export function registerUebergebenTool(server: McpServer): void {
         nachOrdnerPfad: z.string().min(1).optional().describe('ALTERNATIVE: Pfad des Ziel-Ordners in B'),
         herkunft: z.enum(['behalten', 'verwerfen']).describe('Was in A mit der Datei geschieht (Pflicht, keine Vorgabe); verwerfen nur als Owner von A'),
         vorschau: z.boolean().optional().describe('nur Plan zeigen, nichts schreiben'),
+        aufnehmen: z.boolean().optional().describe('die neue Kopie gleich in Galerie und Suche von B aufnehmen (Vorgabe false)'),
+        sprache: z.string().min(2).max(5).optional().describe('Sprache der Transformation fuer aufnehmen (Pflicht mit aufnehmen, z. B. "de")'),
         begruendung: BEGRUENDUNG,
       },
     },
@@ -56,7 +60,8 @@ export function registerUebergebenTool(server: McpServer): void {
       try {
         return jsonResult(await uebergibFamilieAlsPerson({
           userEmail: mcpUserEmail(), kanal: 'bruecke', begruendung: e.begruendung,
-          vonLibraryId: e.vonLibraryId, nachLibraryId: e.nachLibraryId, herkunft: e.herkunft, vorschau: e.vorschau === true,
+          vonLibraryId: e.vonLibraryId, nachLibraryId: e.nachLibraryId, herkunft: e.herkunft, vorschau: e.vorschau === true, aufnehmen: e.aufnehmen === true,
+          ...(e.sprache !== undefined ? { sprache: e.sprache } : {}),
           ...(e.sourceId !== undefined ? { sourceId: e.sourceId } : {}),
           ...(e.quellPfad !== undefined ? { quellPfad: e.quellPfad } : {}),
           ...(e.nachOrdnerId !== undefined ? { nachOrdnerId: e.nachOrdnerId } : {}),

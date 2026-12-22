@@ -6,7 +6,7 @@ import type { TransferPlan } from '@/lib/shadow-twin/transfer-family'
 const PLAN: TransferPlan = {
   quelle: { sourceId: 'q', name: 'Interview.m4a', pfad: 'Interview.m4a', groesse: 12_400_000 },
   ziel: { libraryName: 'Wir-Raum', ordnerPfad: 'Interviews', pfad: 'Interviews/Interview.m4a', adresse: null },
-  familie: { twinDokument: true, transkript: true, transformationen: 2 },
+  familie: { twinDokument: true, transkript: true, transformationen: 2, sprachen: ['de'] },
   verweisDatei: 'Verweis – Interview.m4a.md',
   herkunft: 'behalten',
 }
@@ -23,7 +23,7 @@ describe('kopiePlanAlsZeilen', () => {
   })
 
   it('ohne Twin-Dokument: nur die Datei', () => {
-    const texte = kopiePlanAlsZeilen({ ...PLAN, familie: { twinDokument: false, transkript: false, transformationen: 0 } }).map((z) => z.text)
+    const texte = kopiePlanAlsZeilen({ ...PLAN, familie: { twinDokument: false, transkript: false, transformationen: 0, sprachen: [] } }).map((z) => z.text)
     expect(texte).toContain('Keine Aufbereitung vorhanden — es wird nur die Datei kopiert.')
     expect(texte.some((t) => t.startsWith('Transkript'))).toBe(false)
   })

@@ -8,7 +8,9 @@
  *
  * - GET: die moeglichen Ziele (`ziele`) — Libraries mit Stufe mitgestalten.
  *   403, wenn die Person in DIESER Library nicht mitgestalten darf.
- * - POST `{ sourceId, nachLibraryId, nachOrdnerPfad, vorschau }`:
+ * - POST `{ sourceId, nachLibraryId, nachOrdnerPfad, vorschau, aufnehmen, sprache? }`:
+ *   `aufnehmen: true` (mit `sprache`) nimmt genau die neue Kopie gleich in
+ *   Galerie und Suche der Ziel-Library auf (P3, Owner-Entscheid 22.12.2026).
  *   `nachOrdnerPfad` "" = oberste Ebene der Ziel-Library (ausdruecklich).
  *   `vorschau: true` liefert nur den Plan. Rechte wie die Bruecke
  *   (`pruefeUebergabeRechte`): 403 mit Klartext. Protokoll in beiden
@@ -59,6 +61,8 @@ interface KopierBody {
   nachLibraryId: string
   nachOrdnerPfad: string
   vorschau: boolean
+  aufnehmen: boolean
+  sprache?: string
 }
 
 function liesBody(roh: unknown): KopierBody | string {
@@ -68,7 +72,13 @@ function liesBody(roh: unknown): KopierBody | string {
   if (typeof b.nachLibraryId !== 'string' || b.nachLibraryId.trim() === '') return 'nachLibraryId ist Pflicht'
   if (typeof b.nachOrdnerPfad !== 'string') return 'nachOrdnerPfad ist Pflicht ("" = oberste Ebene der Ziel-Library)'
   if (typeof b.vorschau !== 'boolean') return 'vorschau muss true oder false sein'
-  return { sourceId: b.sourceId.trim(), nachLibraryId: b.nachLibraryId.trim(), nachOrdnerPfad: b.nachOrdnerPfad.trim(), vorschau: b.vorschau }
+  if (typeof b.aufnehmen !== 'boolean') return 'aufnehmen muss true oder false sein'
+  if (b.sprache !== undefined && (typeof b.sprache !== 'string' || b.sprache.trim() === '')) return 'sprache muss ein Sprachcode sein (z. B. "de")'
+  if (b.aufnehmen && b.sprache === undefined) return 'aufnehmen braucht sprache (Sprache der Transformation)'
+  return {
+    sourceId: b.sourceId.trim(), nachLibraryId: b.nachLibraryId.trim(), nachOrdnerPfad: b.nachOrdnerPfad.trim(), vorschau: b.vorschau,
+    aufnehmen: b.aufnehmen, ...(typeof b.sprache === 'string' ? { sprache: b.sprache.trim() } : {}),
+  }
 }
 
 export async function POST(request: NextRequest, context: { params: Promise<{ libraryId: string }> }) {
@@ -85,6 +95,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ li
   try {
     const ergebnis = await uebergibFamilieAlsPerson({
       userEmail, kanal: 'app', begruendung: BEGRUENDUNG_APP, herkunft: 'behalten', vorschau: body.vorschau,
+      aufnehmen: body.aufnehmen, ...(body.sprache !== undefined ? { sprache: body.sprache } : {}),
       vonLibraryId: libraryId, sourceId: body.sourceId, nachLibraryId: body.nachLibraryId,
       ...(body.nachOrdnerPfad === '' ? { nachOrdnerId: 'root' } : { nachOrdnerPfad: body.nachOrdnerPfad }),
     })

@@ -63,3 +63,25 @@ export async function pruefeUebergabeRechte(args: {
   const von = await libraryMitStufe(stufeInHerkunft(herkunft), userEmail, vonLibraryId, was)
   return { von, nach }
 }
+
+/**
+ * P3 (Owner-Entscheid 22.12.2026): Wer eine Kopie nach B gibt, darf GENAU diese
+ * Kopie gleich in Galerie und Suche aufnehmen — ohne Stufe `einrichten`, aber
+ * nie den ganzen Index. Gebunden an die Quellen der laufenden Uebergabe
+ * (`uebergebeneSourceIds`) und an `mitgestalten` in B. Wirft mit Klartext.
+ */
+export async function pruefeAufnahmeRecht(args: {
+  userEmail: string
+  nachLibraryId: string
+  sourceId: string
+  uebergebeneSourceIds: readonly string[]
+}): Promise<void> {
+  const { userEmail, nachLibraryId, sourceId, uebergebeneSourceIds } = args
+  if (!uebergebeneSourceIds.includes(sourceId)) {
+    throw new Error(
+      `Aufnehmen ohne Stufe „einrichten“ gilt nur für die eben übergebene Kopie — ${sourceId} gehört nicht zu dieser Übergabe. `
+      + 'Andere Dokumente nimmt die Prozessbegleitung oder der Owner mit index_aktualisieren auf.',
+    )
+  }
+  await libraryMitStufe('mitgestalten', userEmail, nachLibraryId, 'Übergebene Kopie in Galerie und Suche aufnehmen (Ziel-Library)')
+}
