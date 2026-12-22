@@ -36,6 +36,8 @@ interface BuildTopNavConfigArgs {
     sitePages?: NavItem[]
     /** Per-Library-Beschriftung des Galerie-Menüpunkts (leer = t('gallery.gallery')). */
     galleryMenuLabel?: string
+    /** BR8: Wir-Raum ueber den Link — nur Home und die Website-Seiten, keine Galerie, Story, Verbrauch. */
+    nurWebsite?: boolean
   } | null
   t: (key: string) => string
 }
@@ -70,7 +72,10 @@ export function buildTopNavConfig({
   // Creator behalten zusaetzlich ihre App-Navigation.
   if (exploreContext) {
     const base = `/explore/${encodeURIComponent(exploreContext.slug)}`
-    const publicNavItems: NavItem[] = [
+    const publicNavItems: NavItem[] = exploreContext.nurWebsite ? [
+      { name: t('navigation.home'), href: exploreContext.homeHref ?? base },
+      ...(exploreContext.sitePages ?? []),
+    ] : [
       ...(exploreContext.siteEnabled
         ? [{ name: t('navigation.home'), href: exploreContext.homeHref ?? base }]
         : [{ name: t('navigation.home'), href: '/' }]),

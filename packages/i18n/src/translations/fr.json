@@ -104,6 +104,8 @@
     "publicLibrary": "Bibliothèque de connaissances publique",
     "error": "Erreur",
     "slugMissing": "Slug manquant",
+    "fragenNurTeilnehmende": "Les participants de cet espace peuvent poser des questions.",
+    "anmelden": "Se connecter",
     "libraryNotFound": "Bibliothèque non trouvée",
     "libraryNotPublic": "La bibliothèque n'est pas publiquement disponible",
     "errorLoadingLibrary": "Erreur lors du chargement de la bibliothèque",

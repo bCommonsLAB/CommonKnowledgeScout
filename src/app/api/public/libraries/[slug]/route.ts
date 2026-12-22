@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { localizePublicTexts, requestLocale } from '@/lib/public-texts/localize-library-texts'
 import { LibraryService } from '@/lib/services/library-service';
+import { websiteUeberLinkSichtbar } from '@/lib/website/link-sicht';
+import { linkSichtLibrary } from '@/lib/website/link-sicht-library';
 
 /**
  * Next.js Route Segment Config für Caching
@@ -33,6 +35,11 @@ export async function GET(
     const library = await libraryService.getPublicLibraryBySlug(slug);
 
     if (!library) {
+      // BR8: Wir-Raum mit Website ueber den Link — nur die Angaben fuer die Seiten.
+      const linkLibrary = await libraryService.getLibraryByPublishingSlug(slug);
+      if (linkLibrary && websiteUeberLinkSichtbar(linkLibrary.config?.publicPublishing)) {
+        return NextResponse.json({ library: linkSichtLibrary(linkLibrary, slug, requestLocale(request)) });
+      }
       return NextResponse.json(
         { error: 'Library nicht gefunden' },
         { status: 404 }

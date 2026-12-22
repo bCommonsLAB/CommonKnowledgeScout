@@ -13,6 +13,7 @@ import {
   KICKER_CLASS,
   surfaceStyle,
   SECTION_WIDTH,
+  linkSichtSektion,
 } from ".."
 import { cn, isSafeVideoIframeSrc } from "@ks/util"
 import type { InstanceApi } from "@ks/api-client"
@@ -22,6 +23,7 @@ import { WebsiteContactFormSection } from "./website-contact-form"
 import { WebsiteKopf } from "./website-kopf"
 import { WebsiteStorySektionRahmen } from "./website-story-sektion-rahmen"
 import { WebsiteThemenRahmen } from "./website-themen-rahmen"
+import { WebsiteFragenNurTeilnehmende } from "./website-fragen-nur-teilnehmende"
 
 interface WebsiteDetailProps {
   data: WebsiteDetailData
@@ -45,6 +47,11 @@ interface WebsiteDetailProps {
   instanz?: InstanceApi
   /** Welle S2: aufgeloestes Design-Profil; fehlt = Vorlage (Archiv-Vorschau). */
   theme?: SiteThemeResolved
+  /**
+   * BR8, Link-Sicht eines Wir-Raums: nur, was die Seite selbst zeigt (`linkSichtSektion`).
+   * Fragen und Inhaltsverzeichnis werden zum Hinweis mit `anmelden`, das Banner entfaellt.
+   */
+  nurSeiten?: { anmelden?: React.ReactNode }
 }
 
 /** Hat der Body eine `banner`-Sektion? Dann gehoert das Raster dorthin, nicht unter die Seite. */
@@ -60,7 +67,7 @@ export function hatBannerSektion(markdown: string | undefined): boolean {
  * Markdown-Body (Sektions-Marker) und ein eingebettetes Video — letzteres nur,
  * wenn die URL eine sichere Embed-URL ist (kein relativer Dateiname im iframe).
  */
-export function WebsiteDetail({ data, showBackLink = false, contactApiSlug = null, bannerSlot, storySlot, navigation, instanz, theme = OLDIES_THEME }: WebsiteDetailProps): React.ReactElement {
+export function WebsiteDetail({ data, showBackLink = false, contactApiSlug = null, bannerSlot, storySlot, navigation, instanz, theme = OLDIES_THEME, nurSeiten }: WebsiteDetailProps): React.ReactElement {
   const sections = React.useMemo(
     () => (data.markdown ? parseWebsiteSections(data.markdown) : []),
     [data.markdown],
@@ -86,6 +93,13 @@ export function WebsiteDetail({ data, showBackLink = false, contactApiSlug = nul
       <WebsiteKopf data={data} theme={theme} navigation={navigation} />
 
       {sections.map((s, i) => {
+        if (nurSeiten) {
+          const wahl = linkSichtSektion(s.layout)
+          if (wahl === "ausblenden") return null
+          if (wahl === "hinweis") {
+            return <WebsiteFragenNurTeilnehmende key={i} section={s} headingCase={headingCase} theme={theme} anmelden={nurSeiten.anmelden} navigation={navigation} />
+          }
+        }
         if (s.layout === "contact-form") {
           // C3: Kontakt-Formular-Sektion (Versand ueber die Contact-API).
           return (

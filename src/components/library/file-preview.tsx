@@ -108,6 +108,7 @@ import { MarkdownView } from './file-preview/views/markdown-view'
 import { PresentationView } from './file-preview/views/presentation-view'
 import { WebsiteView } from './file-preview/views/website-view'
 import type { PreviewViewProps } from './file-preview/views/view-props'
+import { InLibraryKopierenKnopf } from './in-library-kopieren/in-library-kopieren-dialog'
 
 // Separate Komponente für die Vorschau
 function PreviewContent({ 
@@ -1234,6 +1235,10 @@ export function FilePreview({
               <TooltipContent>Status aktualisieren</TooltipContent>
             </Tooltip>
           </TooltipProvider>
+          {/* Welle BR7: Kopie samt Aufbereitung in eine Library, in der die Person mitredet. */}
+          {activeLibraryId && displayFile.type === 'file' ? (
+            <InLibraryKopierenKnopf libraryId={activeLibraryId} sourceId={displayFile.id} />
+          ) : null}
           {provider ? (
             <Button
               size="sm"

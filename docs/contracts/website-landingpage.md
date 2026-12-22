@@ -1,6 +1,6 @@
 > Contract fuer die Website-Landingpage (detailViewType website) am Library-Slug + host-basierte Root-Landingpage (Variante B). Verhindert Wiedereinfuehrung des entfernten web/-Snapshot-Publishings.
 >
-> **Gilt für:** `src/app/page.tsx`, `src/app/layout.tsx`, `src/lib/root-landing.ts`, `packages/module-website/**`, `src/lib/website/**`, `src/components/library/website/**/*.tsx`, `src/app/explore/[slug]/**/*.tsx`, `src/components/settings/public/public-form.tsx`, `src/app/api/chat/[libraryId]/docs/route.ts`
+> **Gilt für:** `src/app/page.tsx`, `src/app/layout.tsx`, `src/lib/root-landing.ts`, `packages/module-website/**`, `src/lib/website/**`, `src/components/library/website/**/*.tsx`, `src/app/explore/[slug]/**/*.tsx`, `src/components/settings/public/public-form.tsx`, `src/app/api/chat/[libraryId]/docs/route.ts`, `src/app/api/chat/[libraryId]/doc-meta/route.ts`, `src/lib/website/link-sicht*.ts`, `src/lib/chat/link-website-kontext.ts`
 
 # Website-Landingpage & Root-Domain (Variante B)
 
@@ -440,6 +440,53 @@ importiert kein `@commonux/*`.
   sparkles) — ein unbekannter Name wirft beim Lesen (kein stiller Fallback).
   Neue Symbole: `CARD_ICON_NAMES` (`parse-section-blocks.ts`) UND die Map in
   `section-cards.tsx` ergaenzen.
+
+## 1b. Website eines Wir-Raums über den Link (Welle BR8, Owner-Entscheid 21.12.2026)
+
+Eine **nicht öffentliche** Library (Wir-Raum) kann ihre Website über den Link
+zeigen: Wer `/explore/<slug>` kennt, sieht die Seiten auch ohne Konto — wie eine
+nicht gelistete Seite. Schalter `publicPublishing.siteLinkVisible`, **Vorgabe
+aus**, Stufe **owner** (Gastgeben: bestimmt, wer zuschaut; Formular
+„Öffentlich“ bei eingeschalteter Website, Brücke `veroeffentlichung_setzen`).
+Er wirkt nur mit `siteEnabled` und ohne `isPublic` (`linkSichtWirkung` in
+`src/lib/website/link-sicht.ts`: `wirksam | aus | oeffentlich | ohne_website`).
+
+- **Server erzwingt** (nicht nur die Oberfläche): `ladeLinkWebsiteKontext`
+  (`src/lib/chat/link-website-kontext.ts`) öffnet die Library ohne
+  Mitgliedschaft NUR für zwei Lese-Routen: `docs` mit
+  `detailViewType=website` (sonst 403, zusätzlich strenger Filter auf
+  `docMetaJson.detailViewType`) und `doc-meta` einer Website-Seite (jedes
+  andere Dokument `exists: false`, Geheimnisse wie `testimonialWriteKey` nie).
+  Alle übrigen Routen (Chat, Stream, Fragen-Log, Suche, Facetten, Teppich,
+  `by-fileids`, Verbrauch, Kontakt) bleiben bei `loadLibraryChatContext` und
+  damit für Fremde zu. Neue Routen dürfen `ladeLinkWebsiteKontext` nur für
+  Website-Seiten nutzen.
+- **Explorer:** `GET /api/public/libraries/[slug]` liefert für den Wir-Raum
+  eine knappe Antwort mit `nurWebsite: true` (ohne Chat-Konfig, Mitreden,
+  Sterne, Teppich; `link-sicht-library.ts`). Kontext `link`: `ExplorerRoot`
+  rendert nur den Slot `renderSiteOnly` (keine Galerie, kein Story-Modus, TopNav
+  nur Home und Seiten). Ohne Slot lädt der Explorer die Link-Sicht nicht —
+  **das Embed bleibt bei ausschließlich öffentlichen Inhalten** (ADR 0008,
+  Nachtrag a). Angemeldete Teilnehmende (Owner, Co-Creators, Leserinnen,
+  `canReadLibrary`) laden über `explore-by-slug` die volle Sicht.
+- **Sektionen** (`linkSichtSektion`, `@ks/module-website`): Text, Bild, Video,
+  Kontakt zeigen (Kontakt-Formular deaktiviert, die API kennt nur öffentliche
+  Libraries); `story` und `topics` werden zum Hinweis „Fragen stellen können die
+  Teilnehmenden dieses Raums“ mit Anmelden (`WebsiteFragenNurTeilnehmende`;
+  keine Beispielfragen, kein Teppich, keine Facettenwerte); `banner` und das
+  angehängte Raster entfallen; unbekannte Typen werden nicht gerendert und
+  laut geloggt. Wege in Galerie, Dokument und Story-Modus haben keine Adresse
+  (`nurSeitenNavigation`).
+- **Nicht gelistet:** Übersichten und Startseite nehmen nur `isPublic`
+  (`showOnHomepage` bleibt für nicht öffentliche Libraries wirkungslos); eine
+  Sitemap gibt es nicht; `src/app/explore/[slug]/layout.tsx` setzt für jede
+  nicht öffentliche Library `noindex, nofollow`.
+- **Brücke (2.144.0):** `veroeffentlichung_lesen`/`konfiguration_lesen` nennen
+  `siteLinkVisible` und `siteLinkSicht`; `seite_pruefen` nennt unter
+  `linkSicht.ausblendungen` je Seite, was Besucher ohne Teilnahme nicht sehen.
+- Tests: `tests/unit/api/wir-website-link-sicht.test.ts`,
+  `tests/unit/packages/module-explorer/explorer-link-sicht.test.tsx`,
+  `tests/unit/packages/module-website/link-sicht.test.tsx`.
 
 ## 2. Entferntes Legacy — NICHT wiedereinfuehren
 

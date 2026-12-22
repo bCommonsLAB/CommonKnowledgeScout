@@ -472,6 +472,16 @@ export interface StorageConfig {
      * `doc-teppich`). Vorgabe `false`: ohne den Schalter aendert sich nichts.
      */
     carpetEnabled?: boolean;
+    /**
+     * Website eines Wir-Raums ueber den Link (Welle BR8, Owner-Entscheid
+     * 21.12.2026): Mit `true` sieht, wer die Adresse `/explore/<slug>` kennt,
+     * die Seiten der Website (`detailViewType: website`) auch ohne Konto —
+     * nicht gelistet, `noindex`. Galerie, Dokumente, Detailansichten und
+     * Fragen an den Bestand bleiben den Teilnehmenden vorbehalten. Wirkt nur
+     * bei nicht oeffentlicher Library mit `siteEnabled`. Vorgabe `false`.
+     * Schaltet nur der Owner (Gastgeben: bestimmt, wer zuschaut).
+     */
+    siteLinkVisible?: boolean;
   };
 }
 

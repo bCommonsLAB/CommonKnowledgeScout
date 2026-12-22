@@ -43,12 +43,15 @@ export async function PUT(
 
     // Request Body parsen
     const body = await request.json().catch(() => ({}));
-    const { slugName, publicName, description, icon, apiKey, isPublic, requiresAuth, showOnHomepage, backgroundImageUrl, logoUrl, gallery, story, mitreden, siteEnabled, siteTheme, starCountsPublic, carpetEnabled } = body;
+    const { slugName, publicName, description, icon, apiKey, isPublic, requiresAuth, showOnHomepage, backgroundImageUrl, logoUrl, gallery, story, mitreden, siteEnabled, siteTheme, starCountsPublic, carpetEnabled, siteLinkVisible } = body;
     if (starCountsPublic !== undefined && typeof starCountsPublic !== 'boolean') {
       return NextResponse.json({ error: 'starCountsPublic muss true oder false sein' }, { status: 400 });
     }
     if (carpetEnabled !== undefined && typeof carpetEnabled !== 'boolean') {
       return NextResponse.json({ error: 'carpetEnabled muss true oder false sein' }, { status: 400 });
+    }
+    if (siteLinkVisible !== undefined && typeof siteLinkVisible !== 'boolean') {
+      return NextResponse.json({ error: 'siteLinkVisible muss true oder false sein' }, { status: 400 });
     }
 
     // Validierung — dieselben Regeln wie die Bruecke (public-publishing-validation.ts).
@@ -101,6 +104,8 @@ export async function PUT(
       starCountsPublic: starCountsPublic === true,
       // Teppich T2: ebenso — fehlend => false, keine Library bekommt ungefragt den Teppich.
       carpetEnabled: carpetEnabled === true,
+      // BR8: ebenso — fehlend => false, keine Library wird ungefragt ueber den Link sichtbar.
+      siteLinkVisible: siteLinkVisible === true,
     }, library.label)
     const neuerApiKey = apiKey !== undefined && apiKey !== '' && !apiKey.includes('...') && !apiKey.includes('••••') && (apiKey.match(/\./g)?.length || 0) < 10
       ? apiKey

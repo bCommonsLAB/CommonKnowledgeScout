@@ -235,6 +235,13 @@ export interface ClientLibrary {
       starCountsPublic?: boolean;
       /** Teppich der Dokumente hinter der Fragen-Sektion der Website (fehlend = false) */
       carpetEnabled?: boolean;
+      /** BR8: Website eines nicht oeffentlichen Raums ueber den Link sichtbar (fehlend = false) */
+      siteLinkVisible?: boolean;
+      /**
+       * BR8, nur Client: Die Library wurde ueber den Link geladen (anonym oder ohne
+       * Mitgliedschaft) — gezeigt werden nur die Website-Seiten, keine Galerie.
+       */
+      nurWebsite?: boolean;
     };
     /** Nextcloud/WebDAV-Konfiguration (maskiertes App-Passwort fuer die UI) */
     nextcloud?: {

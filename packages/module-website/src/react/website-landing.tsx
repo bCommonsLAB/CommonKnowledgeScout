@@ -32,6 +32,7 @@ import {
   type SiteThemeResolved,
   type WebsiteNavigation,
   type WebsiteSection,
+  nurSeitenNavigation,
 } from ".."
 import { WebsiteDetail, hatBannerSektion } from "./website-detail"
 import { WebsiteBannerGrid } from "./website-banner-grid"
@@ -74,6 +75,8 @@ export interface WebsiteLandingProps {
   eigenerScroll: boolean
   /** N1: was an der Stelle einer `story`- bzw. `topics`-Sektion steht; fehlt = Rahmen der Vorschau. */
   storySlot?: (section: WebsiteSection, kontext: WebsiteSlotKontext) => React.ReactNode
+  /** BR8, Link-Sicht (ohne Teilnahme): nur Seiten, kein Banner, kein Weg in den Bestand, Fragen als Hinweis. */
+  nurSeiten?: { anmelden?: React.ReactNode }
 }
 
 export function WebsiteLanding({
@@ -92,8 +95,10 @@ export function WebsiteLanding({
   sterneAnKarten,
   eigenerScroll,
   storySlot,
+  nurSeiten,
 }: WebsiteLandingProps): React.ReactElement {
   const { t, locale } = useTranslation()
+  const wege = React.useMemo(() => (nurSeiten ? nurSeitenNavigation(navigation) : navigation), [nurSeiten, navigation])
 
   // S2: Design-Profil aufloesen (ohne Profil: Vorlage) und als CSS-Variablen
   // plus Schriften auf den Wrapper legen — alle Bausteine lesen nur Variablen.
@@ -125,7 +130,7 @@ export function WebsiteLanding({
   const bannerInSektion = React.useMemo(() => hatBannerSektion(detail?.markdown), [detail?.markdown])
   // N4: `banner_hidden: true` nimmt das Galerie-Raster ganz von der Seite.
   const bannerHidden = detail?.bannerHidden ?? false
-  const banner = detail && !bannerHidden ? (
+  const banner = detail && !bannerHidden && !nurSeiten ? (
     <WebsiteBannerGrid
       instanz={instanz}
       libraryId={libraryId}
@@ -134,7 +139,7 @@ export function WebsiteLanding({
       title={detail.bannerTitle}
       limit={detail.bannerLimit ?? BANNER_LIMIT_DEFAULT}
       sort={detail.bannerSort}
-      navigation={navigation}
+      navigation={wege}
       sterneAnKarten={sterneAnKarten}
       onDokument={onDokument}
       moreLinkLabel={moreLinkLabel}
@@ -149,12 +154,8 @@ export function WebsiteLanding({
   )
 
   const error = listError ?? seitenFehler ?? detailError
-  if (error) {
-    return <div className="p-6 text-sm text-destructive">{error}</div>
-  }
-  if (loadingList && !detail) {
-    return <div className="p-6 text-sm text-muted-foreground">{t("gallery.loading")}</div>
-  }
+  if (error) return <div className="p-6 text-sm text-destructive">{error}</div>
+  if (loadingList && !detail) return <div className="p-6 text-sm text-muted-foreground">{t("gallery.loading")}</div>
   if (!loadingList && allDocs.length === 0) {
     return (
       <div className="p-6 text-sm text-muted-foreground">
@@ -174,7 +175,8 @@ export function WebsiteLanding({
           contactApiSlug={contactApiSlug}
           bannerSlot={bannerInSektion && !bannerHidden ? banner : undefined}
           storySlot={detailStorySlot}
-          navigation={navigation}
+          nurSeiten={nurSeiten}
+          navigation={wege}
           instanz={instanz}
           theme={theme}
         />
@@ -188,7 +190,7 @@ export function WebsiteLanding({
         footerLinkDocs={footerLinkDocs}
         locale={locale}
         fallbackLocale={fallbackLocale}
-        navigation={navigation}
+        navigation={wege}
         theme={theme}
       />
     </div>

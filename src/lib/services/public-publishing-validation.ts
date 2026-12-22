@@ -53,6 +53,7 @@ export interface PublicPublishingEingabe {
   starCountsPublic?: boolean
   /** Teppich der Dokumente hinter der Fragen-Sektion (T2); `undefined` = unveraendert. */
   carpetEnabled?: boolean
+  siteLinkVisible?: boolean // BR8: Website eines Wir-Raums ueber den Link; `undefined` = unveraendert
   /** ADR 0014: Fassungen je Oberflaechensprache; `''` loescht eine Fassung, `undefined` = unveraendert. */
   fassungen?: FassungenEingabe
 }
@@ -137,8 +138,7 @@ function mergeTexte<T extends object>(alt: T | undefined, neu: Partial<T> | unde
 }
 
 function urlFeld(neu: string | undefined, alt: string | undefined): string | undefined {
-  if (neu === undefined) return alt
-  return neu === '' ? undefined : neu
+  return neu === undefined ? alt : (neu === '' ? undefined : neu)
 }
 
 /** Galerie-Texte feldweise mergen; `undefined` laesst den alten Wert stehen. */
@@ -183,8 +183,9 @@ export function mergePublicPublishing(
     // ADR 0012: `undefined` bleibt `undefined` (Leser pruefen `=== true`), sonst meldete
     // `geaenderteFelder` bei jeder Bestands-Library eine Aenderung von null auf false.
     starCountsPublic: neu.starCountsPublic !== undefined ? neu.starCountsPublic : alt?.starCountsPublic,
-    // Teppich T2: wie starCountsPublic — `undefined` bleibt `undefined`, Leser pruefen `=== true`.
+    // Teppich T2 und BR8: wie starCountsPublic — `undefined` bleibt `undefined`, Leser pruefen `=== true`.
     carpetEnabled: neu.carpetEnabled !== undefined ? neu.carpetEnabled : alt?.carpetEnabled,
+    siteLinkVisible: neu.siteLinkVisible !== undefined ? neu.siteLinkVisible : alt?.siteLinkVisible,
   }, neu.fassungen)
 }
 
@@ -193,7 +194,7 @@ export function geaenderteFelder(alt: PublicPublishing | undefined, neu: PublicP
   const keys: Array<keyof PublicPublishing> = [
     'slugName', 'publicName', 'description', 'icon', 'isPublic', 'showOnHomepage',
     'requiresAuth', 'backgroundImageUrl', 'logoUrl', 'gallery', 'story', 'mitreden', 'siteEnabled', 'siteTheme',
-    'starCountsPublic', 'carpetEnabled', 'localized',
+    'starCountsPublic', 'carpetEnabled', 'siteLinkVisible', 'localized',
   ]
   return keys.filter((key) => JSON.stringify(alt?.[key] ?? null) !== JSON.stringify(neu[key] ?? null))
 }

@@ -60,7 +60,7 @@ export const BEREICHE: readonly BereichText[] = [
   {
     id: 'ordnen',
     titel: 'Dateien ordnen',
-    darf: 'Ordner und Dateien anlegen, schreiben, verschieben, kopieren, umbenennen',
+    darf: 'Ordner und Dateien anlegen, schreiben, verschieben, kopieren, umbenennen, als Kopie samt Aufbereitung in eine andere Library geben',
     schlimmstenfalls: 'Inhalte werden überschrieben (mit Versionsprüfung)',
     rolle: 'mitgestalten',
   },
@@ -82,8 +82,8 @@ export const BEREICHE: readonly BereichText[] = [
   {
     id: 'einrichten',
     titel: 'Library einrichten',
-    darf: 'Libraries anlegen und konfigurieren, Vorlagen, Speicher-Verbindung, Library-Datei, Instanzdaten, '
-      + 'übergeben; messen: Golden Set, Fragen-Log, Nachbarn und Teppich',
+    darf: 'Libraries anlegen und konfigurieren, Vorlagen, Speicher-Verbindung, Library-Datei, Instanzdaten; '
+      + 'messen: Golden Set, Fragen-Log, Nachbarn und Teppich',
     schlimmstenfalls: 'ändert, wie die ganze Library arbeitet; Kosten für Rechenläufe',
     rolle: 'owner',
   },

@@ -69,7 +69,8 @@ describe('Stufe an jeder Library (BR1)', () => {
   it('beide Libraries eines Aufrufs werden geprueft', async () => {
     const { rufen, gefragt } = await aufbau(['lesen', 'mitgestalten', 'einrichten', 'owner'])
     await rufen('familie_uebergeben', { vonLibraryId: 'a', nachLibraryId: 'b' })
-    expect(gefragt).toEqual([['a', 'owner'], ['b', 'owner']])
+    // BR7: Kopie aus dem Ich- in den Wir-Raum ist Mitreden; verwerfen prueft der Service zusaetzlich auf owner.
+    expect(gefragt).toEqual([['a', 'mitgestalten'], ['b', 'mitgestalten']])
   })
 
   it('person-Werkzeuge: ohne Library keine Frage, mit Library-Feld Lesen', async () => {

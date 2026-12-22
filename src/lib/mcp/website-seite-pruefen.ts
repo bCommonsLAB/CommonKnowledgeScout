@@ -17,6 +17,8 @@ import type { KopfFelder } from './website-kopf-befunde'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { f, type IndexFilter } from '@/lib/repositories/index-filter'
 import type { Library } from '@/types/library'
+import { linkSichtWirkung, linkSichtText, type LinkSichtWirkung } from '@/lib/website/link-sicht'
+import { linkSichtAusblendungen } from '@/lib/website/link-sicht-befunde'
 
 /** Website-Docs sind wenige; mehr waere ein Zeichen fuer falsche Typen. */
 const MAX_SEITEN = 50
@@ -31,6 +33,8 @@ export interface SeitenBerichtAntwort extends SeitenBericht {
     hinweis: string | null
   }
   originale: { befunde: string[] }
+  /** BR8: Website ueber den Link; `ausblendungen` je Seite nur, wenn der Schalter wirkt. */
+  linkSicht: { wirkung: LinkSichtWirkung; text: string; ausblendungen: Array<{ fileId: string; wo: string; was: string[] }> }
 }
 
 /** Haengt die Befunde zu Original und Anzeige an die Warnungen der Seiten (Welle Q2). */
@@ -49,6 +53,8 @@ export async function pruefeWebsiteSeiten(args: { library: Library; fileId?: str
   const bannerSortJeFileId = new Map<string, unknown>()
   const kopfJeFileId = new Map<string, KopfFelder>()
   const originaleJeFileId = new Map<string, string[]>()
+  const linkWirkung = linkSichtWirkung(library.config?.publicPublishing)
+  const ausblendungen: SeitenBerichtAntwort['linkSicht']['ausblendungen'] = []
   for (const doc of items) {
     if (!doc.fileId) continue
     const meta = await getMetaByFileId(ort, doc.fileId)
@@ -57,6 +63,11 @@ export async function pruefeWebsiteSeiten(args: { library: Library; fileId?: str
     bannerSortJeFileId.set(doc.fileId, meta?.docMetaJson?.['banner_sort'])
     // Welle Q2: Befunde zu Original und Anzeige (process_only + copy, link ohne Adresse)
     originaleJeFileId.set(doc.fileId, originaleBefundeDerSeite({ libraryConfig: library.config, docMetaJson: meta?.docMetaJson, wo: doc.fileName ?? doc.fileId }))
+    if (linkWirkung === 'wirksam') {
+      const dm = meta?.docMetaJson
+      const was = linkSichtAusblendungen({ markdown: typeof md === 'string' ? md : undefined, ctaUrls: [dm?.['cta_url'], dm?.['cta2_url']], bannerHidden: dm?.['banner_hidden'] === true })
+      if (was.length > 0) ausblendungen.push({ fileId: doc.fileId, wo: doc.fileName ?? doc.fileId, was })
+    }
     kopfJeFileId.set(doc.fileId, {
       heroTone: meta?.docMetaJson?.['hero_tone'],
       heroLayout: meta?.docMetaJson?.['hero_layout'],
@@ -86,5 +97,6 @@ export async function pruefeWebsiteSeiten(args: { library: Library; fileId?: str
       originaleJeFileId,
     ),
     originale: { befunde: originaleBefundeDerLibrary(library.config) },
+    linkSicht: { wirkung: linkWirkung, text: linkSichtText(linkWirkung), ausblendungen },
   }
 }

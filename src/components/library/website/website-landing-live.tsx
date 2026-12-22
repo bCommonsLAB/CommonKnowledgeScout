@@ -27,6 +27,7 @@ import { useTranslation } from "@ks/i18n/react"
 import { appNavigation, type WebsiteSection } from "@ks/module-website"
 import { WebsiteLanding, type WebsiteSlotKontext } from "@ks/module-website/react"
 import { SITE_FONT_FAMILIES } from "@/lib/website/site-fonts"
+import { useLinkSichtSeiten } from "./website-link-sicht"
 
 // N1: Der Chat der Story-Sektion zieht Story-Paket und Clerk — faul laden, nur
 // Seiten mit `layout=story` zahlen dafuer. Ohne SSR: Sitzung und Perspektive
@@ -104,6 +105,8 @@ export function WebsiteLandingLive({
   const { locale } = useTranslation()
   const galleryTexte = React.useMemo(() => pickLocalized(publicPublishing?.gallery, locale), [publicPublishing?.gallery, locale])
   const moreLinkLabel = galleryTexte?.moreLinkLabel || "mehr Inhalte"
+  // BR8: ueber den Link geladen (ohne Teilnahme) — nur die Seiten, Fragen als Hinweis mit Anmelden.
+  const nurSeiten = useLinkSichtSeiten(publicPublishing?.nurWebsite === true, pathname)
 
   // Seitenwechsel via URL (`?site=<slug>`), history: push -> Browser-Back
   // wechselt zwischen Website-Seiten.
@@ -155,12 +158,14 @@ export function WebsiteLandingLive({
       schriften={SITE_FONT_FAMILIES}
       siteTheme={siteTheme ?? publicPublishing?.siteTheme}
       moreLinkLabel={moreLinkLabel}
-      contactApiSlug={contactApiSlug}
+      // BR8: Die Kontakt-API kennt nur oeffentliche Libraries — in der Link-Sicht ist das Formular aus.
+      contactApiSlug={nurSeiten ? null : contactApiSlug}
       // Sterne und Kommentare an Banner-Karten nur im Site-Modus bedienbar (wie bisher).
       sterneAnKarten={!galleryBaseHref}
       // Root-Modus (`/`): natuerlicher Fluss (Window-Scroll). Site-Modus: innerer Scroll-Container.
       eigenerScroll={!exploreBaseHref && !fensterScroll}
       storySlot={storySlot}
+      nurSeiten={nurSeiten}
     />
   )
 }

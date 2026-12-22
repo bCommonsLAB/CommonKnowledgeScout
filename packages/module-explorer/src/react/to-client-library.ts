@@ -28,7 +28,7 @@ export function toClientLibrary(
         publicName: payload.label,
         description: payload.description || '',
         icon: payload.icon,
-        isPublic: context === 'public' ? true : (payload.isPublic === true),
+        isPublic: context === 'public' ? true : (context === 'link' ? false : payload.isPublic === true),
         requiresAuth: payload.requiresAuth,
         siteEnabled: payload.siteEnabled,
         starCountsPublic: payload.starCountsPublic === true,
@@ -37,6 +37,8 @@ export function toClientLibrary(
         gallery: payload.gallery,
         mitreden: payload.mitreden,
         siteTheme: payload.siteTheme,
+        // BR8: Link-Sicht — die Oberflaeche zeigt nur die Seiten (Menue, Website-Huelle).
+        ...(context === 'link' ? { siteLinkVisible: true, nurWebsite: true } : {}),
       },
     },
   }
