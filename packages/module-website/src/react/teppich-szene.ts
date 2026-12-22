@@ -63,8 +63,10 @@ export class TeppichSzene {
     this.belegIndex = nachIndex(s.belege)
     const schluessel = `${s.kandidaten.join('|')}#${s.belege.join('|')}`
     const neueFrage = s.phase === 'sucht' && this.standPhase !== 'sucht'
+    // Antwort geschlossen (Owner 22.12.2026): Mit der Rueckkehr in die Ruhe geht auch die erste Auswahl.
+    const zurRuhe = s.phase === 'ruhe' && this.standPhase !== 'ruhe'
     this.standPhase = s.phase
-    if (schluessel !== this.kreisSchluessel || neueFrage) {
+    if (schluessel !== this.kreisSchluessel || neueFrage || zurRuhe) {
       this.kreisSchluessel = schluessel
       const gemeldet = new Set(nachIndex(s.kandidaten))
       // Wolke (Owner 23.11.2026): Die erste Auswahl bleibt bis zur naechsten Frage markiert — die

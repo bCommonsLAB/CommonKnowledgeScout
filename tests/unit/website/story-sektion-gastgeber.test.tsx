@@ -12,7 +12,7 @@ import { appNavigation, parseWebsiteSections } from '@ks/module-website'
 import { WebsiteStorySektion, type WebsiteStoryGastgeber } from '@ks/module-website/react'
 
 vi.mock('@ks/i18n/react', () => ({
-  useTranslation: () => ({ t: (key: string) => key, locale: 'de' }),
+  useTranslation: () => ({ t: (key: string, w?: { frage?: string }) => (w?.frage ? `${key} ${w.frage}` : key), locale: 'de' }),
 }))
 
 // Die Konversation selbst prueft das Story-Paket; hier zaehlt nur, was die Sektion vom Gastgeber nimmt.
@@ -53,10 +53,12 @@ function gastgeber(teil: Partial<WebsiteStoryGastgeber> = {}): { g: WebsiteStory
 
 afterEach(() => {
   cleanup()
+  window.sessionStorage.clear()
   zustand.nachrichten = []
   zustand.frageSenden.mockClear()
   zustand.laeuft = false
   Reflect.deleteProperty(window, 'matchMedia')
+  vi.unstubAllGlobals()
 })
 
 function paar(n: number) {
@@ -177,6 +179,50 @@ describe('WebsiteStorySektion mit Gastgeber', () => {
     expect(container.querySelectorAll('[data-story-eingabe-inline]').length).toBe(1)
     const antwort = container.querySelector('[data-antwort]') as Element
     expect(feld.compareDocumentPosition(antwort) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  // Owner 22.12.2026: Die Box ist editierbar — die Antwort nennt ihre Frage selbst und laesst sich schliessen.
+  it('Antwort nennt ihre Frage, auch wenn die Box geleert wird', () => {
+    zustand.nachrichten = paar(1)
+    const { container } = render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={gastgeber().g} navigation={appNavigation()} />)
+    fireEvent.change(screen.getByPlaceholderText('Deine Frage …'), { target: { value: '' } })
+    expect(container.querySelector('[data-story-antwort-kopf] h3')?.textContent).toBe('website.story.antwortAuf Frage 1')
+    expect(screen.getByText('Antwort 1')).toBeTruthy()
+  })
+
+  it('X an der Antwort: urspruengliche Ansicht, die Frage bleibt im Story-Modus; auch nach dem Neuladen', () => {
+    zustand.nachrichten = paar(1)
+    const sektion = () => <WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={gastgeber().g} navigation={appNavigation()} />
+    const erste = render(sektion())
+    fireEvent.click(erste.container.querySelector('[data-story-antwort-schliessen]') as Element)
+    const zu = () => {
+      expect(screen.queryByText('Antwort 1')).toBeNull()
+      expect((screen.getByPlaceholderText('Deine Frage …') as HTMLTextAreaElement).value).toBe('')
+      expect(screen.getByText('Was ist das?')).toBeTruthy()
+      expect(document.querySelector('[data-story-fruehere-fragen] a')?.getAttribute('href')).toBe('?mode=story&q=q-1')
+    }
+    zu()
+    erste.unmount()
+    const zweite = render(sektion())
+    expect(screen.queryByText('Antwort 1')).toBeNull()
+    // Eine neue Frage ist wieder sichtbar.
+    zustand.nachrichten = [...paar(1), ...paar(2)]
+    zweite.rerender(sektion())
+    expect(screen.getByText('Antwort 2')).toBeTruthy()
+  })
+
+  it('X an der Antwort: der Teppich dahinter geht zurueck in die Ruhe', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+    const [frage, antwort] = paar(1)
+    zustand.nachrichten = [frage, { ...antwort, belege: [{ number: 1, fileId: 'd1', description: 'D1' }] }]
+    const { g } = gastgeber({ teppich: true })
+    const { container } = render(<WebsiteStorySektion libraryId="lib" section={SEKTION} gastgeber={g} navigation={appNavigation()} />)
+    const phase = () => container.querySelector('[data-website-teppich]')?.getAttribute('data-teppich-phase')
+    await waitFor(() => expect(phase()).toBe('antwort'))
+    fireEvent.click(container.querySelector('[data-story-antwort-schliessen]') as Element)
+    await waitFor(() => expect(phase()).toBe('ruhe'))
   })
 
   it('geaenderte Frage: Enter stellt sie neu', () => {

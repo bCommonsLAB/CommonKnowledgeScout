@@ -159,7 +159,13 @@ importiert kein `@commonux/*`.
   `packages/module-website/src/story-sichtbares-paar.ts`). Die Box ist Eingabe
   UND Anzeige der gestellten Frage: der Text bleibt nach dem Senden stehen und
   ist editierbar, es gibt weder einen Block „Deine Frage" (`ohneFrage` an
-  `StoryKonversation`) noch eine zweite Eingabe unter der Antwort. Jede
+  `StoryKonversation`) noch eine zweite Eingabe unter der Antwort. Weil die Box
+  editierbar ist, steht ueber der fertigen Antwort „Antwort auf „<Frage>"" mit
+  einem X (`website-story-antwort-kopf.tsx`, Owner 22.12.2026): Es blendet die
+  Antwort aus und stellt die Ansicht vor der Frage her (leere Box,
+  Beispielfragen offen, Teppich in Ruhe ohne Belegnummern und Auswahl). Geloescht wird nichts — die Frage bleibt in der Sitzung
+  und zaehlt zu den frueheren; gemerkt je Library in `sessionStorage`
+  (`use-antwort-schliessen.ts`). Im Vollbild fehlt das X (eigenes Kreuz). Jede
   angebotene Frage — Beispiel, populaer, Thema, Weiterfrage unter der Antwort —
   fuellt die Box und wird SOFORT gestellt (im Story-Modus fuellt eine
   Weiterfrage weiter nur das Feld). Gibt es eine Antwort, klappen die

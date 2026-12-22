@@ -16,6 +16,7 @@ import { useSessionHeaders, type InstanceApi } from '@ks/api-client'
 import type { DocCardMeta, DocReference, GalleryFilters } from '@ks/contracts'
 import { paare, useNeuStellen, useStoryKonversation } from '@ks/module-story/react'
 import { sichtbaresPaar, storyFilterParams } from '..'
+import { paarKennung, useAntwortSchliessen } from './use-antwort-schliessen'
 import type { WebsiteStoryGastgeber } from './website-story-gastgeber'
 
 /** Belege einer Antwort fuer das Blatt rechts. */
@@ -55,7 +56,13 @@ export function useWebsiteStory(gastgeber: WebsiteStoryGastgeber, libraryId: str
   // Alle Paare der Sitzung fuer Zaehler und Verweis; sichtbar ist nur das
   // juengste (wie eine Suche, Owner 08.11.2026).
   const alle = useMemo(() => paare(k.nachrichten), [k.nachrichten])
-  const sichtbar = useMemo(() => sichtbaresPaar(alle), [alle])
+  // Hat der Leser die juengste Antwort geschlossen, ist kein Paar sichtbar; alle zaehlen dann als fruehere.
+  const { geschlossen, schliessen } = useAntwortSchliessen(libraryId)
+  const sichtbar = useMemo(() => {
+    const juengstes = sichtbaresPaar(alle)
+    const zu = juengstes.paar !== null && !k.laeuft && paarKennung(juengstes.paar) === geschlossen
+    return zu ? { paar: null, fruehere: alle.length } : juengstes
+  }, [alle, geschlossen, k.laeuft])
   // Nach „Mit dieser Perspektive starten": die sichtbare Frage neu stellen, ohne weiteren Klick.
   // Auch eine geaenderte Antwortlaenge stellt die Frage neu (sie steht seit 24.11.2026 im selben Dialog),
   // ebenso eine geaenderte Art der Antwort (01.12.2026: Dialog oder Direkt-Knopf am Ende der Antwort).
@@ -78,7 +85,7 @@ export function useWebsiteStory(gastgeber: WebsiteStoryGastgeber, libraryId: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instanz, libraryId, sessionHeaders, JSON.stringify(filter ?? {})])
 
-  return { k, paare: alle, sichtbar, perspektive, loading: eingabe.laedt, error: eingabe.fehler, katalogAnzahl, sessionHeaders }
+  return { k, paare: alle, sichtbar, antwortSchliessen: schliessen, perspektive, loading: eingabe.laedt, error: eingabe.fehler, katalogAnzahl, sessionHeaders }
 }
 
 /** Was die Sektion aus dem Hook bekommt — fuer den ausgelagerten Konversationsblock. */
