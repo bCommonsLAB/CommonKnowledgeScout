@@ -472,11 +472,26 @@ Er wirkt nur mit `siteEnabled` und ohne `isPublic` (`linkSichtWirkung` in
 - **Sektionen** (`linkSichtSektion`, `@ks/module-website`): Text, Bild, Video,
   Kontakt zeigen (Kontakt-Formular deaktiviert, die API kennt nur öffentliche
   Libraries); `story` und `topics` werden zum Hinweis „Fragen stellen können die
-  Teilnehmenden dieses Raums“ mit Anmelden (`WebsiteFragenNurTeilnehmende`;
+  Teilnehmenden dieses Raums“ mit einem Knopf (`WebsiteFragenNurTeilnehmende`;
   keine Beispielfragen, kein Teppich, keine Facettenwerte); `banner` und das
   angehängte Raster entfallen; unbekannte Typen werden nicht gerendert und
   laut geloggt. Wege in Galerie, Dokument und Story-Modus haben keine Adresse
   (`nurSeitenNavigation`).
+- **Knopf im Hinweis** (Owner-Entscheid 22.12.2026): Anonyme sehen
+  „Anmelden“; angemeldete Nicht-Mitglieder „Zugriff anfragen“, bei offener
+  Anfrage „Anfrage gestellt“ (`zugriff-anfragen-knopf.tsx`). Der Knopf nutzt den
+  bestehenden Ablauf `access-check`/`access-request`; beide nehmen neben
+  öffentlichen Libraries mit `requiresAuth` jetzt auch Wir-Räume mit wirksamer
+  Link-Sicht an (`src/lib/library-access/anfrage-ziel.ts`), sonst 404. Wer schon
+  Lesezugang hat, bekommt 400. Das Kontaktformular bleibt in der Link-Sicht aus.
+- **Keine eigene Domain** (Owner-Entscheid 22.12.2026, vorerst): Die
+  Link-Sicht gibt es nur auf der Hauptplattform. `/` einer gemappten Domain war
+  schon zu (`root-landing.ts` verlangt `isPublic`), `/explore/<eigener-slug>`
+  dort aber nicht — die Middleware erlaubt den eigenen Slug, die Lese-Routen
+  kannten den Host nicht. Jetzt prüfen `public/libraries/[slug]`,
+  `ladeLinkWebsiteKontext` (`docs`, `doc-meta`) und `ladeAnfrageZiel` den Host
+  (`src/lib/website/link-sicht-host.ts`): jede per `PUBLIC_DOMAIN_LIBRARY_MAP`
+  gemappte Domain bekommt keine Link-Sicht (404, laut geloggt `[link-sicht]`).
 - **Nicht gelistet:** Übersichten und Startseite nehmen nur `isPublic`
   (`showOnHomepage` bleibt für nicht öffentliche Libraries wirkungslos); eine
   Sitemap gibt es nicht; `src/app/explore/[slug]/layout.tsx` setzt für jede
@@ -486,7 +501,9 @@ Er wirkt nur mit `siteEnabled` und ohne `isPublic` (`linkSichtWirkung` in
   `linkSicht.ausblendungen` je Seite, was Besucher ohne Teilnahme nicht sehen.
 - Tests: `tests/unit/api/wir-website-link-sicht.test.ts`,
   `tests/unit/packages/module-explorer/explorer-link-sicht.test.tsx`,
-  `tests/unit/packages/module-website/link-sicht.test.tsx`.
+  `tests/unit/packages/module-website/link-sicht.test.tsx`,
+  `tests/unit/api/wir-website-zugriff-anfragen.test.ts`,
+  `tests/unit/library/website/zugriff-anfragen-knopf.test.tsx`.
 
 ## 2. Entferntes Legacy — NICHT wiedereinfuehren
 

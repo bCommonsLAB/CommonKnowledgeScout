@@ -3,6 +3,8 @@ import { localizePublicTexts, requestLocale } from '@/lib/public-texts/localize-
 import { LibraryService } from '@/lib/services/library-service';
 import { websiteUeberLinkSichtbar } from '@/lib/website/link-sicht';
 import { linkSichtLibrary } from '@/lib/website/link-sicht-library';
+import { pruefeLinkSichtHost } from '@/lib/website/link-sicht-host';
+import { getRequestHost } from '@ks/shell';
 
 /**
  * Next.js Route Segment Config für Caching
@@ -37,7 +39,12 @@ export async function GET(
     if (!library) {
       // BR8: Wir-Raum mit Website ueber den Link — nur die Angaben fuer die Seiten.
       const linkLibrary = await libraryService.getLibraryByPublishingSlug(slug);
-      if (linkLibrary && websiteUeberLinkSichtbar(linkLibrary.config?.publicPublishing)) {
+      // Nur auf der Hauptplattform, nicht unter einer gemappten Domain (Owner 22.12.2026).
+      if (
+        linkLibrary &&
+        websiteUeberLinkSichtbar(linkLibrary.config?.publicPublishing) &&
+        pruefeLinkSichtHost(getRequestHost(request), 'public/libraries', linkLibrary.id)
+      ) {
         return NextResponse.json({ library: linkSichtLibrary(linkLibrary, slug, requestLocale(request)) });
       }
       return NextResponse.json(
