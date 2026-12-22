@@ -12,6 +12,7 @@ import { WebsiteLandingLive } from '@/components/library/website/website-landing
 import { StoryModeHeader } from '@/components/library/story/story-mode-header'
 import { LibraryVerificationBadge } from '@/components/library/library-verification-badge'
 import { StoryChronikMount } from '@/components/library/story/story-chronik-mount'
+import { DokumentFrageApp } from '@/components/library/story/dokument-frage-app'
 import { StoryAuswahlUrl } from '@/components/library/story/story-auswahl-url'
 
 // Die Story-Mitte (D6c: `StoryRoot` aus dem Story-Paket mit App-Verdrahtung)
@@ -54,7 +55,7 @@ const LazyStoryRoot = dynamic(
  */
 export type GalleryClientProps = Omit<
   GalleryRootProps,
-  'detailRenderers' | 'siteView' | 'storyHeader' | 'storyPanel' | 'storyChronik' | 'verifikationsAbzeichen' | 'kopfAktionen'
+  'detailRenderers' | 'dokumentFrage' | 'siteView' | 'storyHeader' | 'storyPanel' | 'storyChronik' | 'verifikationsAbzeichen' | 'kopfAktionen'
 >
 
 export default function GalleryClient(props: GalleryClientProps = {}) {
@@ -77,6 +78,7 @@ export default function GalleryClient(props: GalleryClientProps = {}) {
         )}
         storyChronik={(libraryId, ctx) => <StoryChronikMount libraryId={libraryId} onGewaehlt={ctx?.schliessen} />}
         detailRenderers={DETAIL_RENDERERS}
+        dokumentFrage={({ libraryId, fileId }) => <DokumentFrageApp key={fileId} libraryId={libraryId} fileId={fileId} />}
         siteView={({ libraryId, onShowGallery, onShowStory, fensterScroll }) => (
           <WebsiteLandingLive libraryId={libraryId} onShowGallery={onShowGallery} onShowStory={onShowStory} fensterScroll={fensterScroll} />
         )}

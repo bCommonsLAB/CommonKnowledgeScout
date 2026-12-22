@@ -20,15 +20,14 @@
 
 import * as React from "react";
 import type { ComponentType, ReactNode } from "react";
-import { Badge } from '@ks/ui'
-import { Calendar, FileText, MapPin, BookOpen, Tag } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import type { BookDetailData } from "../../../doc-meta/book-detail-mapper";
 import type { GalleryImageProps } from "../../contexts/gallery-host-context";
 import { ChapterAccordion } from "./chapter-accordion";
 import { kapitelGruppen } from "./kapitel-gruppen";
 import { AttachmentList } from "./attachment-list";
 import { BookMedia } from "./book-media";
-import { QuellKnoepfe, Fundstelle } from "./quell-knoepfe";
+import { BuchKopf } from "./buch-kopf";
 
 /** Was die Ansicht ueber einen Markdown-Abschnitt sagt. */
 export interface BookMarkdownProps {
@@ -49,80 +48,16 @@ export interface BookDetailProps {
 }
 
 export function BookDetail({ data, Bild, Markdown, kiHinweis, backLink }: BookDetailProps) {
-  const title = data.title || "—";
-  const authors = Array.isArray(data.authors) ? data.authors : [];
-
   // Anhaenge: Blob-URLs aus attachments_url, beschriftet mit den Originalnamen (attachments_names).
   const attachmentRefs = Array.isArray(data.attachments_url)
     ? data.attachments_url.map((url, i) => ({ url, name: data.attachments_names?.[i] ?? '' }))
     : undefined
 
   return (
-    <div className="container max-w-2xl mx-auto px-4 py-6">
+    <div className="container max-w-2xl mx-auto px-4 py-4 sm:py-6">
       {backLink}
 
-      {/* Titel-/Kopfbereich: mit Cover klein links, sonst nur Titel + Badges */}
-      <div className="mb-6">
-        {data.coverImageUrl ? (
-          <div className="flex gap-4 items-start">
-            <div className="flex-shrink-0 w-[136px] h-[204px] bg-secondary rounded border border-border overflow-hidden flex items-center justify-center">
-              <Bild
-                src={data.coverImageUrl}
-                alt={title}
-                width={136}
-                height={204}
-                className="w-full h-full object-cover"
-                unoptimized
-              />
-            </div>
-
-              {/* min-w-0: sonst waechst die Spalte auf schmalen Rahmen (Mobil, Embed)
-                  an langen Woertern ueber das Panel hinaus. */}
-              <div className="flex-1 min-w-0">
-              <h1 className="text-2xl font-bold text-foreground mb-2 text-balance">{title}</h1>
-              {authors.length > 0 ? (
-                <p className="text-base text-muted-foreground mb-3">{authors.join(", ")}</p>
-              ) : null}
-              {/* Knoepfe zu url und zum Original (Welle Q2) */}
-              <QuellKnoepfe data={data} />
-              <div className="flex flex-wrap gap-2">
-                {data.year !== undefined && (
-                  <Badge variant="outline" className="text-xs"><Calendar className="w-3 h-3 mr-1" />{String(data.year)}</Badge>
-                )}
-                {data.pages !== undefined && (
-                  <Badge variant="outline" className="text-xs"><FileText className="w-3 h-3 mr-1" />{String(data.pages)} Seiten</Badge>
-                )}
-                {data.region && (
-                  <Badge variant="outline" className="text-xs"><MapPin className="w-3 h-3 mr-1" />{data.region}</Badge>
-                )}
-                {data.docType && (
-                  <Badge variant="outline" className="text-xs">{String(data.docType)}</Badge>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div>
-            <h1 className="text-2xl font-bold text-foreground mb-2 text-balance">{title}</h1>
-            {/* Knoepfe zu url und zum Original (Welle Q2) */}
-            <QuellKnoepfe data={data} />
-            <div className="flex flex-wrap gap-2">
-              {data.year !== undefined && (
-                <Badge variant="outline" className="text-xs"><Calendar className="w-3 h-3 mr-1" />{String(data.year)}</Badge>
-              )}
-              {data.pages !== undefined && (
-                <Badge variant="outline" className="text-xs"><FileText className="w-3 h-3 mr-1" />{String(data.pages)} Seiten</Badge>
-              )}
-              {data.region && (
-                <Badge variant="outline" className="text-xs"><MapPin className="w-3 h-3 mr-1" />{data.region}</Badge>
-              )}
-              {data.docType && (
-                <Badge variant="outline" className="text-xs">{String(data.docType)}</Badge>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      <BuchKopf data={data} Bild={Bild} />
 
       {/* Video-/Audio-Player, nur wenn video_url/audio_url gesetzt und einbettbar sind */}
       <BookMedia videoUrl={data.video_url} audioUrl={data.audio_url} />
@@ -140,29 +75,8 @@ export function BookDetail({ data, Bild, Markdown, kiHinweis, backLink }: BookDe
       )}
 
       {/* Verweise/Anhänge aus attachments_url, je Format gerendert (A4c) –
-           nach Zusammenfassung, vor Metadaten. url hat oben einen eigenen Button. */}
+           nach Zusammenfassung. url hat oben einen eigenen Button. */}
       <AttachmentList references={attachmentRefs} title="Dokumente & Links" Bild={Bild} />
-
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <section className="bg-card border border-border rounded-lg p-4">
-          <h2 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wide">Metadaten</h2>
-          <div className="flex flex-wrap gap-2 text-xs">
-            {data.commercialStatus && (<span>Status: {data.commercialStatus}</span>)}
-            <Fundstelle data={data} />
-            {data.issue && (<span>Ausgabe: {String(data.issue)}</span>)}
-            {data.language && (<span>Sprache: {String(data.language).toUpperCase()}</span>)}
-            {data.docType && (<span>Typ: {data.docType}</span>)}
-          </div>
-        </section>
-        {Array.isArray(data.topics) && data.topics.length > 0 && (
-          <section className="bg-card border border-border rounded-lg p-4">
-            <h2 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wide flex items-center gap-2"><Tag className="w-3 h-3" />Themen</h2>
-            <div className="flex flex-wrap gap-1.5">
-              {data.topics.map((t) => (<Badge key={t} variant="secondary" className="text-xs">{t}</Badge>))}
-            </div>
-          </section>
-        )}
-      </div>
 
       {/* Kapitelübersicht VOR Markdown-Body */}
       {Array.isArray(data.chapters) && data.chapters.length > 0 && (

@@ -281,6 +281,20 @@ wenn sie ueber den Composer-Index importiert werden. Falls
 Sub-Komponente neue Client-API verwendet (Browser-API, eigene
 `useState`), Direktive explizit setzen.
 
+## §8a Detailansicht: Kopf und „Frage dieses Dokument" (22.12.2026)
+
+- **Kopf der Buchansicht** (`BuchKopf`): Titel und Autoren ueber die ganze Breite,
+  darunter links das Titelbild, rechts Eckdaten, Fundstelle und Knoepfe. Jede
+  Angabe steht einmal; mit und ohne Bild dieselben Angaben. Der Kopf des Overlays
+  (`DetailKopf`) hat eine zweite Zeile nur fuer Story-Knopf und Bewertungsmodus.
+- **Fragebox** (`DokumentFrage` aus `@ks/module-story`): kommt als Slot `fusszone`
+  in `DetailOverlay` bzw. `dokumentFrage` in `GalleryRoot` — der Explorer kennt
+  den Chat nicht. Sie filtert mit `fileId` und fuehrt eine EIGENE Sitzung, nie
+  die geteilte (`useStorySitzungId`): Sonst staende die Frage danach als juengste
+  auf der Startseite. Bei Dokumentwechsel neuer `key`.
+- Im Embed gibt es die Box nur, wo Fragen angeboten werden (Startseite, Galerie
+  mit Story).
+
 ## §9 Code-Review-Checkliste
 
 Wenn du Welle-3-III-Code anfasst:

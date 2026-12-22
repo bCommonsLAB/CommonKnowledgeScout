@@ -225,6 +225,12 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   ohne `uiLocale` neu und fand bei automatischer Antwortsprache nie einen
   Treffer — jede Frage und jede Themenuebersicht der Startseite wurde neu
   berechnet. Test: `tests/unit/chat/cache-suche-sprache.test.ts`.
+- **Alles, wonach die Suche filtert, steht im Hash** (22.12.2026): Die Auswahl aus
+  der Adresse liest `facettenAusAdresse` — Facetten, `shortTitle` und `fileId`
+  (Frage an EIN Dokument). `fileId` filterte frueher nur die Suche; dieselbe
+  Frage an ein zweites Dokument haette die Antwort des ersten bekommen. Fragen
+  mit `fileId` zaehlen nicht zu den meistgestellten Fragen der Startseite.
+  Test: `tests/unit/chat/facetten-aus-adresse.test.ts`.
 - **Der Antwort-Cache IST das Fragen-Log** (Collection `queries`). Es gibt
   keinen zweiten Speicher; `findQueryByQuestionAndContext` liefert den
   juengsten Eintrag mit gleichem `cacheHash` in der Library, der eine

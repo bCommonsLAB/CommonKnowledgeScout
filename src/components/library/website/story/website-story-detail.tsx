@@ -15,6 +15,7 @@
 import { getDetailViewType, type DocCardMeta } from '@ks/contracts'
 import { DetailOverlay, resolveDetailViewTypeForDoc } from '@ks/module-explorer/react'
 import { useLibraries } from '@ks/shell/react'
+import { DokumentFrageApp } from '@/components/library/story/dokument-frage-app'
 import { DETAIL_RENDERERS } from '@/components/library/gallery-detail-renderers'
 
 export interface WebsiteStoryDetailProps {
@@ -30,16 +31,18 @@ export function WebsiteStoryDetail({ libraryId, doc, page, onClose }: WebsiteSto
   const library = libraries.find((l) => l.id === libraryId)
   // Typ je Dokument, sonst der Library — dieselbe Aufloesung wie in der Galerie (meldet Unbekanntes).
   const viewType = resolveDetailViewTypeForDoc(doc.detailViewType, getDetailViewType({}, library?.config?.chat))
+  const fileId = doc.fileId || doc.id
   return (
     <DetailOverlay
       open
       onClose={onClose}
       libraryId={libraryId}
-      fileId={doc.fileId || doc.id}
+      fileId={fileId}
       page={page}
       viewType={viewType}
       detailRenderers={DETAIL_RENDERERS}
       doc={doc}
+      fusszone={<DokumentFrageApp key={fileId} libraryId={libraryId} fileId={fileId} />}
       storyModusVerfuegbar={false}
       fallbackLocale={library?.config?.translations?.fallbackLocale}
     />

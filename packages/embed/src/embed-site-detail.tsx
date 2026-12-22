@@ -25,6 +25,9 @@ import {
 } from '@ks/module-explorer/react'
 import type { WebsiteNavigation } from '@ks/module-website'
 import { getEffectiveDocumentNavigationSlug } from '@ks/util'
+import type { InstanceApi } from '@ks/api-client'
+import type { Perspektive } from '@ks/module-story/react'
+import { EmbedDokumentFrage } from './embed-dokument-frage'
 import { dokumentWeg } from './embed-site-dokument'
 
 export interface EmbedSiteDetailProps {
@@ -37,9 +40,12 @@ export interface EmbedSiteDetailProps {
   zuerstContainer: boolean
   /** Portal-Ort am `body` der Container-Seite (Klasse `.ks-embed`). */
   portal: HTMLElement
+  instanz: InstanceApi
+  /** Fuer „Frage dieses Dokument"; `llmModel: ''` heisst: kein Modell, keine Fragebox. */
+  perspektive: Perspektive | null
 }
 
-export function EmbedSiteDetail({ library, doc, page, onClose, navigation, zuerstContainer, portal }: EmbedSiteDetailProps) {
+export function EmbedSiteDetail({ library, doc, page, onClose, navigation, zuerstContainer, portal, instanz, perspektive }: EmbedSiteDetailProps) {
   const viewType = resolveDetailViewTypeForDoc(
     doc.detailViewType,
     getDetailViewType({ detailViewType: library.chat?.gallery?.detailViewType }),
@@ -58,17 +64,19 @@ export function EmbedSiteDetail({ library, doc, page, onClose, navigation, zuers
   }, [weg, doc, onClose])
 
   if (weg.art !== 'eingebettet') return null
+  const fileId = doc.fileId || doc.id
   return createPortal(
     <DetailOverlay
       open
       onClose={onClose}
       libraryId={library.id}
-      fileId={doc.fileId || doc.id}
+      fileId={fileId}
       page={page}
       viewType={viewType}
       detailRenderers={EMBED_DETAIL_RENDERERS}
       doc={doc}
       storyModusVerfuegbar={false}
+      fusszone={<EmbedDokumentFrage key={fileId} library={library} fileId={fileId} instanz={instanz} perspektive={perspektive} />}
     />,
     portal,
   )

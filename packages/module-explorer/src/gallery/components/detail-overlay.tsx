@@ -133,6 +133,7 @@ export function DetailOverlay(props: DetailOverlayProps) {
             ratingActive={bewertung.ratingActive}
           />
         </ScrollArea>
+        {props.fusszone}
       </div>
     </div>
   )

@@ -20,6 +20,7 @@ import type { Locale } from '@ks/i18n'
 import { useTranslation } from '@ks/i18n/react'
 import { EMBED_DETAIL_RENDERERS, GalleryRoot, useExplorerLibrary } from '@ks/module-explorer/react'
 import { PerspektiveDialog } from '@ks/module-story/react'
+import { EmbedDokumentFrage } from './embed-dokument-frage'
 import { EmbedStoryChronik, EmbedStoryKopfzeile, EmbedStoryPanel, useOeffentlichesModell } from './embed-story'
 import { perspektiveDialogAtom, perspektiveFuer, useEigenePerspektive, wahlFuerDialog } from './embed-perspektive'
 import { useStoryEinstieg } from './embed-story-einstieg'
@@ -94,6 +95,9 @@ export function EmbedGalerie({ slug, instanz, story: storyAnbieten, perspektive:
     ? {
         storyPanel: (_libraryId: string, ctx?: { filterAnzeige: ReactNode }) => (
           <EmbedStoryPanel library={geladen} instanz={instanz} perspektive={perspektive} filterAnzeige={ctx?.filterAnzeige} />
+        ),
+        dokumentFrage: ({ fileId }: { libraryId: string; fileId: string }) => (
+          <EmbedDokumentFrage key={fileId} library={geladen} fileId={fileId} instanz={instanz} perspektive={perspektive} />
         ),
         storyChronik: (libraryId: string, ctx?: { schliessen: () => void }) => (
           <EmbedStoryChronik libraryId={libraryId} instanz={instanz} onGewaehlt={ctx?.schliessen} />

@@ -90,7 +90,7 @@ export function mongoFragen(): FragenSpeicher {
     async fragenSeit(libraryId, seit, max) {
       const col = await getQueriesCollection()
       return (await col
-        .find({ libraryId, createdAt: { $gte: seit } }, { projection: { _id: 0, question: 1, queryType: 1, 'cacheParams.queryType': 1 }, sort: { createdAt: -1 }, limit: max })
+        .find({ libraryId, createdAt: { $gte: seit } }, { projection: { _id: 0, question: 1, queryType: 1, 'cacheParams.queryType': 1, 'cacheParams.facetsSelected.fileId': 1 }, sort: { createdAt: -1 }, limit: max })
         .toArray()) as unknown as FrageZeile[]
     },
     async verbrauchZeilen(libraryId, von, bis, max) {

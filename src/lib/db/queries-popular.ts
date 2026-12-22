@@ -22,7 +22,8 @@ export interface PopulaereFrage {
 export interface FrageZeile {
   question: string
   queryType?: string
-  cacheParams?: { queryType?: string }
+  /** `facetsSelected.fileId`: Frage an ein einzelnes Dokument. */
+  cacheParams?: { queryType?: string; facetsSelected?: { fileId?: unknown } }
 }
 
 /** Normalform zum Gruppieren: klein, ein Leerzeichen, ohne Satzzeichen am Ende. */
@@ -35,6 +36,8 @@ export function zaehleFragen(zeilen: ReadonlyArray<FrageZeile>, limit: number): 
   const gruppen = new Map<string, PopulaereFrage>()
   for (const z of zeilen) {
     if ((z.cacheParams?.queryType ?? z.queryType) === 'toc') continue
+    // Fragen an ein Dokument (22.12.2026) ergeben auf der Startseite ohne dieses Dokument keinen Sinn.
+    if (z.cacheParams?.facetsSelected?.fileId !== undefined) continue
     const text = (z.question ?? '').trim()
     if (!text || text === STORY_TOC_QUESTION) continue
     const schluessel = normalisiereFrage(text)

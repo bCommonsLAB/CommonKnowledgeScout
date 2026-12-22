@@ -41,6 +41,8 @@ export { StoryKonversation, type StoryKonversationProps, type AntwortKopfApi } f
 export { StoryEingabe, type StoryEingabeProps } from './konversation/story-eingabe'
 // Welle N1: die Eingabe als sichtbares Feld (Startseite einer Library).
 export { StoryEingabeInline, type StoryEingabeInlineProps } from './konversation/story-eingabe-inline'
+// 22.12.2026: Frage an ein einzelnes Dokument (Detailansicht).
+export { DokumentFrage, type DokumentFrageProps } from './konversation/dokument-frage'
 export { useStorySitzungId, type UseStorySitzungIdResult } from './story-root/use-story-sitzung-id'
 export { useStoryKonversation, type UseStoryKonversationParams } from './story-root/use-story-konversation'
 // 10.11.2026: nach „Mit dieser Perspektive starten" die letzte Frage neu stellen.

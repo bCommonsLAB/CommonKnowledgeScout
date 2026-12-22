@@ -17,7 +17,7 @@ import type { BookDetailData } from "../../../doc-meta/book-detail-mapper";
 import { fundstelleBeschriftung } from "../../../doc-meta/original-anzeige";
 import { classifyReference } from "../../lib/reference-format";
 
-const KNOPF = "inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors text-sm font-medium";
+const KNOPF = "inline-flex items-center min-h-11 gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors text-sm font-medium sm:min-h-0";
 
 export function QuellKnoepfe({ data }: { data: BookDetailData }) {
   const { t } = useTranslation();
@@ -25,7 +25,7 @@ export function QuellKnoepfe({ data }: { data: BookDetailData }) {
   const original = data.original_url && data.original_url !== data.url ? data.original_url : undefined;
   if (!data.url && !original) return null;
   return (
-    <div className="mb-3 flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2">
       {original && (
         <a href={original} target="_blank" rel="noopener noreferrer" className={KNOPF}>
           <FileText className="w-4 h-4" />

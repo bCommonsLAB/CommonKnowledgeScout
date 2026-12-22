@@ -46,6 +46,8 @@ export interface DetailOverlayProps {
   detailRenderers: Record<DetailViewType, DetailRenderer>
   /** D7: Seite, an der die Ansicht aufgeht (Zitatmarke → Beleg → Seite); ohne Angabe am Anfang. */
   page?: number
+  /** Fester Bereich am unteren Rand, z. B. „Frage dieses Dokument" (22.12.2026). Als Slot: Der Chat ist ein anderes Modul. */
+  fusszone?: React.ReactNode
   title?: string
   /** Optional: Dokument-Metadaten für den SwitchToStoryModeButton */
   doc?: DocCardMeta

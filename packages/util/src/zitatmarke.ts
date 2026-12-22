@@ -67,6 +67,11 @@ export type NummerFuerMarke =(nummer: number) => number | undefined
 /** Ein Lauf von Marken: `[1]`, `[1] [2]`, `[1], [2]` — ohne folgende Klammer (das waere ein Markdown-Link). */
 const MARKEN_LAUF = /\[\d{1,3}\](?!\()(?:[ \t]*,?[ \t]*\[\d{1,3}\](?!\())*/g
 
+/** Antworttext ohne Marken, samt Leerraum davor — wo nur EIN Dokument in Frage kommt (Frage an ein Dokument). */
+export function ohneZitatmarken(markdown: string): string {
+  return markdown.replace(new RegExp(`[ \\t]*${MARKEN_LAUF.source}`, 'g'), '')
+}
+
 /**
  * Ersetzt `[n]` im Antworttext (Markdown) durch einen Anker auf die
  * Belegkarte: `[k](#beleg-k)`, wobei `k` die Dokumentnummer aus `nummerFuer`

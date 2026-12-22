@@ -31,8 +31,8 @@ import { StoryChronik, StoryKopfzeile, StoryRoot, useStorySitzungId, type Perspe
 const ANONYM = { isSignedIn: false } as const
 
 /** Die rechtlichen Hinweise der Instanz — wie in der Buch-Ansicht des Embeds, in einem neuen Tab. */
-const HINWEIS_PFAD = '/info?type=rechtliche-hinweise'
-function InstanzLink({ href, className, children }: HinweisLinkProps) {
+export const HINWEIS_PFAD = '/info?type=rechtliche-hinweise'
+export function InstanzLink({ href, className, children }: HinweisLinkProps) {
   return (
     <a href={href} className={className} target="_blank" rel="noopener noreferrer">
       {children}
