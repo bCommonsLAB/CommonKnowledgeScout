@@ -17,20 +17,22 @@
 
 import { useTranslation } from '@ks/i18n/react'
 import type { FrageAntwort } from '@ks/module-story/react'
-import { juengsteFruehereKennung, sichtbaresPaar, wegFehltMelden, type WebsiteNavigation } from '..'
+import { juengsteFruehereKennung, wegFehltMelden, type WebsiteNavigation } from '..'
 import { WegLink } from './weg-link'
 
 export interface StoryFruehereFragenProps {
-  /** Alle Paare der Sitzung (aelteste zuerst); bei hoechstens einem wird nichts gezeigt. */
+  /** Alle Paare der Sitzung (aelteste zuerst); ohne nicht sichtbares wird nichts gezeigt. */
   paare: FrageAntwort[]
+  /** Zahl der nicht sichtbaren Paare; gleich `paare.length`, wenn die juengste Antwort geschlossen ist. */
+  fruehere: number
   navigation: WebsiteNavigation
 }
 
-export function StoryFruehereFragen({ paare, navigation }: StoryFruehereFragenProps) {
+export function StoryFruehereFragen({ paare, fruehere, navigation }: StoryFruehereFragenProps) {
   const { t } = useTranslation()
-  const { fruehere } = sichtbaresPaar(paare)
   if (fruehere <= 0) return null
-  const kennung = juengsteFruehereKennung(paare)
+  // Die Suche laesst das letzte Paar aus (es ist sichtbar) — geschlossen gehoert es dazu.
+  const kennung = juengsteFruehereKennung(fruehere === paare.length ? [...paare, { frage: {} }] : paare)
   const weg = navigation.weg({ art: 'story', frage: kennung ?? undefined })
   if (weg === null) {
     wegFehltMelden('Story-Modus hat in dieser Seite keine Adresse — Verweis „fruehere Fragen" entfaellt')

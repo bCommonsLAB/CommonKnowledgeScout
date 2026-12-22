@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
-  requireOwner: vi.fn(), requireLibrary: vi.fn(), messwerte: vi.fn(), hochrechnen: vi.fn(), alle: vi.fn(), metrics: vi.fn(),
+  requireOwner: vi.fn(), requireLibrary: vi.fn(), messwerte: vi.fn(), hochrechnen: vi.fn(), alle: vi.fn(), metrics: vi.fn(), ocr: vi.fn(),
   lesen: vi.fn(), lesenGanz: vi.fn(), darfLesen: vi.fn(), protokoll: vi.fn(),
   registriert: new Map<string, { schema: { description: string }; handler: (args: never) => Promise<unknown> }>(),
 }))
@@ -20,6 +20,7 @@ vi.mock('@/lib/external-jobs/secretary-url', () => ({ resolveLibrarySecretaryCon
 vi.mock('@/lib/repositories/vector-repo', () => ({ getCollectionNameForLibrary: () => 'doc_meta__lib-1' }))
 vi.mock('@/lib/secretary/metrics', () => ({ leseSecretaryMesswerte: h.metrics }))
 vi.mock('@/lib/verbrauch/nachtrag-messwerte-lauf', () => ({ trageMesswerteNach: h.messwerte }))
+vi.mock('@/lib/verbrauch/ocr-preis-korrektur', () => ({ korrigiereOcrPreise: h.ocr, OCR_PREIS_ALT_USD: 0.001, OCR_PREIS_USD: 0.004 }))
 vi.mock('@/lib/verbrauch/hochrechnung-lauf', () => ({ rechneAltbestandHoch: h.hochrechnen }))
 vi.mock('@/lib/repositories/library-members-repo', () => ({ isModeratorOrOwner: h.darfLesen }))
 vi.mock('@/lib/repositories/erschliessung-verbrauch-repo', () => ({ leseErschliessungVerbrauch: h.lesen, leseErschliessungVerbrauchFuerAuswertung: h.lesenGanz }))
@@ -114,6 +115,17 @@ describe('verbrauch_nachtragen', () => {
     h.requireOwner.mockResolvedValue(undefined)
     expect((await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'hochrechnen', von: '2026-11-01', begruendung: 'Test' })).fehler).toMatch(/von\/bis gelten nur/)
     expect((await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'messwerte', von: 'gestern', begruendung: 'Test' })).fehler).toMatch(/kein ISO-8601/)
+  })
+
+  it('ocr_preis: Vorschau ist die Vorgabe; nennt Preise und die veraltete Hochrechnung', async () => {
+    h.ocr.mockResolvedValue({ korrigiert: 2, seiten: 552, vorherUsd: 0.552, nachherUsd: 2.208, schonRichtig: 0, ohnePreis: 1, abweichend: [], inzwischenGeaendert: 0, hochrechnungVorhanden: true, abgeschnitten: false })
+    const a = await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'ocr_preis', begruendung: 'Test' })
+    expect(h.ocr).toHaveBeenLastCalledWith(expect.objectContaining({ libraryId: 'lib-1', vorschau: true }))
+    expect(a.wert).toMatchObject({ modus: 'ocr_preis', geschrieben: false, preisJeSeiteUsd: { alt: 0.001, neu: 0.004 }, vorherUsd: 0.552, nachherUsd: 2.208 })
+    expect((a.wert?.hinweise as string[]).join(' ')).toMatch(/ALLER Libraries/)
+    await rufe('verbrauch_nachtragen', { libraryId: 'lib-1', modus: 'ocr_preis', vorschau: false, begruendung: 'Test' })
+    expect(h.ocr).toHaveBeenLastCalledWith(expect.objectContaining({ vorschau: false }))
+    expect(h.hochrechnen).not.toHaveBeenCalled()
   })
 
   it('rechnet mit plattformweiter Stichprobe hoch und nennt Posten, Auslass und was ersetzt wuerde', async () => {

@@ -49,6 +49,12 @@ export function sqlErschliessungVerbrauch(db: Datenbank): ErschliessungVerbrauch
       }).returning({ id: t.id })
       return zeilen.length === 1 ? 'gespeichert' : 'schon_vorhanden'
     },
+    async ersetzeAufrufe({ libraryId, jobId, schritt }, aufrufe, stand, jetzt) {
+      const zeilen = await db.update(t).set({ aufrufe, updatedAt: jetzt })
+        .where(nachLibrary(libraryId, eq(t.jobId, jobId), eq(t.schritt, schritt), eq(t.herkunft, 'gemessen'), eq(t.updatedAt, stand)))
+        .returning({ id: t.id })
+      return zeilen.length === 1
+    },
     async lese(libraryId, filter, limit) {
       const zeilen = await db.select().from(t).where(nachLibrary(libraryId,
         filter.jobId ? eq(t.jobId, filter.jobId) : undefined,

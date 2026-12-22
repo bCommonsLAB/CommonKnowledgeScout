@@ -41,7 +41,11 @@ export type UseUserResult =
   | { isLoaded: true; isSignedIn: true; user: AuthUser }
 
 /** Ergebnis von `useAuth()` im Browser (gleiche Fallunterscheidung wie Clerk). */
-export type UseAuthResult =
+export type UseAuthResult = (
   | { isLoaded: false; isSignedIn: undefined; userId: undefined }
   | { isLoaded: true; isSignedIn: false; userId: null }
   | { isLoaded: true; isSignedIn: true; userId: string }
+) & {
+  /** Gueltiger Sitzungs-Token, bei Bedarf erneuert; `null` ohne Sitzung und im Modus `lokal`. */
+  getToken: () => Promise<string | null>
+}

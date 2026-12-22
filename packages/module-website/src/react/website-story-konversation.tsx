@@ -3,7 +3,8 @@
 /**
  * Konversationsblock der Story-Sektion (aus `website-story-sektion.tsx`
  * herausgeloest, 09.11.2026, Dateigrenze): die juengste Antwort (die Frage
- * steht in der Fragebox darueber, R1 24.11.2026)
+ * steht in der Fragebox darueber und, weil die Box editierbar ist, seit 22.12.2026 auch
+ * als „Antwort auf …" ueber der Antwort)
  * mit Kopfzeile („N Vortraege zitiert", „Vortraege anzeigen"), Fusszeile und
  * dem Verweis auf fruehere Fragen — plus die Karten-Darstellungen der
  * zitierten Dokumente (Owner 09.11.2026, Figma S2-A/S2-B):
@@ -31,6 +32,7 @@ import { AntwortText, StoryKonversation, type AntwortKopfApi, type Nachricht } f
 import { type StoryCards, type EintragsBezeichnung, type WebsiteNavigation, kartenEintraege } from '..'
 import { useBelegDokumenteStand, type WebsiteStoryStand } from './use-website-story'
 import type { WebsiteStoryGastgeber } from './website-story-gastgeber'
+import { StoryAntwortKopf } from './website-story-antwort-kopf'
 import { StoryFruehereFragen } from './website-story-fruehere'
 import { StoryNeuPerspektiveKnopf } from './website-story-frage-leiste'
 import { StoryArtReiter } from './website-story-art-reiter'
@@ -60,6 +62,8 @@ export interface WebsiteStoryKonversationProps {
   onGraph?: () => void
   /** Dialog „Antworten anpassen" oeffnen: der sichtbare Knopf am Ende der Antwort. Fehlt ohne Dialog des Gastgebers. */
   onAnpassen?: () => void
+  /** X neben „Antwort auf …": die Antwort ausblenden. Fehlt im Vollbild (eigenes Kreuz). */
+  onSchliessen?: () => void
   /** Arten der Antwort als Reiter am Anfang der Antwort (01.12.2026), statt des Worts „Antwort". Fehlt ohne Auswahl. */
   artReiter?: AntwortArtReiter | null
 }
@@ -75,6 +79,7 @@ export function WebsiteStoryKonversation(p: WebsiteStoryKonversationProps) {
   const { s, bezeichnung } = p
   const { antwortFuss } = p.gastgeber
   const antwort = s.sichtbar.paar?.antwort
+  const frage = s.sichtbar.paar?.frage.text
   const belege = useMemo(() => antwort?.belege ?? [], [antwort])
   // Karten erst, wenn die Antwort fertig ist und Belege hat — sonst die heutige Darstellung.
   const kartenAktiv = p.cards !== 'hidden' && antwort !== undefined && !s.k.laeuft && belege.length > 0
@@ -158,6 +163,7 @@ export function WebsiteStoryKonversation(p: WebsiteStoryKonversationProps) {
       style={{ ['--story-accent' as string]: 'var(--site-accent-strong)', ['--zitat-mark' as string]: 'var(--site-accent-ink)' }}
     >
       <div className="min-w-0">
+        {antwort && frage && !s.k.laeuft && <StoryAntwortKopf frage={frage} onSchliessen={p.onSchliessen} />}
         <StoryKonversation
           paare={s.sichtbar.paar ? [s.sichtbar.paar] : []}
           laeuft={s.k.laeuft}
@@ -181,7 +187,7 @@ export function WebsiteStoryKonversation(p: WebsiteStoryKonversationProps) {
             <Button variant="outline" size="sm" onClick={karten.erneut}>{t('website.story.belegeErneut')}</Button>
           </div>
         )}
-        <StoryFruehereFragen paare={s.paare} navigation={p.navigation} />
+        <StoryFruehereFragen paare={s.paare} fruehere={s.sichtbar.fruehere} navigation={p.navigation} />
       </div>
       {spalte && (
         <div className="mt-6 min-w-0 lg:mt-0">

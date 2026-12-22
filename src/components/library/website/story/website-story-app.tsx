@@ -24,7 +24,6 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useUser } from '@/lib/auth/client'
-import { SAME_ORIGIN_API } from '@ks/api-client'
 import { useLibraries } from '@ks/shell/react'
 import { useTranslation } from '@ks/i18n/react'
 import type { Nachricht } from '@ks/module-story/react'
@@ -39,6 +38,7 @@ import { ChatConfigDisplay } from '@/components/library/chat/chat-config-display
 import { PerspektiveDialogApp } from '@/components/library/story/perspektive-dialog-app'
 import { StoryVerarbeitungAufklapper } from '@/components/library/story/story-verarbeitung-aufklapper'
 import { AppLogo } from '@/components/shared/app-logo'
+import { useAngemeldeteInstanz } from '@/hooks/use-angemeldete-instanz'
 import { useLibraryConfig } from '@/hooks/use-library-config'
 import { useProfilPerspektive } from '@/hooks/use-profil-perspektive'
 import { useWebsitePerspektive } from './use-website-perspektive'
@@ -51,6 +51,7 @@ const WebsiteStoryDetail = dynamic(() => import('./website-story-detail').then((
 export function useWebsiteStoryGastgeber(libraryId: string): WebsiteStoryGastgeber {
   const { t } = useTranslation()
   const { isSignedIn } = useUser()
+  const instanz = useAngemeldeteInstanz()
   const angemeldet = isSignedIn === true
   // Antwortsprache und uebrige Perspektive: geteilt mit der Themen-Sektion.
   const perspektive = useWebsitePerspektive()
@@ -65,7 +66,7 @@ export function useWebsiteStoryGastgeber(libraryId: string): WebsiteStoryGastgeb
 
   return React.useMemo<WebsiteStoryGastgeber>(
     () => ({
-      instanz: SAME_ORIGIN_API,
+      instanz,
       angemeldet,
       perspektive,
       eingabe: {
@@ -97,7 +98,7 @@ export function useWebsiteStoryGastgeber(libraryId: string): WebsiteStoryGastgeb
       detail: ({ doc, page, onClose }) => <WebsiteStoryDetail libraryId={libraryId} doc={doc} page={page} onClose={onClose} />,
       teppich,
     }),
-    [libraryId, angemeldet, perspektive, cfg, loading, error, speichern, verbrauchHref, t, teppich],
+    [libraryId, instanz, angemeldet, perspektive, cfg, loading, error, speichern, verbrauchHref, t, teppich],
   )
 }
 
@@ -109,10 +110,11 @@ export function WebsiteStorySektionApp(p: Omit<WebsiteStorySektionProps, 'gastge
 /** Die Themen-Sektion braucht nur Instanz, Anmeldung und Perspektive (dieselbe wie die Fragen). */
 export function WebsiteThemenSektionApp(p: Omit<WebsiteThemenSektionProps, 'gastgeber'>) {
   const { isSignedIn } = useUser()
+  const instanz = useAngemeldeteInstanz()
   const perspektive = useWebsitePerspektive()
   const gastgeber = React.useMemo(
-    () => ({ instanz: SAME_ORIGIN_API, angemeldet: isSignedIn === true, perspektive }),
-    [isSignedIn, perspektive],
+    () => ({ instanz, angemeldet: isSignedIn === true, perspektive }),
+    [instanz, isSignedIn, perspektive],
   )
   return <WebsiteThemenSektion {...p} gastgeber={gastgeber} />
 }
