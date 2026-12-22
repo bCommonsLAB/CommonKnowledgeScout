@@ -108,7 +108,11 @@ Ins Gespräch selbst (Galerie, Dokumente) sieht nur, wer dabei ist, und
 **Fragen stellen** an den Bestand nur die Teilnehmenden: Leserinnen,
 Co-Creators und der Owner. Wer nur das Plakat sieht, liest statt des
 Eingabefelds „Fragen stellen können die Teilnehmenden dieses Raums“ mit
-Anmelden. Den Schalter „Website über den Link sichtbar“ setzt der **Owner**
+Anmelden; wer angemeldet ist, aber nicht teilnimmt, kann dort **Zugriff
+anfragen** (Owner-Entscheid 22.12.2026) — die Tür, an die man klopft, ist
+dieselbe wie bei jeder anderen Zugriffsanfrage. Das Plakat hängt nur an der
+Tür der Hauptplattform, nicht unter einer eigenen Domain (vorerst).
+Den Schalter „Website über den Link sichtbar“ setzt der **Owner**
 (Gastgeben: Er bestimmt, wer zuschaut); Vorgabe aus. Leserinnen sehen die
 Website des Raums ebenfalls und dürfen dort fragen.
 

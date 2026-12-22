@@ -293,3 +293,33 @@ Regeln:
 Die offene Kante oben bleibt: Der Geräte-Schlüssel gilt für alle Libraries
 der Person; die Weiche schränkt die Aufträge auf Libraries ein, für die das
 Gerät beim Abholen einen geprüften Ordner meldet.
+
+## Nachtrag 2026-12-22 (Owner-Entscheidung, bindend): Link-Sicht eines Wir-Raums und Embed
+
+Seit Welle BR8 kann ein Wir-Raum (nicht öffentliche Library) die Seiten seiner
+Website **über den Link** zeigen (`publicPublishing.siteLinkVisible`, Owner).
+Diese Link-Sicht ist **„nicht gelistet, aber lesbar“**: keine Übersicht, keine
+Startseite, keine Sitemap, `noindex` — aber wer die Adresse kennt, liest die
+Website-Seiten ohne Konto. Galerie, Dokumente und Fragen an den Bestand
+bleiben den Teilnehmenden.
+
+Verhältnis zu Nachtrag (a) oben:
+
+- **Ein Embed kann höchstens zeigen, was jeder mit dem Link sieht.** Die
+  Lese-Routen der Link-Sicht (`public/libraries/[slug]`, `docs` mit
+  `detailViewType=website`, `doc-meta` einer Website-Seite) sind anonym und
+  unterscheiden nicht, ob die App oder ein Embed fragt. Mehr als die Link-Sicht
+  gibt der Server auch einem Embed nicht.
+- **Die Sperre im Client ist bewusst.** Das Embed lädt die Link-Sicht nicht:
+  `useExplorerLibrary` tut es nur mit `linkSichtErlaubt`, und das setzt allein
+  `ExplorerRoot` mit dem Slot `renderSiteOnly` der App. Damit bleibt das Embed
+  bei öffentlichen Libraries, wie in Nachtrag (a) festgelegt.
+- **Eine serverseitige Unterscheidung kommt später.** Heute kann der Server
+  Embed und App nicht auseinanderhalten (beide anonym, gleiche Routen). Wird
+  sie gebraucht, entsteht sie als eigene Welle; bis dahin gilt: Was die
+  Link-Sicht hergibt, gilt als lesbar für jeden mit dem Link.
+
+Dazu, ebenfalls am 22.12.2026 entschieden: **keine eigene Domain für einen
+Wir-Raum (vorerst).** Eine per `PUBLIC_DOMAIN_LIBRARY_MAP` gemappte Domain
+bekommt keine Link-Sicht; die Lese-Routen prüfen den Host
+(`src/lib/website/link-sicht-host.ts`) und lehnen laut ab.

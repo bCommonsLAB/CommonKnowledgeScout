@@ -11,9 +11,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { LibraryService } from '@/lib/services/library-service';
+import { ladeAnfrageZiel } from '@/lib/library-access/anfrage-ziel';
+import { getRequestHost } from '@ks/shell';
 import { createAccessRequest, getAccessRequestByUserAndLibrary } from '@/lib/repositories/library-access-repo';
-import { listMembers } from '@/lib/repositories/library-members-repo';
+import { canReadLibrary, listMembers } from '@/lib/repositories/library-members-repo';
 import { MailjetService } from '@/lib/services/mailjet-service';
 
 /**
@@ -47,37 +48,29 @@ export async function POST(
     const userEmail = user.emailAddresses[0].emailAddress;
     const userName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || userEmail;
 
-    // Library laden und prüfen
-    const libraryService = LibraryService.getInstance();
-    
-    // Finde Library über alle User-Libraries (Owner ist nicht bekannt)
-    // Wir müssen die Library über getAllPublicLibraries finden oder einen anderen Weg
-    // Für jetzt: Versuche Library über verschiedene User zu finden
-    let library = null;
-    try {
-      // Versuche Library direkt zu laden (falls userEmail der Owner ist)
-      library = await libraryService.getLibrary(userEmail, libraryId);
-    } catch {
-      // Library nicht gefunden - das ist OK, wir prüfen nur ob requiresAuth gesetzt ist
-    }
-
-    // Wenn Library nicht gefunden, versuche über public Libraries
-    if (!library) {
-      const publicLibraries = await libraryService.getAllPublicLibraries();
-      library = publicLibraries.find(lib => lib.id === libraryId) || null;
-    }
-
-    if (!library) {
+    // Library laden: oeffentlich mit Anmeldepflicht, oder Wir-Raum mit Website
+    // ueber den Link (BR8, Owner-Entscheid 22.12.2026). Sonst kein Ziel — auch
+    // nicht verraten, dass es die Library gibt.
+    const ziel = await ladeAnfrageZiel(libraryId, getRequestHost(request));
+    if (!ziel) {
       return NextResponse.json(
         { error: 'Library nicht gefunden' },
         { status: 404 }
       );
     }
+    const library = ziel.library;
 
-    // Prüfe ob requiresAuth aktiv ist
-    if (!library.config?.publicPublishing?.requiresAuth) {
+    if (!ziel.anfrageNoetig) {
       return NextResponse.json(
         { error: 'Diese Library erfordert keine Zugriffsanfrage' },
+        { status: 400 }
+      );
+    }
+
+    // Wer schon Lesezugang hat (Mitglied jeder Rolle), braucht keine Anfrage
+    if (await canReadLibrary(libraryId, userEmail)) {
+      return NextResponse.json(
+        { error: 'Sie haben bereits Zugriff auf diese Library' },
         { status: 400 }
       );
     }
@@ -112,11 +105,11 @@ export async function POST(
     await MailjetService.sendAccessRequestConfirmation(
       userEmail,
       userName,
-      library.config.publicPublishing.publicName || library.label
+      library.config?.publicPublishing?.publicName || library.label
     );
 
     // Finde Owner und Moderatoren für Benachrichtigung
-    const libraryName = library.config.publicPublishing.publicName || library.label;
+    const libraryName = library.config?.publicPublishing?.publicName || library.label;
     
     // Owner finden: Konto, das die Library trägt (Repo, Domäne P2)
     const { findOwnerEmailByLibraryId } = await import('@/lib/repositories/libraries-repo');

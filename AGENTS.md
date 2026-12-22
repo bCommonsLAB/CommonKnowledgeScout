@@ -260,6 +260,11 @@ Detail (warum, Symptome, Ausnahmen):
   zusaetzlich Abholen und Antworten der Bruecke ueber das Geraet
   (`/api/geraete/bruecke/*`), nur fuer Auftraege an genau dieses Geraet und
   nur an Geraete der Person des MCP-Schluessels
+  **Nachtrag 2026-12-22 (bindend)**: Die Link-Sicht eines Wir-Raums (BR8,
+  `siteLinkVisible`) ist „nicht gelistet, aber lesbar“; ein Embed kann
+  hoechstens zeigen, was jeder mit dem Link sieht. Die Sperre gegen das Embed
+  liegt bewusst im Client, eine serverseitige Unterscheidung kommt spaeter.
+  Keine eigene Domain fuer einen Wir-Raum (vorerst, serverseitig gesperrt)
 - Vorgeschlagen (geplant, M8): `docs/adr/0009-library-foederation.md` — mehrere Libraries
   pro Site (primary + federated); Frage- und Inhalts-Bruecken auf Basis des
   Perspektiven-Bruecken-Zielbilds; Inhalts-Bruecken vorberechnet
