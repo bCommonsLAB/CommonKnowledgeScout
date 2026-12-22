@@ -104,6 +104,8 @@ describe.each(vertragsTreiber(['queries']))('queries: $name', (treiber) => {
     await frage('was ist kompost')
     await frage('Wo?')
     await frage('Themen', { queryType: 'toc' })
+    // Frage an ein einzelnes Dokument: zaehlt nicht (22.12.2026)
+    await frage('Worum geht es hier?', { facetsSelected: { fileId: ['dok-1'] } })
     await insertQueryLog({ libraryId: 'lib-2', userEmail: ANNA, question: 'Wo?', mode: 'concise', documentCount: 3 } as Eingabe)
     expect(await listPopularQuestions({ libraryId: 'lib-1', tage: 1, limit: 5 })).toEqual([
       // Originaltext der juengsten Nennung (Liste kommt juengste zuerst)

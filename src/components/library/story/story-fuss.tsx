@@ -22,9 +22,11 @@ export interface StoryAntwortFussProps {
   libraryId: string
   antwort: Nachricht
   llmModel: string
+  /** Antwort aus einem einzelnen Dokument: eigener KI-Hinweis, ohne Verweis auf Quellen und Marken. */
+  nurDokument?: boolean
 }
 
-export function StoryAntwortFuss({ libraryId, antwort, llmModel }: StoryAntwortFussProps) {
+export function StoryAntwortFuss({ libraryId, antwort, llmModel, nurDokument = false }: StoryAntwortFussProps) {
   const { isSignedIn } = useUser()
   const [details, setDetails] = useState(false)
   const [protokoll, setProtokoll] = useState(false)
@@ -33,7 +35,9 @@ export function StoryAntwortFuss({ libraryId, antwort, llmModel }: StoryAntwortF
 
   return (
     <div className="mt-3 space-y-3" data-story-antwort-fuss>
-      <AIGeneratedNotice sources={belege.map((b) => ({ id: b.fileId || String(b.number), fileName: b.fileName }))} />
+      {nurDokument
+        ? <AIGeneratedNotice compact variant="dokument" />
+        : <AIGeneratedNotice sources={belege.map((b) => ({ id: b.fileId || String(b.number), fileName: b.fileName }))} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {queryId && (
           <div className="min-w-[200px] flex-1">

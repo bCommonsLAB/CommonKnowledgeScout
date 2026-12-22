@@ -14,6 +14,7 @@ import type { Datenbank } from '@/lib/db/postgres'
 import { queries } from '@/lib/db/schema'
 import type { QueryLog, QueryRetrievalStep } from '@/types/query-log'
 import type { VerbrauchZeile } from '@/lib/verbrauch/rechnen'
+import type { FrageZeile } from '@/lib/db/queries-popular'
 import type { FragenBesitz, FragenSpeicher } from './queries-speicher'
 import { MIT_ANTWORT, sqlFragenVerwaltung } from './queries-verwaltung-sql'
 
@@ -105,7 +106,7 @@ export function sqlFragen(db: Datenbank): FragenSpeicher {
       const zeilen = await db.select({
         question: t.question,
         queryType: sql<string | null>`${t.daten}->>'queryType'`,
-        cacheParams: sql<{ queryType?: string } | null>`case when ${t.daten} ? 'cacheParams' then jsonb_strip_nulls(jsonb_build_object('queryType', ${t.daten}->'cacheParams'->'queryType')) end`,
+        cacheParams: sql<FrageZeile['cacheParams'] | null>`case when ${t.daten} ? 'cacheParams' then jsonb_strip_nulls(jsonb_build_object('queryType', ${t.daten}->'cacheParams'->'queryType', 'facetsSelected', case when ${t.daten} #> '{cacheParams,facetsSelected,fileId}' is not null then jsonb_build_object('fileId', ${t.daten} #> '{cacheParams,facetsSelected,fileId}') end)) end`,
       }).from(t).where(and(eq(t.libraryId, libraryId), gte(t.createdAt, seit))).orderBy(desc(t.createdAt)).limit(max)
       return zeilen.map((z) => ({ question: z.question, ...(z.queryType !== null ? { queryType: z.queryType } : {}), ...(z.cacheParams ? { cacheParams: z.cacheParams } : {}) }))
     },

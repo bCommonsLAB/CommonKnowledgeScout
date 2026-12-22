@@ -125,6 +125,8 @@ export interface GalleryRootProps {
    * gibt es nichts zu zeigen — das soll auffallen, nicht leer bleiben.
    */
   detailRenderers: Record<DetailViewType, DetailRenderer>
+  /** „Frage dieses Dokument" am unteren Rand der Detailansicht (22.12.2026); ohne Slot keine Fragebox. */
+  dokumentFrage?: (p: { libraryId: string; fileId: string }) => React.ReactNode
   /**
    * Die Website-Landingpage im Modus `site` (M4g). Sie liegt in der App
    * (`website/website-landing-live`) und liest dort ihre eigenen APIs.
@@ -167,6 +169,7 @@ export function GalleryRoot({
   storyPanel,
   storyChronik,
   detailRenderers,
+  dokumentFrage,
   siteView,
   storyHeader,
   verifikationsAbzeichen,
@@ -1501,6 +1504,7 @@ export function GalleryRoot({
           page={docPage}
           viewType={detailViewTypeForDoc}
           detailRenderers={detailRenderers}
+          fusszone={libraryId ? dokumentFrage?.({ libraryId, fileId: selectedDoc.fileId || selectedDoc.id }) : undefined}
           doc={selectedDoc}
           storyModusVerfuegbar={Boolean(storyPanel)}
           currentMode={galleryDataMode}

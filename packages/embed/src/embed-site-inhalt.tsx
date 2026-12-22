@@ -135,7 +135,7 @@ function EmbedSite({ library: slug, instanz, locale, page, hrefFor, dokumenteZue
         onDokument={(doc) => setDetail({ doc })}
         storySlot={storySlot}
       />
-      {detail && <EmbedSiteDetail library={library} doc={detail.doc} page={detail.page} onClose={schliessen} navigation={navigation} zuerstContainer={dokumenteZuerstContainer} portal={portal} />}
+      {detail && <EmbedSiteDetail library={library} doc={detail.doc} page={detail.page} onClose={schliessen} navigation={navigation} zuerstContainer={dokumenteZuerstContainer} portal={portal} instanz={instanz} perspektive={gastgeber?.story.perspektive ?? null} />}
     </>
   )
 }
@@ -175,7 +175,7 @@ function useEmbedGastgeber(
       // Art der Antwort (01.12.2026): Regelsaetze mit Bezeichnung aus der oeffentlichen Chat-Konfig.
       antwortArten: antwortArtenAus(chat?.antwortregelnVarianten),
       detail: ({ doc, page, onClose }) => (
-        <EmbedSiteDetail library={library} doc={doc} page={page} onClose={onClose} navigation={navigation} zuerstContainer={zuerstContainer} portal={portal} />
+        <EmbedSiteDetail library={library} doc={doc} page={page} onClose={onClose} navigation={navigation} zuerstContainer={zuerstContainer} portal={portal} instanz={instanz} perspektive={perspektive} />
       ),
       // Teppich T2: nur, wenn die Library ihn eingeschaltet hat UND die Container-Seite ihn zulaesst.
       teppich: teppichErlaubt && library.carpetEnabled === true,

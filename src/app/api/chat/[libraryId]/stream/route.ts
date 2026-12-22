@@ -44,6 +44,7 @@ import { ersatzNachAusfall, waehleChatModell } from '@/lib/llm-models/chat-auswe
 import type { QueryLog } from '@/types/query-log'
 import { buildFilters, type BuiltFilters } from '@/lib/chat/common/filters'
 import { parseFacetDefs } from '@/lib/chat/dynamic-facets'
+import { facettenAusAdresse } from '@/lib/chat/facetten-aus-adresse'
 import { applyDraftExclusionToChunkFilter } from '@/lib/chat/publication-filter'
 import { applyWebsiteExclusionToChunkFilter } from '@/lib/chat/website-ausschluss'
 import { decideRetrieverMode } from '@/lib/chat/common/retriever-decider'
@@ -213,22 +214,9 @@ export async function POST(
 
         // Extrahiere nur Facetten-Filter (nicht Chat-Konfiguration)
         const facetDefs = parseFacetDefs(ctx.library)
-        const facetsSelected: Record<string, unknown> = {}
-        const facetMetaKeys = new Set(facetDefs.map(d => d.metaKey))
-        
-        // Nur Parameter, die tatsächlich Facetten sind (inkl. shortTitle)
-        parsedUrl.searchParams.forEach((v, k) => {
-          // Überspringe Chat-Konfigurations-Parameter
-          if (['retriever', 'targetLanguage', 'character', 'socialContext', 'genderInclusive', 'chatId', 'llmModel', 'rules'].includes(k)) {
-            return
-          }
-          // Facetten-Parameter ODER shortTitle übernehmen
-          if (facetMetaKeys.has(k) || k === 'shortTitle') {
-            if (!facetsSelected[k]) facetsSelected[k] = [] as unknown[]
-            ;(facetsSelected[k] as unknown[]).push(v)
-          }
-        })
-        
+        // `fileId` (Frage an EIN Dokument) steht mit in der Auswahl, damit der Cache je Dokument trennt.
+        const facetsSelected = facettenAusAdresse(parsedUrl.searchParams, facetDefs)
+
         // Erstelle Kopie von facetsSelected für Cache (behält shortTitle)
         const facetsSelectedForCache = { ...facetsSelected }
         

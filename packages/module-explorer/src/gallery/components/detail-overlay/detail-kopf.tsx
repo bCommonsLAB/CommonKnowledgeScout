@@ -3,7 +3,7 @@
 /**
  * Kopf der Detailansicht (D6b aus `detail-overlay.tsx` gezogen, Verhalten
  * 1:1): Titel mit Pfeil-Navigation, Stern, Kommentar-Knopf, Original-Link
- * (Sessions), Schliessen; darunter Teilen, „In Story Mode ansehen" und die
+ * (Sessions), Teilen, Schliessen; darunter „In Story Mode ansehen" und die
  * Leiste des Bewertungsmodus (Member mit Geschwister-Liste).
  */
 
@@ -36,9 +36,11 @@ export function DetailKopf(p: DetailKopfProps) {
   const { t } = useTranslation()
   const b = p.bewertung
   const starMeta = b.starMeta
+  // Bewertungsmodus ist Member-only und braucht eine Geschwister-Liste, sonst macht das Durchgehen keinen Sinn.
+  const bewertbar = p.isMember && Array.isArray(p.siblingDocs) && p.siblingDocs.length > 1
   return (
-    <div className='flex flex-col gap-3 p-6 border-b shrink-0'>
-      <div className='flex items-center justify-between gap-4'>
+    <div className='flex flex-col gap-2 px-4 py-2 border-b shrink-0 sm:gap-3 sm:p-6'>
+      <div className='flex items-center justify-between gap-2 sm:gap-4'>
         <div className='flex items-center gap-2 min-w-0 flex-1'>
           {/* Pfeil-Navigation: vorheriges Dokument */}
           {p.onNavigateToDoc && (
@@ -57,9 +59,9 @@ export function DetailKopf(p: DetailKopfProps) {
               <ChevronLeft className='h-4 w-4' />
             </Button>
           )}
-          <h2 className='text-xl font-semibold truncate'>{p.displayTitle}</h2>
+          <h2 className='truncate text-base font-semibold sm:text-xl'>{p.displayTitle}</h2>
         </div>
-        <div className='flex items-center gap-2 shrink-0'>
+        <div className='flex items-center gap-1 shrink-0 sm:gap-2'>
           {/* Sterne-Cell: eigener Stern + Counter + Tooltip; fuer Besucher bei
               starCountsPublic nur die Zahl (die Zelle entscheidet, ADR 0012). */}
           {p.fileId && (
@@ -115,31 +117,27 @@ export function DetailKopf(p: DetailKopfProps) {
               <ChevronRight className='h-4 w-4' />
             </Button>
           )}
+          {p.doc && <DocumentShareButton doc={p.doc} title={p.displayTitle} />}
           <Button variant='ghost' size='icon' onClick={(e) => { e.stopPropagation(); p.onClose() }}>
             <X className='h-4 w-4' />
           </Button>
         </div>
       </div>
 
-      {/* Share + Story-Mode (rechts) und darunter der Bewertungsmodus. */}
-      {p.doc && (
+      {/* Story-Mode (rechts) und darunter der Bewertungsmodus; ohne beides keine zweite Zeile (Teilen steht oben). */}
+      {p.doc && (p.storyModusVerfuegbar || bewertbar) && (
         <div className='flex flex-col gap-2'>
-          <div className='flex items-center gap-2 flex-wrap'>
-            <div className='ml-auto flex items-center gap-2'>
-              <DocumentShareButton doc={p.doc} title={p.displayTitle} />
-              {p.storyModusVerfuegbar ? (
-                <SwitchToStoryModeButton
-                  doc={p.doc}
-                  currentMode={p.currentMode ?? 'gallery'}
-                  onClose={p.onClose}
-                  isSwitchingRef={p.isSwitchingRef}
-                />
-              ) : null}
-            </div>
+          <div className='flex justify-end empty:hidden'>
+            {p.storyModusVerfuegbar ? (
+              <SwitchToStoryModeButton
+                doc={p.doc}
+                currentMode={p.currentMode ?? 'gallery'}
+                onClose={p.onClose}
+                isSwitchingRef={p.isSwitchingRef}
+              />
+            ) : null}
           </div>
-          {/* Bewertungsmodus ist Member-only und braucht eine Geschwister-
-              Liste, sonst macht das Durchgehen keinen Sinn. */}
-          {p.isMember && Array.isArray(p.siblingDocs) && p.siblingDocs.length > 1 ? (
+          {bewertbar ? (
             <RatingModeBar
               active={b.ratingActive}
               onChange={b.setRatingActive}
