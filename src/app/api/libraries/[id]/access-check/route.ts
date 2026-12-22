@@ -15,7 +15,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { LibraryService } from '@/lib/services/library-service';
+import { ladeAnfrageZiel } from '@/lib/library-access/anfrage-ziel';
+import { getRequestHost } from '@ks/shell';
 import { getAccessRequestByUserAndLibrary } from '@/lib/repositories/library-access-repo';
 import { canReadLibrary, isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 // D4-Fix: Cache ausgelagert, damit Statusaenderungen ihn invalidieren koennen
@@ -55,19 +56,18 @@ export async function GET(
   try {
     const { id: libraryId } = await params;
 
-    // Library laden
-    const libraryService = LibraryService.getInstance();
-    const library = await libraryService.getPublicLibraryById(libraryId);
+    // Library laden: oeffentlich, oder Wir-Raum mit Website ueber den Link (BR8)
+    const ziel = await ladeAnfrageZiel(libraryId, getRequestHost(request));
 
-    if (!library) {
+    if (!ziel) {
       return NextResponse.json(
         { error: 'Library nicht gefunden oder nicht öffentlich' },
         { status: 404 }
       );
     }
 
-    // Wenn requiresAuth nicht aktiv ist, hat jeder Zugriff
-    if (!library.config?.publicPublishing?.requiresAuth) {
+    // Oeffentlich ohne requiresAuth: jeder hat Zugriff; ueber den Link nie (BR8).
+    if (!ziel.anfrageNoetig) {
       return NextResponse.json({
         hasAccess: true,
       });

@@ -105,8 +105,8 @@ export function WebsiteLandingLive({
   const { locale } = useTranslation()
   const galleryTexte = React.useMemo(() => pickLocalized(publicPublishing?.gallery, locale), [publicPublishing?.gallery, locale])
   const moreLinkLabel = galleryTexte?.moreLinkLabel || "mehr Inhalte"
-  // BR8: ueber den Link geladen (ohne Teilnahme) — nur die Seiten, Fragen als Hinweis mit Anmelden.
-  const nurSeiten = useLinkSichtSeiten(publicPublishing?.nurWebsite === true, pathname)
+  // BR8: ueber den Link geladen (ohne Teilnahme) — nur die Seiten, Fragen als Hinweis mit Anmelden bzw. Zugriff anfragen.
+  const nurSeiten = useLinkSichtSeiten(publicPublishing?.nurWebsite === true, pathname, libraryId)
 
   // Seitenwechsel via URL (`?site=<slug>`), history: push -> Browser-Back
   // wechselt zwischen Website-Seiten.

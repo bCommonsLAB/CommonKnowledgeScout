@@ -775,6 +775,32 @@ ein Interview aufbereitet und gibt es der Gruppe in den Wir-Raum.
   (wie in `bibliotheken_auflisten`); die Verweis-Datei nennt dann Library und
   Pfad, aber keine `@`-Adresse. In Galerie und Suche von B steht die Kopie erst
   nach `index_aktualisieren` mit `nurPublizierte: false` — das ist Begleiten
-  (Owner oder Prozessbegleitung von B). Urheberschaft `erstellt_von` (ADR 0011)
+  (Owner oder Prozessbegleitung von B); seit 2.145.0 auch mit `aufnehmen: true`
+  bei der Übergabe (Nachtrag unten). Urheberschaft `erstellt_von` (ADR 0011)
   gibt es am Artefakt noch nicht; das Twin-Dokument in B trägt die handelnde
   Person als `userEmail`.
+
+## Nachtrag 2.145.0 (22.12.2026): Kopie gleich aufnehmen (BR7, Prüfpunkt P3)
+
+Owner-Entscheid 22.12.2026: Wer eine Kopie nach B gibt, darf **genau diese
+Kopie** gleich in Galerie und Suche aufnehmen, auch ohne Stufe `einrichten`.
+Den ganzen Index neu aufbauen darf diese Person nicht.
+
+- **Form:** Parameter `aufnehmen` (mit `sprache`) an `familie_uebergeben`,
+  kein eigenes Werkzeug. Grund: Das Recht hängt an der Übergabe selbst — die
+  sourceId der Kopie entsteht im selben Aufruf, und es gibt keinen Zustand,
+  der den Aufruf überdauert (kein Merker „darf aufnehmen“, der später für eine
+  andere Datei missbraucht werden könnte).
+- **Prüfung zentral:** `pruefeAufnahmeRecht` in
+  `src/lib/uebergabe/uebergabe-rechte.ts` — die sourceId muss zur laufenden
+  Übergabe gehören, und die Person braucht `mitgestalten` in B. Ausgeführt in
+  `src/lib/uebergabe/kopie-aufnehmen.ts`: derselbe Ingest-Job wie
+  `index_aktualisieren` (`enqueueIngestOnlyJob`), mit der Transformation der
+  genannten Sprache (`waehleTransformation`, jetzt in
+  `src/lib/mcp/transformation-waehlen.ts`).
+- **Kein stiller Ausfall:** Antwortfeld `aufnahme` mit `gestartet`,
+  `uebersprungen` (Grund) oder `fehler` (Grund). Die Kopie bleibt in jedem Fall
+  bestehen. Die Sprache wird nie angenommen: Brücke und Route verlangen sie, der
+  Dialog nimmt sie aus `plan.familie.sprachen` und lässt bei mehreren wählen.
+- **App:** Häkchen „gleich in Galerie und Suche aufnehmen“ im Dialog
+  „Kopieren nach …“, nach dem Plan.

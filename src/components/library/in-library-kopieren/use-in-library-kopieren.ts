@@ -9,13 +9,14 @@
 
 import * as React from 'react'
 import type { TransferErgebnis } from '@/lib/shadow-twin/transfer-family'
+import type { Aufnahme } from '@/lib/uebergabe/kopie-aufnehmen'
 import type { KopierZiel } from '@/lib/uebergabe/uebergabe-ziele'
 
 export type KopierStand =
   | { art: 'bereit' }
   | { art: 'laeuft'; was: 'plan' | 'kopieren' }
   | { art: 'plan'; ergebnis: TransferErgebnis }
-  | { art: 'fertig'; ergebnis: TransferErgebnis }
+  | { art: 'fertig'; ergebnis: TransferErgebnis & { aufnahme?: Aufnahme } }
   | { art: 'fehler'; fehler: string }
 
 interface Fehlerantwort { error?: string }
@@ -45,13 +46,14 @@ export function useInLibraryKopieren(libraryId: string, sourceId: string) {
     return () => { aktiv = false }
   }, [url])
 
-  const rufe = React.useCallback(async (nachLibraryId: string, nachOrdnerPfad: string, vorschau: boolean) => {
+  /** `aufnahme`: Sprache der Transformation, wenn die Kopie gleich in Galerie und Suche soll; null = nicht aufnehmen. */
+  const rufe = React.useCallback(async (nachLibraryId: string, nachOrdnerPfad: string, vorschau: boolean, aufnahme: string | null = null) => {
     setStand({ art: 'laeuft', was: vorschau ? 'plan' : 'kopieren' })
     try {
-      const ergebnis = await lies<TransferErgebnis>(await fetch(url, {
+      const ergebnis = await lies<TransferErgebnis & { aufnahme?: Aufnahme }>(await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sourceId, nachLibraryId, nachOrdnerPfad, vorschau }),
+        body: JSON.stringify({ sourceId, nachLibraryId, nachOrdnerPfad, vorschau, aufnehmen: aufnahme !== null, ...(aufnahme !== null ? { sprache: aufnahme } : {}) }),
       }))
       setStand(vorschau ? { art: 'plan', ergebnis } : { art: 'fertig', ergebnis })
     } catch (e) {

@@ -19,6 +19,7 @@ import { getPreferredUserEmail } from '@/lib/auth/user-email'
 import { sortStarsPruefen, sternFilterAnhaengen, sternFilterAusQuery } from '@/lib/documents/stern-filter'
 import { explorerGate } from '@ks/module-explorer'
 import { ladeLinkWebsiteKontext } from '@/lib/chat/link-website-kontext'
+import { getRequestHost } from '@ks/shell'
 import { LINK_SICHT_NUR_SEITEN, LINK_SICHT_TYP } from '@/lib/website/link-sicht'
 import { DETAIL_VIEW_TYPE_PATH } from '@/lib/chat/facet-scope'
 
@@ -63,7 +64,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     // Wir-Raums, dessen Website ueber den Link sichtbar ist — sonst nichts.
     let nurWebsite = false
     if (!ctx) {
-      ctx = await ladeLinkWebsiteKontext(libraryId)
+      ctx = await ladeLinkWebsiteKontext(libraryId, getRequestHost(req))
       nurWebsite = ctx !== null
     }
     if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })

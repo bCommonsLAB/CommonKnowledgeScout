@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   protokoll: [] as Array<Record<string, unknown>>,
   rechte: vi.fn(),
   uebergib: vi.fn(),
+  aufnehmen: vi.fn(),
 }))
 
 vi.mock('server-only', () => ({}))
@@ -18,6 +19,7 @@ vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({
 }))
 vi.mock('@/lib/uebergabe/uebergabe-rechte', () => ({ pruefeUebergabeRechte: h.rechte }))
 vi.mock('@/lib/uebergabe/uebergabe-ports', () => ({ bauePorts: () => ({}) }))
+vi.mock('@/lib/uebergabe/kopie-aufnehmen', () => ({ nimmKopieAuf: h.aufnehmen }))
 vi.mock('@/lib/shadow-twin/transfer-family', () => ({ uebergibFamilie: h.uebergib }))
 vi.mock('@/lib/mcp/tool-shared', () => ({ requireProvider: async () => ({}) }))
 vi.mock('@/lib/mcp/resolve-folder', () => ({
@@ -32,7 +34,7 @@ import { uebergibFamilieAlsPerson, type UebergabeAuftrag } from '@/lib/uebergabe
 
 const AUFTRAG: UebergabeAuftrag = {
   userEmail: 'tn@example.org', vonLibraryId: 'ich', sourceId: 'quelle-1', nachLibraryId: 'wir', nachOrdnerId: 'root',
-  herkunft: 'behalten', vorschau: false, begruendung: 'Interview fuer die Gruppe', kanal: 'app',
+  herkunft: 'behalten', vorschau: false, aufnehmen: false, begruendung: 'Interview fuer die Gruppe', kanal: 'app',
 }
 
 beforeEach(() => {
@@ -70,5 +72,21 @@ describe('uebergibFamilieAlsPerson', () => {
   it('geteilte Ziel-Library: Verweis ohne @-Adresse (kein Slug), Hinweis nennt den Index-Schritt', async () => {
     const antwort = await uebergibFamilieAlsPerson(AUFTRAG)
     expect(antwort.hinweis).toMatch(/index_aktualisieren.*Prozessbegleitung/)
+  })
+
+  it('P3: aufnehmen ohne Sprache wird abgelehnt, bevor etwas geschieht', async () => {
+    await expect(uebergibFamilieAlsPerson({ ...AUFTRAG, aufnehmen: true })).rejects.toThrow('aufnehmen braucht die Sprache')
+    expect(h.rechte).not.toHaveBeenCalled()
+  })
+
+  it('P3: aufnehmen mit Sprache nimmt genau die neue Kopie auf; ohne aufnehmen kein Aufruf', async () => {
+    h.aufnehmen.mockResolvedValue({ status: 'gestartet', jobId: 'j1', vorlage: 'interview-de', sprache: 'de' })
+    const mit = await uebergibFamilieAlsPerson({ ...AUFTRAG, aufnehmen: true, sprache: 'de' })
+    expect(mit.aufnahme).toEqual({ status: 'gestartet', jobId: 'j1', vorlage: 'interview-de', sprache: 'de' })
+    expect(h.aufnehmen).toHaveBeenCalledWith(expect.objectContaining({ nachLibraryId: 'wir', zielOrdnerId: 'root', sprache: 'de' }))
+    h.aufnehmen.mockClear()
+    const ohne = await uebergibFamilieAlsPerson(AUFTRAG)
+    expect(ohne.aufnahme).toBeUndefined()
+    expect(h.aufnehmen).not.toHaveBeenCalled()
   })
 })

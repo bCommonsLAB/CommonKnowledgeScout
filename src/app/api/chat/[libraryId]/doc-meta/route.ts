@@ -8,6 +8,7 @@ import { canSeeDrafts } from '@/lib/chat/publication-filter'
 import { explorerGate } from '@ks/module-explorer'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { ladeLinkWebsiteKontext } from '@/lib/chat/link-website-kontext'
+import { getRequestHost } from '@ks/shell'
 import { istWebsiteSeite } from '@/lib/website/link-sicht'
 
 /**
@@ -56,7 +57,7 @@ export async function GET(
     // BR8: Link-Sicht eines Wir-Raums — nur Website-Seiten (Pruefung unten).
     let nurWebsite = false
     if (!ctx) {
-      ctx = await ladeLinkWebsiteKontext(libraryId)
+      ctx = await ladeLinkWebsiteKontext(libraryId, getRequestHost(request))
       nurWebsite = ctx !== null
     }
     if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })

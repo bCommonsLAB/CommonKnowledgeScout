@@ -95,7 +95,7 @@ describe('uebergibFamilie — Ablauf', () => {
     expect(e.plan).toMatchObject({
       quelle: { name: 'Flyer.pdf', pfad: 'Ereignis/Flyer.pdf' },
       ziel: { pfad: 'events/Schulung/Flyer.pdf', adresse: '@dv-neu/events/Schulung/Flyer.pdf' },
-      familie: { twinDokument: true, transkript: true, transformationen: 1 },
+      familie: { twinDokument: true, transkript: true, transformationen: 1, sprachen: ['de'] },
       verweisDatei: 'Verweis – Flyer.pdf.md',
     })
     expect(s.b.uploads).toHaveLength(0)
