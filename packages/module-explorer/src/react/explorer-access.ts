@@ -77,3 +77,34 @@ export async function postAccessRequest(libraryId: string, instanz: InstanceApi)
     message: 'Ihre Anfrage wurde erfolgreich erstellt und wird bearbeitet',
   }
 }
+
+/** Ergebnis der Passwort-Eingabe eines Besuchers. */
+export type ZugangErgebnis =
+  | { art: 'offen' }
+  | { art: 'falsch' }
+  | { art: 'warten'; sekunden: number }
+  | { art: 'kein_passwort' }
+  | { art: 'fehler' }
+
+/** Schickt das Besucher-Passwort; bei Erfolg setzt der Server das Zugangs-Cookie. */
+export async function postZugang(slug: string, password: string, instanz: InstanceApi): Promise<ZugangErgebnis> {
+  try {
+    const response = await instanz.fetch(`/api/public/libraries/${encodeURIComponent(slug)}/zugang`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    })
+    if (response.ok) return { art: 'offen' }
+    if (response.status === 401) return { art: 'falsch' }
+    if (response.status === 409) return { art: 'kein_passwort' }
+    if (response.status === 429) {
+      const sekunden = Number(response.headers.get('Retry-After'))
+      return { art: 'warten', sekunden: Number.isFinite(sekunden) && sekunden > 0 ? sekunden : 600 }
+    }
+    console.error('[ExplorerRoot] Passwort-Pruefung antwortet mit Status', response.status)
+    return { art: 'fehler' }
+  } catch (err) {
+    console.error('[ExplorerRoot] Passwort-Pruefung fehlgeschlagen:', err)
+    return { art: 'fehler' }
+  }
+}

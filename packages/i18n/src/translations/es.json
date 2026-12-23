@@ -101,6 +101,13 @@
     "sessionManager": "Gestor de sesiones"
   },
   "explore": {
+    "passwort": "Contraseña",
+    "passwortHinweis": "Esta página aún no es pública. Introduce la contraseña.",
+    "passwortOeffnen": "Abrir la página",
+    "passwortFalsch": "La contraseña no es correcta.",
+    "passwortWarten": "Demasiados intentos. Espera {minuten} min y vuelve a intentarlo.",
+    "passwortFehlt": "Esta página aún no tiene contraseña. Contacta con la persona que te envió el enlace.",
+    "passwortFehler": "No se pudo comprobar la contraseña. Inténtalo de nuevo.",
     "publicLibrary": "Biblioteca de conocimiento público",
     "error": "Error",
     "slugMissing": "Slug faltante",

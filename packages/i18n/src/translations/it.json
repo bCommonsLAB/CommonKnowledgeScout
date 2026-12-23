@@ -101,6 +101,13 @@
     "sessionManager": "Gestore sessioni"
   },
   "explore": {
+    "passwort": "Password",
+    "passwortHinweis": "Questa pagina non è ancora pubblica. Inserisci la password.",
+    "passwortOeffnen": "Apri la pagina",
+    "passwortFalsch": "La password non è corretta.",
+    "passwortWarten": "Troppi tentativi. Attendi {minuten} min e riprova.",
+    "passwortFehlt": "Per questa pagina non è ancora stata impostata una password. Contatta la persona che ti ha inviato il link.",
+    "passwortFehler": "Impossibile verificare la password. Riprova.",
     "publicLibrary": "Biblioteca di conoscenza pubblica",
     "error": "Errore",
     "slugMissing": "Slug mancante",

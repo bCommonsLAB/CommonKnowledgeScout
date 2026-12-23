@@ -381,6 +381,14 @@ export interface StorageConfig {
     showOnHomepage?: boolean;
     /** Zugriff nur nach Freigabe/Einladung erforderlich */
     requiresAuth?: boolean;
+    /**
+     * Besucher-Passwort: Fremde sehen die oeffentliche Library erst nach Eingabe
+     * des Passworts. Schliesst `showOnHomepage` und `requiresAuth` aus.
+     * An ohne `passwordHash` heisst gesperrt (z. B. aus `library.json` aufgebaut).
+     */
+    passwordProtected?: boolean;
+    /** scrypt-Pruefwert des Besucher-Passworts. GEHEIMNIS: nie an Client, Export oder Bruecke. */
+    passwordHash?: string;
     /** URL für Hintergrundbild auf der Homepage */
     backgroundImageUrl?: string;
     /**

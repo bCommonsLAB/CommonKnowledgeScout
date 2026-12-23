@@ -48,6 +48,11 @@ export function stripLibraryConfigSecrets(config: StorageConfig): StorageConfig 
   // Public Publishing: OpenAI-Key fuer anonyme Anfragen nie exportieren.
   if (clone.publicPublishing) clone.publicPublishing.apiKey = undefined
 
+  // Besucher-Passwort: Der Pruefwert bleibt in der Instanz. `passwordProtected`
+  // wird mitgegeben — eine daraus aufgebaute Library ist gesperrt, bis der Owner
+  // ein Passwort setzt, und nie versehentlich offen.
+  if (clone.publicPublishing) clone.publicPublishing.passwordHash = undefined
+
   return clone
 }
 

@@ -86,6 +86,10 @@ Wert ist ein `LibraryDateiFehler`, kein Ersatz):
   endet, einen Text, wird die Datei **nicht geschrieben** und der Fehler
   nennt das Feld. Ein neues Geheimnis kann so nicht unbemerkt in einen
   geteilten Ordner gelangen.
+- **Besucher-Passwort.** `publicPublishing.passwordProtected` steht in der
+  Datei, der Prüfwert `passwordHash` nie. Wird eine Instanz aus der Datei neu
+  aufgebaut, ist die Library für Besucher gesperrt, bis der Owner ein Passwort
+  setzt (`src/lib/besucher-passwort/`); sie geht nie versehentlich auf.
 - **Angaben der Instanz.** Speicherart, Pfad, Speicher-Verbindung,
   Lesezeichen (sie tragen Storage-Ids), Mitglieder, Sterne, Chats. Derselbe
   Ordner kann in einer Instanz über OneDrive und in einer anderen als lokaler

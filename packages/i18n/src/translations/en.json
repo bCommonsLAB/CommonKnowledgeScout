@@ -101,6 +101,13 @@
     "sessionManager": "Session Manager"
   },
   "explore": {
+    "passwort": "Password",
+    "passwortHinweis": "This page is not public yet. Please enter the password.",
+    "passwortOeffnen": "Open page",
+    "passwortFalsch": "The password is not correct.",
+    "passwortWarten": "Too many attempts. Please wait {minuten} min and try again.",
+    "passwortFehlt": "No password has been set for this page yet. Please contact the person who sent you the link.",
+    "passwortFehler": "The password could not be checked. Please try again.",
     "publicLibrary": "Public knowledge library",
     "error": "Error",
     "slugMissing": "Slug missing",

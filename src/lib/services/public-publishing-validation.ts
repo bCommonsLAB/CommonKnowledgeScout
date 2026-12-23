@@ -39,6 +39,7 @@ export interface PublicPublishingEingabe {
   isPublic?: boolean
   showOnHomepage?: boolean
   requiresAuth?: boolean
+  passwordProtected?: boolean // Besucher-Passwort an/aus; das Passwort selbst setzt nur die Formular-Route
   backgroundImageUrl?: string
   logoUrl?: string
   gallery?: Partial<GalleryTexte>
@@ -71,6 +72,8 @@ export function validierePublicPublishing(p: {
   isPublic?: boolean
   requiresAuth?: boolean
   showOnHomepage?: boolean
+  passwordProtected?: boolean
+  passwordHash?: string
   gallery?: unknown
   story?: unknown
   mitreden?: unknown
@@ -84,7 +87,13 @@ export function validierePublicPublishing(p: {
     if (!p.description || p.description.length < 10) return 'Beschreibung ist erforderlich und muss mindestens 10 Zeichen lang sein'
   }
   if (p.requiresAuth === true && p.isPublic !== true) return 'requiresAuth kann nur aktiviert werden, wenn die Library öffentlich ist'
-  if (p.showOnHomepage === false && p.isPublic !== true) return 'Show-on-Homepage kann nur gesetzt werden, wenn die Library öffentlich ist'
+  if (p.passwordProtected === true) {
+    // Owner 23.12.2026: Eine Library auf der Startseite zu zeigen und sie zugleich zu verschliessen, widerspricht sich.
+    if (p.showOnHomepage !== false && p.isPublic === true) return 'Passwortschutz und „Auf der Startseite anzeigen“ schließen sich aus: Bitte eines von beiden ausschalten'
+    if (p.requiresAuth === true) return 'Passwortschutz und „Zugriff nur für freigegebene Benutzer“ schließen sich aus: Bitte eines von beiden ausschalten'
+  }
+  // Mit Passwortschutz bleibt der Schalter aus, auch wenn die Library gerade nicht oeffentlich ist.
+  if (p.showOnHomepage === false && p.isPublic !== true && p.passwordProtected !== true) return 'Show-on-Homepage kann nur gesetzt werden, wenn die Library öffentlich ist'
   const galleryFehler = validiereTexte('gallery', p.gallery, GALLERY_KEYS)
   if (galleryFehler) return galleryFehler
   // Bezeichnung der Eintraege (09.11.2026): Einzahl und Mehrzahl gehoeren zusammen — eins allein
@@ -172,6 +181,9 @@ export function mergePublicPublishing(
     isPublic: neu.isPublic !== undefined ? neu.isPublic : alt?.isPublic === true,
     showOnHomepage: neu.showOnHomepage !== undefined ? neu.showOnHomepage : (alt?.showOnHomepage ?? true),
     requiresAuth: neu.requiresAuth !== undefined ? neu.requiresAuth : (alt?.requiresAuth || false),
+    // Besucher-Passwort: `undefined` bleibt `undefined`. Der Pruefwert kommt nur aus der Route; ohne Schutz entfaellt er.
+    passwordProtected: neu.passwordProtected !== undefined ? neu.passwordProtected : alt?.passwordProtected,
+    passwordHash: (neu.passwordProtected ?? alt?.passwordProtected) === true ? alt?.passwordHash : undefined,
     backgroundImageUrl: urlFeld(neu.backgroundImageUrl, alt?.backgroundImageUrl),
     logoUrl: urlFeld(neu.logoUrl, alt?.logoUrl),
     gallery: mergeGalleryTexte(alt?.gallery, neu.gallery),
@@ -193,7 +205,7 @@ export function mergePublicPublishing(
 export function geaenderteFelder(alt: PublicPublishing | undefined, neu: PublicPublishing): string[] {
   const keys: Array<keyof PublicPublishing> = [
     'slugName', 'publicName', 'description', 'icon', 'isPublic', 'showOnHomepage',
-    'requiresAuth', 'backgroundImageUrl', 'logoUrl', 'gallery', 'story', 'mitreden', 'siteEnabled', 'siteTheme',
+    'requiresAuth', 'passwordProtected', 'backgroundImageUrl', 'logoUrl', 'gallery', 'story', 'mitreden', 'siteEnabled', 'siteTheme',
     'starCountsPublic', 'carpetEnabled', 'siteLinkVisible', 'localized',
   ]
   return keys.filter((key) => JSON.stringify(alt?.[key] ?? null) !== JSON.stringify(neu[key] ?? null))

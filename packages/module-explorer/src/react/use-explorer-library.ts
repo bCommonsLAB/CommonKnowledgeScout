@@ -39,6 +39,8 @@ export interface ExplorerLibraryState {
   accessStatus: ExplorerAccessStatus | null
   requestingAccess: boolean
   requestAccess: () => Promise<void>
+  /** Laedt die Library neu, z. B. nach der Eingabe des Besucher-Passworts. */
+  neuLaden: () => void
 }
 
 /** Laedt die Library aus Sicht eines angemeldeten Mitglieds; `null`, wenn keine da ist. */
@@ -67,6 +69,9 @@ export function useExplorerLibrary(
   const [accessStatus, setAccessStatus] = useState<ExplorerAccessStatus | null>(null)
   const [requestingAccess, setRequestingAccess] = useState(false)
 
+  const [ladung, setLadung] = useState(0)
+  const neuLaden = useCallback(() => setLadung((n) => n + 1), [])
+
   const setLibraries = useSetLibraries()
   const setActiveLibraryId = useSetActiveLibraryId()
   const lastAccessCheckRef = useRef<{ libraryId: string; timestamp: number } | null>(null)
@@ -87,6 +92,12 @@ export function useExplorerLibrary(
     async function adopt(loaded: ExplorerLibraryPayload, ctx: ExplorerContext) {
       setLibrary(loaded)
       setContext(ctx)
+
+      // Besucher-Passwort: Die Library wird erst nach der Eingabe ausgewaehlt — vorher darf nichts nachladen.
+      if (loaded.passwordRequired) {
+        setLoading(false)
+        return
+      }
 
       if (!loaded.requiresAuth) {
         setLibraries([toClientLibrary(loaded, ctx)])
@@ -146,6 +157,9 @@ export function useExplorerLibrary(
           return
         }
 
+        // Solange die Anmeldung offen ist, koennte es ein Mitglied sein — die Passwort-Eingabe nicht aufblitzen lassen.
+        if (loaded.passwordRequired && !viewerLoaded) return
+
         await adopt(loaded, ctx)
         return
       }
@@ -179,7 +193,7 @@ export function useExplorerLibrary(
     }
   }, [
     slug, slugMissing, libraryNotFound, errorLoadingLibrary,
-    viewerLoaded, isSignedIn, setLibraries, setActiveLibraryId, instanz, linkSichtErlaubt,
+    viewerLoaded, isSignedIn, setLibraries, setActiveLibraryId, instanz, linkSichtErlaubt, ladung,
   ])
 
   const requestAccess = useCallback(async () => {
@@ -196,5 +210,5 @@ export function useExplorerLibrary(
     }
   }, [library, instanz])
 
-  return { library, context, loading, error, accessStatus, requestingAccess, requestAccess }
+  return { library, context, loading, error, accessStatus, requestingAccess, requestAccess, neuLaden }
 }

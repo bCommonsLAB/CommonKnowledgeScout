@@ -19,6 +19,7 @@
 
 import 'server-only'
 import { NextResponse } from 'next/server'
+import { besucherDarfLesen } from '@/lib/besucher-passwort/besucher-zugang'
 import { LibraryService } from '@/lib/services/library-service'
 import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung'
 import { einrichtenFehlertext } from '@/lib/library-access/einrichten-recht'
@@ -29,7 +30,8 @@ async function darfLesen(userEmail: string, libraryId: string): Promise<boolean>
   const service = LibraryService.getInstance()
   if (await service.getLibrary(userEmail, libraryId)) return true
   const oeffentlich = await service.getPublicLibraryById(libraryId)
-  return oeffentlich?.config?.publicPublishing?.isPublic === true
+  if (!oeffentlich || oeffentlich.config?.publicPublishing?.isPublic !== true) return false
+  return besucherDarfLesen(oeffentlich)
 }
 
 /** True, wenn die Person die Vorlagen der Library mit dieser Stufe erreicht. */

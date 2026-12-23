@@ -108,6 +108,16 @@ export function preserveMaskedSecrets(incoming: Library, existing: Library | und
     }
   }
 
+  // Besucher-Passwort: Der Client kennt den Pruefwert nicht und schickt ihn nie mit.
+  // Wer die Library aus Client-Daten speichert, darf ihn (und den Schutz) nicht verlieren.
+  const pub = cfg.publicPublishing as Record<string, unknown> | undefined;
+  const prevPub = prev.publicPublishing as Record<string, unknown> | undefined;
+  if (pub && typeof pub === 'object') {
+    delete pub.passwordSet;
+    if (pub.passwordProtected === undefined && prevPub?.passwordProtected === true) pub.passwordProtected = true;
+    if (pub.passwordProtected === true && !pub.passwordHash && prevPub?.passwordHash) pub.passwordHash = prevPub.passwordHash;
+  }
+
   return result;
 }
 
@@ -494,6 +504,9 @@ export class LibraryService {
           // Fehlend => true (Backwards-Compatibility)
           showOnHomepage: shouldShowOnHomepage(lib.config.publicPublishing.showOnHomepage),
           requiresAuth: lib.config.publicPublishing.requiresAuth,
+          // Besucher-Passwort: nur ob, nie der Pruefwert
+          passwordProtected: lib.config.publicPublishing.passwordProtected === true,
+          passwordSet: Boolean(lib.config.publicPublishing.passwordHash),
           backgroundImageUrl: lib.config.publicPublishing.backgroundImageUrl,
           // Website-Logo (Phase C2, kein Secret)
           logoUrl: lib.config.publicPublishing.logoUrl,

@@ -27,7 +27,7 @@ export function registerWebsitePruefenTool(server: McpServer): void {
         'anonym ladbare Bilder, tote ?site=-Links, fehlender menu_order, ungueltiger oder wirkungsloser hero_tone, banner_sort stars ohne ' +
         'starCountsPublic (Banner bliebe leer). Dazu die Veroeffentlichung (isPublic, slug, siteEnabled, ' +
         'starCountsPublic) und die Adresse der Seite. linkSicht (BR8): ob die Website ueber den Link sichtbar ist (wirkung ' +
-        'wirksam|aus|oeffentlich|ohne_website) und, wenn sie wirkt, je Seite, was Besucher ohne Teilnahme NICHT sehen ' +
+        'wirksam|aus|oeffentlich|ohne_website|mit_passwort) und, wenn sie wirkt, je Seite, was Besucher ohne Teilnahme NICHT sehen ' +
         '(Fragen- und Themen-Sektion als Hinweis, Banner, Wege in Galerie, Dokument oder Story). Liest nur.',
       inputSchema: {
         libraryId: LIBRARY_ID,

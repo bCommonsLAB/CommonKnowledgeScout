@@ -113,7 +113,7 @@ function EmbedSite({ library: slug, instanz, locale, page, hrefFor, dokumenteZue
 
   if (loading) return <Hinweis>{t('gallery.loading')}</Hinweis>
   if (error || !library) return <Hinweis alarm>{error ?? t('explore.libraryNotFound')}</Hinweis>
-  if (library.requiresAuth) return <Hinweis alarm>{t('embed.libraryNotPublic', { defaultValue: 'Diese Library ist nicht öffentlich und kann nicht eingebettet werden.' })}</Hinweis>
+  if (library.requiresAuth || library.passwordRequired) return <Hinweis alarm>{t('embed.libraryNotPublic', { defaultValue: 'Diese Library ist nicht öffentlich und kann nicht eingebettet werden.' })}</Hinweis>
   if (!library.siteEnabled) return <Hinweis alarm>{`KnowledgeScoutSite: Die Library "${slug}" hat keine Website (siteEnabled ist aus).`}</Hinweis>
 
   return (

@@ -4,6 +4,7 @@ import { LibraryService } from '@/lib/services/library-service';
 import { websiteUeberLinkSichtbar } from '@/lib/website/link-sicht';
 import { linkSichtLibrary } from '@/lib/website/link-sicht-library';
 import { pruefeLinkSichtHost } from '@/lib/website/link-sicht-host';
+import { besucherDarfLesen } from '@/lib/besucher-passwort/besucher-zugang';
 import { getRequestHost } from '@ks/shell';
 
 /**
@@ -64,6 +65,17 @@ export async function GET(
     const pub = library.config?.publicPublishing
     // ADR 0014: Besucher-Texte in der Fassung der Oberflaechensprache
     const texte = localizePublicTexts(pub, requestLocale(request))
+
+    // Besucher-Passwort: ohne Zugang nur, was die Eingabeseite braucht (Name, Farben, Logo).
+    // Teilnehmende laden danach ueber `explore-by-slug` und sehen die Eingabe nicht.
+    if (!(await besucherDarfLesen(library))) {
+      return NextResponse.json({
+        library: {
+          id: library.id, label: texte?.publicName || library.label, slugName: pub?.slugName,
+          logoUrl: pub?.logoUrl, siteTheme: pub?.siteTheme, passwordRequired: true,
+        },
+      });
+    }
 
     // Nur sichere Daten zurückgeben.
     const safeLibrary = {

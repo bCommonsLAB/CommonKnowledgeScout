@@ -28,6 +28,7 @@ import { Library } from '@/types/library'
 import { LibraryService } from '@/lib/services/library-service'
 import { normalizeChatConfig } from '@/lib/chat/config'
 import { canReadLibrary } from '@/lib/repositories/library-members-repo'
+import { besucherDarfLesen } from '@/lib/besucher-passwort/besucher-zugang'
 import { migrateLibraryConfig, needsLibraryMigration } from '@/lib/chat/library-migration'
 
 export interface LibraryChatContext {
@@ -42,6 +43,8 @@ export interface LibraryChatContext {
 interface CacheEntry {
   context: LibraryChatContext
   timestamp: number
+  /** Als Besucher geladen (kein Lesezugang): Das Besucher-Passwort wird bei JEDEM Treffer neu geprueft. */
+  alsBesucher: boolean
 }
 
 const contextCache = new Map<string, CacheEntry>()
@@ -57,7 +60,7 @@ function getCacheKey(userEmail: string, libraryId: string): string {
 /**
  * Prüft, ob ein Cache-Eintrag noch gültig ist
  */
-function getCachedContext(userEmail: string, libraryId: string): LibraryChatContext | null {
+async function getCachedContext(userEmail: string, libraryId: string): Promise<LibraryChatContext | null> {
   const key = getCacheKey(userEmail, libraryId)
   const entry = contextCache.get(key)
   
@@ -71,17 +74,20 @@ function getCachedContext(userEmail: string, libraryId: string): LibraryChatCont
     return null
   }
   
+  // Der Cache kennt die Anfrage nicht: Ein Besucher mit Zugang darf ihn nicht fuer alle oeffnen.
+  if (entry.alsBesucher && !(await besucherDarfLesen(entry.context.library))) return null
   return entry.context
 }
 
 /**
  * Speichert einen LibraryChatContext im Cache
  */
-function setCachedContext(userEmail: string, libraryId: string, context: LibraryChatContext): void {
+function setCachedContext(userEmail: string, libraryId: string, context: LibraryChatContext, alsBesucher = false): void {
   const key = getCacheKey(userEmail, libraryId)
   contextCache.set(key, {
     context,
     timestamp: Date.now(),
+    alsBesucher,
   })
 }
 
@@ -127,7 +133,7 @@ export async function loadLibraryChatContext(
   libraryId: string
 ): Promise<LibraryChatContext | null> {
   // Prüfe Cache zuerst
-  const cached = getCachedContext(userEmail, libraryId)
+  const cached = await getCachedContext(userEmail, libraryId)
   if (cached) {
     return cached
   }
@@ -139,12 +145,12 @@ export async function loadLibraryChatContext(
     // Versuche zuerst direkt über ID, dann über Slug
     const byId = await loadPublicLibraryById(libraryId)
     if (byId) {
-      setCachedContext(userEmail, libraryId, byId)
+      setCachedContext(userEmail, libraryId, byId, true)
       return byId
     }
     const bySlug = await loadPublicLibraryBySlug(libraryId)
     if (bySlug) {
-      setCachedContext(userEmail, libraryId, bySlug)
+      setCachedContext(userEmail, libraryId, bySlug, true)
       return bySlug
     }
     return null
@@ -169,12 +175,12 @@ export async function loadLibraryChatContext(
     // Fallback: Oeffentliche Library laden (zuerst ueber ID, dann ueber Slug)
     const byId = await loadPublicLibraryById(libraryId, userEmail)
     if (byId) {
-      setCachedContext(userEmail, libraryId, byId)
+      setCachedContext(userEmail, libraryId, byId, true)
       return byId
     }
     const bySlug = await loadPublicLibraryBySlug(libraryId, userEmail)
     if (bySlug) {
-      setCachedContext(userEmail, libraryId, bySlug)
+      setCachedContext(userEmail, libraryId, bySlug, true)
       return bySlug
     }
     return null
@@ -192,6 +198,11 @@ export async function loadLibraryChatContext(
   const context = await createLibraryChatContext(library)
   setCachedContext(userEmail, libraryId, context)
   return context
+}
+
+async function darfTrotzPasswort(library: Library, userEmail?: string): Promise<boolean> {
+  if (await besucherDarfLesen(library)) return true
+  return userEmail ? canReadLibrary(library.id, userEmail) : false
 }
 
 /**
@@ -226,6 +237,9 @@ export async function loadPublicLibraryById(
       return null // Kein Zugriff
     }
   }
+
+  // Besucher-Passwort: Wer Lesezugang hat, braucht es nicht; alle anderen den Zugang aus dem Cookie.
+  if (!(await darfTrotzPasswort(library, userEmail))) return null
 
   return await createLibraryChatContext(library)
 }
@@ -262,6 +276,9 @@ export async function loadPublicLibraryBySlug(
       return null // Kein Zugriff
     }
   }
+
+  // Besucher-Passwort: Wer Lesezugang hat, braucht es nicht; alle anderen den Zugang aus dem Cookie.
+  if (!(await darfTrotzPasswort(library, userEmail))) return null
 
   return await createLibraryChatContext(library)
 }

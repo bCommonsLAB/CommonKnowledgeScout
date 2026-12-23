@@ -101,6 +101,13 @@
     "sessionManager": "Gestionnaire de sessions"
   },
   "explore": {
+    "passwort": "Mot de passe",
+    "passwortHinweis": "Cette page n’est pas encore publique. Veuillez saisir le mot de passe.",
+    "passwortOeffnen": "Ouvrir la page",
+    "passwortFalsch": "Le mot de passe est incorrect.",
+    "passwortWarten": "Trop de tentatives. Veuillez patienter {minuten} min avant de réessayer.",
+    "passwortFehlt": "Aucun mot de passe n’est encore défini pour cette page. Contactez la personne qui vous a envoyé le lien.",
+    "passwortFehler": "Le mot de passe n’a pas pu être vérifié. Veuillez réessayer.",
     "publicLibrary": "Bibliothèque de connaissances publique",
     "error": "Erreur",
     "slugMissing": "Slug manquant",

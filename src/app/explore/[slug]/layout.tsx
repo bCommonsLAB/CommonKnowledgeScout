@@ -5,7 +5,8 @@ import { LibraryService } from '@/lib/services/library-service'
 /**
  * Nicht gelistet (Welle BR8): Die Explore-Seite einer NICHT oeffentlichen
  * Library — etwa die Website eines Wir-Raums, die ueber den Link sichtbar ist —
- * traegt `noindex, nofollow`. Oeffentliche Libraries bleiben unveraendert.
+ * traegt `noindex, nofollow`. Oeffentliche Libraries bleiben unveraendert,
+ * ausser sie verlangen ein Besucher-Passwort.
  * Gilt auch fuer Unterseiten (`perspective`, `verbrauch`).
  */
 export async function generateMetadata(
@@ -14,7 +15,9 @@ export async function generateMetadata(
   const { slug } = await params
   try {
     const oeffentlich = await LibraryService.getInstance().getPublicLibraryBySlug(slug)
-    if (oeffentlich?.config?.publicPublishing?.isPublic === true) return {}
+    const pub = oeffentlich?.config?.publicPublishing
+    // Mit Besucher-Passwort gehoert auch die Eingabeseite in keine Suchmaschine.
+    if (pub?.isPublic === true && pub.passwordProtected !== true) return {}
   } catch (error) {
     // Ohne Antwort der Datenbank lieber nicht indexieren — laut gemeldet, nicht still.
     console.error('[explore/layout] Oeffentlichkeit nicht pruefbar, setze noindex:', error instanceof Error ? error.message : String(error))

@@ -28,6 +28,9 @@ export default async function Home() {
   const host = hdrs.get("x-forwarded-host") ?? hdrs.get("host")
   const target = await getRootLandingTargetForHost(host)
 
+  // Besucher-Passwort: Die Eingabe gibt es nur auf der Explore-Seite.
+  if (target?.passwordProtected) redirect(`/explore/${encodeURIComponent(target.slug)}`)
+
   if (target) {
     return (
       <main className="min-h-screen">

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { besucherDarfLesen } from '@/lib/besucher-passwort/besucher-zugang'
 import { LibraryService } from '@/lib/services/library-service'
 import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { sendContactFormMail } from '@/lib/services/contact-mail-service'
@@ -107,6 +108,9 @@ export async function POST(
     const library = await libraryService.getPublicLibraryBySlug(slug)
     if (!library || library.config?.publicPublishing?.isPublic !== true) {
       return NextResponse.json({ error: 'Library nicht gefunden' }, { status: 404 })
+    }
+    if (!(await besucherDarfLesen(library))) {
+      return NextResponse.json({ error: 'Diese Seite ist mit einem Passwort geschützt' }, { status: 403 })
     }
 
     // Kontakt-Doc laden und `contact_email` serverseitig lesen.

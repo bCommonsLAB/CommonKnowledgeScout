@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { istPasswortGeschuetzt } from '@/lib/besucher-passwort/besucher-zugang';
 import { LibraryService } from '@/lib/services/library-service';
 import { shouldShowOnHomepage } from '@/lib/public-publishing';
 import { explorerGate } from '@ks/module-explorer'
@@ -42,7 +43,9 @@ export async function GET(request: NextRequest) {
     // Backwards-Compatibility: Wenn showOnHomepage fehlt, behandeln wir es als true.
     // So bleiben bestehende Libraries weiterhin auf der Homepage sichtbar, bis das Flag explizit deaktiviert wird.
     const homepageLibraries = publicLibraries.filter(lib =>
-      shouldShowOnHomepage(lib.config?.publicPublishing?.showOnHomepage)
+      shouldShowOnHomepage(lib.config?.publicPublishing?.showOnHomepage) &&
+      // Besucher-Passwort schliesst die Startseite aus — auch bei alten oder von Hand gesetzten Daten.
+      !istPasswortGeschuetzt(lib)
     );
 
     // Nur sichere Daten zurückgeben (ohne API-Keys, Secrets, etc.)
