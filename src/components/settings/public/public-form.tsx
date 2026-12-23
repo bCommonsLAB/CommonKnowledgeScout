@@ -658,12 +658,12 @@ export function PublicForm() {
                       disabled={watchedPassword && !field.value}
                       onCheckedChange={field.onChange}
                     />
-
-            <VisitorPasswordField form={form} passwordSet={passwordSet} />
                   </FormControl>
                 </FormItem>
               )}
             />
+
+            <VisitorPasswordField form={form} passwordSet={passwordSet} />
 
             <FormField
               control={form.control}
