@@ -85,6 +85,8 @@ export interface ExplorerLibraryPayload {
     character?: Character[]
     socialContext?: SocialContext
     genderInclusive?: boolean
+    /** Chat-Modell der Library: Vorgabe fuer Fragen */
+    models?: { chat?: string }
     /**
      * Benannte Regelsaetze (01.12.2026): Die Fragen-Sektion liest daraus die Bezeichnungen fuer die
      * Auswahl „Art der Antwort" (`antwortArtenAus`); die oeffentliche Route liefert `chat` als Ganzes.

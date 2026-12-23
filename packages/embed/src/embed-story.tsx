@@ -8,12 +8,13 @@
  * Was die App ueber Clerk, Perspektiv-Dialog und Konfig-Store liefert, kommt
  * hier aus der oeffentlichen Library und der Instanz: Perspektive aus der
  * Chat-Konfig oder der eigenen Wahl (`embed-perspektive.tsx`, Sprache = Sprache
- * des Embeds), Modell = erstes der oeffentlich gelisteten (dieselbe Regel wie
- * `useStoryContext` der App), Belege ueber das Atom der Galerie,
+ * des Embeds), Modell = Chat-Modell der Library, sonst erstes der oeffentlich
+ * gelisteten (dieselbe Regel wie `useStoryModell` der App), Belege ueber das Atom der Galerie,
  * Dokumentenzahl aus dem geteilten Galerie-Zustand. Modell und Perspektive
  * bestimmt `EmbedGalerie` einmal fuer Kopf und Mitte.
  */
 
+import { waehleFragenModell, type LlmModelDto } from '@ks/contracts'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { fetchLlmModels, type InstanceApi } from '@ks/api-client'
@@ -41,30 +42,34 @@ export function InstanzLink({ href, className, children }: HinweisLinkProps) {
 }
 
 /**
- * Das Modell fuer Fragen: das erste der oeffentlich gelisteten; `null` solange
+ * Das Modell fuer Fragen: das Chat-Modell der Library, sonst das erste der
+ * oeffentlich gelisteten; `null` solange
  * unbekannt, `''` wenn keines da ist. Ohne Story (`aktiv` false) kein Abruf.
  */
-export function useOeffentlichesModell(instanz: InstanceApi, aktiv: boolean): string | null {
-  const [modell, setModell] = useState<string | null>(null)
+export function useOeffentlichesModell(instanz: InstanceApi, aktiv: boolean, libraryModell: string | undefined): string | null {
+  const [modelle, setModelle] = useState<LlmModelDto[] | null>(null)
   useEffect(() => {
     if (!aktiv) return
     let aktuell = true
     fetchLlmModels('public', { baseUrl: instanz.baseUrl })
-      .then((modelle) => {
+      .then((liste) => {
         if (!aktuell) return
-        const erstes = modelle.find((m) => typeof m.modelId === 'string' && m.modelId !== '')
-        if (!erstes) console.error('[KnowledgeScoutExplorer] Die Instanz listet kein Sprachmodell — Fragen sind nicht moeglich.')
-        setModell(erstes?.modelId ?? '')
+        if (waehleFragenModell(liste, undefined) === '') console.error('[KnowledgeScoutExplorer] Die Instanz listet kein Sprachmodell — Fragen sind nicht moeglich.')
+        setModelle(liste)
       })
       .catch((e: unknown) => {
         if (!aktuell) return
         console.error('[KnowledgeScoutExplorer] Sprachmodelle nicht ladbar', e)
-        setModell('')
+        setModelle([])
       })
     return () => {
       aktuell = false
     }
   }, [instanz, aktiv])
+  const modell = modelle === null ? null : waehleFragenModell(modelle, libraryModell)
+  useEffect(() => {
+    if (modell && libraryModell && modell !== libraryModell) console.warn(`[KnowledgeScoutExplorer] Chat-Modell der Library "${libraryModell}" ist nicht aktiv — es gilt "${modell}"`)
+  }, [modell, libraryModell])
   return modell
 }
 

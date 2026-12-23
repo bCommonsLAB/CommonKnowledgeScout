@@ -62,7 +62,7 @@ export function EmbedGalerie({ slug, instanz, story: storyAnbieten, perspektive:
     [t],
   )
   const { library, loading, error } = useExplorerLibrary(slug, ANONYM, texte, instanz)
-  const modell = useOeffentlichesModell(instanz, storyAnbieten)
+  const modell = useOeffentlichesModell(instanz, storyAnbieten, library?.chat?.models?.chat)
   const [eigene, speichern] = useEigenePerspektive(library?.id ?? '', perspektiveWaehlbar && !!library)
   useStoryEinstieg(library?.id ?? '', frage, instanz)
   const [dialogOffen, setDialogOffen] = useAtom(perspektiveDialogAtom)

@@ -59,9 +59,11 @@ export function PerspektiveDialogApp({ open, onOpenChange, onProfil, darstellung
     ctx.setCharacter(wahl.character)
     ctx.setAccessPerspective(wahl.accessPerspective)
     ctx.setSocialContext(wahl.socialContext)
-    ctx.setLlmModel(wahl.llmModel)
-    saveStoryContextToLocalStorage(wahl.targetLanguage, wahl.character, wahl.socialContext, wahl.accessPerspective, wahl.llmModel, !isSignedIn)
-    onProfil(wahl)
+    // Die Vorgabe der Library ist keine eigene Wahl — sonst gaelte sie auch in anderen Libraries.
+    const llmModel = ctx.alsEigeneWahl(wahl.llmModel)
+    ctx.setLlmModel(llmModel)
+    saveStoryContextToLocalStorage(wahl.targetLanguage, wahl.character, wahl.socialContext, wahl.accessPerspective, llmModel, !isSignedIn)
+    onProfil({ ...wahl, llmModel })
   }
 
   return (

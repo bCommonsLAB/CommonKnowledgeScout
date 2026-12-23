@@ -40,6 +40,7 @@ import {
   storyLlmModelAtom,
 } from '@/atoms/story-context-atom'
 import { useTranslation } from '@ks/i18n/react'
+import { useStoryModell } from '@/hooks/use-story-modell'
 
 const STORAGE_KEY_PREFIX = 'story-context-'
 
@@ -203,10 +204,12 @@ export interface UseStoryContextReturn {
   socialContext: SocialContext;
   /** Setter für Sozialen Kontext */
   setSocialContext: (value: SocialContext) => void;
-  /** Aktuelles LLM-Modell */
+  /** Modell fuer Fragen: eigene Wahl, sonst Chat-Modell der Library, sonst Vorgabe der Liste */
   llmModel: LlmModelId;
-  /** Setter für LLM-Modell */
+  /** Setter für die EIGENE Wahl des LLM-Modells; leer = Vorgabe */
   setLlmModel: (value: LlmModelId) => void;
+  /** Was fuer eine Wahl zu speichern ist: leer, wenn sie der Vorgabe entspricht */
+  alsEigeneWahl: (modell: LlmModelId) => LlmModelId;
   /** Labels für alle verfügbaren Sprachen */
   targetLanguageLabels: Record<TargetLanguage, string>;
   /** Labels für alle verfügbaren Charaktere */
@@ -374,102 +377,15 @@ export function useStoryContext(): UseStoryContextReturn {
     isAnonymous
   )
 
-  const [llmModel, setLlmModel] = useLocalStorageSync(
+  const [eigenesModell, setLlmModel] = useLocalStorageSync(
     storyLlmModelAtom,
     `${STORAGE_KEY_PREFIX}llmModel`,
     LLM_MODEL_DEFAULT,
     isAnonymous
   )
 
-  // Validiere llmModel und lade Default-Modell wenn nötig
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    
-    async function validateAndLoadDefaultModel() {
-      try {
-        console.log('[useStoryContext] Validiere llmModel:', llmModel)
-        // WICHTIG: In Prod kann `/api/llm-models` durch Clerk-Middleware für anonyme Nutzer als 404 maskiert werden.
-        // Daher nutzen wir eine explizit öffentliche Route unter `/api/public/*`.
-        const res = await fetch('/api/public/llm-models')
-        if (!res.ok) {
-          console.error('[useStoryContext] Fehler beim Laden der Modelle:', res.status)
-          return
-        }
-        const models = await res.json()
-        
-        if (models.length === 0) {
-          console.warn('[useStoryContext] Keine Modelle in der Datenbank gefunden')
-          return
-        }
-        
-        const defaultModel = models[0] // Erstes Modell nach Sortierung (niedrigste order-Nummer)
-        
-        // Immer modelId verwenden (OpenRouter-Name), nie _id
-        const defaultModelId = (defaultModel as { modelId?: string }).modelId
-        if (!defaultModelId) {
-          console.error('[useStoryContext] Default-Modell hat keine modelId:', defaultModel)
-          return
-        }
-
-        // Wenn llmModel leer ist, setze Default-Modell
-        if (!llmModel) {
-          console.log('[useStoryContext] llmModel ist leer, setze Default-Modell:', defaultModelId)
-          setLlmModel(defaultModelId)
-          return
-        }
-        
-        // Prüfe, ob der gespeicherte Wert eine gültige modelId ist (OpenRouter-Name, z. B. google/gemini-…)
-        const isValidModel = models.some((m: { modelId?: string }) => m.modelId === llmModel)
-
-        if (!isValidModel) {
-          // Migration: ältere Clients haben fälschlich MongoDB-_id in localStorage gespeichert (siehe perspective-page-content).
-          // Wenn der gespeicherte String einem Dokument-_id entspricht, auf canonical modelId mappen und persistieren.
-          const rowWithMongoId = models.find(
-            (m: { _id?: string; modelId?: string }) =>
-              typeof m._id === 'string' &&
-              m._id === llmModel &&
-              typeof m.modelId === 'string' &&
-              m.modelId.trim().length > 0
-          )
-          if (rowWithMongoId?.modelId) {
-            const canonical = rowWithMongoId.modelId.trim()
-            console.warn(
-              '[useStoryContext] Migriere llmModel von Mongo _id zu modelId:',
-              llmModel,
-              '->',
-              canonical
-            )
-            setLlmModel(canonical)
-            try {
-              localStorage.setItem(`${STORAGE_KEY_PREFIX}llmModel`, JSON.stringify(canonical))
-            } catch (persistErr) {
-              console.error('[useStoryContext] localStorage nach llmModel-Migration:', persistErr)
-            }
-            return
-          }
-
-          console.warn('[useStoryContext] Gespeichertes Modell ist keine gültige modelId:', llmModel)
-          console.log('[useStoryContext] Wechsle auf Default-Modell:', defaultModelId)
-          setLlmModel(defaultModelId)
-          try {
-            localStorage.setItem(`${STORAGE_KEY_PREFIX}llmModel`, JSON.stringify(defaultModelId))
-          } catch (persistErr) {
-            console.error('[useStoryContext] localStorage nach Default llmModel:', persistErr)
-          }
-        } else {
-          console.log('[useStoryContext] Modell ist gültig:', llmModel)
-        }
-      } catch (error) {
-        console.error('[useStoryContext] Fehler beim Validieren/Laden des Modells:', error)
-      }
-    }
-    
-    validateAndLoadDefaultModel()
-    // Bei JEDEM Wechsel pruefen, nicht nur beim Mount (Befund 01.12.2026): Das Profil einer
-    // angemeldeten Person setzt sein gemerktes Modell erst NACH dem Mount — ein dort stehendes,
-    // inzwischen abgeschaltetes Modell blieb sonst in der Anzeige stehen.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [llmModel])
+  // Eigene Wahl, sonst Chat-Modell der Library, sonst Vorgabe der Liste
+  const { modell, alsEigeneWahl } = useStoryModell(eigenesModell, setLlmModel)
 
   // Übersetzte Labels für Character
   const characterLabels = useMemo(() => {
@@ -512,15 +428,6 @@ export function useStoryContext(): UseStoryContextReturn {
     return labels
   }, [t])
 
-  // Stelle sicher, dass llmModel immer einen Wert hat (auch wenn leer)
-  const safeLlmModel = llmModel || ''
-  
-  console.log('[useStoryContext] Rückgabe:', {
-    llmModel,
-    safeLlmModel,
-    hasLlmModel: !!llmModel,
-  })
-  
   return {
     targetLanguage,
     setTargetLanguage,
@@ -530,8 +437,9 @@ export function useStoryContext(): UseStoryContextReturn {
     setAccessPerspective,
     socialContext,
     setSocialContext,
-    llmModel: safeLlmModel,
+    llmModel: modell,
     setLlmModel,
+    alsEigeneWahl,
     targetLanguageLabels,
     characterLabels,
     accessPerspectiveLabels,

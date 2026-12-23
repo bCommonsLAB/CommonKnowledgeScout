@@ -83,7 +83,7 @@ export function useProfilPerspektive(): ProfilPerspektive {
         }
         // Profil leer, Browser hat schon gewaehlt: die Wahl des Browsers wird die des Profils.
         const b = lokalRef.current
-        if (localStorage.getItem(FLAG) === 'true' && b.llmModel !== '') await profilSchreiben(b)
+        if (localStorage.getItem(FLAG) === 'true') await profilSchreiben(b)
       })
       .catch((e: unknown) => {
         // Dann gilt der Browser — sichtbar in der Konsole, der Dialog funktioniert weiter.
@@ -104,10 +104,6 @@ export function useProfilPerspektive(): ProfilPerspektive {
   )
 
   const aktuelleSpeichern = useCallback(() => {
-    if (lokalRef.current.llmModel === '') {
-      console.warn('[useProfilPerspektive] Noch kein Modell — Profil bleibt leer, der naechste Browser fragt erneut')
-      return
-    }
     speichern(lokalRef.current)
   }, [speichern])
 

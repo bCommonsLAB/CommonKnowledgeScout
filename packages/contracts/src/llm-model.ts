@@ -29,3 +29,13 @@ export interface LlmModelDto {
   createdAt: string
   updatedAt: string
 }
+
+/**
+ * Vorgabe fuer Fragen: das Chat-Modell der Library (`chat.models.chat`), wenn es
+ * in der Liste der aktiven Modelle steht, sonst deren erstes; leer ohne Modelle.
+ * Weicht das Ergebnis vom Library-Modell ab, meldet das der Aufrufer.
+ */
+export function waehleFragenModell(modelle: ReadonlyArray<Pick<LlmModelDto, 'modelId'>>, libraryModell: string | undefined): string {
+  const aktive = modelle.filter((m) => typeof m.modelId === 'string' && m.modelId !== '')
+  return (aktive.find((m) => m.modelId === libraryModell) ?? aktive[0])?.modelId ?? ''
+}

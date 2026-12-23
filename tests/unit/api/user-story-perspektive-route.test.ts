@@ -69,6 +69,8 @@ describe('alsProfilPerspektive', () => {
   it('nimmt Gueltiges, meldet Fehlendes', () => {
     expect(alsProfilPerspektive(GUELTIG)).toEqual(GUELTIG)
     expect(alsProfilPerspektive({ ...GUELTIG, llmModel: ' ' })).toEqual({ fehler: 'llmModel fehlt' })
+    // Leer = keine eigene Wahl, es gilt die Vorgabe der Library (23.12.2026)
+    expect(alsProfilPerspektive({ ...GUELTIG, llmModel: '' })).toEqual({ ...GUELTIG, llmModel: '' })
     expect(alsProfilPerspektive({ ...GUELTIG, character: [] })).toMatchObject({ fehler: expect.stringContaining('character') })
     expect(alsProfilPerspektive({ ...GUELTIG, accessPerspective: ['insight', 'community', 'learning', 'sustainability', 'practical_view', 'future_view'] })).toMatchObject({ fehler: expect.stringContaining('1–5') })
     expect(alsProfilPerspektive(null)).toEqual({ fehler: 'Objekt erwartet' })
