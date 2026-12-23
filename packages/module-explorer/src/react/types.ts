@@ -34,6 +34,8 @@ export interface ExplorerLibraryPayload {
   description?: string
   icon?: string
   requiresAuth?: boolean
+  /** Besucher-Passwort fehlt noch: Die Antwort traegt nur Name, Logo und Farben fuer die Eingabeseite. */
+  passwordRequired?: boolean
   /** Nur bei Member-Explore: ob die Library öffentlich geschaltet ist */
   isPublic?: boolean
   siteEnabled?: boolean

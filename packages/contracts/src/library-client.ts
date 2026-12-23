@@ -167,6 +167,10 @@ export interface ClientLibrary {
       showOnHomepage?: boolean;
       /** Zugriff nur nach Freigabe/Einladung erforderlich */
       requiresAuth?: boolean;
+      /** Besucher brauchen ein Passwort (fehlend = false); der Pruefwert bleibt auf dem Server */
+      passwordProtected?: boolean;
+      /** Nur fuer Einstellungen: ein Passwort ist hinterlegt */
+      passwordSet?: boolean;
       /** URL für Hintergrundbild auf der Homepage */
       backgroundImageUrl?: string;
       /** Logo-URL der Website-Landingpage (siehe serverseitiges Feld, Phase C2) */

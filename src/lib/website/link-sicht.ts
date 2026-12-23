@@ -14,6 +14,7 @@ export interface LinkSichtEinstellungen {
   isPublic?: boolean
   siteEnabled?: boolean
   siteLinkVisible?: boolean
+  passwordProtected?: boolean
 }
 
 /**
@@ -22,12 +23,14 @@ export interface LinkSichtEinstellungen {
  * - `aus`: Schalter aus (Vorgabe) — Fremde sehen nichts.
  * - `oeffentlich`: die Library ist oeffentlich; der Schalter ist ohne Bedeutung.
  * - `ohne_website`: Schalter an, aber „Website am Slug anzeigen" (`siteEnabled`) aus — wirkungslos.
+ * - `mit_passwort`: Schalter an, aber die Library hat ein Besucher-Passwort — der Link umgeht es nicht.
  */
-export type LinkSichtWirkung = 'wirksam' | 'aus' | 'oeffentlich' | 'ohne_website'
+export type LinkSichtWirkung = 'wirksam' | 'aus' | 'oeffentlich' | 'ohne_website' | 'mit_passwort'
 
 export function linkSichtWirkung(pub: LinkSichtEinstellungen | undefined): LinkSichtWirkung {
   if (pub?.isPublic === true) return 'oeffentlich'
   if (pub?.siteLinkVisible !== true) return 'aus'
+  if (pub.passwordProtected === true) return 'mit_passwort'
   if (pub.siteEnabled !== true) return 'ohne_website'
   return 'wirksam'
 }
@@ -59,6 +62,8 @@ export function linkSichtText(wirkung: LinkSichtWirkung): string {
       return 'Die Library ist öffentlich; der Schalter hat keine Wirkung.'
     case 'ohne_website':
       return 'Wirkungslos: „Website am Slug anzeigen" (siteEnabled) ist aus.'
+    case 'mit_passwort':
+      return 'Wirkungslos: Der Passwortschutz ist an; der Link umgeht ihn nicht.'
     default: {
       const unbekannt: never = wirkung
       throw new Error(`Unbekannte Link-Sicht: ${String(unbekannt)}`)

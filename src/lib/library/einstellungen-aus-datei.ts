@@ -27,7 +27,7 @@ import { abweichendeBereiche, baueLibraryDatei, libraryDateiInhaltGleich } from 
 import { collectionNameFuer } from '@/lib/library-setup/entwurf'
 
 /** Wie in `library-datei-format.ts`: Feldnamen, die auf ein Geheimnis enden. */
-const GEHEIMNIS_SCHLUESSEL = /(api[_-]?key|secret|passwor[dt]|connection[_-]?string|token)$/i
+const GEHEIMNIS_SCHLUESSEL = /(api[_-]?key|secret|passwor[dt]([_-]?hash)?|connection[_-]?string|token)$/i
 
 /** Eigene Verbindungen und das Geheimnis, ohne das sie nicht laufen. */
 const VERBINDUNGEN: Array<{ bereich: 'secretaryService' | 'ingestionStorage'; geheimnis: string }> = [

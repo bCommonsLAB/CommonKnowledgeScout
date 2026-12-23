@@ -102,6 +102,13 @@
     "sessionManager": "Session-Manager"
   },
   "explore": {
+    "passwort": "Passwort",
+    "passwortHinweis": "Diese Seite ist noch nicht öffentlich. Bitte geben Sie das Passwort ein.",
+    "passwortOeffnen": "Seite öffnen",
+    "passwortFalsch": "Das Passwort stimmt nicht.",
+    "passwortWarten": "Zu viele Versuche. Bitte warten Sie {minuten} Min. und versuchen Sie es dann erneut.",
+    "passwortFehlt": "Für diese Seite ist noch kein Passwort hinterlegt. Bitte wenden Sie sich an die Person, von der Sie den Link haben.",
+    "passwortFehler": "Das Passwort konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
     "publicLibrary": "Öffentliche Wissensbibliothek",
     "error": "Fehler",
     "slugMissing": "Slug fehlt",

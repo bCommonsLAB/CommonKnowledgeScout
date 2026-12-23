@@ -19,6 +19,7 @@ import { AlertCircle, Loader2, Lock } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle, Button } from '@ks/ui'
 import { useTranslation } from '@ks/i18n/react'
 import { useExplorerLibrary } from './use-explorer-library'
+import { PasswortEingabe } from './passwort-eingabe'
 import { ExplorerHeader } from './explorer-header'
 import { SeitenScrollAnbieter } from './seiten-scroll'
 import type { ExplorerRootProps } from './types'
@@ -56,7 +57,7 @@ export function ExplorerRoot({
   }), [t])
 
   const {
-    library, context, loading, error, accessStatus, requestingAccess, requestAccess,
+    library, context, loading, error, accessStatus, requestingAccess, requestAccess, neuLaden,
   } = useExplorerLibrary(slug, viewer, texts, instanz, renderSiteOnly !== undefined)
   // Die Galerie-Wurzel meldet, ob die Webseiten-Ansicht offen ist (`seiten-scroll.tsx`).
   const [fensterScroll, setFensterScroll] = React.useState(false)
@@ -75,6 +76,10 @@ export function ExplorerRoot({
         </Alert>
       </ExplorerNoticePage>
     )
+  }
+
+  if (library.passwordRequired) {
+    return <PasswortEingabe library={library} slug={slug} instanz={instanz} onZugang={neuLaden} />
   }
 
   if (library.requiresAuth && accessStatus && !accessStatus.hasAccess) {

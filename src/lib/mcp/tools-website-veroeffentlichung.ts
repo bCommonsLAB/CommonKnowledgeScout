@@ -19,6 +19,7 @@ import { SITE_THEME_SCHEMA } from '@ks/module-website'
 import {
   geaenderteFelder, mergePublicPublishing, validierePublicPublishing, type PublicPublishing,
 } from '@/lib/services/public-publishing-validation'
+import { invalidateLibraryContextCache } from '@/lib/chat/loader'
 import { FASSUNGEN_SCHEMA } from '@/lib/services/public-publishing-fassungen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
@@ -54,6 +55,9 @@ export function veroeffentlichungSicht(pub: PublicPublishing | undefined) {
     icon: pub?.icon ?? null,
     showOnHomepage: pub?.showOnHomepage ?? true,
     requiresAuth: pub?.requiresAuth === true,
+    // Besucher-Passwort: nur ob, nie der Pruefwert; `true` ohne gesetztes Passwort = fuer Besucher gesperrt
+    passwordProtected: pub?.passwordProtected === true,
+    passwortGesetzt: Boolean(pub?.passwordHash),
     backgroundImageUrl: pub?.backgroundImageUrl ?? null,
     logoUrl: pub?.logoUrl ?? null,
     gallery: pub?.gallery ?? null,
@@ -81,6 +85,7 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
         'Liest publicPublishing der Library: isPublic, Slug, oeffentlicher Name, Beschreibung, Icon, ' +
         'showOnHomepage, requiresAuth, Logo- und Hintergrundbild-URL, Galerie-Texte, Story-Texte (story), Mitreden-Band (mitreden), siteEnabled, ' +
         'das Design-Profil siteTheme (null = Vorlage), starCountsPublic (Sterne-Zahl anonym sichtbar), ' +
+        'passwordProtected (Besucher brauchen ein Passwort; gesetzt wird es nur im Formular der App), ' +
         'ob ein API-Schluessel gesetzt ist (nie sein Wert) ' +
         'und die Adresse /explore/<slug>. Liest nur.',
       inputSchema: { libraryId: LIBRARY_ID },
@@ -124,6 +129,8 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
         'gallery: {…}, story: {…}, mitreden: { headline, text, buttonLabel } } } — dieselben Felder wie oben, href nicht; ' +
         'feldweise, "" loescht die Fassung eines Feldes (dann gilt der Grundtext). Besucher sehen die Fassung ihrer Sprache, ' +
         'sonst den Grundtext. Gelesen werden sie als localized der jeweiligen Gruppe. ' +
+        'Ein Besucher-Passwort setzt oder entfernt nur das Formular Einstellungen → Veroeffentlichung, nie die Bruecke; ' +
+        'solange es an ist, werden showOnHomepage: true und requiresAuth: true abgewiesen. ' +
         'Nur Owner; kein API-Schluessel ueber die Bruecke. Nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
@@ -183,6 +190,7 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
               ...library, config: { ...library.config, publicPublishing: neu },
             })
             if (!ok) throw new Error('Library konnte nicht gespeichert werden')
+            invalidateLibraryContextCache(libraryId)
             return jsonResult({
               geaendert,
               libraryDatei: await libraryDateiNachSpeichern(userEmail, libraryId),

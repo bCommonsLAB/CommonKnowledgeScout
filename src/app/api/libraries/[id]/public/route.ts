@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { LibraryService } from '@/lib/services/library-service';
 import { mergePublicPublishing, validierePublicPublishing } from '@/lib/services/public-publishing-validation';
+import { erzeugePasswortHash, passwortVerletzung } from '@/lib/besucher-passwort/passwort-hash'
+import { invalidateLibraryContextCache } from '@/lib/chat/loader'
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
 import { begleitungsSperre, ladePatchZiel, ownerFelderBehalten } from '@/lib/library-access/einrichten-patch'
 
@@ -43,7 +45,7 @@ export async function PUT(
 
     // Request Body parsen
     const body = await request.json().catch(() => ({}));
-    const { slugName, publicName, description, icon, apiKey, isPublic, requiresAuth, showOnHomepage, backgroundImageUrl, logoUrl, gallery, story, mitreden, siteEnabled, siteTheme, starCountsPublic, carpetEnabled, siteLinkVisible } = body;
+    const { slugName, publicName, description, icon, apiKey, isPublic, requiresAuth, showOnHomepage, backgroundImageUrl, logoUrl, gallery, story, mitreden, siteEnabled, siteTheme, starCountsPublic, carpetEnabled, siteLinkVisible, passwordProtected, password } = body;
     if (starCountsPublic !== undefined && typeof starCountsPublic !== 'boolean') {
       return NextResponse.json({ error: 'starCountsPublic muss true oder false sein' }, { status: 400 });
     }
@@ -54,9 +56,17 @@ export async function PUT(
       return NextResponse.json({ error: 'siteLinkVisible muss true oder false sein' }, { status: 400 });
     }
 
+    if (passwordProtected !== undefined && typeof passwordProtected !== 'boolean') {
+      return NextResponse.json({ error: 'passwordProtected muss true oder false sein' }, { status: 400 });
+    }
+    if (password !== undefined) {
+      const fehler = passwordProtected === true ? passwortVerletzung(password) : 'Ein Passwort lässt sich nur mit eingeschaltetem Passwortschutz setzen';
+      if (fehler) return NextResponse.json({ error: fehler }, { status: 400 });
+    }
+
     // Validierung — dieselben Regeln wie die Bruecke (public-publishing-validation.ts).
     // S2: `siteTheme` fehlend = unveraendert, `null` = Profil loeschen.
-    const verletzung = validierePublicPublishing({ slugName, publicName, description, isPublic, requiresAuth, showOnHomepage, gallery, story, mitreden, siteTheme });
+    const verletzung = validierePublicPublishing({ slugName, publicName, description, isPublic, requiresAuth, showOnHomepage, passwordProtected, gallery, story, mitreden, siteTheme });
     if (verletzung) {
       return NextResponse.json({ error: verletzung }, { status: 400 });
     }
@@ -96,7 +106,7 @@ export async function PUT(
     // bekommt ungefragt eine Webansicht). API-Key nur aktualisieren, wenn gesetzt
     // und nicht maskiert; sonst bleibt der alte Wert.
     const gemergt = mergePublicPublishing(prevPub, {
-      slugName, publicName, description, icon, requiresAuth, showOnHomepage,
+      slugName, publicName, description, icon, requiresAuth, showOnHomepage, passwordProtected,
       backgroundImageUrl, logoUrl, gallery, story, mitreden, siteTheme,
       isPublic: isPublic !== undefined ? isPublic : false,
       siteEnabled: siteEnabled === true,
@@ -113,11 +123,18 @@ export async function PUT(
     // Prozessbegleitung (BR6): nicht gesendete Owner-Felder bleiben, wie sie sind
     // (statt der Formular-Voreinstellung „fehlend => false“); gesendete prueft begleitungsSperre.
     const publicPublishing = ziel.istOwner ? gemergt : ownerFelderBehalten(prevPub, gemergt, Object.keys(body))
+    const passwordHash = password !== undefined ? await erzeugePasswortHash(password) : publicPublishing.passwordHash
+    // Der wirksame Stand zaehlt: Ein aelteres Formular ohne das Feld darf den Schutz nicht aushebeln.
+    if (publicPublishing.passwordProtected === true) {
+      const konflikt = validierePublicPublishing(publicPublishing)
+      if (konflikt) return NextResponse.json({ error: konflikt }, { status: 400 })
+      if (!passwordHash) return NextResponse.json({ error: 'Bitte ein Passwort eingeben, um den Passwortschutz einzuschalten' }, { status: 400 })
+    }
     const updatedLibrary = {
       ...library,
       config: {
         ...library.config,
-        publicPublishing: { ...publicPublishing, apiKey: neuerApiKey },
+        publicPublishing: { ...publicPublishing, apiKey: neuerApiKey, passwordHash },
       },
     };
 
@@ -126,7 +143,6 @@ export async function PUT(
       hasConfig: !!updatedLibrary.config,
       configKeys: updatedLibrary.config ? Object.keys(updatedLibrary.config) : [],
       hasPublicPublishing: !!updatedLibrary.config?.publicPublishing,
-      publicPublishing: updatedLibrary.config?.publicPublishing,
       requiresAuth: updatedLibrary.config?.publicPublishing?.requiresAuth,
       requiresAuthFromBody: requiresAuth,
     });
@@ -144,6 +160,9 @@ export async function PUT(
         { status: 500 }
       );
     }
+
+    // Ein neuer Schutz gilt sofort, nicht erst nach Ablauf des Kontext-Caches.
+    invalidateLibraryContextCache(libraryId);
 
     return NextResponse.json({
       success: true,

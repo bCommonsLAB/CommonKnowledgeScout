@@ -29,6 +29,7 @@ import {
   AlertTitle,
 } from '@ks/ui'
 import { WebsiteImageField } from "@/components/settings/public/website-image-upload"
+import { VisitorPasswordField } from "@/components/settings/public/visitor-password-field"
 import { SiteThemeField } from "@/components/settings/public/site-theme-field"
 import { SiteLinkVisibleField } from "@/components/settings/public/site-link-visible-field"
 import { MitredenFields } from "@/components/settings/public/mitreden-fields"
@@ -59,6 +60,10 @@ const publicFormSchema = z.object({
   icon: z.string().optional(),
   isPublic: z.boolean().default(false),
   requiresAuth: z.boolean().default(false),
+  // Besucher-Passwort: leeres Feld = gespeichertes Passwort behalten.
+  passwordProtected: z.boolean().default(false),
+  password: z.string().max(200, "Das Passwort darf höchstens 200 Zeichen lang sein.")
+    .refine((v) => v === "" || v.trim().length >= 8, "Das Passwort muss mindestens 8 Zeichen lang sein.").default(""),
   siteEnabled: z.boolean().default(false),
   // Fokus aus Sternen (ADR 0012): Sterne-Zahl anonym sichtbar, Namen nie.
   starCountsPublic: z.boolean().default(false),
@@ -107,7 +112,7 @@ const publicFormSchema = z.object({
   }),
 })
 
-type PublicFormValues = z.infer<typeof publicFormSchema>
+export type PublicFormValues = z.infer<typeof publicFormSchema>
 
 // Häufig verwendete Lucide-Icons für die Auswahl
 const COMMON_ICONS = [
@@ -151,6 +156,8 @@ export function PublicForm() {
         icon: "",
         isPublic: false,
         requiresAuth: false,
+        passwordProtected: false,
+        password: "",
         siteEnabled: false,
         starCountsPublic: false,
         carpetEnabled: false,
@@ -182,6 +189,8 @@ export function PublicForm() {
       icon: activeLibrary.config?.publicPublishing?.icon || "",
       isPublic: activeLibrary.config?.publicPublishing?.isPublic === true || false,
       requiresAuth: activeLibrary.config?.publicPublishing?.requiresAuth === true || false,
+      passwordProtected: activeLibrary.config?.publicPublishing?.passwordProtected === true,
+      password: "",
       siteEnabled: activeLibrary.config?.publicPublishing?.siteEnabled === true || false,
       starCountsPublic: activeLibrary.config?.publicPublishing?.starCountsPublic === true,
       carpetEnabled: activeLibrary.config?.publicPublishing?.carpetEnabled === true,
@@ -282,6 +291,9 @@ export function PublicForm() {
       icon: data.icon || undefined,
       isPublic: data.isPublic,
       requiresAuth: data.requiresAuth,
+      passwordProtected: data.passwordProtected,
+      // Nur ein neu getipptes Passwort geht zum Server; ohne Eingabe bleibt das gespeicherte.
+      ...(data.passwordProtected && data.password ? { password: data.password } : {}),
       siteEnabled: data.siteEnabled,
       starCountsPublic: data.starCountsPublic,
       carpetEnabled: data.carpetEnabled,
@@ -509,6 +521,8 @@ export function PublicForm() {
   // Status-Header (UX-5): Sichtbarkeit aus den (ggf. ungespeicherten) Schaltern
   const watchedIsPublic = form.watch("isPublic")
   const watchedRequiresAuth = form.watch("requiresAuth")
+  const watchedPassword = form.watch("passwordProtected")
+  const passwordSet = activeLibrary.config?.publicPublishing?.passwordSet === true
 
   return (
     <Form {...form} key={activeLibraryId}>
@@ -520,14 +534,14 @@ export function PublicForm() {
         <Alert
           className={
             watchedIsPublic
-              ? watchedRequiresAuth
+              ? watchedRequiresAuth || watchedPassword
                 ? "border-amber-300 bg-amber-50 dark:bg-amber-950/30"
                 : "border-green-300 bg-green-50 dark:bg-green-950/30"
               : ""
           }
         >
           {watchedIsPublic ? (
-            watchedRequiresAuth ? <ShieldCheck className="h-4 w-4" /> : <Globe className="h-4 w-4" />
+            watchedRequiresAuth || watchedPassword ? <ShieldCheck className="h-4 w-4" /> : <Globe className="h-4 w-4" />
           ) : (
             <Lock className="h-4 w-4" />
           )}
@@ -535,6 +549,8 @@ export function PublicForm() {
             {watchedIsPublic
               ? watchedRequiresAuth
                 ? "Öffentlich mit Freigabe"
+                : watchedPassword
+                ? "Öffentlich mit Passwort"
                 : "Öffentlich"
               : "Privat"}
             {form.formState.isDirty && " — ungespeicherte Änderungen"}
@@ -543,6 +559,8 @@ export function PublicForm() {
             {watchedIsPublic
               ? watchedRequiresAuth
                 ? "Fremde sehen die Bibliothek erst nach genehmigter Zugriffsanfrage."
+                : watchedPassword
+                ? "Wer den Link kennt, sieht die Bibliothek erst nach Eingabe des Passworts."
                 : "Jeder mit dem Link sieht die Galerie dieser Bibliothek."
               : "Nur Sie und eingeladene Personen sehen diese Bibliothek."}
           </AlertDescription>
@@ -629,14 +647,19 @@ export function PublicForm() {
                   <div className="space-y-0.5">
                     <FormLabel className="text-base">Zugriff nur für freigegebene Benutzer</FormLabel>
                     <FormDescription>
-                      Benutzer müssen angemeldet sein und eine Freigabe erhalten (oder per Einladung eingeladen werden).
+                      {watchedPassword
+                        ? "Nicht zusammen mit dem Passwortschutz möglich."
+                        : "Benutzer müssen angemeldet sein und eine Freigabe erhalten (oder per Einladung eingeladen werden)."}
                     </FormDescription>
                   </div>
                   <FormControl>
                     <Switch
                       checked={field.value}
+                      disabled={watchedPassword && !field.value}
                       onCheckedChange={field.onChange}
                     />
+
+            <VisitorPasswordField form={form} passwordSet={passwordSet} />
                   </FormControl>
                 </FormItem>
               )}
@@ -757,12 +780,15 @@ export function PublicForm() {
                   <div className="space-y-0.5">
                     <FormLabel className="text-base">Auf der Startseite anzeigen</FormLabel>
                     <FormDescription>
-                      Wenn deaktiviert, ist die Library weiterhin über den Slug erreichbar, wird aber nicht auf der Homepage gelistet.
+                      {watchedPassword
+                        ? "Mit Passwortschutz wird die Library nicht auf der Startseite gelistet. Schalten Sie zuerst „Mit Passwort schützen“ aus."
+                        : "Wenn deaktiviert, ist die Library weiterhin über den Slug erreichbar, wird aber nicht auf der Homepage gelistet."}
                     </FormDescription>
                   </div>
                   <FormControl>
                     <Switch
                       checked={field.value}
+                      disabled={watchedPassword && !field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>

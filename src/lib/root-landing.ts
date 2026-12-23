@@ -31,6 +31,8 @@ export interface RootLandingTarget {
   fallbackLocale?: string
   /** Welle S2: Design-Profil — auf `/` gibt es kein Library-Atom, also hier mitgeben. */
   siteTheme?: SiteTheme
+  /** Besucher-Passwort: `/` leitet dann auf `/explore/<slug>` um, dort steht die Eingabe. */
+  passwordProtected: boolean
 }
 
 /** Loest einen Slug zur oeffentlichen Library auf (nur wenn wirklich public). */
@@ -42,6 +44,7 @@ async function resolveTargetBySlug(slug: string): Promise<RootLandingTarget | nu
     slug,
     fallbackLocale: library.config?.translations?.fallbackLocale,
     siteTheme: library.config?.publicPublishing?.siteTheme,
+    passwordProtected: library.config?.publicPublishing?.passwordProtected === true,
   }
 }
 
@@ -75,7 +78,7 @@ const rootLandingTargetCached = unstable_cache(
     if (!rootLibrarySlug) return null
     return resolveTargetBySlug(rootLibrarySlug)
   },
-  ['root-landing-target-for-host-v1'],
+  ['root-landing-target-for-host-v2'],
   { revalidate: 60 },
 )
 

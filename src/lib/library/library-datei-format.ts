@@ -59,7 +59,7 @@ export class LibraryDateiFehler extends Error {
  * Feldnamen, die auf ein Geheimnis ENDEN (Sicherheitsnetz hinter der Deny-List).
  * Am Wortende verankert: `secretaryService` und `maxTokens` sind keine Treffer.
  */
-const GEHEIMNIS_SCHLUESSEL = /(api[_-]?key|secret|passwor[dt]|connection[_-]?string|token)$/i
+const GEHEIMNIS_SCHLUESSEL = /(api[_-]?key|secret|passwor[dt]([_-]?hash)?|connection[_-]?string|token)$/i
 
 function istObjekt(wert: unknown): wert is Record<string, unknown> {
   return typeof wert === 'object' && wert !== null && !Array.isArray(wert)

@@ -29,6 +29,9 @@ export async function resolveOwnerEmailForPublicLibrary(libraryId: string): Prom
         $elemMatch: {
           id,
           'config.publicPublishing.isPublic': true,
+          // Mit Besucher-Passwort ist die Library fuer Testimonials nicht offen: Es gilt der
+          // Weg der privaten Library, also nur mit dem writeKey des Events (QR-Link).
+          'config.publicPublishing.passwordProtected': { $ne: true },
         },
       },
     },

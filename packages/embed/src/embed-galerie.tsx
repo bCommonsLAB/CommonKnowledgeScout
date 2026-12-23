@@ -75,7 +75,7 @@ export function EmbedGalerie({ slug, instanz, story: storyAnbieten, perspektive:
 
   if (loading) return <Hinweis>{t('gallery.loading')}</Hinweis>
   if (error || !library) return <Hinweis alarm>{error ?? t('explore.libraryNotFound')}</Hinweis>
-  if (library.requiresAuth) {
+  if (library.requiresAuth || library.passwordRequired) {
     return (
       <Hinweis alarm>
         {t('embed.libraryNotPublic', {
