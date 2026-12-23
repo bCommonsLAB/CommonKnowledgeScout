@@ -181,6 +181,13 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   aber **logge** den Grund (Index fehlt? Library leer?).
 - Fehlende Embedding-Konfiguration: wirft, kein Fallback auf Default-
   Modell ohne Begruendung.
+- **Modell fuer Fragen von Besuchern (Owner 23.12.2026,
+  `src/hooks/use-story-modell.ts`, Embed `useOeffentlichesModell`):** eigene
+  Wahl der Person → `chat.models.chat` der Library → erstes Modell der
+  oeffentlichen Liste (`waehleFragenModell`). Story-Atom, localStorage und
+  Profil tragen nur die EIGENE Wahl; leer heisst „es gilt die Vorgabe". Wer im
+  Dialog mit der Vorgabe speichert, trifft keine Wahl — sonst truege er das
+  Modell einer Library in alle anderen.
 - **Ausweich-Modell fuer Fragen (seit 01.12.2026,
   `src/lib/llm-models/chat-ausweich.ts`):** der einzige erlaubte Modell-Ersatz,
   und nie still. (a) Vor der Frage und VOR dem Cache-Hash ersetzt

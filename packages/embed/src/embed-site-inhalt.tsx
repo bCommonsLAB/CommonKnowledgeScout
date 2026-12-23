@@ -151,7 +151,7 @@ function useEmbedGastgeber(
   teppichErlaubt: boolean,
 ): { libraryId: string; story: WebsiteStoryGastgeber } | null {
   const { t } = useTranslation()
-  const modell = useOeffentlichesModell(instanz, library !== null)
+  const modell = useOeffentlichesModell(instanz, library !== null, library?.chat?.models?.chat)
   const [eigene, speichern] = useEigenePerspektive(library?.id ?? '', library !== null)
   const chat = library?.chat
   const perspektive = useMemo(() => perspektiveFuer(chat, locale, modell ?? '', eigene), [chat, locale, modell, eigene])

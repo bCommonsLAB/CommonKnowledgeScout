@@ -19,6 +19,7 @@ export interface ProfilPerspektiveDto {
   character: Character[]
   accessPerspective: AccessPerspective[]
   socialContext: SocialContext
+  /** Eigene Wahl; leer = keine, es gilt die Vorgabe der Library bzw. der Modell-Liste. */
   llmModel: string
 }
 
@@ -34,7 +35,7 @@ export function alsProfilPerspektive(roh: unknown): ProfilPerspektiveDto | { feh
   const o = roh as Record<string, unknown>
   if (!(TARGET_LANGUAGE_VALUES as readonly unknown[]).includes(o.targetLanguage)) return { fehler: `targetLanguage unbekannt: ${String(o.targetLanguage)}` }
   if (!(SOCIAL_CONTEXT_VALUES as readonly unknown[]).includes(o.socialContext)) return { fehler: `socialContext unbekannt: ${String(o.socialContext)}` }
-  if (typeof o.llmModel !== 'string' || o.llmModel.trim() === '') return { fehler: 'llmModel fehlt' }
+  if (typeof o.llmModel !== 'string' || (o.llmModel !== '' && o.llmModel.trim() === '')) return { fehler: 'llmModel fehlt' }
   const character = liste(o.character, CHARACTER_VALUES, 'character')
   if (typeof character === 'string') return { fehler: character }
   const accessPerspective = liste(o.accessPerspective, ACCESS_PERSPECTIVE_VALUES, 'accessPerspective')

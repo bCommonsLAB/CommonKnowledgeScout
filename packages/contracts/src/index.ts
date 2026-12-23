@@ -24,7 +24,7 @@ export {
 export type { StorageCapabilityInfo, StorageCapabilities } from './storage-capabilities'
 export { supportsCapabilities } from './storage-capabilities'
 
-export type { LlmModelDto } from './llm-model'
+export { waehleFragenModell, type LlmModelDto } from './llm-model'
 export { STORY_BELEG_ZEIGEN_EVENT, STORY_UEBERSICHT_ZEIGEN_EVENT, type StoryBelegZeigenDetail } from './story-events'
 export type { UserInfoDto, UserInfoEmailDto } from './user-info'
 
