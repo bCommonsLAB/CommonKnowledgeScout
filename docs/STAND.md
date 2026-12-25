@@ -1105,6 +1105,10 @@ nicht vermerkt, außer wo genannt):
   Antwort, die Antwort ohne Regelsatz heißt „Zusammenfassung" und ist
   vorausgewählt; `frage_stellen` nimmt `regelsatz`. Regel in
   `contracts/chat-contracts.md` und `contracts/website-landingpage.md`.
+- **Weiche vor der ersten Antwort** (25.12.): Die erste Frage wartet, bis der
+  Besucher die Art der Antwort auf einer Karte mit Erklärung gewählt hat; das
+  i-Symbol zeigt den Prompt schon vorher (`prompt-vorschau`). Regel in
+  `contracts/website-landingpage.md`.
 - **Prompt-Info an jeder Antwort** (01./02.12.): ein i-Symbol unter den
   Reitern zeigt, wie die Anfrage an das Sprachmodell aufgebaut ist. Seit
   02.12. als Rekonstruktion aus den Einstellungen der Antwort

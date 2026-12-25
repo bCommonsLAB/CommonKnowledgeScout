@@ -297,7 +297,13 @@ Komponenten sollen vorzugsweise via API-Routen kommunizieren.
   Middleware-Ausnahme fuer anonyme Besucher eingetragen
   (`isChatQueryPromptPath`, nur GET). Ohne `cacheParams` oder bei der
   Themenuebersicht: `{ status: 'fehlt' }` — eine Auskunft.
-- Tests: `tests/unit/chat/prompt-rekonstruktion.test.ts`,
+- **Vor der Frage** (Owner 25.12.2026, i-Symbol an der Weiche):
+  `POST /api/chat/<id>/prompt-vorschau` mit Adresse und Koerper des Streams
+  (`promptVorschauAdresse`). Ruft kein Sprachmodell, speichert nichts. Stream
+  und Vorschau loesen die Einstellungen mit DERSELBEN Funktion auf
+  (`src/lib/chat/einstellungen-aus-adresse.ts`) — keine zweite Fassung.
+- Tests: `tests/unit/api/prompt-vorschau-route.test.ts`,
+  `tests/unit/chat/prompt-rekonstruktion.test.ts`,
   `tests/unit/api/query-prompt-route.test.ts`,
   `tests/unit/middleware/gast-routen.test.ts`.
 

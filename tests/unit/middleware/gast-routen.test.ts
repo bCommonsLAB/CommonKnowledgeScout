@@ -111,4 +111,9 @@ describe('Middleware: Prompt-Info ohne Konto lesbar', () => {
     expect(quelle).toMatch(/req\.method === 'GET' && \(isChatApiPath \|\| isChatQueriesPath \|\| isChatQueryPromptPath\)/)
     expect(quelle).toMatch(/req\.method === 'DELETE' && isChatQueriesPath\)/)
   })
+
+  it('die Vorschau vor der Frage ist nur als POST offen', () => {
+    expect(quelle).toMatch(/req\.method === 'POST' && \(isChatStreamPath \|\| isChatPromptVorschauPath\)/)
+    expect(quelle).toContain(String.raw`/^\/api\/chat\/[^/]+\/prompt-vorschau$/`)
+  })
 })

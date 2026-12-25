@@ -36,6 +36,7 @@ import { eigenesLogFuerCacheTreffer } from '@/lib/chat/cache-treffer-log'
 import { buildCacheHashParams } from '@/lib/chat/utils/cache-hash-builder'
 import { createCacheHash } from '@/lib/chat/utils/cache-key-utils'
 import { loeseAntwortregelnAuf, waehleAntwortregeln } from '@/lib/chat/antwortregeln'
+import { einstellungenAusAdresse, regelsatzAusAdresse } from '@/lib/chat/einstellungen-aus-adresse'
 import { facettenKontextFuerCache } from '@/lib/chat/quellen-kontext'
 import { appendRetrievalStep } from '@/lib/logging/query-logger'
 import { runChatOrchestrated } from '@/lib/chat/orchestrator'
@@ -52,12 +53,8 @@ import { createChat, touchChat, getChatById, updateChatTitle } from '@/lib/db/ch
 import {
   ANSWER_LENGTH_ZOD_ENUM,
   TARGET_LANGUAGE_ZOD_ENUM,
-  isValidTargetLanguage,
-  isValidSocialContext,
   normalizeCharacterToArray,
   normalizeAccessPerspectiveToArray,
-  parseCharacterFromUrlParam,
-  parseAccessPerspectiveFromUrlParam,
   characterArrayToString,
   accessPerspectiveArrayToString,
   resolveTargetLanguage,
@@ -110,8 +107,7 @@ export async function POST(
   // Regelsatz der Website-Sektion (Owner 09.11.2026): `?rules=<name>` waehlt einen
   // benannten Regelsatz statt `antwortregeln`. Ein unbekannter Name ist ein 400 VOR
   // dem Stream — die Sektion nennt etwas, das die Library nicht hat (no-silent-fallbacks).
-  const regelsatzParam = new URL(request.url).searchParams.get('rules')
-  const regelsatz = regelsatzParam && regelsatzParam.trim() ? regelsatzParam.trim() : undefined
+  const regelsatz = regelsatzAusAdresse(new URL(request.url).searchParams)
   if (regelsatz) {
     const vorab = await loadLibraryChatContext((await currentUser())?.emailAddresses?.[0]?.emailAddress || '', libraryId)
     if (!vorab) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
@@ -326,11 +322,6 @@ export async function POST(
         const uiLocale = getLocale(undefined, cookieLocale, acceptLanguage)
         
         // Chat-Config bestimmen
-        const targetLanguageParam = parsedUrl.searchParams.get('targetLanguage')
-        const characterParam = parsedUrl.searchParams.get('character')
-        const accessPerspectiveParam = parsedUrl.searchParams.get('accessPerspective')
-        const socialContextParam = parsedUrl.searchParams.get('socialContext')
-        const genderInclusiveParam = parsedUrl.searchParams.get('genderInclusive')
         // Ausweich-Modell (01.12.2026): Ein in der Liste abgeschaltetes Modell wird VOR dem
         // Cache-Hash durch die Vorgabe ersetzt — geloggt und am Schritt `llm_start` gemeldet.
         const llmModelGewuenscht = parsedUrl.searchParams.get('llmModel')?.trim() || null
@@ -344,32 +335,8 @@ export async function POST(
             ? llmModelParam.trim()
             : undefined
         
-        // Parse character Parameter aus URL (komma-separierter String → Character[] Array)
-        const effectiveCharacter = parseCharacterFromUrlParam(characterParam)
-        // Parse accessPerspective Parameter aus URL (komma-separierter String → AccessPerspective[] Array)
-        const effectiveAccessPerspective = parseAccessPerspectiveFromUrlParam(accessPerspectiveParam)
-        
-        const effectiveTargetLanguage = isValidTargetLanguage(targetLanguageParam)
-          ? targetLanguageParam
-          : ctx.chat.targetLanguage
-        
-        const effectiveChatConfig = {
-          ...ctx.chat,
-          // Regelsatz der Website-Sektion (`?rules=<name>`, oben geprüft): der Orchestrator
-          // liest `chatConfig.antwortregeln` — hier steht deshalb der gewählte Text.
-          antwortregeln: waehleAntwortregeln(ctx.chat, regelsatz),
-          targetLanguage: effectiveTargetLanguage,
-          character: effectiveCharacter ?? normalizeCharacterToArray(ctx.chat.character),
-          accessPerspective: effectiveAccessPerspective ?? normalizeAccessPerspectiveToArray(ctx.chat.accessPerspective),
-          socialContext: isValidSocialContext(socialContextParam)
-            ? socialContextParam
-            : ctx.chat.socialContext,
-          genderInclusive: genderInclusiveParam === 'true' 
-            ? true 
-            : genderInclusiveParam === 'false'
-            ? false
-            : ctx.chat.genderInclusive ?? false,
-        }
+        // Sprache, Perspektive und Regelsatz (`?rules=<name>`, oben geprüft) — dieselbe Auflösung wie die Prompt-Vorschau.
+        const effectiveChatConfig = einstellungenAusAdresse(parsedUrl.searchParams, ctx.chat)
 
         // Antwortregeln (m2) einmal auflösen: gehen in den Cache-Hash (geänderte
         // Regeln = andere Antwort) und über chatConfig in den Prompt. Mit `?rules=<name>`
@@ -379,10 +346,8 @@ export async function POST(
         const facettenKontext = facettenKontextFuerCache(facetDefs)
 
         console.log('[Chat API] effectiveChatConfig bestimmt:', {
-          targetLanguageParam,
-          effectiveTargetLanguage,
+          targetLanguageParam: parsedUrl.searchParams.get('targetLanguage'),
           ctxChatTargetLanguage: ctx.chat.targetLanguage,
-          isValidTargetLanguage: isValidTargetLanguage(targetLanguageParam),
           effectiveChatConfigTargetLanguage: effectiveChatConfig.targetLanguage,
           uiLocale,
         })

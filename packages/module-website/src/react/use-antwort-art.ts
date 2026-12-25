@@ -36,6 +36,10 @@ export interface AntwortArtStand {
   wahl: AntwortArtWahl | undefined
   /** Fuer die Reiter am Anfang der Antwort; `null` ohne Regelsatz mit Bezeichnung. */
   reiter: AntwortArtReiter | null
+  /** Hat der Besucher schon gewaehlt? Vorher fragt die Weiche (`use-story-weiche.ts`). */
+  gewaehlt: boolean
+  /** Art waehlen, ohne eine sichtbare Frage neu zu stellen. */
+  waehlen: (name: string | null) => void
 }
 
 export function useAntwortArt(arten: readonly AntwortArt[] | undefined, libraryId: string, rules: string | undefined): AntwortArtStand {
@@ -65,6 +69,8 @@ export function useAntwortArt(arten: readonly AntwortArt[] | undefined, libraryI
             onWahl: (name) => { waehlen(name); neuStellen((n) => n + 1) },
           }
         : null,
+      gewaehlt: hatWahl,
+      waehlen,
     }
-  }, [t, optionen, aktuell, arten, waehlen, neuStellen])
+  }, [t, optionen, aktuell, arten, hatWahl, waehlen, neuStellen])
 }

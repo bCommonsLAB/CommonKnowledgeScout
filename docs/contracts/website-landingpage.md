@@ -352,7 +352,14 @@ importiert kein `@commonux/*`.
   der Konfiguration. VORAUSGEWAEHLT ist mit Auswahl IMMER die
   Zusammenfassung: `rules=<name>` der Sektion wirkt dann nicht mehr
   (`seite_pruefen` warnt) und gilt nur noch in Libraries OHNE Regelsatz mit
-  Bezeichnung. Die geltende Art ist markiert, ihre Erklaerung steht klein
+  Bezeichnung. VOR der ersten Antwort waehlt
+  der Besucher an der WEICHE (Owner 25.12.2026, `use-story-weiche.ts`,
+  `website-story-weiche.tsx`): Die erste Frage der Sitzung wartet, je Art
+  steht eine Karte mit Name, Erklaerung und i-Symbol da, ein Klick waehlt und
+  fragt. Keine Weiche ohne waehlbare Art, nach einer Wahl oder wenn die
+  Sitzung schon eine Frage hat. Bilder tragen die Karten nur, wenn jede Art
+  einen Namen mit fester Bedeutung hat (ohne Regelsatz, `einladung`).
+  An der Antwort ist die geltende Art markiert, ihre Erklaerung steht klein
   unter den Reitern (der Tooltip allein ist auf dem Telefon nicht
   erreichbar); ein Tipp auf einen anderen Reiter stellt die sichtbare Frage
   sofort in dieser Art neu. Hinter der Erklaerung steht ein i-Symbol

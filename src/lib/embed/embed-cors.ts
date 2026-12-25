@@ -84,6 +84,11 @@ export const EMBED_READ_ROUTES: readonly EmbedReadRoute[] = [
     methods: ['POST'],
     pattern: /^\/api\/chat\/[^/]+\/stream$/,
   },
+  {
+    zweck: 'Startseite: Prompt-Vorschau an der Weiche — nur lesend; POST wegen des Fragetexts im Body',
+    methods: ['POST'],
+    pattern: /^\/api\/chat\/[^/]+\/prompt-vorschau$/,
+  },
 ]
 
 /**

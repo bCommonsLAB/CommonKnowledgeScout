@@ -133,7 +133,7 @@ export function WebsiteStoryKonversation(p: WebsiteStoryKonversationProps) {
     (a: Nachricht) => {
       if (!artReiter) return null
       // Prompt-Info (01.12.2026): der an das Modell gesendete Text zu dieser Antwort.
-      const info = a.queryId ? <StoryPromptInfo instanz={instanz} libraryId={p.libraryId} queryId={a.queryId} headers={Object.keys(s.sessionHeaders).length > 0 ? (s.sessionHeaders as Record<string, string>) : undefined} /> : undefined
+      const info = a.queryId ? <StoryPromptInfo instanz={instanz} libraryId={p.libraryId} quelle={{ art: 'antwort', queryId: a.queryId }} headers={Object.keys(s.sessionHeaders).length > 0 ? (s.sessionHeaders as Record<string, string>) : undefined} /> : undefined
       return <StoryArtReiter reiter={artReiter} gesperrt={s.k.laeuft} info={info} />
     },
     [artReiter, s.k.laeuft, s.sessionHeaders, instanz, p.libraryId],
