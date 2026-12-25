@@ -342,9 +342,7 @@ export function PublicForm() {
 
     if (user?.primaryEmailAddress?.emailAddress) {
       try {
-        const librariesResponse = await fetch(
-          `/api/libraries?email=${encodeURIComponent(user.primaryEmailAddress.emailAddress)}`,
-        )
+        const librariesResponse = await fetch('/api/libraries')
         if (librariesResponse.ok) {
           const updatedLibraries = await librariesResponse.json()
           if (Array.isArray(updatedLibraries)) {

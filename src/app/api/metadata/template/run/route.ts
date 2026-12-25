@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuth, currentUser } from '@/lib/auth/server';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import { LibraryService } from '@/lib/services/library-service';
-import { StorageFactory } from '@/lib/storage/storage-factory';
+import { getServerProvider } from '@/lib/storage/server-provider';
 
 function stripFrontmatter(markdown: string): string {
   const fm = /^---\n([\s\S]*?)\n---\n?/;
@@ -28,9 +28,7 @@ export async function POST(request: NextRequest) {
     if (!lib) return NextResponse.json({ error: 'Library nicht gefunden' }, { status: 404 });
 
     let markdown = '';
-    const factory = StorageFactory.getInstance();
-    factory.setLibraries([{ id: lib.id, label: lib.label, type: lib.type, path: lib.path, isEnabled: lib.isEnabled, config: (lib.config as unknown as Record<string, unknown>) || {} }]);
-    const provider = await factory.getProvider(lib.id);
+    const provider = await getServerProvider(userEmail, lib.id);
     const bin = await provider.getBinary(fileId);
     markdown = await bin.blob.text();
 
