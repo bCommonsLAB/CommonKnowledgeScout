@@ -224,6 +224,11 @@ export async function POST(request: NextRequest) {
     if (existingLibrary?.storageConnectionId && libraryData.storageConnectionId === undefined) {
       libraryData.storageConnectionId = existingLibrary.storageConnectionId;
     }
+    // Dasselbe fuer die Transkript-Ablage: Die Client-Sicht traegt sie nicht auf
+    // oberster Ebene, das Speichern hat sie sonst entfernt (Befund 26.12.2026).
+    if (existingLibrary?.transcription && libraryData.transcription === undefined) {
+      libraryData.transcription = existingLibrary.transcription;
+    }
 
     // Bei Updates: Existierende Config-Felder bewahren, die nicht im Request enthalten sind.
     // Verhindert, dass z.B. nextcloud-Credentials gelöscht werden, wenn das allgemeine

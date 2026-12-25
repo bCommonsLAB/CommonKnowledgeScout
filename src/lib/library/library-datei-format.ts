@@ -36,7 +36,8 @@ export interface LibraryDateiInhalt {
   label: string
   icon?: string
   isEnabled: boolean
-  transcription: Library['transcription']
+  /** Fehlt bei Libraries, die das Feld nie bekommen haben (Befund 26.12.2026). */
+  transcription?: Library['transcription']
   config: StorageConfig
 }
 
@@ -101,7 +102,7 @@ export function baueLibraryDatei(library: Library, jetzt: Date = new Date()): Li
       label: library.label,
       ...(library.icon ? { icon: library.icon } : {}),
       isEnabled: library.isEnabled,
-      transcription: library.transcription,
+      ...(library.transcription === undefined ? {} : { transcription: library.transcription }),
       config,
     },
   }
@@ -140,7 +141,7 @@ export function leseLibraryDateiText(text: string): LibraryDatei {
   if (typeof lib.id !== 'string' || lib.id.trim() === '') throw new LibraryDateiFehler('Library-Datei: library.id fehlt')
   if (typeof lib.label !== 'string' || lib.label.trim() === '') throw new LibraryDateiFehler('Library-Datei: library.label fehlt')
   if (typeof lib.isEnabled !== 'boolean') throw new LibraryDateiFehler('Library-Datei: library.isEnabled ist kein Wahrheitswert')
-  if (lib.transcription !== 'shadowTwin' && lib.transcription !== 'db') {
+  if (lib.transcription !== undefined && lib.transcription !== 'shadowTwin' && lib.transcription !== 'db') {
     throw new LibraryDateiFehler(`Library-Datei: library.transcription "${String(lib.transcription)}" ist unbekannt`)
   }
   if (lib.icon !== undefined && typeof lib.icon !== 'string') throw new LibraryDateiFehler('Library-Datei: library.icon ist kein Text')

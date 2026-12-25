@@ -51,7 +51,7 @@ kennen.
 | `library.label` | Text | ja | Name der Library. |
 | `library.icon` | Text | nein | Symbol. |
 | `library.isEnabled` | Wahrheitswert | ja | Library ist eingeschaltet. |
-| `library.transcription` | `shadowTwin` \| `db` | ja | Ablage der Transkripte. |
+| `library.transcription` | `shadowTwin` \| `db` | nein | Ablage der Transkripte. Fehlt, wenn die Library das Feld nicht führt; beim Übernehmen bleibt dann der Wert der Instanz. Ein anderer Wert ist ein Fehler. |
 | `library.config` | Objekt | ja | Einstellungen der Library, siehe §3. |
 
 ## §3 `library.config`
