@@ -6,13 +6,17 @@
  * Einladung je Eintrag) oder als „Zusammenfassung" — die Standard-Antwort ohne Regelsatz,
  * die ueberall gleich heisst. Zur Wahl stehen nur Regelsaetze MIT Bezeichnung
  * (`antwortArtenAus` in `@ks/contracts`); der Gastgeber reicht den Abschnitt nur herein, wenn es
- * mindestens einen gibt. Muster: `antwort-laenge-abschnitt.tsx`.
+ * mindestens einen gibt.
+ *
+ * Je Art eine Zeile mit Name und Erklaerung (Owner 26.12.2026) statt Plaketten mit Tooltip: Der Name
+ * allein sagt niemandem, was er bekommt, und den Tooltip gibt es auf dem Telefon nicht.
  */
 
 import { LayoutList } from 'lucide-react'
 import { useTranslation } from '@ks/i18n/react'
 import type { AntwortArt } from '@ks/contracts'
-import { Abschnitt, PlakettenWahl } from './abschnitt'
+import { cn } from '@ks/util'
+import { Abschnitt } from './abschnitt'
 
 /** Gewaehlte Art und der Weg, sie zu aendern (wirksam beim Speichern des Dialogs). */
 export interface AntwortArtWahl {
@@ -23,23 +27,37 @@ export interface AntwortArtWahl {
   onWahl: (name: string | null) => void
 }
 
-/** Schluessel der Zusammenfassung (Standard-Antwort, steht zuerst) in der Plaketten-Wahl; als Regelsatz-Name nicht zulaessig (leer). */
-const UEBERSICHT = ''
-
 export function AntwortArtAbschnitt({ wert, arten, onWahl }: AntwortArtWahl) {
   const { t } = useTranslation()
-  const nachName = new Map(arten.map((a) => [a.name, a]))
-  const uebersicht = t('chat.perspectivePage.answerKindOverview')
+  // Die Zusammenfassung (Standard-Antwort, ohne Regelsatz) steht immer zuerst.
+  const zeilen: Array<{ name: string | null; label: string; description?: string }> = [
+    { name: null, label: t('chat.perspectivePage.answerKindOverview'), description: t('chat.perspectivePage.answerKindOverviewTooltip') },
+    ...arten,
+  ]
   return (
     <Abschnitt symbol={LayoutList} titel={t('chat.perspectivePage.answerKindSectionTitle')} hilfe={t('chat.perspectivePage.answerKindSectionHelp')}>
-      <div data-perspektive-antwortart>
-        <PlakettenWahl
-          werte={[UEBERSICHT, ...arten.map((a) => a.name)]}
-          label={(v) => nachName.get(v)?.label ?? uebersicht}
-          tooltip={(v) => (v === UEBERSICHT ? t('chat.perspectivePage.answerKindOverviewTooltip') : nachName.get(v)?.description ?? nachName.get(v)?.label ?? v)}
-          gewaehlt={(v) => v === (wert ?? UEBERSICHT)}
-          onWahl={(v) => onWahl(v === UEBERSICHT ? null : v)}
-        />
+      <div className="space-y-1.5" data-perspektive-antwortart>
+        {zeilen.map((z) => {
+          const an = z.name === wert
+          return (
+            <button
+              key={z.name ?? ''}
+              type="button"
+              aria-pressed={an}
+              onClick={() => onWahl(z.name)}
+              className={cn(
+                'flex min-h-11 w-full items-start gap-2.5 rounded-md border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                an ? 'border-primary bg-primary/5' : 'hover:bg-muted/50',
+              )}
+            >
+              <span aria-hidden="true" className={cn('mt-0.5 h-4 w-4 shrink-0 rounded-full', an ? 'border-[5px] border-primary' : 'border border-muted-foreground/50')} />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{z.label}</span>
+                {z.description && <span className="block text-xs leading-snug text-muted-foreground">{z.description}</span>}
+              </span>
+            </button>
+          )
+        })}
       </div>
     </Abschnitt>
   )

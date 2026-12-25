@@ -359,10 +359,10 @@ importiert kein `@commonux/*`.
   fragt. Keine Weiche ohne waehlbare Art, nach einer Wahl oder wenn die
   Sitzung schon eine Frage hat. Bilder tragen die Karten nur, wenn jede Art
   einen Namen mit fester Bedeutung hat (ohne Regelsatz, `einladung`).
-  An der Antwort ist die geltende Art markiert, ihre Erklaerung steht klein
-  unter den Reitern (der Tooltip allein ist auf dem Telefon nicht
-  erreichbar); ein Tipp auf einen anderen Reiter stellt die sichtbare Frage
-  sofort in dieser Art neu. Hinter der Erklaerung steht ein i-Symbol
+  An der Antwort ist die geltende Art markiert; unter JEDEM Reiter steht seine
+  Erklaerung (Owner 26.12.2026), auf dem Telefon nur die der geltenden Art;
+  ein Tipp auf einen anderen Reiter stellt die sichtbare Frage
+  sofort in dieser Art neu. Neben dem geltenden Reiter steht ein i-Symbol
   (Prompt-Info, Owner 01.12.2026, `website-story-prompt-info.tsx`): Ein Tipp
   oeffnet ein Fenster, das zeigt, wie die Frage an das Sprachmodell
   formuliert ist — nur eine Ueberschrift und darunter EIN Text zum Scrollen
@@ -370,7 +370,7 @@ importiert kein `@commonux/*`.
   kursiv benannt), ohne Zwischenueberschriften, Erklaerung im Kopf oder
   Modellnamen; geladen wird erst beim Oeffnen (`chat-contracts.md`,
   „Prompt-Info"). Dieselbe Wahl steht im Dialog „Antworten
-  anpassen" (Abschnitt „Art der Antwort", wirksam mit dem Speichern). Jede
+  anpassen" (Abschnitt „Art der Antwort", je Art eine Zeile mit Erklaerung, wirksam mit dem Speichern). Jede
   Aenderung stellt die sichtbare Frage neu (`useNeuStellen`, wie Sprache und
   Laenge). Die Reiter-Zeile bricht nie um; bei vielen oder langen
   Bezeichnungen laeuft sie nach rechts aus und laesst sich wischen —

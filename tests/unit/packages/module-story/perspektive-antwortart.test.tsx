@@ -39,6 +39,9 @@ describe('PerspektiveDialog: Art der Antwort', () => {
     expect(screen.getByText('chat.perspectivePage.answerKindSectionTitle')).toBeTruthy()
     expect(gedrueckt('Einladung zu den Sitzungen')).toBe('true')
     expect(gedrueckt(UEBERSICHT)).toBe('false')
+    // Die Erklaerung steht sichtbar in der Zeile, nicht nur im Tooltip.
+    expect(screen.getByText('Ein Absatz je Sitzung.').closest('button')).toBe(screen.getByText('Einladung zu den Sitzungen').closest('button'))
+    expect(screen.getByText('chat.perspectivePage.answerKindOverviewTooltip')).toBeTruthy()
   })
 
   it('ohne Regelsatz ist die Uebersicht markiert; eine Vorgabe ohne Bezeichnung markiert nichts', () => {

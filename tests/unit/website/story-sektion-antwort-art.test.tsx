@@ -175,6 +175,12 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     expect(container.querySelector('[data-story-art-beschreibung]')).toBeNull()
   })
 
+  it('jeder Reiter traegt seine Erklaerung, auch der nicht gewaehlte', () => {
+    zustand.nachrichten = paar
+    const { container } = aufbau('', { antwortArten: [EINLADUNG, KURZ] })
+    expect(reiter(container).map((r) => document.getElementById(r.getAttribute('aria-describedby') ?? '')?.textContent)).toEqual([`${UEBERSICHT}Tooltip`, 'Ein Absatz je Sitzung.', undefined])
+  })
+
   it('am Ende der Antwort steht nur der Knopf „neu generieren", kein zweiter', () => {
     zustand.nachrichten = paar
     const { container } = aufbau('', { antwortArten: [EINLADUNG] })
@@ -183,11 +189,11 @@ describe('Fragen-Sektion: Art der Antwort', () => {
   })
 
   // Owner 01.12.2026: Transparenz — der an das Sprachmodell gesendete Text, einen Tipp entfernt.
-  it('Prompt-Info: das i-Symbol steht hinter der Erklaerung; das Fenster zeigt nur Ueberschrift und einen Text, Quellen und Technik kursiv benannt', async () => {
+  it('Prompt-Info: das i-Symbol steht neben dem geltenden Reiter; das Fenster zeigt nur Ueberschrift und einen Text, Quellen und Technik kursiv benannt', async () => {
     zustand.nachrichten = paar
     const { container } = aufbau('', { antwortArten: [EINLADUNG] })
     const knopf = container.querySelector('[data-antwort] [data-story-prompt-info]') as HTMLButtonElement
-    expect(knopf.previousElementSibling?.getAttribute('data-story-art-beschreibung')).not.toBeNull()
+    expect(knopf.closest('[role="presentation"]')?.querySelector('[role="tab"]')?.getAttribute('aria-selected')).toBe('true')
     // Geladen wird erst beim Oeffnen.
     expect(abrufe.some((a) => a.endsWith('/prompt'))).toBe(false)
     fireEvent.click(knopf)
