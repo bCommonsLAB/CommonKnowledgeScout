@@ -80,13 +80,18 @@ const TEPPICH_ZONE = "[&_[data-story-karten-modus]]:min-h-[var(--teppich-platz,0
  * (ein Uebergang der Deckkraft greift bei frisch eingehaengten Elementen nicht).
  */
 const ANTWORT_EIN = "@keyframes ks-antwort-ein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}"
-const ANTWORT_SICHTBAR = "[&_[data-antwort]]:[animation:ks-antwort-ein_1400ms_ease_both] [&_[data-story-karten]]:[animation:ks-antwort-ein_1400ms_ease_500ms_both] [&_[data-story-fruehere-fragen]]:[animation:ks-antwort-ein_1400ms_ease_500ms_both]"
+const ANTWORT_SICHTBAR = "[&_[data-story-antwort-kopf]]:[animation:ks-antwort-ein_1400ms_ease_both] [&_[data-antwort]]:[animation:ks-antwort-ein_1400ms_ease_both] [&_[data-story-karten]]:[animation:ks-antwort-ein_1400ms_ease_500ms_both] [&_[data-story-fruehere-fragen]]:[animation:ks-antwort-ein_1400ms_ease_500ms_both]"
 /**
  * Erkunden (Owner 23.11.2026: „der Graph beginnt erst ab der Frage, was drueber ist, kann stehen
  * bleiben"): nur die Zone der Antwort weicht; gibt es noch keine, der ganze Vordergrund.
  */
 const ERKUNDEN = "[&_[data-story-karten-modus]]:invisible [&:not(:has([data-story-karten-modus]))]:invisible"
-const ANTWORT_VERBORGEN = "[&_[data-antwort]]:pointer-events-none [&_[data-antwort]]:opacity-0 [&_[data-antwort-laeuft]]:opacity-0 [&_[data-story-karten]]:pointer-events-none [&_[data-story-karten]]:opacity-0 [&_[data-story-fruehere-fragen]]:opacity-0"
+/**
+ * Solange die Animation laeuft — auch noch, wenn der Server schon fertig ist und die Belege landen —
+ * bleibt JEDER Teil der Antwort verborgen, auch der Kopf „Antwort auf …" (Owner 25.12.2026: er
+ * ueberlagerte die Botschaft der Wolke). `invisible` am Kopf, damit sein X keinen Fokus bekommt.
+ */
+const ANTWORT_VERBORGEN = "[&_[data-story-antwort-kopf]]:invisible [&_[data-antwort]]:pointer-events-none [&_[data-antwort]]:opacity-0 [&_[data-antwort-laeuft]]:opacity-0 [&_[data-story-karten]]:pointer-events-none [&_[data-story-karten]]:opacity-0 [&_[data-story-fruehere-fragen]]:opacity-0"
 
 export function WebsiteStorySektionRahmen({
   section,
