@@ -3,15 +3,19 @@
  *
  * GET /api/library/[libraryId]/shadow-twins/[sourceId]
  *   Gibt alle Artefakte (alle Sprachen, alle Templates) als flache Liste zurueck.
+ *   Recht: Zugang zur Library.
  *
  * DELETE /api/library/[libraryId]/shadow-twins/[sourceId]
  *   Ohne Query-Parameter: Loescht ALLE Artefakte fuer diese Quelldatei.
  *   Mit ?kind=transcript&lang=de: Loescht nur das spezifische Artefakt.
  *     Loescht sowohl aus MongoDB als auch aus dem Storage (Filesystem/Nextdrive).
+ *   Recht: Owner und Co-Creators.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { currentUser } from '@/lib/auth/server'
+import { sitzungsPerson } from '@/lib/auth/sitzungs-email'
+import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
+import { LibraryService } from '@/lib/services/library-service'
 import {
   deleteShadowTwinBySourceId,
   deleteShadowTwinArtifact,
@@ -42,14 +46,19 @@ export async function GET(
   context: RouteParams
 ): Promise<NextResponse> {
   try {
-    const user = await currentUser()
-    if (!user?.emailAddresses?.[0]?.emailAddress) {
+    const { email: userEmail } = await sitzungsPerson()
+    if (!userEmail) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const { libraryId, sourceId } = await context.params
     if (!libraryId || !sourceId) {
       return NextResponse.json({ error: 'libraryId und sourceId sind erforderlich' }, { status: 400 })
+    }
+
+    // Zugang zur Library: dieselbe Regel wie die uebrigen Twin-Routen (Besitz, Mitglied, Lesefreigabe).
+    if (!(await LibraryService.getInstance().getLibrary(userEmail, libraryId))) {
+      return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
     }
 
     const decodedSourceId = decodeURIComponent(sourceId)
@@ -124,8 +133,7 @@ export async function DELETE(
   context: RouteParams
 ): Promise<NextResponse> {
   try {
-    const user = await currentUser()
-    const userEmail = user?.emailAddresses?.[0]?.emailAddress
+    const { email: userEmail } = await sitzungsPerson()
     if (!userEmail) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -137,6 +145,14 @@ export async function DELETE(
         { error: 'libraryId und sourceId sind erforderlich' },
         { status: 400 }
       )
+    }
+
+    // Zugang zur Library: dieselbe Regel wie die uebrigen Twin-Routen (Besitz, Mitglied, Lesefreigabe).
+    if (!(await LibraryService.getInstance().getLibrary(userEmail, libraryId))) {
+      return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+    }
+    if (!(await isCoCreatorOrOwner(libraryId, userEmail))) {
+      return NextResponse.json({ error: 'Artefakte löschen dürfen nur Owner und Co-Creators' }, { status: 403 })
     }
 
     const decodedSourceId = decodeURIComponent(sourceId)

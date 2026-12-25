@@ -179,10 +179,14 @@ export function ArtifactInfoPanel(props: ArtifactInfoPanelProps) {
       const sourceId = props.sourceFile.id
 
       // 1. Alle Shadow-Twin-Artefakte aus MongoDB loeschen
-      await fetch(
+      const res = await fetch(
         `/api/library/${encodeURIComponent(props.libraryId)}/shadow-twins/${encodeURIComponent(sourceId)}`,
         { method: "DELETE" }
       )
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({})) as { error?: string }
+        throw new Error(json.error || `HTTP ${res.status}`)
+      }
 
       // 2. Ingestion-Daten loeschen
       try {
