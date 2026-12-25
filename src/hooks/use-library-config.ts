@@ -8,23 +8,8 @@
 import { useEffect, useState } from 'react'
 import { useLibraries } from '@ks/shell/react'
 import { characterArrayToString } from '@/lib/chat/constants'
-import { antwortArtenAus, type AntwortArt } from '@ks/contracts'
-
-/**
- * Helper: Liest Locale aus Cookie (client-seitig)
- */
-function getLocaleFromAtom(): string {
-  if (typeof window === 'undefined') return 'en'
-  try {
-    const cookieValue = document.cookie
-      .split('; ')
-      .find(row => row.startsWith('locale='))
-      ?.split('=')[1]
-    return cookieValue || 'en'
-  } catch {
-    return 'en'
-  }
-}
+import { antwortArtenAus, pickLocalized, type AntwortArt } from '@ks/contracts'
+import { useTranslation } from '@ks/i18n/react'
 
 interface ChatConfigResponse {
   library: { id: string; label: string }
@@ -67,6 +52,7 @@ interface UseLibraryConfigResult {
  */
 export function useLibraryConfig(libraryId: string): UseLibraryConfigResult {
   const libraries = useLibraries()
+  const { locale } = useTranslation()
   const [cfg, setCfg] = useState<ChatConfigResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -91,6 +77,13 @@ export function useLibraryConfig(libraryId: string): UseLibraryConfigResult {
       // Prüfe zuerst im State
       const libraryFromState = libraries.find(lib => lib.id === libraryId)
       if (libraryFromState?.config?.chat) {
+        // Der State traegt die Rohform mit allen Fassungen; wie die Config-Route hier die der
+        // Oberflaechensprache waehlen (ADR 0014, Befund 26.12.2026: deutsche Seite, englische Karte).
+        const { chat } = libraryFromState.config
+        const texte = pickLocalized(
+          { placeholder: chat.placeholder, maxCharsWarningMessage: chat.maxCharsWarningMessage, footerText: chat.footerText, localized: chat.localized },
+          locale,
+        )
         // Konvertiere zu ChatConfigResponse Format
         const configFromState: ChatConfigResponse = {
           library: { 
@@ -105,12 +98,12 @@ export function useLibraryConfig(libraryId: string): UseLibraryConfigResult {
               }
             : undefined,
           // Wie die Config-Route: nur Name, Bezeichnung und Erklaerung der Regelsaetze.
-          antwortArten: antwortArtenAus(libraryFromState.config.chat?.antwortregelnVarianten),
+          antwortArten: antwortArtenAus(chat.antwortregelnVarianten, locale),
           config: {
-            placeholder: libraryFromState.config.chat?.placeholder,
+            placeholder: texte.placeholder,
             maxChars: libraryFromState.config.chat?.maxChars || 2000,
-            maxCharsWarningMessage: libraryFromState.config.chat?.maxCharsWarningMessage,
-            footerText: libraryFromState.config.chat?.footerText,
+            maxCharsWarningMessage: texte.maxCharsWarningMessage,
+            footerText: texte.footerText,
             companyLink: libraryFromState.config.chat?.companyLink,
             targetLanguage: libraryFromState.config.chat?.targetLanguage,
             // Konvertiere character Array zu String (mit Komma verbunden)
@@ -135,7 +128,6 @@ export function useLibraryConfig(libraryId: string): UseLibraryConfigResult {
 
       // Fallback: API-Call für nicht-öffentliche Libraries oder wenn nicht im State
       try {
-        const locale = getLocaleFromAtom()
         const res = await fetch(`/api/chat/${encodeURIComponent(libraryId)}/config`, {
           cache: 'no-store',
           headers: {
@@ -164,7 +156,7 @@ export function useLibraryConfig(libraryId: string): UseLibraryConfigResult {
     return () => {
       cancelled = true
     }
-  }, [libraryId, libraries])
+  }, [libraryId, libraries, locale])
 
   return { cfg, loading, error }
 }

@@ -15,7 +15,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Provider as JotaiProvider, createStore } from 'jotai'
 import type { InstanceApi } from '@ks/api-client'
-import { antwortArtenAus, type DocCardMeta } from '@ks/contracts'
+import { antwortArtenAus, pickLocalized, type DocCardMeta } from '@ks/contracts'
 import type { Locale } from '@ks/i18n'
 import { useTranslation } from '@ks/i18n/react'
 import { PortalContainerProvider, TooltipProvider } from '@ks/ui'
@@ -158,14 +158,16 @@ function useEmbedGastgeber(
   return useMemo(() => {
     if (library === null) return null
     const wahl = modell ? wahlFuerDialog(perspektive) : null
+    // Die oeffentliche Route liefert die Chat-Konfig mit allen Fassungen (ADR 0014).
+    const texte = pickLocalized(chat, locale)
     const story: WebsiteStoryGastgeber = {
       instanz,
       angemeldet: false,
       perspektive,
       eingabe: {
-        platzhalter: chat?.placeholder,
+        platzhalter: texte?.placeholder,
         maxZeichen: chat?.maxChars,
-        maxZeichenHinweis: chat?.maxCharsWarningMessage,
+        maxZeichenHinweis: texte?.maxCharsWarningMessage,
         laedt: modell === null,
         fehler: modell === '' ? t('story.modelMissing') : null,
       },
@@ -173,7 +175,7 @@ function useEmbedGastgeber(
         ? ({ offen, onOpenChange, antwortLaenge, antwortArt }) => <PerspektiveDialog open={offen} onOpenChange={onOpenChange} wert={wahl} onSpeichern={speichern} antwortLaenge={antwortLaenge} antwortArt={antwortArt} />
         : undefined,
       // Art der Antwort (01.12.2026): Regelsaetze mit Bezeichnung aus der oeffentlichen Chat-Konfig.
-      antwortArten: antwortArtenAus(chat?.antwortregelnVarianten),
+      antwortArten: antwortArtenAus(chat?.antwortregelnVarianten, locale),
       detail: ({ doc, page, onClose }) => (
         <EmbedSiteDetail library={library} doc={doc} page={page} onClose={onClose} navigation={navigation} zuerstContainer={zuerstContainer} portal={portal} instanz={instanz} perspektive={perspektive} />
       ),
@@ -181,5 +183,5 @@ function useEmbedGastgeber(
       teppich: teppichErlaubt && library.carpetEnabled === true,
     }
     return { libraryId: library.id, story }
-  }, [library, modell, perspektive, instanz, chat, t, speichern, navigation, zuerstContainer, portal, teppichErlaubt])
+  }, [library, modell, perspektive, instanz, chat, locale, t, speichern, navigation, zuerstContainer, portal, teppichErlaubt])
 }
