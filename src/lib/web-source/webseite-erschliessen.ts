@@ -23,6 +23,9 @@
  */
 
 import { enqueueSourceTranscribeJob } from '@/lib/external-jobs/enqueue-secretary-job'
+import { LibraryService } from '@/lib/services/library-service'
+import { schreibeMitUrheber } from '@/lib/urheberschaft/dateien'
+import { meldeEreignisse } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { ladeVideoCookies } from '@/lib/video-login/video-login-service'
 import { basisName, baueArtikelSammeldatei, verlinkteDateien } from './artikel-sammeldatei'
 import { resolveMediaViaSecretary, type ResolvedMedia } from './media-resolve'
@@ -110,6 +113,12 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
     untertitel: untertitelDatei && herkunft ? { datei: untertitelDatei, herkunft } : null,
   })
 
+  // Welle Z1: Alles hier Angelegte traegt die Person, die die Seite erschliesst.
+  const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)
+  if (!library) throw new Error(`Library nicht gefunden: ${libraryId} — nichts geschrieben`)
+  const lege = (datei: File) => schreibeMitUrheber({
+    library, userEmail, kanal: 'auftrag', datei, ordnerId: folderId, ersetzt: false, schreibe: (d) => provider.uploadFile(folderId, d),
+  })
   const geschrieben: Array<{ id: string; name: string }> = []
   let mediumErgebnis: WebseiteErschliessenResult['medium'] = null
   let coverErgebnis: WebseiteErschliessenResult['cover'] = null
@@ -118,20 +127,20 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
   try {
     let mediumItemId: string | null = null
     if ('datei' in medium && medienDatei) {
-      const item = await provider.uploadFile(folderId, new File([new Uint8Array(medium.datei.buffer)], medienDatei, { type: medium.datei.mimeType }))
+      const item = await lege(new File([new Uint8Array(medium.datei.buffer)], medienDatei, { type: medium.datei.mimeType }))
       geschrieben.push({ id: item.id, name: medienDatei })
       mediumItemId = item.id
     }
     if ('buffer' in cover && coverDatei) {
-      const item = await provider.uploadFile(folderId, new File([new Uint8Array(cover.buffer)], coverDatei, { type: cover.mimeType }))
+      const item = await lege(new File([new Uint8Array(cover.buffer)], coverDatei, { type: cover.mimeType }))
       geschrieben.push({ id: item.id, name: coverDatei })
       coverErgebnis = { sourceId: item.id, name: coverDatei, bytes: cover.buffer.length }
     }
     const untertitelItem = untertitel && untertitelDatei
-      ? await provider.uploadFile(folderId, new File([untertitelDateiInhalt(untertitel, url, abgerufenAm)], untertitelDatei, { type: 'text/plain' }))
+      ? await lege(new File([untertitelDateiInhalt(untertitel, url, abgerufenAm)], untertitelDatei, { type: 'text/plain' }))
       : null
     if (untertitelItem && untertitelDatei) geschrieben.push({ id: untertitelItem.id, name: untertitelDatei })
-    md = await provider.uploadFile(folderId, new File([markdown], dateiname, { type: 'text/markdown' }))
+    md = await lege(new File([markdown], dateiname, { type: 'text/markdown' }))
     geschrieben.push({ id: md.id, name: dateiname })
     if (untertitel && untertitelItem && untertitelDatei) {
       // Zuletzt, damit ein Fehler davor keinen Twin ohne Quelldatei hinterlaesst.
@@ -155,6 +164,7 @@ export async function webseiteErschliessen(input: WebseiteErschliessenInput): Pr
     for (const g of geschrieben) {
       try {
         await provider.deleteItem(g.id)
+        await meldeEreignisse({ libraryId, userEmail, kanal: 'auftrag' }, [{ aktion: 'geloescht', sourceId: g.id, name: g.name, ordnerId: folderId, typ: 'datei' }])
       } catch {
         nichtEntfernt.push(g.name)
       }

@@ -15,6 +15,9 @@
  * @module lib/submissions
  */
 
+import { felderDesUrhebers, urheberDerHandlung } from '@/lib/urheberschaft/bestimmen';
+import { schreibeMitUrheber } from '@/lib/urheberschaft/dateien';
+import { LibraryService } from '@/lib/services/library-service';
 import { NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { getPreferredUserEmail } from '@/lib/auth/user-email';
@@ -91,9 +94,21 @@ export async function performPromotion(id: string): Promise<NextResponse> {
         provider,
       });
 
+      // Welle Z1: Urheber ist, wer eingereicht hat — nicht, wer uebernimmt.
+      const library = await LibraryService.getInstance().getLibraryById(publishing.libraryId);
+      if (!library) throw new Error(`Promotion: Library nicht gefunden: ${publishing.libraryId}`);
+      const person = publishing.createdBy;
       const result = await promoteSubmission({
         submission: publishing,
-        provider,
+        provider: {
+          listItemsById: (id) => provider.listItemsById(id),
+          getItemById: (id) => provider.getItemById(id),
+          createFolder: (parentId, name) => provider.createFolder(parentId, name),
+          uploadFile: (ordnerId, datei) => schreibeMitUrheber({
+            library, userEmail: person, kanal: 'auftrag', datei, ordnerId, ersetzt: false, schreibe: (d) => provider.uploadFile(ordnerId, d),
+          }),
+        },
+        urheberFelder: felderDesUrhebers(await urheberDerHandlung(library, person)),
         upsertMarkdown: (userEmail, libraryId, fileId, fileName, markdown, meta) =>
           IngestionService.upsertMarkdown(userEmail, libraryId, fileId, fileName, markdown, meta),
         userEmail: email,

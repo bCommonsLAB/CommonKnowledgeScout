@@ -37,7 +37,7 @@ vi.mock('@/lib/submissions/promotion', () => ({ promoteSubmission: h.promoteSubm
 // Schwer-Imports von promote-actions (transcript-Shadow-Twin). Werden hier nie
 // aufgerufen (promoteSubmission ist gemockt) — nur Import-Schutz fuer den Test.
 vi.mock('@/lib/services/library-service', () => ({
-  LibraryService: { getInstance: () => ({ getLibraryById: vi.fn() }) },
+  LibraryService: { getInstance: () => ({ getLibraryById: async (id: string) => ({ id, type: 'local' }), findOwnerEmailForLibraryId: async () => 'owner@example.com' }) },
 }));
 vi.mock('@/lib/shadow-twin/shadow-twin-config', () => ({ getShadowTwinConfig: vi.fn() }));
 vi.mock('@/lib/shadow-twin/artifact-writer', () => ({ writeArtifact: vi.fn() }));
@@ -142,6 +142,8 @@ describe('promote', () => {
     expect(h.changeSubmissionStatus).toHaveBeenCalledTimes(2);
     expect(h.changeSubmissionStatus.mock.calls[0][1]).toMatchObject({ to: 'publishing', actor: 'rev@example.com' });
     expect(h.changeSubmissionStatus.mock.calls[1][1]).toMatchObject({ to: 'published', actor: 'rev@example.com' });
+    // Welle Z1: Urheber ist die einreichende Person, nicht die uebernehmende.
+    expect(h.promoteSubmission.mock.calls[0][0].urheberFelder.erstellt_von).toBe(ready.createdBy);
     // Die reine Logik bekommt die Submission im publishing-Status.
     expect(h.promoteSubmission.mock.calls[0][0].submission).toMatchObject({ status: 'publishing' });
   });

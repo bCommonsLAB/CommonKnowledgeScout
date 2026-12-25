@@ -12,6 +12,7 @@
  * @module mcp
  */
 
+import { meldeEreignisse } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { z } from 'zod'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -109,7 +110,10 @@ export function registerOrdnerTools(server: McpServer): void {
           assertKeinTwinOrdnerName(alterName, 'Twin-Ordner werden nie umbenannt — ihr Name gehoert zur Quelle (familie_umziehen)')
           assertKeinTwinOrdnerName(neuerName, 'normale Ordner duerfen nicht zu Twin-Ordner-Namen werden')
           if (alterName === neuerName) throw new Error('Neuer Name ist identisch mit dem Ist-Zustand')
-          await provider.renameItem(id, neuerName)
+          const umbenannt = await provider.renameItem(id, neuerName)
+          await meldeEreignisse({ libraryId, userEmail, kanal: 'app' }, [
+            { aktion: 'verschoben', sourceId: umbenannt.id, vorherigeSourceId: id, name: neuerName, typ: 'ordner' },
+          ])
           return jsonResult({
             ok: true, folderId: id, alterName, neuerName,
             hinweis: 'Danach abdeckung_scannen (Teilbaum), damit der Report die neuen Pfade zeigt.',

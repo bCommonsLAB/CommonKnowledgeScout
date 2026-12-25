@@ -24,6 +24,8 @@
  * - @/lib/secretary/client: Secretary Service client
  */
 
+import { mitPersonenAmTwin } from '@/lib/urheberschaft/bestimmen'
+import { meldeAufbereitet } from '@/lib/urheberschaft/ereignisse-schreiben'
 import type { OriginalFuerJob } from '@/lib/volltext/original-fuer-job'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuth, currentUser } from '@/lib/auth/server'
@@ -1773,6 +1775,8 @@ export async function POST(
       const originalName = job.correlation?.source?.name || 'image'
       // Nur bei persistToFilesystem: Twin-Ordner im Storage anlegen (wie PDF-Start oben). Sonst Mongo-only — leere _…-Ordner vermeiden.
       const imageTwinCfg = getShadowTwinConfig(library)
+      // Welle Z1: Dieser Weg laeuft am Writer-Stempel vorbei — die Personen hier eintragen.
+      finalMarkdown = await mitPersonenAmTwin(finalMarkdown, { library, userEmail: job.userEmail, quelle: { id: sourceItemId, name: originalName }, provider })
       const shadowTwinFolderId: string | undefined =
         job.shadowTwinState?.shadowTwinFolderId ??
         (imageTwinCfg.persistToFilesystem
@@ -1800,6 +1804,7 @@ export async function POST(
           markdown: finalMarkdown,
           shadowTwinFolderId,
         })
+        await meldeAufbereitet({ libraryId: job.libraryId, userEmail: job.userEmail }, { id: sourceItemId, name: originalName, ordnerId: parentId })
 
         await repo.updateStep(jobId, 'transform_template', {
           status: 'completed',

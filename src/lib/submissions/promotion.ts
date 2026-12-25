@@ -20,6 +20,7 @@ import type { StorageItem } from '@/lib/storage/types';
 import { createMarkdownWithFrontmatter } from '@/lib/markdown/compose';
 import { buildPublishFrontmatter } from '@/lib/submissions/publish-frontmatter';
 import { buildDocumentSlugFallback } from '@ks/util';
+import { ohneUrheberFelder } from '@/lib/urheberschaft/felder';
 import type { WizardSubmission } from '@/types/wizard-submission';
 import { copyOriginalsToTarget, promoteTranscriptOnly } from '@/lib/submissions/promotion-transcript';
 import type {
@@ -160,11 +161,14 @@ export async function promoteSubmission(args: PromoteSubmissionArgs): Promise<Pr
   // Frontmatter erzwingen. Sie liegen als validierte Top-Level-Felder vor; das
   // Frontmatter entstand aber bisher nur aus `submission.metadata`, wodurch
   // hardcodierte Felder wie `detailViewType` verloren gingen (Event -> "book").
-  const frontmatter = buildPublishFrontmatter({
-    metadata: submission.metadata,
-    docType: submission.docType,
-    detailViewType: submission.detailViewType,
-  });
+  const frontmatter = {
+    ...buildPublishFrontmatter({
+      metadata: ohneUrheberFelder(submission.metadata),
+      docType: submission.docType,
+      detailViewType: submission.detailViewType,
+    }),
+    ...args.urheberFelder,
+  };
   const markdown = createMarkdownWithFrontmatter(submission.markdownBody, frontmatter);
   const existing = findExistingFile(folderItems, fileName);
   let savedItemId: string;

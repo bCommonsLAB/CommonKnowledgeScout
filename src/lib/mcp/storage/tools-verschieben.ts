@@ -14,6 +14,7 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { BEGRUENDUNG, mitProtokoll } from '../protokoll'
 import { LIBRARY_ID, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from '../tool-shared'
+import { meldeEreignisse } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { storageFehler } from './fehler'
 import { loeseAdresse, normalisiere } from './adressierung'
 import { ordnerSicherstellen, trenne } from './pfad-helfer'
@@ -90,6 +91,9 @@ export function registerStorageVerschiebenTool(server: McpServer): void {
               id = (await loeseAdresse({ provider, pfad: eltern ? `${eltern}/${quelle.name}` : quelle.name, erwartet: quelle.typ })).id
             }
             const danach = quelle.name !== name ? await provider.renameItem(id, name) : await provider.getItemById(id)
+            await meldeEreignisse({ libraryId, userEmail, kanal: 'app' }, [
+              { aktion: 'verschoben', sourceId: danach.id, vorherigeSourceId: quelle.id, name, typ: quelle.typ === 'folder' ? 'ordner' : 'datei' },
+            ])
             return jsonResult({
               von: quelle.pfad, nach: normalisiere(nach),
               id: danach.id,

@@ -40,6 +40,7 @@ import { auth, currentUser } from '@/lib/auth/server';
 import { AuthLogger } from '@/lib/debug/logger';
 import { kennungAusRelativemPfad } from '@/lib/storage/pfad-kennung';
 import { helferOrdnerFuerZugriff } from '@/lib/verbindung/helfer-ordner';
+import { meldeAusDerApp, personDerSitzung, schreibeMitUrheber } from '@/lib/urheberschaft/dateien';
 
 // Force dynamic rendering - verhindert Caching
 export const dynamic = 'force-dynamic';
@@ -968,17 +969,18 @@ export async function POST(request: NextRequest) {
 
           const filePath = pathLib.join(parentPath, finalFileName);
   
-          const arrayBuffer = await file.arrayBuffer();
-          
-          const buffer = Buffer.from(arrayBuffer);
-          
-          // WICHTIG: Verwende { flag: 'w' } um sicherzustellen, dass die Datei überschrieben wird
-          // Dies stellt sicher, dass die Datei auch dann aktualisiert wird, wenn sie bereits existiert
-          await fs.writeFile(filePath, buffer, { flag: 'w' });
-  
-          const stats = await fs.stat(filePath);
-          
-          const item = await statsToStorageItem(library, filePath, stats);
+          // WICHTIG: { flag: 'w' } überschreibt eine bestehende Datei.
+          const relativerOrdner = pathLib.relative(library.path, parentPath).replace(/\\/g, '/');
+          const item = await schreibeMitUrheber({
+            library, userEmail: await personDerSitzung(), kanal: 'app',
+            datei: new File([file], finalFileName, { type: file.type }),
+            ordnerId: kennungAusRelativemPfad(relativerOrdner),
+            ersetzt: async () => fs.stat(filePath).then(() => true, () => false),
+            schreibe: async (datei) => {
+              await fs.writeFile(filePath, Buffer.from(await datei.arrayBuffer()), { flag: 'w' });
+              return statsToStorageItem(library, filePath, await fs.stat(filePath));
+            },
+          });
           
           return NextResponse.json(item);
         } catch (error) {
@@ -1082,6 +1084,7 @@ export async function DELETE(request: NextRequest) {
     } else {
       await fs.unlink(absolutePath);
     }
+    await meldeAusDerApp(libraryId, { aktion: 'geloescht', sourceId: fileId, typ: stats.isDirectory() ? 'ordner' : 'datei' });
 
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -1144,6 +1147,7 @@ export async function PATCH(request: NextRequest) {
 
       const stats = await fs.stat(targetPath);
       const item = await statsToStorageItem(library, targetPath, stats);
+      await meldeAusDerApp(libraryId, { aktion: 'verschoben', sourceId: item.id, vorherigeSourceId: fileId });
       return NextResponse.json(item);
     }
 
@@ -1158,6 +1162,10 @@ export async function PATCH(request: NextRequest) {
     const targetPath = pathLib.join(targetParentPath, fileName);
 
     await fs.rename(sourcePath, targetPath);
+    await meldeAusDerApp(libraryId, {
+      aktion: 'verschoben', vorherigeSourceId: fileId,
+      sourceId: kennungAusRelativemPfad(pathLib.relative(library.path, targetPath).replace(/\\/g, '/')),
+    });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[API] Error:', error);

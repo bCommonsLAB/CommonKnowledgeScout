@@ -26,6 +26,10 @@ import type {
 import { getInboxProvider } from '@/lib/storage/inbox/inbox-provider-entry';
 import { LibraryService } from '@/lib/services/library-service';
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service';
+import { patchFrontmatter } from '@/lib/markdown/frontmatter-patch';
+import { felderDesUrhebers, urheberDerHandlung } from '@/lib/urheberschaft/bestimmen';
+import { meldeAufbereitet } from '@/lib/urheberschaft/ereignisse-schreiben';
+import { ERSTELLT_VON, QUELLE_ERSTELLT_VON } from '@/lib/urheberschaft/felder';
 import { mirrorInboxAssetsToTarget } from '@/lib/submissions/promotion-assets';
 
 /** Gebuendelte Injektionen fuer `promoteSubmission`. */
@@ -75,7 +79,11 @@ export async function buildPromotionInjections(args: {
     const library = await LibraryService.getInstance().getLibraryById(submission.libraryId);
     if (!library) throw new Error(`Promotion: Library nicht gefunden: ${submission.libraryId}`);
     const svc = await ShadowTwinService.create({ library, userEmail: email, sourceId, sourceName, parentId });
-    const res = await svc.upsertMarkdown({ kind: 'transcript', targetLanguage, markdown });
+    // Welle Z1: Quelle und Transkript stammen von der einreichenden Person.
+    const felder = felderDesUrhebers(await urheberDerHandlung(library, submission.createdBy));
+    const mitPerson = patchFrontmatter(markdown, { ...felder, [QUELLE_ERSTELLT_VON]: felder[ERSTELLT_VON] ?? null });
+    const res = await svc.upsertMarkdown({ kind: 'transcript', targetLanguage, markdown: mitPerson });
+    await meldeAufbereitet({ libraryId: submission.libraryId, userEmail: submission.createdBy }, { id: sourceId, name: sourceName, ordnerId: parentId });
     return { artifactId: res.id, artifactName: res.name };
   };
 

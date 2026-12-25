@@ -27,6 +27,7 @@ import type { StorageCapabilities, StorageCapabilityInfo } from './types';
 import { StorageVersionConflictError } from './types';
 import { ClientLibrary } from '@/types/library';
 import { FileLogger } from '@/lib/debug/logger';
+import { meldeImBrowser } from '@/lib/urheberschaft/melde-im-browser';
 import * as process from 'process';
 import { extractGraphEndpoint, parseRetryAfter } from './onedrive/errors';
 import type { OneDriveTokenStore } from './onedrive/token-store';
@@ -1490,6 +1491,24 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
     }
   }
 
+  /** Welle Z1: Im Browser geht OneDrive am Server vorbei; er erfaehrt es hierueber. */
+  private melde(aktion: 'hochgeladen' | 'ersetzt' | 'geloescht', datei: { id: string; name?: string; ordnerId?: string }): void {
+    const { id: sourceId, name, ordnerId } = datei;
+    meldeImBrowser(this.id, { aktion, sourceId, name, ordnerId }, async () => (await this.getItemById(ordnerId ?? 'root')).metadata.name);
+  }
+
+  /** Name und Ordner fuer die Meldung; nur im Browser. Ein Fehler hier darf das Loeschen nicht verhindern. */
+  private async fuerMeldung(itemId: string): Promise<{ name?: string; ordnerId?: string }> {
+    if (typeof window === 'undefined') return {};
+    try {
+      const item = await this.getItemById(itemId);
+      return { name: item.metadata.name, ordnerId: item.parentId || 'root' };
+    } catch (error) {
+      console.warn('[OneDriveProvider] Name vor dem Löschen nicht lesbar:', error);
+      return {};
+    }
+  }
+
   async deleteItem(itemId: string): Promise<void> {
     try {
       const accessToken = await this.ensureAccessToken();
@@ -1502,6 +1521,8 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
         );
       }
 
+      // Welle Z1: Name und Ordner sind nur VOR dem Loeschen lesbar (fuer „Was ist neu?“).
+      const vorher = await this.fuerMeldung(itemId);
       const url = `https://graph.microsoft.com/v1.0/me/drive/items/${itemId}`;
       const response = await fetch(url, {
         method: 'DELETE',
@@ -1519,6 +1540,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
           this.id
         );
       }
+      this.melde('geloescht', { id: itemId, ...vorher });
     } catch (error) {
       console.error('[OneDriveProvider] deleteItem Fehler:', error);
       if (error instanceof StorageError) {
@@ -1791,7 +1813,10 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       }
 
       const uploadedFile = await response.json() as OneDriveFile;
-      return this.mapOneDriveFileToStorageItem(uploadedFile);
+      const item = this.mapOneDriveFileToStorageItem(uploadedFile);
+      // Graph: 201 = neu angelegt, 200 = vorhandene Datei ersetzt.
+      this.melde(response.status === 201 ? 'hochgeladen' : 'ersetzt', { id: item.id, name: item.metadata.name, ordnerId: item.parentId });
+      return item;
     } catch (error) {
       console.error('[OneDriveProvider] uploadFile Fehler:', error);
       if (error instanceof StorageError) {

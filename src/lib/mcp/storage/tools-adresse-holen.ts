@@ -27,6 +27,7 @@ import { holeDatei, saubererName } from '@/lib/web-source/datei-holen'
 import { BEGRUENDUNG, mitProtokoll } from '../protokoll'
 import { LIBRARY_ID, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from '../tool-shared'
 import { kindPfad, normalisiere } from './adressierung'
+import { meldeEreignisse } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { storageFehler } from './fehler'
 import { ordnerSicherstellen } from './pfad-helfer'
 import { pruefeSchreibschutz } from './schreibschutz'
@@ -129,6 +130,8 @@ export function registerStorageAdresseHolenTool(server: McpServer): void {
           for (const d of dateien) if (d.dateiname) pruefeSchreibschutz(kindPfad(ordner, saubererName(d.dateiname)), 'anlegen')
           const ordnerId = await ordnerSicherstellen(provider, ordner, elternAnlegen === true)
           const ergebnisse = await holeInOrdner({ provider, ordnerId, ordnerPfad: normalisiere(ordner), auftraege: dateien })
+          await meldeEreignisse({ libraryId, userEmail, kanal: 'app' }, ergebnisse.flatMap((e) =>
+            e.status === 'abgelegt' && e.id ? [{ aktion: 'hochgeladen' as const, sourceId: e.id, name: e.pfad?.split('/').pop(), ordnerId, typ: 'datei' as const }] : []))
           const zahl = (s: HolErgebnis['status']): number => ergebnisse.filter((e) => e.status === s).length
           return jsonResult({
             ordner: normalisiere(ordner),

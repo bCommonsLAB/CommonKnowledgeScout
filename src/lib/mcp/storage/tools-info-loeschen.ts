@@ -22,6 +22,7 @@ import { supportsCapabilities, supportsVersioning } from '@/lib/storage/types'
 import { BEGRUENDUNG, mitProtokoll } from '../protokoll'
 import { TOOLSET_VERSION } from '../tools-info'
 import { LIBRARY_ID, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from '../tool-shared'
+import { meldeEreignisse } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { storageFehler } from './fehler'
 import { ADRESSE_ID, ADRESSE_PFAD, loeseAdresse } from './adressierung'
 import { MAX_LISTINGS } from './listen'
@@ -141,6 +142,9 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
             }
 
             await provider.deleteItem(adresse.id)
+            await meldeEreignisse({ libraryId, userEmail, kanal: 'app' }, [
+              { aktion: 'geloescht', sourceId: adresse.id, name: adresse.pfad.split('/').pop(), typ: adresse.typ === 'folder' ? 'ordner' : 'datei' },
+            ])
             return jsonResult({
               pfad: adresse.pfad, id: adresse.id, typ: adresse.typ === 'folder' ? 'ordner' : 'datei',
               imPapierkorb: papierkorbVorhanden && inPapierkorb !== false,

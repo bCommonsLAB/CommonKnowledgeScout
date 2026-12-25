@@ -20,6 +20,11 @@ vi.mock('@/lib/shadow-twin/shadow-twin-mongo-writer', () => ({ persistShadowTwin
 vi.mock('@/lib/external-jobs/enqueue-secretary-job', () => ({ enqueueSourceTranscribeJob: m.enqueueSourceTranscribeJob }))
 vi.mock('@/lib/video-login/video-login-service', () => ({ ladeVideoCookies: m.ladeVideoCookies }))
 
+vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({ protokolliereAktion: vi.fn(async () => undefined), letzteLoeschung: vi.fn(async () => null) }))
+vi.mock('@/lib/services/library-service', () => ({
+  LibraryService: { getInstance: () => ({ getLibrary: async () => ({ id: 'lib', type: 'local' }), findOwnerEmailForLibraryId: async () => 'o@x' }) },
+}))
+
 import type { Untertitel } from '@/lib/web-source/untertitel'
 import { webseiteErschliessen } from '@/lib/web-source/webseite-erschliessen'
 
