@@ -85,3 +85,9 @@ export async function rekeyTranscriptSegments(libraryId: string, alteSourceId: s
   if (alteSourceId === neueSourceId) return 0
   return (await speicher()).schluesselNeu(libraryId, alteSourceId, neueSourceId, new Date().toISOString())
 }
+
+/** Nur beim bewussten Loeschen der Quelle (`src/lib/quelle-loeschen/`). */
+export async function deleteTranscriptSegments(libraryId: string, sourceId: string): Promise<void> {
+  if (!libraryId || !sourceId) throw new Error('deleteTranscriptSegments: libraryId und sourceId erforderlich')
+  await (await speicher()).loesche(libraryId, sourceId)
+}

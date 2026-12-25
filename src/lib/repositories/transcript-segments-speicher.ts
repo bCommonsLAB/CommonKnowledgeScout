@@ -20,4 +20,6 @@ export interface TranscriptSegmentsSpeicher {
   ersetzeSegmente(libraryId: string, sourceId: string, segments: TranscriptSegment[], jetzt: string): Promise<boolean>
   /** Neue Quell-Kennung; Anzahl geaenderter Eintraege. Wirft, wenn die neue schon belegt ist. */
   schluesselNeu(libraryId: string, alteSourceId: string, neueSourceId: string, jetzt: string): Promise<number>
+  /** Entfernt den Eintrag der Quelle; ohne Eintrag nichts. */
+  loesche(libraryId: string, sourceId: string): Promise<void>
 }

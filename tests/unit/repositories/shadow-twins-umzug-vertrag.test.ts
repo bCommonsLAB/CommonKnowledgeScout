@@ -16,7 +16,7 @@ import { findeQuellKandidaten } from '@/lib/repositories/shadow-twin-suche'
 import { findeTransformationenNachVorlage, setzeQuellFrontmatter } from '@/lib/repositories/shadow-twin-transformationen'
 import { legeTwinInZielAn } from '@/lib/repositories/shadow-twin-uebergabe'
 import {
-  getTranscriptSegments, rekeyTranscriptSegments, saveTranscriptSegments, updateTranscriptSegmentTexts,
+  deleteTranscriptSegments, getTranscriptSegments, rekeyTranscriptSegments, saveTranscriptSegments, updateTranscriptSegmentTexts,
   type SaveTranscriptSegmentsArgs,
 } from '@/lib/repositories/transcript-segments-repo'
 import type { TranscriptSegment, TranslatedChunk } from '@/lib/transkript-verlaesslichkeit/segmente'
@@ -73,6 +73,15 @@ describe.each(vertragsTreiber(TABELLEN))('Twin-Index, Umzug und Korrektur: $name
     await saveTranscriptSegments(lauf('a'))
     await saveTranscriptSegments(lauf('b'))
     await expect(rekeyTranscriptSegments(LIB, 'a', 'b')).rejects.toThrow()
+  })
+
+  it('Segmente loeschen trifft nur die eine Quelle; ohne Eintrag geschieht nichts', async () => {
+    await saveTranscriptSegments(lauf('a'))
+    await saveTranscriptSegments(lauf('b'))
+    await deleteTranscriptSegments(LIB, 'a')
+    await deleteTranscriptSegments(LIB, 'a')
+    expect(await getTranscriptSegments({ libraryId: LIB, sourceId: 'a' })).toBeNull()
+    expect((await getTranscriptSegments({ libraryId: LIB, sourceId: 'b' }))?.segments).toEqual(SEGMENTE)
   })
 
   it('Transkript-Korrektur: neuer Lauf ersetzt alle Angaben, Korrektur nur die Saetze', async () => {

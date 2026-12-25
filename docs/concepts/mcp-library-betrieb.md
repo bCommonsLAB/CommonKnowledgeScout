@@ -18,6 +18,7 @@ Funktion wie das UI (ADR 0007), keine zweite Logik.
 | | `batch_neustart` | schreibt | Neustart-Knopf im Job-Monitor (`start-batch`): `requeueForRestart` + Worker-Tick |
 | **3 Index nachziehen** | `index_aktualisieren` | schreibt | Pipeline-Route, nur Phase 3: `enqueue-ingest-job.ts`, Start-Route-Pfad `runIngestOnly`; Zaun `batch-zaun.ts` wie der Batch-Dialog |
 | | `index_entfernen` | schreibt | `depubliziereQuelle` (Stapel) |
+| | `verwaisten_twin_loeschen` | löscht | `loescheVerwaistenTwin` (eine sourceId, Quelle fehlt im Speicher) |
 | | `dokument_felder_setzen` | schreibt | zusätzlich `patchChunkFelder`: Chunks tragen dieselben Felder wie das Meta-Dokument |
 | **1 Konfigurieren** | `konfiguration_lesen` | liest | `config.chat` je Bereich; Veröffentlichung wie `veroeffentlichung_lesen`; seit 2.108.0 Bereich `modelle` (Transformation `secretaryService.llmModel`, Chat `chat.models.chat`, Stand zur KS-Liste aus `llm-models/modell-verwendung.ts`) |
 | | `konfiguration_setzen` | schreibt | `chat-config-validation.ts` — dasselbe Zod-Schema wie das Settings-Formular, inkl. Platzhalter-Querprüfung; nutzt auch die PATCH-Route. Seit 2.108.0 `modelle` (Owner 03.12.2026, `konfiguration-modelle.ts`): nur IDs aktiver Modelle der KS-Liste, `""` entfernt das Feld; übrige Felder von `secretaryService` (auch `apiKey`) und `chat.models` (Embeddings, Temperatur) bleiben; nur Owner. Seit 2.109.0 Fassungen je Oberflächensprache (ADR 0014): `chat.localized`, `localized` an Facetten, Wörterbuch-Werten und `bezeichnungen` |

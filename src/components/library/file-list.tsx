@@ -41,6 +41,7 @@ import {
 } from '@/atoms/library-atom';
 import { useActiveLibrary, useActiveLibraryId } from '@ks/shell/react'
 import { toast } from "sonner";
+import { begleitdateienDaneben, loescheQuelleRequest, loeschHinweise, restMeldung, type LoeschAntwort } from './file-list/quelle-loeschen-request';
 import {
   selectedBatchItemsAtom,
   selectedTransformationItemsAtom,
@@ -808,10 +809,8 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
   const handleDeleteClick = React.useCallback(async (e: React.MouseEvent<HTMLButtonElement>, itemToDelete: StorageItem) => {
     e.stopPropagation();
     
-    if (!provider) {
-      toast.error("Fehler", {
-        description: "Storage Provider nicht verfügbar"
-      });
+    if (!activeLibraryId) {
+      toast.error("Fehler", { description: "Keine aktive Bibliothek" });
       return;
     }
 
@@ -833,54 +832,21 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
         return;
       }
 
-      if (fileGroup && itemToDelete.id === fileGroup.baseItem?.id) {
-        // Dies ist die Basis-Datei - lösche auch abhängige Dateien
-        // Lösche alle Transkripte, falls vorhanden
-        if (fileGroup.transcriptFiles) {
-          for (const transcript of fileGroup.transcriptFiles) {
-            try {
-              await provider.deleteItem(transcript.id);
-              FileLogger.info('FileList', 'Transkript gelöscht', {
-                transcriptId: transcript.id,
-                transcriptName: transcript.metadata.name
-              });
-            } catch (error) {
-              FileLogger.error('FileList', 'Fehler beim Löschen des Transkripts', error);
-              toast.warning("Hinweis", {
-                description: "Einige Transkripte konnten nicht gelöscht werden"
-              });
-            }
-          }
+      // Twin, Index-Eintrag, Medien und Twin-Ordner entfernt die Server-Route mit der Quelle.
+      const antworten = [await loescheQuelleRequest(activeLibraryId, itemToDelete.id)];
+      const daneben = fileGroup && itemToDelete.id === fileGroup.baseItem?.id
+        ? begleitdateienDaneben(itemToDelete, [...(fileGroup.transcriptFiles ?? []), fileGroup.transformed])
+        : [];
+      for (const begleiter of daneben) {
+        try {
+          antworten.push(await loescheQuelleRequest(activeLibraryId, begleiter.id));
+        } catch (error) {
+          antworten.push({ uebrig: [{ name: begleiter.metadata.name, was: 'Datei', grund: error instanceof Error ? error.message : String(error) }], hinweise: [] });
         }
-
-        // Lösche die transformierte Datei, falls vorhanden
-        if (fileGroup.transformed) {
-          try {
-            await provider.deleteItem(fileGroup.transformed.id);
-            FileLogger.info('FileList', 'Transformierte Datei gelöscht', {
-              transformedId: fileGroup.transformed.id,
-              transformedName: fileGroup.transformed.metadata.name
-            });
-          } catch (error) {
-            FileLogger.error('FileList', 'Fehler beim Löschen der transformierten Datei', error);
-            toast.warning("Hinweis", {
-              description: "Die transformierte Datei konnte nicht gelöscht werden"
-            });
-          }
-        }
-
-        // Lösche die Basis-Datei
-        await provider.deleteItem(itemToDelete.id);
-        toast.success("Dateien gelöscht", {
-          description: `${itemToDelete.metadata.name} und zugehörige Dateien wurden gelöscht.`
-        });
-      } else {
-        // Dies ist eine abhängige Datei oder keine Gruppe - nur diese Datei löschen
-        await provider.deleteItem(itemToDelete.id);
-        toast.success("Datei gelöscht", {
-          description: `${itemToDelete.metadata.name} wurde gelöscht.`
-        });
       }
+      const rest = restMeldung(antworten);
+      if (rest) toast.warning(`${itemToDelete.metadata.name} gelöscht, aber nicht alles`, { description: rest });
+      else toast.success("Gelöscht", { description: [`${itemToDelete.metadata.name} und zugehörige Daten wurden gelöscht.`, ...loeschHinweise(antworten)].join(' ') });
 
       // Aktualisiere die Dateiliste
       await handleRefresh();
@@ -897,7 +863,7 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
         description: `Die Datei konnte nicht gelöscht werden: ${error instanceof Error ? error.message : 'Unbekannter Fehler'}`
       });
     }
-  }, [provider, handleRefresh, fileGroupsWithShadowTwinFolders, setSelectedFile, setSelectedBatchItems, findFileGroup]);
+  }, [activeLibraryId, handleRefresh, fileGroupsWithShadowTwinFolders, setSelectedFile, setSelectedBatchItems, findFileGroup]);
 
   // ── Familien-Umzug (Welle 0e): Umbenennen/Verschieben inkl. Twin-Ordner + DB ──
   // Dateien laufen ueber die move-family-Route (Import → bewegen → DB → Export);
@@ -1285,11 +1251,10 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
 
   // Bulk-Löschung für ausgewählte Dateien (unabhängig von Batch/Transformation-Selektor)
   const handleBulkDelete = React.useCallback(async () => {
-    if (!provider) return;
-    const targets = [
-      ...selectedBatchItems.map(x => x.item),
-      ...selectedTransformationItems.map(x => x.item),
-    ];
+    if (!activeLibraryId) return;
+    const targets = [...new Map(
+      [...selectedBatchItems, ...selectedTransformationItems].map(x => [x.item.id, x.item]),
+    ).values()];
     if (targets.length === 0) return;
     const confirmMsg = targets.length === 1
       ? `"${targets[0].metadata.name}" wirklich löschen?`
@@ -1298,19 +1263,25 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
 
     try {
       const parentId = targets[0].parentId || 'root';
+      const antworten: LoeschAntwort[] = [];
       for (const t of targets) {
-        try { await provider.deleteItem(t.id); } catch (err) {
+        try { antworten.push(await loescheQuelleRequest(activeLibraryId, t.id)); } catch (err) {
           FileLogger.error('FileList', 'Bulk Delete failed', { id: t.id, name: t.metadata.name, err });
+          antworten.push({ uebrig: [{ name: t.metadata.name, was: 'Datei', grund: err instanceof Error ? err.message : String(err) }], hinweise: [] });
         }
       }
+      const rest = restMeldung(antworten);
+      if (rest) toast.warning('Nicht alles wurde gelöscht', { description: rest });
+      else toast.success(`${targets.length} Datei${targets.length === 1 ? '' : 'en'} gelöscht`, { description: loeschHinweise(antworten).join(' ') || undefined });
       const refreshed = await refreshItems(parentId);
       setFolderItems(refreshed);
       setSelectedBatchItems([]);
       setSelectedTransformationItems([]);
     } catch (error) {
       FileLogger.error('FileList', 'Bulk Delete error', error);
+      toast.error('Fehler beim Löschen', { description: error instanceof Error ? error.message : String(error) });
     }
-  }, [provider, selectedBatchItems, selectedTransformationItems, refreshItems, setFolderItems, setSelectedBatchItems, setSelectedTransformationItems]);
+  }, [activeLibraryId, selectedBatchItems, selectedTransformationItems, refreshItems, setFolderItems, setSelectedBatchItems, setSelectedTransformationItems]);
 
   // Intelligente Batch-Auswahl basierend auf Filter
   const handleSelectAll = useCallback((checked: boolean) => {

@@ -34,6 +34,7 @@ import {
   requireLibrary,
   resolveScope,
 } from './tool-shared'
+import { registerVerwaisterTwinTool } from './tools-verwaister-twin'
 import { registerErschliessenTools } from './tools-erschliessen'
 import { registerVolltextTools } from './tools-volltext'
 import { registerTransformationTool } from './tools-transformation'
@@ -97,6 +98,7 @@ export function registerKnowledgeScoutTools(server: McpServer): void {
   registerUmzugTools(server)
   // Wunschliste 8, W8-3: Quelle samt Familie an eine andere Library uebergeben.
   registerUebergebenTool(server)
+  registerVerwaisterTwinTool(server)
   registerOrdnerTools(server)
   registerStorageTools(server)
   registerErschliessenTools(server)

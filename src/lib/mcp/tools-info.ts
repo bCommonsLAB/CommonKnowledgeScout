@@ -24,7 +24,7 @@ import { infrastrukturFuerInfo } from './bruecke-info-infrastruktur'
 import { jsonResult, mcpUserEmail } from './tool-shared'
 
 /** Version des Werkzeugsatzes — bei jeder Werkzeug-/Schema-Aenderung erhoehen. */
-export const TOOLSET_VERSION = '2.147.0'
+export const TOOLSET_VERSION = '2.148.0'
 
 /** Soll-Liste der Werkzeuge (Reihenfolge = Registrierung in tools.ts). */
 export const TOOL_NAMES = [
@@ -37,6 +37,8 @@ export const TOOL_NAMES = [
   'quelle_verwerfen',
   // Wunschliste 8, W8-3 — Familie an eine andere Library uebergeben.
   'familie_uebergeben',
+  // 2.148.0 — Twin ohne Quelle bewusst loeschen.
+  'verwaisten_twin_loeschen',
   'ordner_erstellen',
   'ordner_umbenennen',
   // Welle ST2 — generische Storage-Schicht (alle Provider, nicht nur OneDrive).
@@ -184,6 +186,7 @@ export const TOOL_NAMES = [
  * Werkzeug, aber vier Schema-Aenderungen).
  */
 export const NEU_IN_VERSION: readonly string[] = [
+  '2.148.0: LOESCHEN NIMMT DEN TWIN MIT (25.12.2026). (1) loeschen entfernt mit der Quelle (oder jeder Quelle in einem Ordner) auch Twin, Index-Eintrag samt Vektoren, Medien und Twin-Ordner; NEUE ANTWORTFELDER entfernt { twins, indexEintraege, medien }, vollstaendig, uebrig[] (was stehen blieb, mit Grund) und hinweise[]. Aus dem Papierkorb kommt nur die Datei zurueck, nicht der Twin. Ein Ordner mit mehr als 1000 Unterordnern wird abgelehnt. Verschieben, Umbenennen und ausserhalb verschwundene Dateien loeschen weiterhin keinen Twin. (2) NEUES WERKZEUG verwaisten_twin_loeschen (libraryId, sourceId, nurVorschau, begruendung; Stufe mitgestalten): loescht den Twin einer Quelle, die nicht mehr im Speicher liegt (Befund quelle_verschwunden); lehnt ab, solange sie dort liegt oder der Speicher nicht eindeutig antwortet.',
   '2.147.0: STANDPUNKTE STATT ZUSAMMENFASSUNG (Owner 26.12.2026). Kein neues Werkzeug, kein neuer Parameter. (1) Die Antwort ohne Regelsatz heisst fuer Besucher in allen Libraries „Standpunkte“ (vorher „Zusammenfassung“). (2) Hat die Library keine antwortregeln, stellt die Antwort die Standpunkte der Quellen nebeneinander, nennt Gemeinsames und Unterschiede und zieht kein Gesamtfazit — auch bei frage_stellen und golden_set_fahren ohne regelsatz. Mit antwortregeln gelten allein diese. (3) Gespeicherte Antworten bleiben in der alten Form, bis sie mit antworten_verwerfen verworfen werden.',
   '2.146.0: BESUCHER-PASSWORT (23.12.2026). Kein neues Werkzeug, kein neuer Parameter. Eine oeffentliche Library kann ein Passwort fuer Besucher verlangen; gesetzt, geaendert und entfernt wird es nur im Formular Einstellungen → Veroeffentlichung (Owner), nie ueber die Bruecke. veroeffentlichung_lesen und konfiguration_lesen: NEUE FELDER passwordProtected und passwortGesetzt (nie der Wert). veroeffentlichung_setzen weist showOnHomepage: true und requiresAuth: true ab, solange der Schutz an ist. siteLinkSicht.wirkung: NEUER WERT mit_passwort. Owner und Mitglieder brauchen das Passwort nicht. Bilder und PDFs im oeffentlichen Speicher bleiben ueber ihre genaue Adresse ladbar.',
   '2.145.0: KOPIE GLEICH AUFNEHMEN (22.12.2026, Vorhaben 5, BR7 Nachzug P3). Kein neues Werkzeug. familie_uebergeben: NEUE PARAMETER aufnehmen (Vorgabe false) und sprache (Pflicht mit aufnehmen). aufnehmen: true nimmt GENAU die eben uebergebene Kopie gleich in Galerie und Suche der Ziel-Library auf (Ingest-Job mit der vorhandenen Transformation dieser Sprache) — mit mitgestalten in der Ziel-Library, ohne Stufe einrichten. Den ganzen Index oder andere Dokumente nimmt weiter nur index_aktualisieren auf (einrichten). NEUES ANTWORTFELD aufnahme: status gestartet (jobId, vorlage, sprache) | uebersprungen (grund, z. B. keine Transformation in dieser Sprache, Uebergabe unvollstaendig) | fehler (grund); die Kopie bleibt in jedem Fall bestehen. Der Plan (vorschau) nennt NEU familie.sprachen, die Sprachen der vorhandenen Transformationen. In der App: Haekchen „gleich in Galerie und Suche aufnehmen“ im Dialog „Kopieren nach …“.',

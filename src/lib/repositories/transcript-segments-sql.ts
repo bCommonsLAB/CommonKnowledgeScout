@@ -52,5 +52,8 @@ export function sqlTranscriptSegments(db: Datenbank): TranscriptSegmentsSpeicher
         .where(eintrag(libraryId, alteSourceId)).returning({ sourceId: t.sourceId })
       return zeilen.length
     },
+    async loesche(libraryId, sourceId) {
+      await db.delete(t).where(eintrag(libraryId, sourceId))
+    },
   }
 }
