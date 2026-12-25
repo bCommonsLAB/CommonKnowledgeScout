@@ -94,6 +94,8 @@ export interface PromoteSubmissionArgs {
   upsertMarkdown: UpsertMarkdownFn;
   /** Akteur (normalisierte E-Mail) - fuer die Ingestion-Zuordnung. */
   userEmail: string;
+  /** Urheber-Felder der einreichenden Person fuer das neue Dokument (Welle Z1). */
+  urheberFelder?: Record<string, string>;
   /**
    * Optional: laedt Original-Binaries aus der Inbox, damit sie zusaetzlich zum
    * generierten Markdown in den Ziel-Ordner kopiert werden (Original im Archiv).

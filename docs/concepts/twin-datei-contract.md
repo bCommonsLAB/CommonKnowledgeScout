@@ -355,6 +355,32 @@ Regeln:
   freigegebene Bilder überstehen den Wechsel auf `intern` in der
   Medienablage.
 
+### 3.2d Wer hat es gemacht? (ADR 0011, seit Welle Z1)
+
+```yaml
+erstellt_von: "anna@example.org"         # Person hinter diesem Stück
+im_namen_von: "owner@example.org"        # Besitzer, dessen Speicherzugang benutzt wurde
+quelle_erstellt_von: "bert@example.org"  # Person, die die Quelldatei hochgeladen hat
+```
+
+- **Am Twin** setzt sie der Writer-Stempel bei jedem Auftrag neu:
+  `erstellt_von` ist die Person, die den Auftrag gestartet hat.
+  `generated_by` nennt weiter die Maschine. Wege ohne Stempel (Bildanalyse,
+  Bild-Sammelanalyse) nutzen `mitPersonenAmTwin`.
+- **An einer neuen Markdown-Datei** (App über den Server, Brücke,
+  Einreichungen) stehen `erstellt_von` und `im_namen_von`; der übrige Text
+  bleibt zeichengleich. Ersetzen und Speichern ändern sie nicht.
+- **Eine binäre Datei ohne Twin** bekommt keinen leeren Twin. Wer sie
+  hochgeladen hat, steht im Aktions-Protokoll (`ereignisse`) und wandert beim
+  ersten Aufbereiten nach `quelle_erstellt_von`.
+- **Am Index-Eintrag** stehen die Felder auf oberster Ebene, nie in
+  `docMetaJson`: Das geht an Besucher.
+- **Fehlt ein Feld, heißt das „nicht bekannt“.** Kein Rateversuch. Auf dem
+  Desktop ohne Anmeldung ist der lokale Besitzer ein Platzhalter und wird
+  nicht eingetragen; dort gibt es auch kein Protokoll.
+- Lädt der Browser direkt zu OneDrive hoch, steht die Person nur im
+  Protokoll, nicht in der Markdown-Datei.
+
 ### 3.3 Alles Weitere ist Template-Sache
 
 Oberhalb des Kerns definieren Templates frei Felder (`summary`, `topics`,

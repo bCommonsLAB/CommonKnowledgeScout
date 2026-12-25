@@ -27,11 +27,16 @@
  *   — aelterer Bestand traegt es nicht, und es wird nie geraten. Nennt der Lauf
  *   keines, wird ein mitgebrachter Wert ENTFERNT: Er stammte aus einem frueheren
  *   Lauf und wuerde das falsche Modell behaupten.
+ * - `erstellt_von`/`im_namen_von`/`quelle_erstellt_von` (ADR 0011, Welle Z1):
+ *   die PERSON hinter dem Lauf bzw. der Quelle; `generated_by` bleibt die
+ *   Maschine. Jede Erzeugung setzt alle drei neu, `null` entfernt einen
+ *   mitgebrachten Wert — sonst stuende die Person eines frueheren Laufs dort.
  */
 
 import type { ArtifactKind } from '@/lib/shadow-twin/artifact-types'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { patchFrontmatter } from '@/lib/markdown/frontmatter-patch'
+import { ERSTELLT_VON, IM_NAMEN_VON, QUELLE_ERSTELLT_VON } from '@/lib/urheberschaft/felder'
 import { FREIGABE_FELD, type Freigabe } from '@/lib/freigabe/freigabe'
 
 export interface TwinCoreStampContext {
@@ -60,6 +65,12 @@ export interface TwinCoreStampContext {
    * Dialog) — das Feld bleibt, wie es ist, und fehlt es, gilt die Bestandsregel.
    */
   freigabe?: Freigabe
+  /**
+   * Personen hinter diesem Stueck (E-Mail); `null` = nicht bekannt bzw. eigener
+   * Speicherzugang. `undefined` = der Aufrufer kennt keine Person (Uebernahme
+   * vorhandener Dateien) — die Felder bleiben, wie sie sind.
+   */
+  urheber?: { erstelltVon: string | null; imNamenVon: string | null; quelleErstelltVon: string | null }
 }
 
 /** Frontmatter-Feld fuer das Modell einer Transformation (flach, snake_case). */
@@ -96,6 +107,11 @@ export function stampTwinCoreFrontmatter(markdown: string, ctx: TwinCoreStampCon
     generated_at: ctx.generatedAt ?? new Date().toISOString(),
   }
   if (ctx.freigabe !== undefined) updates[FREIGABE_FELD] = ctx.freigabe
+  if (ctx.urheber !== undefined) {
+    updates[ERSTELLT_VON] = ctx.urheber.erstelltVon
+    updates[IM_NAMEN_VON] = ctx.urheber.imNamenVon
+    updates[QUELLE_ERSTELLT_VON] = ctx.urheber.quelleErstelltVon
+  }
   if (isMissingValue(meta.type)) updates.type = ctx.kind
   if (isMissingValue(meta.source_file)) updates.source_file = ctx.sourceFileName
   if (ctx.kind === 'transformation') {

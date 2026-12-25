@@ -14,6 +14,7 @@ import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 const calls: string[] = []
 
 const engineMocks = vi.hoisted(() => ({ runLibrarySync: vi.fn() }))
+vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({ protokolliereAktion: vi.fn(async () => undefined), letzteLoeschung: vi.fn(async () => null) }))
 vi.mock('@/lib/shadow-twin/sync-engine/run-library-sync', () => engineMocks)
 
 const repoMocks = vi.hoisted(() => ({ getShadowTwinsBySourceIds: vi.fn() }))

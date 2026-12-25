@@ -48,6 +48,7 @@ import { zieheVerzeichnisNach, type VerzeichnisNachzug } from '@/lib/library/ver
 import { bewahreUebersetzungen } from '@/lib/ingestion/uebersetzungen-bewahren'
 import type { VorberechneteEinbettung } from '@/lib/ingestion/vorberechnete-einbettung'
 import { baueKapitelVektoren } from '@/lib/ingestion/kapitel-vektoren'
+import { ohneUrheberFelder, urheberFelderFuerIndex } from '@/lib/urheberschaft/felder'
 import * as fs from 'fs/promises'
 
 /**
@@ -390,7 +391,8 @@ export class IngestionService {
       const jsonClean = ((metaEffective as Record<string, unknown>)['__jsonClean'] as Record<string, unknown>) || {}
       // Basis: metaEffective mit allen Frontmatter-Feldern
       // Merge: Facetten-validierte Werte aus __jsonClean haben Priorität
-      const docMetaJsonObj = { ...metaEffective, ...jsonClean } as Record<string, unknown>
+      // Welle Z1: Urheber-Felder sind intern — nie in docMetaJson, Facetten oder Chunks (siehe unten am Meta-Dokument).
+      const docMetaJsonObj = ohneUrheberFelder({ ...metaEffective, ...jsonClean } as Record<string, unknown>)
       // Welle Q2: Anzeige-Wert in die Lesersicht; Anhaenge, die nicht hochgeladen werden
       // duerfen, vor der Medien-Aufloesung zurueckhalten (laut im Job-Log).
       const zurueckgehalteneAnhaenge = wendeOriginaleAufLesersichtAn(docMetaJsonObj, originale)
@@ -1972,7 +1974,8 @@ export class IngestionService {
       const publicationStatus = publicationStatusAus(docMetaJsonObj)
 
       // Meta-Dokument erstellen und speichern (ersetzt doc_meta Collection)
-      const metaDoc = buildMetaDocument(
+      // `user` ist, wer den Ingest ausgeloest hat; die Urheber stehen daneben (Welle Z1).
+      const metaDoc = Object.assign(buildMetaDocument(
         mongoDoc,
         docMetaJsonObj,
         chaptersForMongo,
@@ -1980,7 +1983,7 @@ export class IngestionService {
         chunksUpserted,
         facetValues,
         userEmail
-      )
+      ), urheberFelderFuerIndex(metaEffective))
       
       // Debug: Logge metaDoc-Inhalt nach buildMetaDocument
       FileLogger.info('ingestion', 'metaDoc nach buildMetaDocument', {

@@ -27,6 +27,8 @@ import 'server-only'
 import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import { FileLogger } from '@/lib/debug/logger'
+import type { StueckAktion, StueckEreignis } from '@/lib/urheberschaft/ereignis'
+import type { EreignisLeser, EreignisMitPerson } from '@/lib/urheberschaft/quelle-urheber'
 
 const COLLECTION_NAME = 'aktions_protokoll'
 
@@ -48,9 +50,17 @@ export interface AktionsProtokollEintrag {
    * wer gehandelt hat"). `bruecke` = ein Agent ueber MCP; die Knoepfe der
    * Werkbank schreiben hier gar nicht. `app` (Welle BR4) = der Mensch am Knopf
    * der Oberflaeche (z. B. „Seite veroeffentlichen“), mit derselben Funktion
-   * wie die Bruecke.
+   * wie die Bruecke. `auftrag` (Welle Z1) = Ergebnis eines Hintergrund-Auftrags;
+   * `akteur` ist die Person, die ihn gestartet hat.
    */
-  kanal: 'bruecke' | 'app'
+  kanal: 'bruecke' | 'app' | 'auftrag'
+  /** Was an welcher Datei geschah (Welle Z1): Quelle fuer „Hochgeladen von …“ und „Was ist neu?“. */
+  ereignisse?: StueckEreignis[]
+  /**
+   * Eintrag traegt nur Ereignisse, keine Begruendung eines Agenten (App-Knopf,
+   * Auftrag). {@link leseAktionsProtokoll} laesst ihn aus.
+   */
+  nurEreignis?: true
   /**
    * `vorschau` = die Aktion hat NICHTS geaendert (z. B. `nurVorschau: true`).
    * Ohne diese Unterscheidung behauptet das Protokoll Aenderungen, die es
@@ -88,6 +98,8 @@ async function collection(): Promise<Collection<AktionsProtokollEintrag>> {
   if (!indexesEnsured) {
     await cachedCollection.createIndex({ libraryId: 1, folderId: 1, createdAt: -1 })
     await cachedCollection.createIndex({ libraryId: 1, createdAt: -1 })
+    await cachedCollection.createIndex({ libraryId: 1, 'ereignisse.sourceId': 1, createdAt: -1 })
+    await cachedCollection.createIndex({ libraryId: 1, 'ereignisse.vorherigeSourceId': 1, createdAt: -1 })
     indexesEnsured = true
   }
   return cachedCollection
@@ -112,18 +124,77 @@ export async function protokolliereAktion(
   }
 }
 
-/** Protokoll eines Vorhabens, juengste zuerst. */
+/** Protokoll eines Vorhabens (begruendete Aktionen), juengste zuerst. */
 export async function leseAktionsProtokoll(args: {
   libraryId: string
   folderId?: string
   limit?: number
 }): Promise<AktionsProtokollEintrag[]> {
   const col = await collection()
-  const filter: Record<string, unknown> = { libraryId: args.libraryId }
+  const filter: Record<string, unknown> = { libraryId: args.libraryId, nurEreignis: { $ne: true } }
   if (args.folderId !== undefined) filter.folderId = args.folderId
   return col
     .find(filter)
     .sort({ createdAt: -1 })
     .limit(Math.min(args.limit ?? 50, 200))
     .toArray()
+}
+
+/** Fuer die Herkunft einer Datei zaehlen nur diese; Aufbereiten und Publizieren aendern sie nicht. */
+const HERKUNFT_AKTIONEN: StueckAktion[] = ['hochgeladen', 'ersetzt', 'verschoben', 'geloescht']
+
+function alsEreignisse(eintraege: AktionsProtokollEintrag[]): EreignisMitPerson[] {
+  // Innerhalb eines Eintrags stehen Ereignisse in ihrer Reihenfolge; juengste zuerst heisst umdrehen.
+  return eintraege.flatMap((e) => [...(e.ereignisse ?? [])].reverse().map((s) => ({ ...s, person: e.akteur, zeit: e.createdAt })))
+}
+
+/** Leser fuer `sucheHochlader`: Ereignisse zu Datei-Kennungen einer Library. */
+export function ereignisLeser(libraryId: string): EreignisLeser {
+  return async (kennungen, vor) => {
+    const col = await collection()
+    const eintraege = await col
+      .find({
+        libraryId,
+        ...(vor ? { createdAt: { $lt: vor } } : {}),
+        $or: [
+          { ereignisse: { $elemMatch: { aktion: { $in: HERKUNFT_AKTIONEN }, sourceId: { $in: kennungen } } } },
+          { ereignisse: { $elemMatch: { aktion: { $in: HERKUNFT_AKTIONEN }, vorherigeSourceId: { $in: kennungen } } } },
+        ],
+      })
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .toArray()
+    const gesucht = new Set(kennungen)
+    return alsEreignisse(eintraege).filter(
+      (e) => HERKUNFT_AKTIONEN.includes(e.aktion) && (gesucht.has(e.sourceId) || (e.vorherigeSourceId !== undefined && gesucht.has(e.vorherigeSourceId))),
+    )
+  }
+}
+
+/** Ereignisse einer Library, juengste zuerst (Liste „Was ist neu?“). */
+export async function leseEreignisse(args: { libraryId: string; limit: number; vor?: string }): Promise<EreignisMitPerson[]> {
+  const col = await collection()
+  const eintraege = await col
+    .find({ libraryId: args.libraryId, 'ereignisse.0': { $exists: true }, ...(args.vor ? { createdAt: { $lt: args.vor } } : {}) })
+    .sort({ createdAt: -1 })
+    .limit(args.limit)
+    .toArray()
+  return alsEreignisse(eintraege)
+}
+
+/** Kennung der Datei, die diese Person seit `seit` an genau diesem Ort geloescht hat, oder null. */
+export async function letzteLoeschung(args: {
+  libraryId: string; person: string; ordnerId: string; name: string; seit: string
+}): Promise<string | null> {
+  const col = await collection()
+  const eintrag = await col.findOne(
+    {
+      libraryId: args.libraryId,
+      akteur: args.person,
+      createdAt: { $gt: args.seit },
+      ereignisse: { $elemMatch: { aktion: 'geloescht', ordnerId: args.ordnerId, name: args.name } },
+    },
+    { sort: { createdAt: -1 } },
+  )
+  return eintrag?.ereignisse?.find((e) => e.aktion === 'geloescht' && e.name === args.name && e.ordnerId === args.ordnerId)?.sourceId ?? null
 }
