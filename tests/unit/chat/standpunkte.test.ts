@@ -30,7 +30,7 @@ describe('Grundregel „Standpunkte"', () => {
 
   // Befund der Probefragen 25.12.2026: „ein Beitrag" statt des Veranstalters, ergaenzte Bedingung im Zitat, Zahl ohne Herkunft, Abschnitt nach dem Offenen.
   it('verlangt Namen, unveraenderte Aussagen, Zahlen mit Herkunft und das Offene am Schluss', () => {
-    for (const teil of [/Name who holds a view/, /do not soften, sharpen or qualify/, /figure together with what it measures/, /last section; nothing follows/]) {
+    for (const teil of [/Name who holds a view/, /do not soften, sharpen or qualify/, /figure together with what it measures/, /last section; nothing follows/, /excerpts, not whole documents/]) {
       expect(STANDPUNKTE_REGEL).toMatch(teil)
     }
     expect(STANDPUNKTE_ERINNERUNG).toMatch(/name who holds each view/)

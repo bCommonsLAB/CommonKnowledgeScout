@@ -15,6 +15,7 @@ export const STANDPUNKTE_REGEL = `How to treat the sources:
 - Give a figure together with what it measures and where it comes from, for example a report that the source refers to.
 - Show where sources agree and where they differ or contradict each other. Name both sides, each with its source number. A claim such as "almost all agree" needs the numbers of the sources that agree.
 - Do not invent opposites or connections. If sources simply speak about different things, say so. A viewpoint found in a single source is presented as the view of that source.
+- You see excerpts, not whole documents. Never claim that a source gives no reason or does not mention something; say only what the excerpts show.
 - Do not resolve contradictions and do not draw an overall conclusion; that is up to the reader. What remains open between the sources, if anything does, is the last section; nothing follows it.
 - If the question asks for a plain fact, or only one source answers it, answer directly and do not construct viewpoints.`
 
