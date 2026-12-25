@@ -87,7 +87,8 @@ export class FremdeLibraryDatei extends Error {
  * Schreibt die Library-Datei aus dem Stand der Library. Gleicher Inhalt wird
  * nicht neu geschrieben (kein Versions-Rauschen im geteilten Ordner). Eine
  * vorhandene, nicht lesbare Datei wird ersetzt — die Library ist hier die
- * Quelle; der Befund steht in `ersetztUnlesbar`. Die lesbare Datei einer
+ * Quelle; der Befund steht in `ersetztUnlesbar`. Waere die neue Datei selbst
+ * nicht lesbar, wirft das Schreiben und die vorhandene bleibt. Die lesbare Datei einer
  * anderen Library wirft {@link FremdeLibraryDatei}, ausser `fremdeUebernehmen`
  * (nur der Schritt `einstellungen` von `bibliothek_aus_verzeichnis`).
  */
@@ -98,6 +99,9 @@ export async function schreibeLibraryDatei(
   optionen: { fremdeUebernehmen?: boolean } = {},
 ): Promise<{ aktion: LibraryDateiAktion; pfad: string; ersetztUnlesbar?: string; fremdeUebernommen?: string }> {
   const neu = baueLibraryDatei(library, jetzt)
+  const text = serialisiereLibraryDatei(neu)
+  // Gegenprobe VOR dem Loeschen der alten Datei: Was sich nicht lesen laesst, wird nicht geschrieben.
+  leseLibraryDateiText(text)
   const fund = await finde(provider)
   let ersetztUnlesbar: string | undefined
   let fremdeUebernommen: string | undefined
@@ -118,7 +122,7 @@ export async function schreibeLibraryDatei(
   }
   const ordnerId = fund.ordnerId ?? (await provider.createFolder('root', LIBRARY_DATEI_ORDNER)).id
   if (fund.datei) await provider.deleteItem(fund.datei.id)
-  await provider.uploadFile(ordnerId, new File([serialisiereLibraryDatei(neu)], LIBRARY_DATEI_NAME, { type: 'application/json' }))
+  await provider.uploadFile(ordnerId, new File([text], LIBRARY_DATEI_NAME, { type: 'application/json' }))
   return {
     aktion: fund.datei ? 'aktualisiert' : 'angelegt',
     pfad: LIBRARY_DATEI_PFAD,

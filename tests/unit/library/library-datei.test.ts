@@ -116,6 +116,25 @@ describe('schreiben, lesen, pruefen im Ordner', () => {
     expect((await pruefeLibraryDatei(speicher, library())).stand).toBe('aktuell')
   })
 
+  // Befund 26.12.2026: Aeltere Libraries fuehren `transcription` nicht — die App schrieb Dateien, die sie nicht lesen konnte.
+  it('schreibt eine Library ohne transcription so, dass sie lesbar bleibt', async () => {
+    const speicher = speicherDouble()
+    const alt = { ...library(), transcription: undefined } as unknown as Library
+    await schreibeLibraryDatei(speicher, alt)
+    expect((await leseLibraryDatei(speicher))?.datei.library).not.toHaveProperty('transcription')
+    expect((await pruefeLibraryDatei(speicher, alt)).stand).toBe('aktuell')
+    expect((await schreibeLibraryDatei(speicher, alt)).aktion).toBe('unveraendert')
+  })
+
+  it('laesst die vorhandene Datei stehen, wenn die neue nicht lesbar waere', async () => {
+    const speicher = speicherDouble()
+    await schreibeLibraryDatei(speicher, library())
+    const vorher = speicher.schreibzugriffe
+    await expect(schreibeLibraryDatei(speicher, { ...library(), label: '' } as Library)).rejects.toThrow(/label fehlt/)
+    expect(speicher.schreibzugriffe).toBe(vorher)
+    expect((await leseLibraryDatei(speicher))?.datei.library.label).toBe('Beispiel')
+  })
+
   it('schreibt gleichen Inhalt nicht neu', async () => {
     const speicher = speicherDouble()
     await schreibeLibraryDatei(speicher, library())

@@ -121,7 +121,8 @@ export function einstellungenAusDatei(library: Library, datei: LibraryDatei): Ei
     ...library,
     label: datei.library.label,
     isEnabled: datei.library.isEnabled,
-    transcription: datei.library.transcription,
+    // Nennt die Datei keine Ablage, bleibt die der Instanz (Contract §2).
+    transcription: datei.library.transcription ?? library.transcription,
     config: config as StorageConfig,
   }
   if (datei.library.icon !== undefined) neu.icon = datei.library.icon

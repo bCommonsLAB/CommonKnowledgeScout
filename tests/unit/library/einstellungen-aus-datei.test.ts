@@ -29,6 +29,11 @@ describe('einstellungenAusDatei', () => {
     expect(u.abweichend).toEqual(expect.arrayContaining(['id', 'label', 'config.chat']))
   })
 
+  it('behaelt die Transkript-Ablage der Instanz, wenn die Datei keine nennt', () => {
+    const datei = baueLibraryDatei({ ...library({}, 'Neu'), transcription: undefined } as unknown as Library)
+    expect(einstellungenAusDatei({ ...library({}), transcription: 'db' }, datei).library.transcription).toBe('db')
+  })
+
   it('meldet Geheimnisse ohne Platz und schaltet eine eigene Verbindung ohne Geheimnis aus', () => {
     const instanz = library({ publicPublishing: { apiKey: 'k' } })
     const datei = baueLibraryDatei(library({ ingestionStorage: { useCustomConfig: true, containerName: 'c' } }))

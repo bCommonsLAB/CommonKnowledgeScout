@@ -164,3 +164,16 @@ describe('POST /api/libraries: keine Kopie einer fremden Library ins eigene Kont
     expect(await LibraryService.getInstance().isOwner(email, LIB)).toBe(false)
   })
 })
+
+describe('POST /api/libraries: Speichern im Formular (Befund 26.12.2026)', () => {
+  it('behaelt die Transkript-Ablage, wenn das Formular sie nicht mitschickt', async () => {
+    anmelden(OWNER)
+    const vorher = await ownerLibrary()
+    await LibraryService.getInstance().updateLibrary(OWNER, { ...vorher!, transcription: 'db' })
+    const ohne: Record<string, unknown> = { ...vorher!, label: 'Neuer Name' }
+    delete ohne.transcription
+    const antwort = await libraryAnlegen(json('POST', 'http://localhost/api/libraries', ohne))
+    expect(antwort.status).toBe(200)
+    expect(await ownerLibrary()).toMatchObject({ label: 'Neuer Name', transcription: 'db' })
+  })
+})
