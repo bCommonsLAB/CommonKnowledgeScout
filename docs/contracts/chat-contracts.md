@@ -50,6 +50,8 @@ um Wrapper-/Helper-spezifische Vertraege.
     nebeneinander, zeigt Gemeinsames und Unterschiede, loest Widersprueche
     nicht auf und zieht kein Gesamtfazit — die Synthese entsteht beim Leser.
     Sie erfindet keine Gegensaetze; reine Sachfragen beantwortet sie direkt.
+    Sie nennt, wer etwas vertritt, laesst Aussagen so stark wie in der Quelle,
+    gibt Zahlen mit ihrer Herkunft an und endet mit dem, was offen bleibt.
     `styleInstruction` verlangt deshalb keine Zusammenfassung vorweg. MIT
     Regeln entfaellt die Grundregel (eine Vorgabe, kein Widerspruch); fuer die
     Themenuebersicht gilt sie nicht. Ebenfalls nicht im Cache-Hash. Test:
