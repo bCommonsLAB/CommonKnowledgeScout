@@ -3,7 +3,7 @@
 /**
  * Abschnitt „Art der Antwort" im Dialog „Antworten anpassen" (Owner 01.12.2026): Der Besucher
  * waehlt, ob die Antwort nach einem benannten Regelsatz der Library aufgebaut wird (z. B. als
- * Einladung je Eintrag) oder als „Zusammenfassung" — die Standard-Antwort ohne Regelsatz,
+ * Einladung je Eintrag) oder als „Standpunkte" — die Standard-Antwort ohne Regelsatz,
  * die ueberall gleich heisst. Zur Wahl stehen nur Regelsaetze MIT Bezeichnung
  * (`antwortArtenAus` in `@ks/contracts`); der Gastgeber reicht den Abschnitt nur herein, wenn es
  * mindestens einen gibt.
@@ -20,7 +20,7 @@ import { Abschnitt } from './abschnitt'
 
 /** Gewaehlte Art und der Weg, sie zu aendern (wirksam beim Speichern des Dialogs). */
 export interface AntwortArtWahl {
-  /** Name des Regelsatzes; `null` = „Zusammenfassung" (ohne Regelsatz). */
+  /** Name des Regelsatzes; `null` = „Standpunkte" (ohne Regelsatz). */
   wert: string | null
   /** Die Regelsaetze mit Bezeichnung; die Uebersicht kommt immer dazu. */
   arten: readonly AntwortArt[]
@@ -29,7 +29,7 @@ export interface AntwortArtWahl {
 
 export function AntwortArtAbschnitt({ wert, arten, onWahl }: AntwortArtWahl) {
   const { t } = useTranslation()
-  // Die Zusammenfassung (Standard-Antwort, ohne Regelsatz) steht immer zuerst.
+  // Die „Standpunkte" (Standard-Antwort, ohne Regelsatz) stehen immer zuerst.
   const zeilen: Array<{ name: string | null; label: string; description?: string }> = [
     { name: null, label: t('chat.perspectivePage.answerKindOverview'), description: t('chat.perspectivePage.answerKindOverviewTooltip') },
     ...arten,

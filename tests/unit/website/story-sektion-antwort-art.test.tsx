@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Art der Antwort in der Fragen-Sektion (Owner 01.12.2026): Hat die Library Regelsaetze
- * mit Bezeichnung, stehen am Anfang der Antwort Reiter — zuerst immer die „Zusammenfassung"
+ * mit Bezeichnung, stehen am Anfang der Antwort Reiter — zuerst immer die „Standpunkte"
  * (vorausgewaehlt, auch wenn die Sektion `rules=` nennt), danach die Regelsaetze. Ein Tipp stellt
  * dieselbe Frage in der anderen Art; die Wahl geht als `rules` in die Anfrage.
  */
@@ -109,7 +109,7 @@ describe('Fragen-Sektion: Art der Antwort', () => {
     expect(screen.getByTestId('wert').textContent).toBe('ohne')
   })
 
-  it('mit Auswahl ist die Zusammenfassung vorausgewaehlt — auch wenn die Sektion rules= nennt', () => {
+  it('mit Auswahl sind die „Standpunkte" vorausgewaehlt — auch wenn die Sektion rules= nennt', () => {
     const { container } = aufbau(' rules=einladung', { antwortArten: [EINLADUNG] })
     expect(letzterRegelsatz()).toBeUndefined()
     // Vor der ersten Antwort gibt es keine Reiter; der Dialog bekommt Auswahl und Vorauswahl.

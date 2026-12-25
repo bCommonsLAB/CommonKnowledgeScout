@@ -347,10 +347,10 @@ importiert kein `@commonux/*`.
   Antwort"), waehlt der Besucher die Art selbst — als Reiter am Anfang der
   Antwort (`website-story-art-reiter.tsx`, Haken `antwortTitel` an
   `StoryKonversation`), dort, wo sonst das Wort „Antwort" steht. An ERSTER
-  Stelle steht immer die „Zusammenfassung" (kein `rules`, die Antwort nach
+  Stelle stehen immer die „Standpunkte" (bis 26.12.2026 „Zusammenfassung"; kein `rules`, die Antwort nach
   `antwortregeln`), danach die Regelsaetze mit Bezeichnung in der Reihenfolge
   der Konfiguration. VORAUSGEWAEHLT ist mit Auswahl IMMER die
-  Zusammenfassung: `rules=<name>` der Sektion wirkt dann nicht mehr
+  „Standpunkte": `rules=<name>` der Sektion wirkt dann nicht mehr
   (`seite_pruefen` warnt) und gilt nur noch in Libraries OHNE Regelsatz mit
   Bezeichnung. VOR der ersten Antwort waehlt
   der Besucher an der WEICHE (Owner 25.12.2026, `use-story-weiche.ts`,
@@ -374,7 +374,7 @@ importiert kein `@commonux/*`.
   Aenderung stellt die sichtbare Frage neu (`useNeuStellen`, wie Sprache und
   Laenge). Die Reiter-Zeile bricht nie um; bei vielen oder langen
   Bezeichnungen laeuft sie nach rechts aus und laesst sich wischen —
-  Bezeichnungen deshalb kurz halten (ein Wort; „Zusammenfassung" plus ein
+  Bezeichnungen deshalb kurz halten (ein Wort; „Standpunkte" plus ein
   Wort bis rund 14 Zeichen passt bei 360 px in eine Zeile). KEIN Label in
   der Einstellungszeile und KEIN zweiter Knopf am Ende der Antwort. Ohne
   Regelsatz mit Bezeichnung gibt es weder Reiter noch Abschnitt, das Wort

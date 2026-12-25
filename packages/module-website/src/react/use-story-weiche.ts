@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Weiche vor der ersten Antwort (Owner 25.12.2026): Namen wie „Zusammenfassung" oder „Dokumente"
+ * Weiche vor der ersten Antwort (Owner 25.12.2026): Namen wie „Standpunkte" oder „Dokumente"
  * versteht niemand, bevor er das Ergebnis kennt. Wer in dieser Sitzung die erste Frage stellt und
  * noch keine Art der Antwort gewaehlt hat, waehlt sie jetzt — erst dann geht die Frage hinaus.
  *

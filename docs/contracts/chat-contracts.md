@@ -45,6 +45,15 @@ um Wrapper-/Helper-spezifische Vertraege.
     Auswahl. Nichts davon ist Teil des Cache-Hashes: Antworten von vorher
     bleiben Treffer, bis sie verworfen werden (§5). Test:
     `tests/unit/chat/antwortregeln.test.ts`.
+    **Grundregel „Standpunkte"** (Owner 26.12.2026, `common/standpunkte.ts`):
+    OHNE Library-Regeln stellt die Antwort die Standpunkte der Quellen
+    nebeneinander, zeigt Gemeinsames und Unterschiede, loest Widersprueche
+    nicht auf und zieht kein Gesamtfazit — die Synthese entsteht beim Leser.
+    Sie erfindet keine Gegensaetze; reine Sachfragen beantwortet sie direkt.
+    `styleInstruction` verlangt deshalb keine Zusammenfassung vorweg. MIT
+    Regeln entfaellt die Grundregel (eine Vorgabe, kein Widerspruch); fuer die
+    Themenuebersicht gilt sie nicht. Ebenfalls nicht im Cache-Hash. Test:
+    `tests/unit/chat/standpunkte.test.ts`.
     Benannte Regelsaetze (`antwortregelnVarianten`, `?rules=<name>` einer
     Website-Sektion): siehe `website-landingpage.md`.
     **Art der Antwort** (Owner 01.12.2026): Ein Eintrag in
@@ -58,8 +67,8 @@ um Wrapper-/Helper-spezifische Vertraege.
       Schluessel, kein Platzhalter); der Regelsatz bleibt ueber `rules=<name>`
       nutzbar.
     - Die Antwort OHNE Regelsatz (`antwortregeln`, kein `rules`) heisst fuer
-      Besucher ueberall gleich „Zusammenfassung" (Owner 01.12.2026, vorher
-      „Uebersicht mit Belegen"; Uebersetzung
+      Besucher ueberall gleich „Standpunkte" (Owner 26.12.2026, vorher
+      „Zusammenfassung"; Uebersetzung
       `chat.perspectivePage.answerKindOverview`, Erklaerung
       `answerKindOverviewTooltip`); Libraries vergeben dafuer keinen eigenen
       Namen. Sie steht in jeder Auswahl an erster Stelle und ist in der

@@ -44,6 +44,7 @@ import {
 } from '../constants'
 import type { FacetWert } from '../facet-werte'
 import { languageInstruction, languageReminder, tocLanguageReminder, verlaufFuerSprache, type VerlaufsPaar } from './sprachanweisung'
+import { STANDPUNKTE_ERINNERUNG, STANDPUNKTE_REGEL } from './standpunkte'
 import { formatiereQuellenMetadaten, type KontextFacette } from '../quellen-kontext'
 
 /** Überschrift der Regel-Sektion in der System-Message (Chat und TOC). */
@@ -63,7 +64,7 @@ export const ANTWORTREGELN_UEBERSCHRIFT = 'Library Rules (how to speak about the
  * an ihrer Stelle steht `ANTWORTREGELN_VORRANG` als EINZIGE Formatvorgabe. Das Beispiel des
  * Ausgabeformats traegt keine Ueberschrift mehr vor. Die Wiederholung am Ende bleibt — sie war
  * bei langen Quellen (80 000 Token) noetig, weil das Modell dort zuletzt liest.
- * Ohne Regeln bleiben Stil- und Markdown-Zeile wie bisher.
+ * Ohne Regeln bleiben Stil- und Markdown-Zeile; dazu die Grundregel „Standpunkte" (`standpunkte.ts`).
  */
 export const ANTWORTREGELN_VORRANG =
   'Structure, formatting and length of the answer follow the Library Rules in the system message (repeated at the end of this message). Write the answer in Markdown.'
@@ -169,16 +170,17 @@ export function buildContext(
 }
 
 export function styleInstruction(answerLength: AnswerLength): string {
+  // Aufbau nach Standpunkten statt Zusammenfassung vorweg (Owner 26.12.2026, `standpunkte.ts`).
   if (answerLength === 'unbegrenzt') {
-    return 'Write a comprehensive, in-depth answer (approx. 2000–4000 words or more) in Markdown format. Since many sources are provided, create a thorough analysis with multiple sections, detailed explanations, and comprehensive coverage of the topic. Use headings (##, ###), lists (-), **bold** for important terms, and well-structured paragraphs. Include: 1) Executive summary (2–3 paragraphs), 2) Detailed analysis organized by themes/topics, 3) Examples and case studies from the sources, 4) Connections and relationships between different aspects, 5) Implications and broader context. Ensure all relevant information from the sources is synthesized and presented in depth. The answer should be extensive and detailed, reflecting the breadth of information available.'
+    return 'Write a comprehensive, in-depth answer (approx. 2000–4000 words or more) in Markdown format. Use headings (##, ###), lists (-), **bold** for important terms, and well-structured paragraphs. Include: 1) A short orientation: which kinds of sources speak and which viewpoints there are, 2) The viewpoints in detail, each with its context, reasons and examples from the sources, 3) What the sources have in common, 4) Where they differ or contradict each other, 5) What remains open. Cover all relevant information from the sources in depth.'
   }
   if (answerLength === 'ausführlich') {
-    return 'Write a structured, comprehensive answer (approx. 250–600 words) in Markdown format: Use headings (##), lists (-), **bold** for important terms, and paragraphs for better readability. Start with 1–2 sentences summary, then details in paragraphs or bullet points. Avoid filler words.'
+    return 'Write a structured, comprehensive answer (approx. 250–600 words) in Markdown format: Use headings (##), lists (-), **bold** for important terms, and paragraphs for better readability. Start with 1–2 sentences that name the viewpoints found, then present them in paragraphs or bullet points, including what they share and where they differ. Avoid filler words.'
   }
   if (answerLength === 'mittel') {
-    return 'Write a medium-length answer (approx. 120–250 words) in Markdown format: Use lists (-), **bold** for important terms, and paragraphs. 3–6 sentences or a short list of the most important points. Direct and precise.'
+    return 'Write a medium-length answer (approx. 120–250 words) in Markdown format: Use lists (-), **bold** for important terms, and paragraphs. 3–6 sentences or a short list of the most important viewpoints, with what they share and where they differ. Direct and precise.'
   }
-  return 'Write a concise answer (1–3 sentences, max. 120 words) in Markdown format: Use **bold** for important terms if necessary. No introduction, directly the core statement.'
+  return 'Write a concise answer (1–3 sentences, max. 120 words) in Markdown format: Use **bold** for important terms if necessary. No introduction; name the most important common ground and the most important difference between the sources.'
 }
 
 /**
@@ -343,8 +345,10 @@ export function buildSystemMessage(options?: {
   // Regeln dieser Library zuerst nach der Rolle: sie bestimmen, WIE über die
   // Inhalte gesprochen werden darf (z. B. Status als Zuschreibung), und gehen
   // Sprach-/Charakter-Anweisungen voraus.
-  if (options?.antwortregeln) {
+  if (options?.antwortregeln?.trim()) {
     systemParts.push(`\n\n${ANTWORTREGELN_UEBERSCHRIFT}\n${options.antwortregeln}`)
+  } else {
+    systemParts.push(`\n\n${STANDPUNKTE_REGEL}`)
   }
   
   if (languageInstruction) {
@@ -403,7 +407,7 @@ export function buildChatUserMessage(
   // Mit Regeln: EINE Formatvorgabe (die Regeln). Ohne: Stil/Laenge und die Markdown-Zeile wie bisher.
   const format = regeln
     ? `- ${ANTWORTREGELN_VORRANG}`
-    : `- ${style}\n- Always respond in **Markdown format** with clear formatting (headings, lists, bold).`
+    : `- ${style}\n- ${STANDPUNKTE_ERINNERUNG}\n- Always respond in **Markdown format** with clear formatting (headings, lists, bold).`
   const wiederholung = regeln ? `\n\n${ANTWORTREGELN_WIEDERHOLUNG}\n${regeln}` : ''
   
   // D7: eine Nummer je Dokument — die Beschreibung nennt alle seine Textstellen
@@ -412,7 +416,7 @@ export function buildChatUserMessage(
   // Create filter text for the prompt
   const filterParts = buildFacetFilterText(options?.filters, options?.facetDefs)
   const filterText = filterParts.length > 0
-    ? `\n\nIMPORTANT: The answer refers only to documents that match the following filter criteria:\n${filterParts.map(p => `- ${p}`).join('\n')}\nPlease mention in your answer, if relevant, that this is a summary or analysis of the filtered documents (e.g., "Summary of documents from 2024" or "Analysis of talks on Open Source").`
+    ? `\n\nIMPORTANT: The answer refers only to documents that match the following filter criteria:\n${filterParts.map(p => `- ${p}`).join('\n')}\nPlease mention in your answer, if relevant, that it covers only the filtered documents (e.g., "In the documents from 2024" or "In the talks on Open Source").`
     : ''
   
   // Note about space constraints (only for chunk mode)

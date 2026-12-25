@@ -56,13 +56,13 @@ export function regelsatzBefunde(sections: WebsiteSection[], regelsaetze: readon
 
 /**
  * Warnung zur Auswahl „Art der Antwort" (Owner 01.12.2026): Hat die Library Regelsaetze mit Bezeichnung,
- * startet jede Fragen-Sektion mit der Zusammenfassung — `rules=<name>` der Sektion wirkt dann nicht.
+ * startet jede Fragen-Sektion mit den Standpunkten — `rules=<name>` der Sektion wirkt dann nicht.
  */
 export function antwortArtWarnungen(sections: WebsiteSection[], regelsaetze: readonly string[], mitBezeichnung: readonly string[]): string[] {
   if (mitBezeichnung.length === 0) return []
   return sections
     .filter((s) => s.layout === 'story' && s.rules && regelsaetze.includes(s.rules))
-    .map((s) => `Story-Sektion nennt rules=${s.rules}, das wirkt aber nicht: Die Library stellt Arten der Antwort zur Wahl (${mitBezeichnung.join(', ')}), die Sektion startet deshalb mit der Zusammenfassung — rules= aus dem Marker nehmen oder die Bezeichnungen entfernen (konfiguration_setzen bezeichnungen)`)
+    .map((s) => `Story-Sektion nennt rules=${s.rules}, das wirkt aber nicht: Die Library stellt Arten der Antwort zur Wahl (${mitBezeichnung.join(', ')}), die Sektion startet deshalb mit den Standpunkten — rules= aus dem Marker nehmen oder die Bezeichnungen entfernen (konfiguration_setzen bezeichnungen)`)
 }
 
 /** Befunde zu `banner_sort` einer Seite: unbekannter Wert, oder `stars` ohne Schalter. */

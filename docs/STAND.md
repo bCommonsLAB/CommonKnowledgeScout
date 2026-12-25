@@ -1102,9 +1102,13 @@ nicht vermerkt, außer wo genannt):
   Bezeichnung und eine Erklärung für Besucher tragen
   (`config.chat.antwortregelnVarianten`, Typen in `@ks/contracts`
   `antwort-arten.ts`); die Fragen-Sektion zeigt sie als Reiter am Anfang der
-  Antwort, die Antwort ohne Regelsatz heißt „Zusammenfassung" und ist
+  Antwort, die Antwort ohne Regelsatz heißt seit 26.12. „Standpunkte" und ist
   vorausgewählt; `frage_stellen` nimmt `regelsatz`. Regel in
   `contracts/chat-contracts.md` und `contracts/website-landingpage.md`.
+- **Standpunkte statt Zusammenfassung** (26.12., Werkzeugsatz 2.147.0): Ohne
+  Regeln der Library stellt die Antwort die Standpunkte der Quellen
+  nebeneinander und zieht kein Fazit (`common/standpunkte.ts`). Geplant:
+  Vergleich an echten Fragen, Regeltexte je Library nachziehen.
 - **Weiche vor der ersten Antwort** (25.12.): Die erste Frage wartet, bis der
   Besucher die Art der Antwort auf einer Karte mit Erklärung gewählt hat; das
   i-Symbol zeigt den Prompt schon vorher (`prompt-vorschau`). Regel in
