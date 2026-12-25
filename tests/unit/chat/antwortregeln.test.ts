@@ -6,6 +6,7 @@ import {
   type RegelFacette,
 } from '@/lib/chat/antwortregeln'
 import { normalizeChatConfig } from '@/lib/chat/config'
+import { STANDPUNKTE_ERINNERUNG } from '@/lib/chat/common/standpunkte'
 import { buildChatMessages, buildTOCMessages, styleInstruction, ANTWORTREGELN_UEBERSCHRIFT, ANTWORTREGELN_VORRANG, ANTWORTREGELN_WIEDERHOLUNG } from '@/lib/chat/common/prompt'
 import { getGenderInclusiveInstruction } from '@/lib/chat/constants'
 import { createCacheHash } from '@/lib/chat/utils/cache-key-utils'
@@ -137,10 +138,10 @@ describe('Library-Regeln in der User-Message: keine widerspruechlichen Vorgaben 
     expect(user.indexOf(ANTWORTREGELN_WIEDERHOLUNG)).toBeGreaterThan(user.indexOf('Output Format:'))
   })
 
-  it('ohne Antwortregeln: Stil-/Laengenvorgabe und Markdown-Zeile wie bisher, keine Regel-Zeilen', () => {
+  it('ohne Antwortregeln: Stil-/Laengenvorgabe, Standpunkte-Erinnerung und Markdown-Zeile, keine Regel-Zeilen', () => {
     const nachrichten = buildChatMessages('Frage?', quellen, 'ausführlich', { targetLanguage: 'de' })
     const user = nachrichten[nachrichten.length - 1].content
-    expect(user).toContain(`Requirements:\n- ${STIL}\n- ${MARKDOWN}\n- Factually correct`)
+    expect(user).toContain(`Requirements:\n- ${STIL}\n- ${STANDPUNKTE_ERINNERUNG}\n- ${MARKDOWN}\n- Factually correct`)
     expect(user).not.toContain(ANTWORTREGELN_VORRANG)
     expect(user).not.toContain(ANTWORTREGELN_WIEDERHOLUNG)
   })

@@ -40,7 +40,7 @@ import { StoryBeispiele } from './website-story-beispiele'
 import { StoryFrageLeiste } from './website-story-frage-leiste'
 import { useStoryVollbild } from './use-story-vollbild'
 import { useBildschirmFest } from './use-ueberlagerung'
-import { useStoryFragebox } from './use-story-fragebox'
+import { useStoryWeiche } from './use-story-weiche'
 import { useFrageAuftrag } from './use-story-frage-auftrag'
 import { WebsiteStoryBelege } from './website-story-belege'
 import { wegGehen } from './use-website-story-navigation'
@@ -52,6 +52,7 @@ import { StoryStatus } from './website-story-status'
 import { StoryEinstellungenZeile } from './website-story-einstellungen'
 import { StoryPopulaereFragen } from './website-story-populaer'
 import { StoryFruehereFragen } from './website-story-fruehere'
+import { StoryWeiche } from './website-story-weiche'
 import { WebsiteStoryKonversation } from './website-story-konversation'
 
 export interface WebsiteStorySektionProps {
@@ -72,7 +73,8 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
   const art = useAntwortArt(gastgeber.antwortArten, p.libraryId, p.section.rules)
   const s = useWebsiteStory(gastgeber, p.libraryId, p.section.filter, art.regelsatz)
   const setChatReferences = useSetAtom(chatReferencesAtom)
-  const { text, setText, gestellt, senden, antwortSchliessen } = useStoryFragebox(s)
+  // Vor der ersten Antwort waehlt der Besucher ihre Art (`use-story-weiche.ts`).
+  const { text, setText, gestellt, senden, antwortSchliessen, offen: weiche } = useStoryWeiche(s, art)
   const [perspektiveOffen, setPerspektiveOffen] = useState(false)
   const dialogAuf = gastgeber.perspektiveDialog ? () => setPerspektiveOffen(true) : undefined
   const [blatt, setBlatt] = useState<BelegeBlatt | null>(null)
@@ -122,8 +124,9 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
     const konversation = s.sichtbar.paar !== null || s.k.laeuft || s.k.fehler
     inhalt = (
       <>
-        {(!v.vollbild || !konversation) && (bloecke.fragen.length > 0 || bloecke.populaer !== null) && (
-          <StoryBeispiele eingeklappt={Boolean(konversation)} frage={gestellt}>
+        {weiche && <StoryWeiche libraryId={p.libraryId} instanz={gastgeber.instanz} art={art} frage={text} rahmen={{ perspektive: gastgeber.perspektive, antwortLaenge: s.k.antwortLaenge, filter: p.section.filter }} headers={s.sessionHeaders as Record<string, string>} />}
+        {(!v.vollbild || !(konversation || weiche)) && (bloecke.fragen.length > 0 || bloecke.populaer !== null) && (
+          <StoryBeispiele eingeklappt={Boolean(konversation) || weiche} frage={gestellt}>
             <StoryFragenKacheln fragen={bloecke.fragen} onFrage={senden} gesperrt={s.k.laeuft} />
             {bloecke.populaer !== null && <StoryPopulaereFragen instanz={gastgeber.instanz} libraryId={p.libraryId} n={bloecke.populaer} onFrage={senden} gesperrt={s.k.laeuft} />}
           </StoryBeispiele>
@@ -151,7 +154,7 @@ export function WebsiteStorySektion(p: WebsiteStorySektionProps) {
     )
     // R5: Im Vollbild ist die Box gross, solange eine neue Frage entsteht — sonst die schmale Zeile ueber der Antwort.
     const rechnet = s.k.laeuft || teppich.rahmen.fragt === true
-    const schreibt = v.vollbild && !rechnet && (gestellt === undefined || text !== gestellt)
+    const schreibt = v.vollbild && !rechnet && !weiche && (gestellt === undefined || text !== gestellt)
     // Vollbild: Box niedrig beim Rechnen UND ueber der fertigen Antwort (29.11.2026).
     const kompakt = v.vollbild && !schreibt
     // Die Einstellungen stehen IMMER da (Owner 01.12.2026), auf jeder Breite: in der Seite unter der

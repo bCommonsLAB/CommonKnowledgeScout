@@ -11,7 +11,17 @@ import { paare } from './verlauf'
 /** Temperatur wie in der App (`use-chat-stream`): fest 0.3, der Server verlangt sie ausdruecklich. */
 const TEMPERATUR = '0.3'
 
+/** Adresse des Antwort-Streams. */
 export function streamAdresse(libraryId: string, rahmen: AnfrageRahmen): string {
+  return `/api/chat/${encodeURIComponent(libraryId)}/stream?${anfrageParameter(rahmen)}`
+}
+
+/** Prompt-Vorschau vor der Frage (25.12.2026): dieselben Parameter wie der Stream, damit sie zeigt, was gesendet wuerde. */
+export function promptVorschauAdresse(libraryId: string, rahmen: AnfrageRahmen): string {
+  return `/api/chat/${encodeURIComponent(libraryId)}/prompt-vorschau?${anfrageParameter(rahmen)}`
+}
+
+function anfrageParameter(rahmen: AnfrageRahmen): string {
   const p = new URLSearchParams()
   for (const [k, werte] of Object.entries(rahmen.filter ?? {})) {
     if (Array.isArray(werte)) for (const v of werte) p.append(k, String(v))
@@ -25,7 +35,7 @@ export function streamAdresse(libraryId: string, rahmen: AnfrageRahmen): string 
   p.set('llmModel', perspektive.llmModel)
   p.set('llmTemperature', TEMPERATUR)
   if (rahmen.regelsatz) p.set('rules', rahmen.regelsatz)
-  return `/api/chat/${encodeURIComponent(libraryId)}/stream?${p.toString()}`
+  return p.toString()
 }
 
 export interface StreamKoerper {

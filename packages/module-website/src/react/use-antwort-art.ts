@@ -4,7 +4,7 @@
  * Art der Antwort in der Fragen-Sektion (Owner 01.12.2026): Zustand zur reinen Logik in
  * `../antwort-art.ts`. Der Gastgeber nennt die Regelsaetze mit Bezeichnung (`antwortArten`), die
  * Sektion `rules=<name>` (gilt nur OHNE Auswahl — mit Auswahl startet jede Sektion mit der
- * Zusammenfassung, Owner 01.12.2026); heraus kommt, was als `rules` an die Frage-Route geht,
+ * Standpunkte, Owner 01.12.2026); heraus kommt, was als `rules` an die Frage-Route geht,
  * was der Dialog zur Wahl stellt und die Reiter am Anfang der Antwort (`website-story-art-reiter.tsx`).
  *
  * Merken (Annahme, vom Owner noch nicht bestaetigt): nur fuer die laufende Sitzung der Seite — ein
@@ -30,12 +30,16 @@ export interface AntwortArtReiter {
 }
 
 export interface AntwortArtStand {
-  /** Was als `rules` an die Frage-Route geht; `undefined` = Zusammenfassung. */
+  /** Was als `rules` an die Frage-Route geht; `undefined` = Standpunkte. */
   regelsatz: string | undefined
   /** Fuer den Dialog „Antworten anpassen"; fehlt ohne Regelsatz mit Bezeichnung. */
   wahl: AntwortArtWahl | undefined
   /** Fuer die Reiter am Anfang der Antwort; `null` ohne Regelsatz mit Bezeichnung. */
   reiter: AntwortArtReiter | null
+  /** Hat der Besucher schon gewaehlt? Vorher fragt die Weiche (`use-story-weiche.ts`). */
+  gewaehlt: boolean
+  /** Art waehlen, ohne eine sichtbare Frage neu zu stellen. */
+  waehlen: (name: string | null) => void
 }
 
 export function useAntwortArt(arten: readonly AntwortArt[] | undefined, libraryId: string, rules: string | undefined): AntwortArtStand {
@@ -65,6 +69,8 @@ export function useAntwortArt(arten: readonly AntwortArt[] | undefined, libraryI
             onWahl: (name) => { waehlen(name); neuStellen((n) => n + 1) },
           }
         : null,
+      gewaehlt: hatWahl,
+      waehlen,
     }
-  }, [t, optionen, aktuell, arten, waehlen, neuStellen])
+  }, [t, optionen, aktuell, arten, hatWahl, waehlen, neuStellen])
 }

@@ -107,6 +107,7 @@ describe('embedCorsHeaders — Story-Modus (D12y, Owner 04.10.2026)', () => {
     ['GET', '/api/chat/lib-1/queries/q-1'],
     ['GET', '/api/chat/lib-1/docs/by-fileids'],
     ['POST', '/api/chat/lib-1/stream'],
+    ['POST', '/api/chat/lib-1/prompt-vorschau'],
   ])('gibt %s %s frei', (method, path) => {
     expect(embedCorsHeaders(method, path)).toEqual({ 'Access-Control-Allow-Origin': '*' })
   })

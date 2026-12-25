@@ -8,6 +8,9 @@
  * kursiver Hinweis, die Vorgabe zur Laenge, am Ende kursiv der Hinweis auf technische Vorgaben.
  * Keine Zwischenueberschriften, kein Modellname, keine Erklaerung im Kopf (Owner 01.12.2026).
  *
+ * Seit 25.12.2026 auch VOR der Frage, an den Karten der Weiche: derselbe Aufbau, gebaut aus der
+ * Fragebox und den Einstellungen (`POST /api/chat/<id>/prompt-vorschau`).
+ *
  * Geladen wird erst beim Oeffnen, ueber die Instanz des Gastgebers
  * (`GET /api/chat/<id>/queries/<queryId>/prompt`). Fehlt die Auskunft oder scheitert das Laden,
  * steht das als Klartext da — nie ein leeres Fenster.
@@ -19,10 +22,17 @@ import type { InstanceApi } from '@ks/api-client'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ks/ui'
 import { useTranslation } from '@ks/i18n/react'
 
+/** Woraus der Text gebaut wird: aus einer gegebenen Antwort oder vorab aus Frage und Einstellungen. */
+export type PromptInfoQuelle =
+  | { art: 'antwort'; queryId: string }
+  | { art: 'vorschau'; adresse: string; frage: string; antwortLaenge: string }
+
 export interface StoryPromptInfoProps {
   instanz: InstanceApi
   libraryId: string
-  queryId: string
+  quelle: PromptInfoQuelle
+  /** Name der Art, wenn mehrere i-Symbole nebeneinander stehen (Vorleser, Tooltip). */
+  bezeichnung?: string
   /** Sitzungs-Kopfzeilen der Abrufe (anonym: `X-Session-ID`). */
   headers?: Record<string, string>
 }
@@ -37,9 +47,15 @@ type Stand =
   /** `detail`: technische Meldung (z. B. „HTTP 404"), klein unter dem Klartext — fuer die Fehlersuche. */
   | { art: 'fehler'; detail?: string }
 
-const PLATZHALTER: Record<'quellen' | 'technik', string> = {
-  quellen: 'website.story.promptQuellen',
-  technik: 'website.story.promptTechnik',
+/** Vor der Frage sind die Quellen noch nicht gefunden — der Hinweis sagt das. */
+const TEXTE: Record<PromptInfoQuelle['art'], { quellen: string; technik: string; untertitel: string }> = {
+  antwort: { quellen: 'website.story.promptQuellen', technik: 'website.story.promptTechnik', untertitel: 'website.story.promptUntertitel' },
+  vorschau: { quellen: 'website.story.promptQuellenVorher', technik: 'website.story.promptTechnik', untertitel: 'website.story.promptUntertitelVorher' },
+}
+
+function abrufen({ instanz, libraryId, quelle, headers }: StoryPromptInfoProps): Promise<Response> {
+  if (quelle.art === 'antwort') return instanz.fetch(`/api/chat/${encodeURIComponent(libraryId)}/queries/${encodeURIComponent(quelle.queryId)}/prompt`, { cache: 'no-store', headers })
+  return instanz.fetch(quelle.adresse, { method: 'POST', cache: 'no-store', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: quelle.frage, answerLength: quelle.antwortLaenge }) })
 }
 
 function teilAus(roh: unknown): PromptInfoTeil | null {
@@ -60,8 +76,10 @@ export function promptStandAus(json: unknown): Stand {
   return { art: 'fehler' }
 }
 
-export function StoryPromptInfo({ instanz, libraryId, queryId, headers }: StoryPromptInfoProps): React.ReactElement {
+export function StoryPromptInfo(p: StoryPromptInfoProps): React.ReactElement {
   const { t } = useTranslation()
+  const texte = TEXTE[p.quelle.art]
+  const hinweis = p.bezeichnung ? t('website.story.promptInfoZu', { label: p.bezeichnung }) : t('website.story.promptInfo')
   const [offen, setOffen] = React.useState(false)
   const [stand, setStand] = React.useState<Stand>({ art: 'laedt' })
 
@@ -69,7 +87,7 @@ export function StoryPromptInfo({ instanz, libraryId, queryId, headers }: StoryP
     if (!offen) return
     let abgebrochen = false
     setStand({ art: 'laedt' })
-    instanz.fetch(`/api/chat/${encodeURIComponent(libraryId)}/queries/${encodeURIComponent(queryId)}/prompt`, { cache: 'no-store', headers })
+    abrufen(p)
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const naechster = promptStandAus(await res.json())
@@ -80,18 +98,19 @@ export function StoryPromptInfo({ instanz, libraryId, queryId, headers }: StoryP
         if (!abgebrochen) setStand({ art: 'fehler', detail: e instanceof Error ? e.message : String(e) })
       })
     return () => { abgebrochen = true }
-    // `headers` ist je Render ein neues Objekt; sein Inhalt haengt an der Sitzung, nicht am Oeffnen.
+    // Geladen wird beim Oeffnen, mit dem Stand von da: Hinter dem offenen Fenster aendert sich nichts,
+    // `p` selbst ist aber je Render ein neues Objekt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offen, instanz, libraryId, queryId])
+  }, [offen])
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOffen(true)}
-        title={t('website.story.promptInfo')}
-        aria-label={t('website.story.promptInfo')}
-        className="-my-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        title={hinweis}
+        aria-label={hinweis}
+        className="relative -my-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:absolute after:-inset-1"
         data-story-prompt-info
       >
         <Info className="h-4 w-4" aria-hidden="true" />
@@ -102,7 +121,7 @@ export function StoryPromptInfo({ instanz, libraryId, queryId, headers }: StoryP
             <DialogHeader className="space-y-1 border-b p-4 pr-10 text-left">
               <DialogTitle>{t('website.story.promptTitel')}</DialogTitle>
               {/* Nur fuer Vorleser: Der Kopf zeigt allein die Ueberschrift. */}
-              <DialogDescription className="sr-only">{t('website.story.promptUntertitel')}</DialogDescription>
+              <DialogDescription className="sr-only">{t(texte.untertitel)}</DialogDescription>
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {stand.art === 'laedt' && <p role="status" className="text-sm text-neutral-500">{t('website.story.promptLaden')}</p>}
@@ -117,7 +136,7 @@ export function StoryPromptInfo({ instanz, libraryId, queryId, headers }: StoryP
                 <div className="space-y-3" data-story-prompt-teile>
                   {stand.teile.map((teil, i) => {
                     if (teil.art === 'text') return <p key={i} className="whitespace-pre-wrap break-words text-sm leading-relaxed text-neutral-800" data-story-prompt-text>{teil.text}</p>
-                    return <p key={i} className="border-l-2 border-black/15 pl-3 text-sm italic text-neutral-600" data-story-prompt-platzhalter={teil.art}>{t(PLATZHALTER[teil.art])}</p>
+                    return <p key={i} className="border-l-2 border-black/15 pl-3 text-sm italic text-neutral-600" data-story-prompt-platzhalter={teil.art}>{t(texte[teil.art])}</p>
                   })}
                 </div>
               )}

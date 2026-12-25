@@ -182,10 +182,13 @@ export default clerkMiddleware(async (auth, req) => {
     // diesen Eintrag bekamen anonyme Besucher 404 und das Fenster meldete einen Ladefehler. Die Route
     // prueft selbst, dass das Log der Sitzung gehoert, und gibt keinen gespeicherten Text aus.
     const isChatQueryPromptPath = /^\/api\/chat\/[^/]+\/queries\/[^/]+\/prompt$/.test(path);
+    // `prompt-vorschau` (25.12.2026): dieselbe Auskunft VOR der Frage — speichert nichts, ruft kein Modell;
+    // POST nur wegen des Fragetexts. Die Route verlangt selbst eine oeffentliche Library.
+    const isChatPromptVorschauPath = /^\/api\/chat\/[^/]+\/prompt-vorschau$/.test(path);
     const isChatStreamPath = /^\/api\/chat\/[^/]+\/stream$/.test(path);
     if (
       (req.method === 'GET' && (isChatApiPath || isChatQueriesPath || isChatQueryPromptPath)) || 
-      (req.method === 'POST' && isChatStreamPath) ||
+      (req.method === 'POST' && (isChatStreamPath || isChatPromptVorschauPath)) ||
       (req.method === 'DELETE' && isChatQueriesPath)
     ) {
       isPublic = true;
