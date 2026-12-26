@@ -9,7 +9,8 @@
  * - Gast (eingeloggt, kein Member): nur eigene Kommentare (Repo-Filter
  *   `onlyAuthorEmail = email`).
  *
- * Schreiben (POST) ist fuer jeden eingeloggten User erlaubt.
+ * Schreiben (POST): In oeffentlichen Libraries jede angemeldete Person, sonst
+ * nur, wer die Library lesen darf (404, ihre Existenz bleibt verborgen).
  *
  * @module api/library
  *
@@ -32,7 +33,8 @@ import {
   getCommentCountsForLibrary,
   listCommentsByFileId,
 } from '@/lib/repositories/source-comments-repo';
-import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo';
+import { canReadLibrary, isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo';
+import { LibraryService } from '@/lib/services/library-service';
 import { getPreferredUserEmail } from '@/lib/auth/user-email';
 import type {
   SourceCommentCountsResponse,
@@ -47,6 +49,13 @@ async function getAuthEmail(): Promise<string | null> {
   const user = await currentUser();
   const email = getPreferredUserEmail(user);
   return email || null;
+}
+
+/** Kommentieren: mit Lesezugang, in einer oeffentlichen Library jede angemeldete Person. */
+async function darfKommentieren(libraryId: string, email: string): Promise<boolean> {
+  if (await canReadLibrary(libraryId, email)) return true;
+  const oeffentlich = await LibraryService.getInstance().getPublicLibraryById(libraryId);
+  return oeffentlich?.config?.publicPublishing?.isPublic === true;
 }
 
 /**
@@ -120,7 +129,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 /**
  * POST /api/library/[libraryId]/source-comments
  * Body: { fileId, body }
- * Jeder eingeloggte User darf schreiben (Owner, Co-Creator oder Gast).
+ * Schreiben darf, wer die Library lesen darf; oeffentliche jede angemeldete Person.
  */
 export async function POST(request: NextRequest, { params }: RouteParams) {
   const email = await getAuthEmail();
@@ -130,6 +139,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   const { libraryId } = await params;
   if (!libraryId) {
     return NextResponse.json({ error: 'libraryId fehlt' }, { status: 400 });
+  }
+
+  if (!(await darfKommentieren(libraryId, email))) {
+    return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 });
   }
 
   const payload = (await request.json().catch(() => ({}))) as {

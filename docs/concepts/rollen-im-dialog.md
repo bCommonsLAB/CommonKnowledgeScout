@@ -157,3 +157,10 @@ nennt je Library die Rolle und die Stufen, die die Person dort hat.
   sind auch in der App Begleiten: anlegen, ändern, löschen, Import und Export
   nur Owner und Prozessbegleitung (seit BR6), lesen alle mit Zugang. „Fragen & Antworten“ erreichen
   Co-Creators in den Einstellungen noch nicht.
+  Seit dem 26.12.2026 gilt Mitreden auch für alle Routen, die Dateien, Twins
+  und Index ändern oder Verarbeitungsaufträge einer Library anlegen (gemeinsame
+  Prüfung `mitgestaltenRechtAntwort`); reines Prüfen bleibt beim Zuhören. Wer
+  zuhört, liest, fragt und kommentiert. Kommentieren in einer nicht
+  öffentlichen Library setzt Lesezugang voraus. Offen: Aufrufe an den
+  Verarbeitungsdienst ohne Bezug zu einer Library (Diktat, Textentwurf,
+  Bildentwurf) prüfen nur die Anmeldung.
