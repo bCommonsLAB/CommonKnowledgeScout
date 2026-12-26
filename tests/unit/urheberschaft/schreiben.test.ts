@@ -117,6 +117,6 @@ describe('Index-Eintrag', () => {
   it('Felder stehen oben, nie in docMetaJson; fehlende werden beim Ingest ausdruecklich geleert', () => {
     const doc = hebeUrheberFelder({ fileId: 'q', docMetaJson: { title: 'T', erstellt_von: ANNA, quelle_erstellt_von: ANNA } })
     expect(doc).toEqual({ fileId: 'q', erstellt_von: ANNA, quelle_erstellt_von: ANNA, docMetaJson: { title: 'T' } })
-    expect(urheberFelderFuerIndex({ erstellt_von: ANNA })).toEqual({ erstellt_von: ANNA, im_namen_von: null, quelle_erstellt_von: null })
+    expect(urheberFelderFuerIndex({ erstellt_von: ANNA })).toEqual({ erstellt_von: ANNA, im_namen_von: null, quelle_erstellt_von: null, urheber_nachgetragen: null })
   })
 })

@@ -378,6 +378,11 @@ quelle_erstellt_von: "bert@example.org"  # Person, die die Quelldatei hochgelade
 - **Fehlt ein Feld, heißt das „nicht bekannt“.** Kein Rateversuch. Auf dem
   Desktop ohne Anmeldung ist der lokale Besitzer ein Platzhalter und wird
   nicht eingetragen; dort gibt es auch kein Protokoll.
+- **Altbestand** (ADR 0011 Punkt 5): `scripts/urheber-altbestand.ts` setzt
+  `erstellt_von` auf den Besitzer und daneben `urheber_nachgetragen: true`.
+  Das ist eine Zuordnung, keine Aussage, wer es gemacht hat; die Anzeige
+  bleibt „nicht bekannt“. Das nächste Aufbereiten nimmt den Vermerk weg.
+  Rohdateien ohne Twin bekommen kein Feld und gehören dem Besitzer.
 - Lädt der Browser direkt zu OneDrive hoch, steht die Person nur im
   Protokoll, nicht in der Markdown-Datei.
 

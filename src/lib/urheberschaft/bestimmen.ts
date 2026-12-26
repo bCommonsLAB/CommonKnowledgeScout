@@ -16,7 +16,7 @@ import { patchFrontmatter } from '@/lib/markdown/frontmatter-patch'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
 import { LibraryService } from '@/lib/services/library-service'
 import type { StorageProvider } from '@/lib/storage/types'
-import { ERSTELLT_VON, IM_NAMEN_VON, QUELLE_ERSTELLT_VON, leseUrheberFelder } from './felder'
+import { ERSTELLT_VON, IM_NAMEN_VON, QUELLE_ERSTELLT_VON, URHEBER_NACHGETRAGEN, leseUrheberFelder } from './felder'
 import { istTechnischerPfad } from './ereignis'
 import { sucheHochlader } from './quelle-urheber'
 
@@ -112,6 +112,7 @@ export async function mitPersonenAmTwin(markdown: string, args: {
   const urheber = await urheberDerHandlung(args.library, args.userEmail)
   return patchFrontmatter(markdown, {
     [ERSTELLT_VON]: urheber.erstelltVon,
+    [URHEBER_NACHGETRAGEN]: null,
     [IM_NAMEN_VON]: urheber.imNamenVon,
     [QUELLE_ERSTELLT_VON]: await urheberDerQuelle({ libraryId: args.library.id, quelle: args.quelle, provider: args.provider }),
   })

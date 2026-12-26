@@ -15,7 +15,7 @@ import { clerkNamen } from '@/lib/library-access/mitglieder-fuer-begleitung'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
 import type { StorageProvider } from '@/lib/storage/types'
 import { urheberDerQuelle } from './bestimmen'
-import { ERSTELLT_VON, leseUrheberFelder } from './felder'
+import { belegterErsteller } from './felder'
 import type { Person, StueckPersonen } from './person'
 
 /** E-Mail zu dem, was die Oberflaeche zeigen darf. */
@@ -29,7 +29,7 @@ export function alsPerson(email: string | null, namen: ReadonlyMap<string, strin
 export function aufbereiterAus(twins: TwinFrontmatter[]): string | null {
   const zeit = (t: TwinFrontmatter): string => (typeof t.frontmatter.generated_at === 'string' ? t.frontmatter.generated_at : '')
   const juengster = [...twins].sort((a, b) => zeit(b).localeCompare(zeit(a)))[0]
-  return juengster ? (leseUrheberFelder(juengster.frontmatter)[ERSTELLT_VON] ?? null) : null
+  return juengster ? belegterErsteller(juengster.frontmatter) : null
 }
 
 export async function personenAmStueck(args: {

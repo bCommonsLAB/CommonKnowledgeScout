@@ -36,7 +36,7 @@
 import type { ArtifactKind } from '@/lib/shadow-twin/artifact-types'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { patchFrontmatter } from '@/lib/markdown/frontmatter-patch'
-import { ERSTELLT_VON, IM_NAMEN_VON, QUELLE_ERSTELLT_VON } from '@/lib/urheberschaft/felder'
+import { ERSTELLT_VON, IM_NAMEN_VON, QUELLE_ERSTELLT_VON, URHEBER_NACHGETRAGEN } from '@/lib/urheberschaft/felder'
 import { FREIGABE_FELD, type Freigabe } from '@/lib/freigabe/freigabe'
 
 export interface TwinCoreStampContext {
@@ -109,6 +109,7 @@ export function stampTwinCoreFrontmatter(markdown: string, ctx: TwinCoreStampCon
   if (ctx.freigabe !== undefined) updates[FREIGABE_FELD] = ctx.freigabe
   if (ctx.urheber !== undefined) {
     updates[ERSTELLT_VON] = ctx.urheber.erstelltVon
+    updates[URHEBER_NACHGETRAGEN] = null
     updates[IM_NAMEN_VON] = ctx.urheber.imNamenVon
     updates[QUELLE_ERSTELLT_VON] = ctx.urheber.quelleErstelltVon
   }
