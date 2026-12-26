@@ -87,8 +87,8 @@ describe('Ein Fehler ist nie „alles passt“', () => {
   })
 
   it.each([
-    ['fremder Ordner', { ordner: { name: 'Garten', besitz: 'andere', besitzerName: 'Bruno', verbindungDarf: 'lesen' } }, 'fremder_ordner'],
-    ['Besitz offen', { ordner: { name: 'Garten', besitz: 'unbekannt', besitzerName: null, verbindungDarf: null } }, 'besitz_unbekannt'],
+    ['fremder Ordner', { ordner: { name: 'Garten', besitz: 'andere', besitzerName: 'Bruno', besitzerKennung: '0:bruno', verbindungDarf: 'lesen' } }, 'fremder_ordner'],
+    ['Besitz offen', { ordner: { name: 'Garten', besitz: 'unbekannt', besitzerName: null, besitzerKennung: null, verbindungDarf: null } }, 'besitz_unbekannt'],
     ['unbekannte Art', { luecken: ['unbekannte_art'] }, 'unbekannte_art'],
     ['Link', { eintraege: [eintrag('link', null, null, 'lesen')] }, 'gruppe_oder_link'],
     ['Gruppe', { eintraege: [eintrag('gruppe', 'Vorstand')] }, 'gruppe_oder_link'],

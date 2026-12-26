@@ -76,8 +76,8 @@ describe('OneDrive: Freigaben', () => {
   })
 
   it('fremdes Laufwerk: Ordner gehört jemand anderem, Freigaben werden nicht gefragt', async () => {
-    antworten[`${G}/me/drive/root:/Ablage/Garten`] = { ...ORDNER, remoteItem: { id: 'R' } }
-    expect(await lies()).toMatchObject({ art: 'teilweise', eintraege: [], ordner: { besitz: 'andere' } })
+    antworten[`${G}/me/drive/root:/Ablage/Garten`] = { ...ORDNER, remoteItem: { id: 'R', parentReference: { driveId: 'D9' } } }
+    expect(await lies()).toMatchObject({ art: 'teilweise', eintraege: [], ordner: { besitz: 'andere', besitzerKennung: 'laufwerk:d9' } })
     expect(aufrufe.some(([, url]) => url.includes('permissions'))).toBe(false)
   })
 })

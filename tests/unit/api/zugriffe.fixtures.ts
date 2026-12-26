@@ -17,7 +17,7 @@ export const eintrag = (art: ZugriffEintrag['art'], name: string | null, email: 
 
 export const ergebnis = (eintraege: ZugriffEintrag[] = [], ueber: Partial<ZugriffeTeilweise> = {}): ZugriffeTeilweise => ({
   art: 'teilweise', speicher: 'nextcloud', eintraege, luecken: [], kontoName: 'Ona Konto',
-  ordner: { name: 'Garten', besitz: 'verbindung', besitzerName: null, verbindungDarf: 'aendern' },
+  ordner: { name: 'Garten', besitz: 'verbindung', besitzerName: null, besitzerKennung: null, verbindungDarf: 'aendern' },
   adresse: { url: 'https://cloud.example.com/index.php/f/77', nurOwner: false }, ...ueber,
 })
 

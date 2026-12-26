@@ -49,7 +49,7 @@ describe.each([['nicht öffentlich', false], ['öffentlich', true]])('Library %s
     expect(a).toMatchObject({ sicht: 'einfach', raum: 'Garten', hinweis: { art: 'andere', personen: 2, gruppen: 1, unklar: true }, ordner: { besitz: 'owner' }, owner: { name: 'Ona Owner', ich: false } })
     expect(a.personen).toHaveLength(6)
     expect(a.personen.filter((p) => p.ich)).toHaveLength(1)
-    expect(a.nichtSichtbar.map((n) => n.art)).toEqual(['gruppe', 'link', 'unbekannte_art', 'technik'])
+    expect(a.nichtSichtbar.map((n) => n.art)).toEqual(['gruppe', 'link', 'unbekannte_art', 'teile', 'technik'])
   })
 })
 

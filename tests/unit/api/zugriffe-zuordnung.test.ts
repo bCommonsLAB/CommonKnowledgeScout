@@ -69,12 +69,42 @@ describe('Anzeige', () => {
     expect(a.zeilen.at(-1)!.klaeren).toEqual([{ konto: expect.any(String), name: 'Coco Creator' }])
   })
 
-  it('nennt der Speicher eine Adresse, zählt nur sie', async () => {
+  it('passt die Adresse genau, zählt sie vor der Zuordnung, und es gibt nichts zu klären', async () => {
     await klaere('Dora', 'Coco Creator')
-    z.liesZugriffe.mockResolvedValue(ergebnis([{ ...DORA, email: 'dora@example.org' }]))
+    z.liesZugriffe.mockResolvedValue(ergebnis([{ ...DORA, email: MITWIRKEND }]))
     const a = await pruefe()
-    expect(zeile(a, 'Dora')).toMatchObject({ raum: 'nicht_eingeladen', klaeren: [] })
+    expect(zeile(a, 'Mit Wirkend')!.ordner).toBe('aendern')
+    expect(zeile(a, 'Coco Creator')!.ordner).toBe('nur_raum')
     expect(a.auswahl).toEqual([])
+  })
+
+  it('abweichende Adresse: „Das ist jemand von hier“, zwei Freigaben an dieselbe Adresse sind eine Person', async () => {
+    const mail = { ...DORA, email: 'coco@privat.example.org' }
+    z.liesZugriffe.mockResolvedValue(ergebnis([mail, { ...mail, art: 'extern', kennung: 'share:9', name: null, recht: 'lesen' }]))
+    const vorher = await pruefe()
+    expect(zeile(vorher, 'Dora')).toMatchObject({ raum: 'nicht_eingeladen', klaeren: [{ name: 'Dora' }] })
+    const nachher = await klaere('Dora', 'Coco Creator', CO)
+    expect(nachher.hinweis).toEqual({ art: 'passt' })
+    expect(zeile(nachher, 'Coco Creator')).toMatchObject({ ordner: 'aendern', klaeren: [{ name: 'Dora' }] })
+    expect(zeile(nachher, 'Coco Creator')!.klaeren).toHaveLength(1)
+    expect(JSON.stringify(nachher)).not.toContain('@')
+    expect((await klaere('Dora', null)).hinweis).toMatchObject({ art: 'fremde', personen: [{ name: 'Dora' }] })
+  })
+
+  it('fremder Ordnerbesitzer: eine Zeile, bleibt beim Prüfen, der Hinweis bleibt ruhig', async () => {
+    const ordner = { name: 'Garten', besitz: 'andere' as const, besitzerName: 'Bruno', besitzerKennung: '0:bruno', verbindungDarf: 'aendern' as const }
+    z.liesZugriffe.mockResolvedValue(ergebnis([], { ordner }))
+    expect(zeile(await pruefe(), 'Bruno')).toMatchObject({ raum: 'ungeklaert', ordner: 'gehoert' })
+    await klaere('Bruno', 'Mit Wirkend')
+    const a = await pruefe()
+    expect(zeile(a, 'Bruno')).toBeUndefined()
+    expect(zeile(a, 'Mit Wirkend')).toMatchObject({ raum: 'contributor', ordner: 'gehoert' })
+    expect(a).toMatchObject({ hinweis: { art: 'unvollstaendig', weil: 'fremder_ordner' }, ordner: { besitzerName: 'Mit Wirkend' } })
+    expect(zeile(await klaere('Bruno', null), 'Bruno')).toMatchObject({ raum: 'nicht_eingeladen', ordner: 'gehoert' })
+    expect(await isCoCreatorOrOwner(LIB, MITWIRKEND)).toBe(false)
+    z.liesZugriffe.mockResolvedValue(ergebnis([], { ordner: { ...ordner, besitzerKennung: null } }))
+    expect(zeile(await pruefe(), 'Bruno')!.klaeren).toEqual([])
+    expect(staende()[0].zuordnungen).toEqual([])
   })
 
   it('Verweise verraten Co-Creators weder Kennung noch Adresse, Lesende bekommen keine', async () => {

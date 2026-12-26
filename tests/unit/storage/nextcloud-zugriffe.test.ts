@@ -63,9 +63,10 @@ describe('Nextcloud: Freigaben', () => {
     ['ohne Besitzer', { 'owner-id': '' }, 'unbekannt', null, 'aendern'],
     ['Kontoname aus Ziffern', { 'owner-id': '0815' }, 'andere', 'Anna', 'aendern'],
   ])('%s', async (_was, ordner, besitz, besitzerName, verbindungDarf) => {
+    const besitzerKennung = besitz === 'andere' ? `0:${'owner-id' in ordner ? ordner['owner-id'] : ''}` : null
     cloud.ordner = { ...cloud.ordner, ...ordner }
     const e = await teil()
-    expect(e.ordner).toMatchObject({ besitz, besitzerName, verbindungDarf })
+    expect(e.ordner).toMatchObject({ besitz, besitzerName, besitzerKennung, verbindungDarf })
     expect(e.kontoName).toBeNull()
     // Freigaben der eigenen Elternordner gelten nicht fuer einen fremden Ordner.
     expect(cloud.pfade).toEqual(['/Ablage/Garten'])

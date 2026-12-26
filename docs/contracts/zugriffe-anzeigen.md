@@ -11,7 +11,8 @@ wer den Ordner direkt im Speicher öffnen kann.
 
 - `liesZugriffe()` antwortet `teilweise`, `nicht_moeglich` oder `fehler`, immer mit
   Grund. „Vollständig“ gibt es bewusst nicht: Gruppen, Links und die Verwaltung des
-  Speichers bleiben unsichtbar.
+  Speichers bleiben unsichtbar, ebenso Freigaben einzelner Unterordner oder Dateien (das
+  sagt die Seite selbst).
 - Aufrufer prüfen `supportsZugriffe(provider)`. Die Oberfläche fragt nie
   `library.type`; Speichername und Adresse zur Freigabe liefert der Provider.
 - Gelesen werden nur Freigaben und Eigenschaften des Library-Ordners und die
@@ -36,7 +37,8 @@ Anmeldenamen. Ohne Treffer: mit Adresse „nicht eingeladen“, ohne Adresse „
 geklärt“. Nie automatisch einladen oder entziehen.
 
 **Von Hand** („Wer ist das?“, `POST …/zugriffe/zuordnung`): Owner und Co-Creators wählen
-für ein Konto ohne Adresse eine Person des Raums oder „Niemand von hier“.
+für jedes Konto, dessen Adresse zu niemandem im Raum passt (keine oder eine andere
+Adresse, auch ein fremder Ordnerbesitzer), eine Person des Raums oder „Niemand von hier“.
 
 - **Eine Zuordnung vergibt nie ein Recht**, weder hier noch im Speicher. Sie steht nur im
   Stand (Kennung, Adresse des Mitglieds, wer, wann), und nur diese Seite und der Hinweis
@@ -44,7 +46,7 @@ für ein Konto ohne Adresse eine Person des Raums oder „Niemand von hier“.
 - Kein Vorschlag nach Namensähnlichkeit, nichts vorausgewählt.
 - Sie bleibt beim neuen Prüfen. Sie endet, wenn die Freigabe verschwindet, das Mitglied
   entfernt wird (`loescheZuordnungen` in jedem Weg, der Zugang beendet), die Library
-  umzieht oder der Speicher eine Adresse nennt.
+  umzieht. Passt die Adresse im Speicher genau zu einer Person des Raums, zählt sie.
 - Wer nach der Zuordnung dazukam, war nicht gemeint: „Niemand von hier“ ist dann wieder
   offen (`gueltigeZuordnungen`).
 - Die Oberfläche bekommt nur undurchsichtige Verweise, nie Kennung oder Adresse.

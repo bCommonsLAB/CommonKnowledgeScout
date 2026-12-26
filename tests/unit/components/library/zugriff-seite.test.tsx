@@ -18,7 +18,7 @@ import type { ZugriffeEinfach, ZugriffeVoll } from '@/types/library-zugriffe'
 
 const gemeinsam = { raum: 'Garten', owner: { name: 'Anna', ich: false }, speicher: 'nextcloud' as const, geprueftAm: '2026-12-20T08:10:00Z' }
 const voll = (ueber: Partial<ZugriffeVoll> = {}): ZugriffeVoll => ({
-  ...gemeinsam, sicht: 'voll', hinweis: { art: 'passt' }, nichtSichtbar: [{ art: 'technik' }], ordner: { name: 'Garten', besitz: 'owner', besitzerName: null },
+  ...gemeinsam, sicht: 'voll', hinweis: { art: 'passt' }, nichtSichtbar: [{ art: 'teile' }, { art: 'technik' }], ordner: { name: 'Garten', besitz: 'owner', besitzerName: null },
   speichern: { person: { name: 'Ben', ich: true }, konto: 'Anna' }, zeilen: [{ art: 'person', name: 'Anna', ich: false, raum: 'owner', ordner: 'gehoert', eingeladenVon: null, klaeren: [] }], auswahl: [],
   freigabeAdresse: 'https://cloud.example.com/f/1', pruefbar: true, pruefungFaellig: false, ...ueber,
 })
@@ -100,6 +100,12 @@ describe('Owner und Co-Creators', () => {
     await waitFor(() => expect(posts()).toHaveLength(1))
     await new Promise((r) => setTimeout(r, 30))
     expect(posts()).toHaveLength(1)
+  })
+
+  it('sagt, dass Freigaben einzelner Teile hier nicht erscheinen', async () => {
+    antworte(voll())
+    await zeige()
+    expect(screen.getByText('Ist nur ein Unterordner oder eine einzelne Datei freigegeben, siehst du das hier nicht.')).toBeTruthy()
   })
 
   it('der Umstieg auf eigene Konten wird nicht angeboten', async () => {
