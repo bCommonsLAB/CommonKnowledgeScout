@@ -3,8 +3,9 @@
  * 
  * @description
  * Component for displaying and managing library members (co-creators, moderators).
- * Allows owners to invite and remove members. Zeigt den Einladungsstatus
- * (ausstehend/aktiv) und ermoeglicht erneutes Senden.
+ * Allows owners to remove members. Zeigt den Einladungsstatus
+ * (ausstehend/aktiv) samt Einwaenden und ermoeglicht erneutes Senden.
+ * Eingeladen wird im gemeinsamen Dialog (`components/einladung`).
  * 
  * Alle API-Aktionen und State-Verwaltung sind in useMembersActions extrahiert.
  * 
@@ -24,24 +25,11 @@ import {
   Badge,
   Alert,
   AlertDescription,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from '@ks/ui'
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
-import { Loader2, Trash2, Shield, Users, AlertCircle, Mail, Clock, CheckCircle2 } from "lucide-react"
-import type { LibraryRole } from "@/types/library-members"
+import { Loader2, Trash2, Shield, Users, Mail, Clock, CheckCircle2 } from "lucide-react"
+import { EinladenKnopf } from "@/components/einladung/einladen-knopf"
+import { EinwaendeHinweis } from "@/components/einladung/einwaende-hinweis"
 import { useMembersActions } from "@/components/settings/hooks/use-members-actions"
 import { ProzessbegleitungSchalter } from "@/components/settings/prozessbegleitung-schalter"
 
@@ -59,17 +47,6 @@ export function MembersList({ libraryId }: MembersListProps) {
     loading,
     error,
     loadMembers,
-    isDialogOpen,
-    setIsDialogOpen,
-    newMemberEmail,
-    setNewMemberEmail,
-    newMemberRole,
-    setNewMemberRole,
-    inviteMessage,
-    setInviteMessage,
-    dialogError,
-    isAddingMember,
-    handleInviteMember,
     resendingEmail,
     handleResendInvite,
     removingEmail,
@@ -96,125 +73,7 @@ export function MembersList({ libraryId }: MembersListProps) {
     <div className="space-y-4">
       {/* Invite Member Button */}
       <div className="flex justify-end">
-        <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); }}>
-          <DialogTrigger asChild>
-            <Button>
-              <Mail className="h-4 w-4 mr-2" />
-              Person einladen
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Person einladen</DialogTitle>
-              <DialogDescription>
-                Die eingeladene Person erhaelt eine E-Mail mit einem Bestaetigungslink.
-                Die Rolle bestimmt, was sie in Ihrer Bibliothek darf.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="member-email">E-Mail-Adresse *</Label>
-                <Input
-                  id="member-email"
-                  type="email"
-                  placeholder="benutzer@example.com"
-                  value={newMemberEmail}
-                  onChange={(e) => setNewMemberEmail(e.target.value)}
-                  disabled={isAddingMember}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="member-role">Rolle *</Label>
-                <Select
-                  value={newMemberRole}
-                  onValueChange={(val) => setNewMemberRole(val as LibraryRole | 'reader')}
-                  disabled={isAddingMember}
-                >
-                  <SelectTrigger id="member-role">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {/* Vereinter Einladungs-Flow (UX-4): Leser zuerst — der
-                        haeufigste Fall; laeuft ueber die invites-API. */}
-                    <SelectItem value="reader">
-                      <div className="flex flex-col">
-                        <span className="font-medium">Leser</span>
-                        <span className="text-xs text-muted-foreground">
-                          Nur lesen — sieht Galerie, Story und Inhalte
-                        </span>
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="co-creator">
-                      <div className="flex flex-col">
-                        <span className="font-medium">Co-Creator</span>
-                        <span className="text-xs text-muted-foreground">
-                          Voller Arbeitszugriff (Archiv, Explore, Story, Templates)
-                        </span>
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="contributor">
-                      <div className="flex flex-col">
-                        <span className="font-medium">Mitwirkender</span>
-                        <span className="text-xs text-muted-foreground">
-                          Darf erfassen (Beitraege einreichen), aber nicht publizieren
-                        </span>
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="moderator">
-                      <div className="flex flex-col">
-                        <span className="font-medium">Moderator</span>
-                        <span className="text-xs text-muted-foreground">
-                          Zugriffsanfragen verwalten und Einladungen senden
-                        </span>
-                      </div>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {newMemberRole === 'reader' && (
-                <div className="space-y-2">
-                  <Label htmlFor="invite-message">Persönliche Nachricht (optional)</Label>
-                  <Input
-                    id="invite-message"
-                    placeholder="z. B. Schau dir unsere Bibliothek an!"
-                    value={inviteMessage}
-                    onChange={(e) => setInviteMessage(e.target.value)}
-                    disabled={isAddingMember}
-                  />
-                </div>
-              )}
-            </div>
-            {/* Fehlermeldung direkt im Dialog */}
-            {dialogError && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{dialogError}</AlertDescription>
-              </Alert>
-            )}
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setIsDialogOpen(false)}
-                disabled={isAddingMember}
-              >
-                Abbrechen
-              </Button>
-              <Button onClick={handleInviteMember} disabled={isAddingMember || !newMemberEmail}>
-                {isAddingMember ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Wird gesendet...
-                  </>
-                ) : (
-                  <>
-                    <Mail className="h-4 w-4 mr-2" />
-                    Einladung senden
-                  </>
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <EinladenKnopf libraryId={libraryId} onGesendet={() => void loadMembers()} />
       </div>
 
       {/* Members Table */}
@@ -239,7 +98,10 @@ export function MembersList({ libraryId }: MembersListProps) {
             <TableBody>
               {members.map((member) => (
                 <TableRow key={`${member.libraryId}-${member.userEmail}`}>
-                  <TableCell className="font-medium">{member.userEmail}</TableCell>
+                  <TableCell className="font-medium">
+                    {member.userEmail}
+                    <EinwaendeHinweis einwaende={member.einwaende} />
+                  </TableCell>
                   <TableCell>
                     {member.role === 'co-creator' ? (
                       <Badge variant="default" className="bg-blue-600">
@@ -270,6 +132,8 @@ export function MembersList({ libraryId }: MembersListProps) {
                         <CheckCircle2 className="h-3 w-3 mr-1" />
                         Aktiv
                       </Badge>
+                    ) : member.status === 'declined' ? (
+                      <Badge variant="outline">Abgelehnt</Badge>
                     ) : (
                       <Badge variant="secondary">
                         <Clock className="h-3 w-3 mr-1" />
@@ -309,7 +173,7 @@ export function MembersList({ libraryId }: MembersListProps) {
                         : `Mitglied ${member.userEmail} entfernen?`}
                       description={member.status === 'pending'
                         ? 'Der Einladungslink wird ungültig; Sie können die Person später erneut einladen.'
-                        : 'Die Person verliert sofort den Zugriff auf alle Inhalte dieser Bibliothek. Für erneuten Zugang ist eine neue Einladung nötig.'}
+                        : 'Die Person arbeitet ab sofort nicht mehr mit. Hatte sie vorher schon als Gast Zugriff, bleibt dieser bestehen, bis Sie ihn unter „Leser“ entziehen.'}
                       confirmLabel={member.status === 'pending' ? 'Zurückziehen' : 'Entfernen'}
                       destructive
                       onConfirm={() => void handleRemoveMember(member.userEmail, member.status)}

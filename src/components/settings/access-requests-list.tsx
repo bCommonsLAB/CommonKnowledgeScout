@@ -14,7 +14,8 @@ import {
 } from '@ks/ui'
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
 import { Loader2, CheckCircle2, XCircle, Mail, Trash2, Send, RefreshCw } from "lucide-react"
-import { InviteUserDialog } from "@/components/settings/invite-user-dialog"
+import { EinladenKnopf } from "@/components/einladung/einladen-knopf"
+import { EinwaendeHinweis } from "@/components/einladung/einwaende-hinweis"
 import type { LibraryAccessRequest } from "@/types/library-access"
 import { useAccessRequestsActions } from "@/components/settings/hooks/use-access-requests-actions"
 
@@ -87,7 +88,7 @@ export function AccessRequestsList({ libraryId }: AccessRequestsListProps) {
       {/* Einladungs-Button und Filter */}
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
-          {darfVerwalten && <InviteUserDialog libraryId={libraryId} onInviteSent={loadRequests} />}
+          <EinladenKnopf libraryId={libraryId} onGesendet={() => void loadRequests()} />
           <Button
             variant="outline"
             onClick={loadRequests}
@@ -163,7 +164,10 @@ export function AccessRequestsList({ libraryId }: AccessRequestsListProps) {
           <TableBody>
             {requests.map((request) => (
               <TableRow key={request.id}>
-                <TableCell className="font-medium">{request.userName}</TableCell>
+                <TableCell className="font-medium">
+                  {request.userName}
+                  <EinwaendeHinweis einwaende={request.einwaende} />
+                </TableCell>
                 <TableCell>{request.userEmail}</TableCell>
                 <TableCell>
                   {request.source === 'moderatorInvite' && (
