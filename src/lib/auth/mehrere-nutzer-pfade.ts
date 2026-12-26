@@ -36,7 +36,7 @@ const API_MUSTER: readonly RegExp[] = [
 const SEITEN_MUSTER: readonly RegExp[] = [
   /^\/settings\/public(\/|$)/,
   /^\/settings\/account(\/|$)/,
-  /^\/(invite|sign-in|sign-up)(\/|$)/,
+  /^\/(invite|einladung|sign-in|sign-up)(\/|$)/,
   /^\/library\/inbox(\/|$)/,
   /^\/geraet-verbinden(\/|$)/,
 ]

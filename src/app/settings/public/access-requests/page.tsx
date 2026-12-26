@@ -10,8 +10,8 @@ import { AlertCircle, Loader2 } from "lucide-react"
  * Seite für Verwaltung von Zugriffsanfragen
  * 
  * Zeigt alle Zugriffsanfragen für die aktive Library an.
- * Für Owner, Moderation und Co-Creators (25.12.2026); Co-Creators entscheiden,
- * laden aber nicht ein.
+ * Für Owner, Moderation und Co-Creators (25.12.2026); Einladen
+ * dürfen alle drei (26.12.2026), welche Rollen, sagt der Server.
  */
 export default function AccessRequestsPage() {
   const activeLibraryId = useSettingsLibraryId()

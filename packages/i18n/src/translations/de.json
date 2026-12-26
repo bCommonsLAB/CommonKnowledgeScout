@@ -1381,6 +1381,112 @@
       "zurueckgezogen": "aus der Galerie genommen",
       "verschoben": "verschoben oder umbenannt",
       "geloescht": "gelöscht"
+    },
+    "person": {
+      "eingeladen": "{person} hat {wen} eingeladen",
+      "beigetreten": "{wen} ist dabei"
+    }
+  },
+  "einladung": {
+    "knopf": "Einladen",
+    "titel": "Einladen",
+    "einleitung": "Die Einladungen gehen sofort per E-Mail hinaus. Rolle und Nachricht gelten für alle.",
+    "email": "E-Mail-Adresse",
+    "name": "Name (freiwillig)",
+    "rolle": "Einladen als",
+    "nachricht": "Warum lade ich ein? (freiwillig)",
+    "nachrichtHinweis": "Das lesen die eingeladene Person und alle, die informiert werden.",
+    "kreisTitel": "Diese Personen werden in etwa einer Stunde gesammelt informiert und können Einwände äußern",
+    "kreisSatz": "Auf Zustimmung wird nicht gewartet. Die Einladungen gehen sofort hinaus. Siehst du einen Konflikt kommen, sprich vorher mit den Betroffenen.",
+    "kreisLeer": "Außer dir gehört noch niemand zum Kreis. Es wird niemand informiert.",
+    "alleZeigen": "Alle {anzahl} zeigen",
+    "wenigerZeigen": "Weniger zeigen",
+    "laedt": "Es wird nachgesehen, wer informiert wird …",
+    "ladefehler": "Es ließ sich nicht feststellen, wer informiert wird. Darum kann die Einladung jetzt nicht hinausgehen.",
+    "nochmal": "Noch einmal versuchen",
+    "abbrechen": "Abbrechen",
+    "senden": "Einladung senden",
+    "sendet": "Wird gesendet …",
+    "fehler": "Es ging keine Einladung hinaus.",
+    "gesendet": "Einladungen verschickt",
+    "informiert": "{anzahl} Personen werden in etwa einer Stunde gesammelt informiert.",
+    "informiertEine": "Eine Person wird in etwa einer Stunde gesammelt informiert.",
+    "informiertKeine": "Es gibt niemanden zu informieren.",
+    "mailFehlt": "Die E-Mail an diese Person ging aber nicht hinaus.",
+    "rollen": {
+      "reader": "Gast",
+      "co-creator": "Co-Creator",
+      "contributor": "Mitwirkende Person",
+      "moderator": "Moderation",
+      "owner": "Owner"
+    },
+    "darf": {
+      "reader": "Darf lesen, Fragen stellen und kommentieren.",
+      "co-creator": "Arbeitet voll mit. Darf auch Dateien anderer ändern und löschen.",
+      "contributor": "Darf Beiträge einreichen, aber nichts selbst veröffentlichen.",
+      "moderator": "Entscheidet über Zugriffsanfragen und lädt Gäste ein."
+    },
+    "einwand": {
+      "titel": "Einwand äußern",
+      "worum": "{von} hat {wen} zu „{library}“ eingeladen.",
+      "rolle": "Rolle: {rolle}.",
+      "nachricht": "Nachricht von {von}",
+      "frage": "Was spricht dagegen?",
+      "hinweis": "Deine Begründung geht an die einladende Person und den Owner. Sie sperrt nichts von selbst.",
+      "senden": "Einwand senden",
+      "danke": "Dein Einwand ist festgehalten.",
+      "mailFehlt": "Dein Einwand ist festgehalten, aber die E-Mail dazu ging nicht hinaus. Bitte sprich die einladende Person selbst an.",
+      "schon": "Du hast deinen Einwand schon geäußert.",
+      "linkFehlt": "Dieser Link ist unvollständig.",
+      "titelListe": "Einwand von {von}"
+    },
+    "ohneNamen": "Person ohne Namen",
+    "wen": "Wen lädst du ein?",
+    "wenHinweis": "Mehrere auf einmal: Liste mit Adressen in ein Feld einfügen. Der Name hilft den anderen zu wissen, um wen es geht.",
+    "nochEine": "Weitere Person",
+    "zeileWeg": "Zeile entfernen",
+    "zuViele": "Das sind {anzahl} Personen. Bitte höchstens {max} auf einmal einladen.",
+    "sendenMehrere": "{anzahl} Personen einladen",
+    "ergebnisText": "Das ist je Person geschehen:",
+    "verbessern": "Fehlerhafte verbessern",
+    "fertig": "Fertig",
+    "leer": "(leer)",
+    "ergebnis": {
+      "eingeladen": "Eingeladen.",
+      "schonDabei": "Ist schon dabei.",
+      "schonEingeladen": "Ist schon eingeladen.",
+      "ungueltig": "Nicht eingeladen.",
+      "nichtMoeglich": "Nicht eingeladen.",
+      "fehler": "Nicht eingeladen."
+    }
+  },
+  "dabei": {
+    "titel": "Wer ist dabei?",
+    "anzahl": "{anzahl} dabei",
+    "einladen": "Einladen",
+    "du": "du",
+    "offen": "Eingeladen, noch nicht angenommen",
+    "eingeladenVon": "eingeladen von {name}",
+    "begleitet": "begleitet das Gespräch",
+    "ladefehler": "Die Liste konnte nicht geladen werden.",
+    "zurueckgezogen": "Einladung zurückgezogen",
+    "entfernt": "Person entfernt",
+    "rollen": {
+      "owner": "leitet diese Library",
+      "co-creator": "arbeitet mit",
+      "moderator": "moderiert",
+      "contributor": "trägt bei",
+      "reader": "liest mit (Gast)"
+    },
+    "entfernen": {
+      "titel": "{name} entfernen?",
+      "text": "Die Person hat ab sofort keinen Zugang mehr, auch nicht als Gast. Du kannst sie später neu einladen.",
+      "knopf": "Entfernen"
+    },
+    "zurueckziehen": {
+      "titel": "Einladung an {name} zurückziehen?",
+      "text": "Der Link in der E-Mail funktioniert dann nicht mehr. Du kannst später neu einladen.",
+      "knopf": "Zurückziehen"
     }
   }
 }

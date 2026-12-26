@@ -8,7 +8,7 @@
 import { Button } from '@ks/ui'
 import { useTranslation } from '@ks/i18n/react'
 import { useNeuigkeiten } from '@/hooks/use-neuigkeiten'
-import type { Neuigkeit } from '@/lib/urheberschaft/person'
+import type { Neuigkeit, Person, PersonenNeuigkeit } from '@/lib/urheberschaft/person'
 
 export function NeuigkeitenListe({ libraryId }: { libraryId: string }) {
   const { t, locale } = useTranslation()
@@ -19,7 +19,8 @@ export function NeuigkeitenListe({ libraryId }: { libraryId: string }) {
   if (!data.pages[0].aufzeichnung) return <p className="text-sm text-muted-foreground">{t('neues.keineAufzeichnung')}</p>
 
   const zeit = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
-  const person = (e: Neuigkeit): string => (e.person.stand === 'bekannt' ? e.person.name : t(e.person.stand === 'ohne_name' ? 'stueck.ohneName' : 'stueck.unbekannt'))
+  const nenne = (p: Person): string => (p.stand === 'bekannt' ? p.name : t(p.stand === 'ohne_name' ? 'stueck.ohneName' : 'stueck.unbekannt'))
+  const datum = (e: Neuigkeit | PersonenNeuigkeit) => <time dateTime={e.zeit}>{zeit.format(new Date(e.zeit))}</time>
   const eintraege = data.pages.flatMap((seite) => seite.eintraege)
   return (
     <div className="space-y-4">
@@ -29,11 +30,15 @@ export function NeuigkeitenListe({ libraryId }: { libraryId: string }) {
           {eintraege.map((e, i) => (
             <li key={`${e.zeit}-${i}`} className="py-2 text-sm">
               <div className="break-words">
-                <span className="font-medium">{e.name ?? t('neues.ohneDateiname')}</span>{' '}
-                <span>{t(`neues.aktion.${e.aktion}`)}</span>
+                {'wen' in e ? t(`neues.person.${e.aktion}`, { person: nenne(e.person), wen: nenne(e.wen) }) : (
+                  <>
+                    <span className="font-medium">{e.name ?? t('neues.ohneDateiname')}</span>{' '}
+                    <span>{t(`neues.aktion.${e.aktion}`)}</span>
+                  </>
+                )}
               </div>
               <div className="text-xs text-muted-foreground">
-                {person(e)} · <time dateTime={e.zeit}>{zeit.format(new Date(e.zeit))}</time>
+                {'wen' in e ? t(`einladung.rollen.${e.rolle}`) : nenne(e.person)} · {datum(e)}
               </div>
             </li>
           ))}

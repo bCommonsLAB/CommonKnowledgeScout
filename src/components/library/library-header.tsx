@@ -10,6 +10,7 @@ import { currentFolderIdAtom, folderNavigationAtom } from "@/atoms/library-atom"
 import { useActiveLibrary } from "@ks/shell/react"
 import { useTranslation } from '@ks/i18n/react'
 import { useLibraryRole } from '@ks/module-explorer/react'
+import { WerIstDabei } from './dabei/wer-ist-dabei'
 import { Breadcrumb } from "./breadcrumb"
 import { AudioRecorderClient } from "./audio-recorder-client"
 import PdfBulkImportDialog from "./pdf-bulk-import-dialog"
@@ -92,9 +93,10 @@ export function LibraryHeader({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      <div className="flex items-center px-4 py-2 gap-3">
+      {/* Telefon: Ordner und „Wer ist dabei?“ in der ersten Zeile, Werkzeuge darunter; sonst reicht die Breite nicht. */}
+      <div className="flex flex-wrap items-center gap-x-3 px-4 py-2 sm:flex-nowrap">
         {/* Pfad / Breadcrumb: Desktop voll, mobil kompakt */}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <div className="hidden sm:block">
             {children || <Breadcrumb />}
           </div>
@@ -111,13 +113,15 @@ export function LibraryHeader({
                   <ArrowLeft className="h-4 w-4" />
                 </Button>
               )}
-              <span className="truncate">{compactPathName}</span>
+              <span className="min-w-0 flex-1 truncate">{compactPathName}</span>
+              <WerIstDabei libraryId={activeLibrary?.id} />
             </div>
           </div>
         </div>
 
         {/* Actions rechtsbündig, Icons only */}
         <div className="ml-auto flex items-center gap-1">
+          <div className="hidden sm:contents"><WerIstDabei libraryId={activeLibrary?.id} /></div>
           {typeof isTreeVisible === 'boolean' && onToggleTree && (
             <Button
               variant="ghost"

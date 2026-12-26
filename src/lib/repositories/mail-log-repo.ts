@@ -92,3 +92,13 @@ export async function mailSchonGesendet(kind: string, kontextFeld: string, wert:
   const treffer = await col.findOne({ kind, status: 'sent', [`context.${kontextFeld}`]: wert }, { projection: { _id: 1 } })
   return treffer !== null
 }
+
+/** Ging seit `seit` schon eine Mail dieser Art mit genau diesen Kontext-Werten an diese Adresse? Wirft bei Fehlern, wie oben. */
+export async function mailGesendetSeit(kind: string, an: string, kontext: { libraryId: string; rolle: string }, seit: Date): Promise<boolean> {
+  const col = await getCol()
+  const treffer = await col.findOne(
+    { kind, to: an, createdAt: { $gte: seit.toISOString() }, 'context.libraryId': kontext.libraryId, 'context.rolle': kontext.rolle },
+    { projection: { _id: 1 } },
+  )
+  return treffer !== null
+}

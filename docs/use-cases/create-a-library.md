@@ -54,7 +54,7 @@ The library appears in the library switcher. Open **Archive** in the top navigat
 Only the owner of a library can do this.
 
 1. Open **Settings → Personen** (people).
-2. Click **Person einladen** (invite a person).
+2. Click **Einladen** (invite).
 3. Enter the e-mail address, choose a role and, if you like, add a personal message.
 
 | Role | What the person can do |

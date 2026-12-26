@@ -10,11 +10,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { getAccessRequestById, updateAccessRequestInviteToken } from '@/lib/repositories/library-access-repo';
+import { getAccessRequestById } from '@/lib/repositories/library-access-repo';
 import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 import { LibraryService } from '@/lib/services/library-service';
-import { MailjetService } from '@/lib/services/mailjet-service';
-import crypto from 'crypto';
+import { mailPersonAus } from '@/lib/library-access/einladung/einwand';
+import { sendeEinladung } from '@/lib/library-access/einladung/mails';
+import { erneuereToken } from '@/lib/repositories/library-einladung-token';
+import { normalizeEmail } from '@/lib/auth/user-email';
 
 /**
  * POST /api/libraries/[id]/access-requests/[requestId]/resend
@@ -80,11 +82,13 @@ export async function POST(
       );
     }
 
-    // Library-Informationen laden
-    const libraryService = LibraryService.getInstance();
-    const publicLibraries = await libraryService.getAllPublicLibraries();
-    const library = publicLibraries.find(lib => lib.id === libraryId);
+    if (accessRequest.status !== 'pending') {
+      return NextResponse.json({ error: 'Diese Einladung ist nicht mehr offen' }, { status: 409 });
+    }
 
+    // Auch nicht oeffentliche Libraries: Bis 26.12.2026 suchte diese Route nur in den
+    // oeffentlichen und meldete sonst „Library nicht gefunden“.
+    const library = await LibraryService.getInstance().getLibraryById(libraryId);
     if (!library) {
       return NextResponse.json(
         { error: 'Library nicht gefunden' },
@@ -92,31 +96,21 @@ export async function POST(
       );
     }
 
-    // Verwende bestehenden Token oder generiere neuen
-    let inviteToken = accessRequest.inviteToken;
-    
-    // Wenn kein Token vorhanden, generiere neuen und speichere ihn
+    const inviteToken = await erneuereToken({ art: 'gast', libraryId, id: requestId });
     if (!inviteToken) {
-      inviteToken = crypto.randomBytes(32).toString('base64url');
-      await updateAccessRequestInviteToken(requestId, inviteToken);
+      return NextResponse.json({ error: 'Die Einladung ging gerade erst hinaus. Bitte in zehn Minuten noch einmal versuchen.' }, { status: 429 });
     }
-
-    // Erstelle Invite-URL
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
-    const inviteUrl = `${appUrl}/invite/${inviteToken}`;
-
-    // Sende Einladungs-E-Mail erneut
-    const libraryName = library.config?.publicPublishing?.publicName || library.label;
-    const inviterName = accessRequest.invitedBy || userEmail;
-    
-    await MailjetService.sendInviteEmail(
-      accessRequest.userEmail,
-      accessRequest.userName,
-      libraryName,
-      inviteUrl,
-      inviterName,
-      undefined // Persönliche Nachricht wird beim erneuten Versenden nicht mitgesendet
-    );
+    const versendet = await sendeEinladung({
+      libraryId,
+      libraryName: library.config?.publicPublishing?.publicName || library.label,
+      einladend: mailPersonAus(user, userEmail),
+      eingeladen: { email: normalizeEmail(accessRequest.userEmail), name: accessRequest.eingeladenAls ?? null },
+      rolle: 'reader',
+      nachricht: accessRequest.nachricht,
+    }, inviteToken);
+    if (!versendet) {
+      return NextResponse.json({ error: 'Die E-Mail konnte nicht gesendet werden. Die Einladung besteht weiter.' }, { status: 502 });
+    }
 
     console.log(`[API] Einladung für ${accessRequest.userEmail} erneut versendet von ${userEmail}`);
 

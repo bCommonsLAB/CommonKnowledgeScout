@@ -4,6 +4,7 @@
  * @module urheberschaft
  */
 
+import type { EinladeRolle } from '@/types/library-einladung'
 import type { StueckAktion } from './ereignis'
 
 export type Person =
@@ -28,10 +29,19 @@ export interface Neuigkeit {
   person: Person
 }
 
+/** „Anna hat Ben eingeladen“ bzw. „Ben ist dabei“ (dann sind `person` und `wen` dieselbe). */
+export interface PersonenNeuigkeit {
+  aktion: 'eingeladen' | 'beigetreten'
+  zeit: string
+  person: Person
+  wen: Person
+  rolle: EinladeRolle
+}
+
 export interface Neuigkeiten {
   /** `false`: Diese Installation zeichnet nichts auf (Desktop). */
   aufzeichnung: boolean
-  eintraege: Neuigkeit[]
+  eintraege: Array<Neuigkeit | PersonenNeuigkeit>
   /** Zeitpunkt fuer „Aeltere zeigen“; `null` = Ende. */
   weiter: string | null
 }

@@ -118,3 +118,57 @@ Owner“ (Punkt 3 und Nachtrag vom 20.12.2026).
   informiert: gesammelt, wenn Fremde an der Website etwas anderes sehen, und
   bei jeder Entscheidung, die er nicht selbst trifft. Er kann die Website
   abschalten und Zugänge entziehen.
+
+## Nachtrag 26.12.2026: Co-Creators laden selbst ein
+
+Owner-Entscheid; ersetzt „Einladen bleibt bei Owner und Moderation“ (Nachtrag
+25.12.2026). Niemand vergibt mehr Rechte, als er selbst hat.
+
+| Wer lädt ein | Co-Creator | Gast | Mitwirkende | Moderation |
+|---|:-:|:-:|:-:|:-:|
+| Owner | ✓ | ✓ | ✓ | ✓ |
+| Co-Creator, auch mit Prozessbegleitung | ✓ | ✓ | | |
+| Moderation | | ✓ | | |
+| Mitwirkende, Gast, Fremde | | | | |
+
+- **Vorher wissen, wer es erfährt:** Der Dialog zeigt vor dem Absenden Namen und
+  Rollen aller, die informiert werden: Owner, aktive Co-Creators, Moderation,
+  ohne die einladende Person. Liste und Vormerkung kommen aus derselben Funktion
+  (`einladung/kreis.ts`). Lässt sie sich nicht laden, geht nichts hinaus; ändert
+  sie sich, wird sie neu gezeigt.
+- **Mehrere auf einmal, gesammelt informieren:** Bis zu 25 Personen je Absenden,
+  mit Ergebnis je Person. Die Einladungen gehen sofort hinaus. Der Kreis bekommt
+  60 Minuten nach der ersten Einladung EINE Mail je Person mit allen Einladungen
+  der Library aus diesem Fenster; weitere Einladungen verschieben es nicht. Beim
+  Versand entfallen zurückgezogene Einladungen und alle, die nicht mehr dabei
+  sind. Informiert wird nur, wer im Dialog stand; wer inzwischen angenommen hat,
+  bekommt keine Mail.
+- **Eine Sammelstelle:** Website-Änderungen und Einladungen liegen in
+  `sammelmeldungen` (`src/lib/sammelmeldungen/**`). Sie übersteht Neustarts und
+  mehrere Serverprozesse und versucht Gescheitertes bis zu achtmal; Aufgegebenes
+  bleibt mit Vermerk liegen.
+- **Einwand statt Zustimmung:** Die Einladung geht sofort hinaus. Informierte
+  äußern einen Einwand (nur angemeldet, einmal je Person); er geht an
+  einladende Person und Owner, bleibt an der Einladung bzw. Mitgliedschaft
+  stehen und sperrt nichts.
+  Möglich ist er, sobald die Einladung unter „Wer ist dabei?“ steht, auch vor der
+  gesammelten Mail; nach der Annahme nur noch für Informierte.
+- **Andere Rolle für ein Mitglied:** Bietet der Owner jemandem, der schon
+  mitarbeitet, eine andere Rolle an, gilt die alte bis zur Annahme weiter. Das
+  Angebot steht im Feld `rollenwechsel` neben Rolle und Status
+  (`library-rollenwechsel.ts`); Ablehnen oder Zurückziehen ändert an der
+  Mitarbeit nichts.
+- **Entfernen und Zurückziehen** beenden bei Gästen alle Einträge der Person; wer nur
+  eingeladen hat, beendet nur die eigenen offenen. Der Eintrag bleibt mit Zeitpunkt
+  und Person stehen. Ein Mitglied entfernen beendet jeden Zugang, auch als Gast.
+  Alte Links genehmigen nichts mehr.
+- **Zurücknehmen:** der Owner alles, die Moderation Gäste, die einladende Person
+  ihre eigene Einladung, solange sie offen ist. Rolle ändern, Mitglieder
+  entfernen und Prozessbegleitung bleiben, wo sie waren.
+- **Wer ist dabei?** Alle mit Zugang, auch Gäste, sehen Namen und Rollen, nie
+  Adressen. Ohne Zugang gibt es weder Namen noch Anzahl, auch bei öffentlichen
+  Libraries. Offene Einladungen sieht nur, wer einladen darf.
+- **Adresse der eingeladenen Person:** steht in der Mail an die Informierten.
+  Ohne sie wäre oft nicht zu erkennen, um wen es geht.
+
+Code: `src/lib/library-access/einladung/**`, `src/lib/library-access/dabei.ts`.

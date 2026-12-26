@@ -27,6 +27,8 @@ describe('brauchtMehrereNutzer', () => {
     '/settings/public',
     '/settings/account',
     '/invite/abc',
+    '/einladung/einwand',
+    '/api/libraries/abc/members/dabei',
     '/sign-in',
     '/library/inbox',
     '/api/geraete',

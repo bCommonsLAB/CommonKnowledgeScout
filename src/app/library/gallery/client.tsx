@@ -7,6 +7,7 @@ import { GalleryAppProviders } from '@/components/providers/gallery-app-provider
 import { CaptureContentButton } from '@/components/submissions/capture-content-button'
 import { BeitragenEinladung } from '@/components/submissions/beitragen-einladung'
 import { ErfassenOderGesperrt } from '@/components/library/verbunden/erfassen-gesperrt'
+import { WerIstDabei } from '@/components/library/dabei/wer-ist-dabei'
 import { DETAIL_RENDERERS } from '@/components/library/gallery-detail-renderers'
 import { WebsiteLandingLive } from '@/components/library/website/website-landing-live'
 import { StoryModeHeader } from '@/components/library/story/story-mode-header'
@@ -34,6 +35,7 @@ const LazyStoryRoot = dynamic(
  * - **Adressierung**: wie die Galerie in die Adresszeile kommt.
  * - **Gastgeber**: Job-Meldungen und womit Bilder gerendert werden.
  * - **Kopf-Aktionen**: der Erfassungs-Knopf, ein anderes Modul.
+ * - **Personen**: „Wer ist dabei?“, nur fuer Mitglieder der Library.
  * - **Story-Panel**: die Story-Mitte (`StoryRoot` aus `@ks/module-story`, D6c), faul geladen.
  * - **Story-Chronik** (D1): Gliederung und Sitzungen aus `@ks/module-story`,
  *   mit Anmeldung und aktiver Sitzung der App verdrahtet.
@@ -55,7 +57,7 @@ const LazyStoryRoot = dynamic(
  */
 export type GalleryClientProps = Omit<
   GalleryRootProps,
-  'detailRenderers' | 'dokumentFrage' | 'siteView' | 'storyHeader' | 'storyPanel' | 'storyChronik' | 'verifikationsAbzeichen' | 'kopfAktionen'
+  'detailRenderers' | 'dokumentFrage' | 'siteView' | 'storyHeader' | 'storyPanel' | 'storyChronik' | 'verifikationsAbzeichen' | 'kopfAktionen' | 'personen'
 >
 
 export default function GalleryClient(props: GalleryClientProps = {}) {
@@ -63,6 +65,7 @@ export default function GalleryClient(props: GalleryClientProps = {}) {
     <GalleryAppProviders>
       <GalleryRoot
         {...props}
+        personen={(libraryId) => <WerIstDabei libraryId={libraryId} />}
         kopfAktionen={(libraryId, ctx) => (
           <ErfassenOderGesperrt libraryId={libraryId}>
             {ctx?.profil === 'gefuehrt'

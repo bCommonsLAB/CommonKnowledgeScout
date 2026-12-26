@@ -8,6 +8,8 @@
  * @module library-access
  */
 
+import type { EinladungsAngaben } from './library-einladung';
+
 /**
  * Access request source type
  * - 'self': User requested access themselves
@@ -27,7 +29,7 @@ export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
  * Library access request document
  * Represents a user's request to access a library that requires authentication
  */
-export interface LibraryAccessRequest {
+export interface LibraryAccessRequest extends EinladungsAngaben {
   /** Unique identifier for the access request */
   id: string;
   /** Library ID this request is for */

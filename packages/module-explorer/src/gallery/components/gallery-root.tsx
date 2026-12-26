@@ -99,6 +99,12 @@ export interface GalleryRootProps {
    */
   kopfAktionen?: (libraryId: string, ctx?: { profil: GalerieProfil }) => React.ReactNode
   /**
+   * „Wer ist dabei?“ des Gastgebers (26.12.2026): ab `md` in der Werkzeugzeile,
+   * auf dem Telefon in einer eigenen Zeile darueber, weil die Werkzeuge dort die
+   * Breite schon fuellen. Kein Slot (Embed): nichts.
+   */
+  personen?: (libraryId: string) => React.ReactNode
+  /**
    * Das Story-Panel (der Chat in der eingebetteten Variante). Als Slot, weil
    * der Chat ein anderer Bereich ist und die Galerie ihn bisher per
    * `next/dynamic` holte — ein Paket kennt kein `next/dynamic` (M4f). Die App
@@ -166,6 +172,7 @@ export function GalleryRoot({
   hideWebsiteDocs = false,
   seitenkopf = true,
   kopfAktionen,
+  personen,
   storyPanel,
   storyChronik,
   detailRenderers,
@@ -1214,6 +1221,7 @@ export function GalleryRoot({
         {/* Gallery Mode: nur mounten wenn aktiv, um unnötige API-Last zu vermeiden */}
         {mode === 'gallery' && (
         <TabsContent value="gallery" className="flex-1 min-h-0 m-0 mt-0 flex flex-col overflow-hidden data-[state=active]:flex">
+          {personen && libraryId ? <div className="flex justify-end md:hidden">{personen(libraryId)}</div> : null}
           {/* G4: im geführten Profil kein Library-Kopf und keine Ansichtszeile — das Band
               trägt Titel und Erklärung, Suche und Knöpfe stehen in der Leiste (Figma). */}
           {profil !== 'gefuehrt' && (
@@ -1242,7 +1250,7 @@ export function GalleryRoot({
             cardDensity={effectiveDensity}
             onCardDensityChange={handleCardDensityChange}
             showGraph={graphEnabled}
-            actions={kopfAktionen?.(libraryId)}
+            actions={personen || kopfAktionen ? <>{personen ? <div className="hidden md:contents">{personen(libraryId)}</div> : null}{kopfAktionen?.(libraryId)}</> : undefined}
             profilUmschalter={<ProfilUmschalter libraryId={libraryId} />}
             profil={profil}
           />
@@ -1287,6 +1295,7 @@ export function GalleryRoot({
                 werkzeugeRechts={profil === 'gefuehrt' ? (
                   <>
                     <ProfilUmschalter libraryId={libraryId} variant="ruhig" />
+                    {personen ? <div className="hidden md:contents">{personen(libraryId)}</div> : null}
                     {kopfAktionen?.(libraryId, { profil })}
                   </>
                 ) : undefined}

@@ -14,6 +14,7 @@ import { GET as neuigkeiten } from '@/app/api/library/[libraryId]/neuigkeiten/ro
 import { leseAktionsProtokoll } from '@/lib/repositories/aktions-protokoll-repo'
 import { schreibeMitUrheber, meldeAusDerApp } from '@/lib/urheberschaft/dateien'
 import { meldeEreignisse, meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
+import { meldePersonenEreignis } from '@/lib/urheberschaft/personen-ereignis'
 import type { StorageItem } from '@/lib/storage/types'
 import type { Neuigkeiten } from '@/lib/urheberschaft/person'
 import { CO, LIB, NICHT_MITGESTALTEN, OWNER, rollenAnlegen } from '../api/rollen-routen.fixtures'
@@ -55,6 +56,25 @@ describe('GET neuigkeiten', () => {
     expect(await leseAktionsProtokoll({ libraryId: LIB })).toEqual([])
   })
 
+  it('Einladung und Beitritt stehen zwischen den Dateien; ohne Konto gilt der angegebene Name', async () => {
+    const ben = 'ben@example.org'
+    await meldePersonenEreignis(LIB, CO, { aktion: 'eingeladen', email: ben, rolle: 'co-creator', name: 'Ben Beispiel' })
+    spaeter()
+    await meldeEreignisse({ libraryId: LIB, userEmail: CO, kanal: 'app' }, [{ aktion: 'hochgeladen', sourceId: 'a', name: 'a.pdf' }])
+    spaeter()
+    await meldePersonenEreignis(LIB, ben, { aktion: 'beigetreten', email: ben, rolle: 'co-creator' })
+    anmelden(OWNER)
+    const { eintraege } = await liste()
+    const cora = { stand: 'bekannt', name: 'Cora Beispiel' }
+    expect(eintraege).toEqual([
+      { aktion: 'beigetreten', zeit: expect.any(String), rolle: 'co-creator', person: { stand: 'ohne_name' }, wen: { stand: 'ohne_name' } },
+      expect.objectContaining({ aktion: 'hochgeladen', person: cora }),
+      { aktion: 'eingeladen', zeit: expect.any(String), rolle: 'co-creator', person: cora, wen: { stand: 'bekannt', name: 'Ben Beispiel' } },
+    ])
+    expect(JSON.stringify(eintraege)).not.toContain('@')
+    expect(await leseAktionsProtokoll({ libraryId: LIB })).toEqual([])
+  })
+
   it.each([null, 'fremd@example.org', ...NICHT_MITGESTALTEN])('gesperrt fuer %s', async (email) => {
     anmelden(email)
     expect((await hole()).status).toBe(email ? 403 : 401)
@@ -68,7 +88,7 @@ describe('GET neuigkeiten', () => {
     anmelden(OWNER)
     const erste = await liste()
     const zweite = await liste(`?vor=${encodeURIComponent(erste.weiter as string)}`)
-    expect([...erste.eintraege, ...zweite.eintraege].map((e) => e.name)).toEqual(Array.from({ length: 60 }, (_, i) => `d${59 - i}`))
+    expect([...erste.eintraege, ...zweite.eintraege].map((e) => ('name' in e ? e.name : null))).toEqual(Array.from({ length: 60 }, (_, i) => `d${59 - i}`))
     expect(zweite.weiter).toBeNull()
     expect((await hole('?vor=gestern')).status).toBe(400)
   })
