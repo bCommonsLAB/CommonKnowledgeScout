@@ -286,8 +286,9 @@ Detail (warum, Symptome, Ausnahmen):
   entscheiden allein ueber Zugriffsanfragen (nur Lesen); der Owner wird
   informiert, stimmt nicht zu, kann abschalten und entziehen
   **Nachtrag 2026-12-26 (bindend)**: Co-Creators laden Co-Creators und Gaeste
-  ein; der Dialog zeigt VOR dem Absenden, wer informiert wird; Einwand statt
-  Zustimmung; „Wer ist dabei?“ nur mit Namen und nur fuer Personen mit Zugang
+  ein; der Dialog zeigt VOR dem Absenden, wer informiert wird (gesammelt nach
+  60 Minuten, eine Mail je Person); Einwand statt Zustimmung;
+  „Wer ist dabei?“ nur mit Namen und nur fuer Personen mit Zugang
 - Akzeptiert (2026-10-16, Welle F1 gebaut 18.10.): `docs/adr/0012-sterne-zahl-oeffentlich-namen-privat.md` —
   Fokus aus Sternen: Library-Schalter `publicPublishing.starCountsPublic`
   macht die ZAHL der Sterne anonym lesbar (nie die Namen), `sort=stars` und

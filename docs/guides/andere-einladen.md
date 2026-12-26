@@ -10,23 +10,26 @@ sind, auch Gäste. E-Mail-Adressen stehen dort nicht.
 
 ## 2. Einladen
 
-Klicke dort auf **Einladen**. Wähle, was die Person darf:
+Klicke dort auf **Einladen**. Du kannst bis zu 25 Personen auf einmal einladen:
+Zeile für Zeile, oder du fügst eine ganze Liste mit Adressen in ein Feld ein.
+Wähle, was sie dürfen:
 
 - **Gast:** lesen, Fragen stellen, kommentieren.
 - **Co-Creator:** voll mitarbeiten, auch Dateien anderer ändern und löschen.
 
-Schreib den Namen dazu und, wenn du magst, warum du einlädst. Beides lesen auch
-die anderen.
+Schreib die Namen dazu und, wenn du magst, warum du einlädst. Beides lesen auch
+die anderen. Danach siehst du für jede Person, ob es geklappt hat.
 
 ## 3. Vor dem Absenden: Wer erfährt davon?
 
 Im Dialog stehen alle, die informiert werden: der Owner, die anderen
-Co-Creators und die Moderation. Niemand muss zustimmen, die Einladung geht
-sofort hinaus. Ahnst du einen Konflikt, sprich vorher mit den Betroffenen.
+Co-Creators und die Moderation. Sie bekommen nach etwa einer Stunde **eine**
+Mail mit allen Einladungen dieser Stunde. Niemand muss zustimmen, die
+Einladungen selbst gehen sofort hinaus. Ahnst du einen Konflikt, sprich vorher mit den Betroffenen.
 
 ## 4. Wenn jemand einen Einwand hat
 
-Informierte können über den Knopf in ihrer Mail einen Einwand äußern. Du und der
+Informierte können über den Knopf bei der Person in ihrer Mail einen Einwand äußern. Du und der
 Owner bekommen ihn, und er steht unter „Wer ist dabei?“ bei der Person. Er sperrt
 nichts: Redet miteinander.
 

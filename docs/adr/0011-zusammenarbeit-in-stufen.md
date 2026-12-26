@@ -133,9 +133,20 @@ Owner-Entscheid; ersetzt „Einladen bleibt bei Owner und Moderation“ (Nachtra
 
 - **Vorher wissen, wer es erfährt:** Der Dialog zeigt vor dem Absenden Namen und
   Rollen aller, die informiert werden: Owner, aktive Co-Creators, Moderation,
-  ohne die einladende Person. Liste und Empfänger kommen aus derselben Funktion
+  ohne die einladende Person. Liste und Vormerkung kommen aus derselben Funktion
   (`einladung/kreis.ts`). Lässt sie sich nicht laden, geht nichts hinaus; ändert
   sie sich, wird sie neu gezeigt.
+- **Mehrere auf einmal, gesammelt informieren:** Bis zu 25 Personen je Absenden,
+  mit Ergebnis je Person. Die Einladungen gehen sofort hinaus. Der Kreis bekommt
+  60 Minuten nach der ersten Einladung EINE Mail je Person mit allen Einladungen
+  der Library aus diesem Fenster; weitere Einladungen verschieben es nicht. Beim
+  Versand entfallen zurückgezogene Einladungen und alle, die nicht mehr dabei
+  sind. Informiert wird nur, wer im Dialog stand; wer inzwischen angenommen hat,
+  bekommt keine Mail.
+- **Eine Sammelstelle:** Website-Änderungen und Einladungen liegen in
+  `sammelmeldungen` (`src/lib/sammelmeldungen/**`). Sie übersteht Neustarts und
+  mehrere Serverprozesse und versucht Gescheitertes bis zu achtmal; Aufgegebenes
+  bleibt mit Vermerk liegen.
 - **Einwand statt Zustimmung:** Die Einladung geht sofort hinaus. Informierte
   äußern einen Einwand (nur angemeldet, einmal je Person); er geht an
   einladende Person und Owner, bleibt an der Einladung bzw. Mitgliedschaft

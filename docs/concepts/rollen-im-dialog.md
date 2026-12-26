@@ -130,8 +130,9 @@ einer eigenen Domain (vorerst). Anleitung für Co-Creators:
 
 Wer mitredet, lädt selbst ein: Co-Creators und Gäste, nie mehr, als man selbst
 darf. Moderation, Mitwirkende und Prozessbegleitung ernennt der Owner. Der Kreis
-(Owner, Co-Creators, Moderation) wird informiert und kann Einwände äußern;
-gewartet wird nicht. **Vor dem Absenden** steht im Dialog, wer davon erfährt. So
+(Owner, Co-Creators, Moderation) wird nach etwa einer Stunde gesammelt
+informiert, mit einer Mail je Person, und kann Einwände äußern; gewartet wird
+nicht. **Vor dem Absenden** steht im Dialog, wer davon erfährt. So
 lassen sich Konflikte vorher ahnen und lösen. Ein Einwand geht an die einladende
 Person und den Owner und sperrt nichts.
 
