@@ -16,7 +16,7 @@ import { getMetaByFileId, setDocTranslationForLocale } from '@/lib/repositories/
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 import { patchDocMetaJson } from '@/lib/repositories/doc-translation-overrides-repo'
 import { enqueueTranslationJobsForLocales } from '@/lib/external-jobs/enqueue-translations'
-import { buildLocaleState } from './state'
+import { buildLocaleState, ohneKorrekturPersonen } from './state'
 import { buildOverridePatch } from './machine-result'
 import { computeMutation, TranslationInputError, type MutationAction } from './mutations'
 import type { DocTranslationsState, RowTarget } from './types'
@@ -69,7 +69,11 @@ export async function loadDocTranslations(library: Library, fileId: string, canE
     sourceLocale,
     viewType,
     canEdit,
-    locales: knownLocales(library, doc.docMetaJson, sourceLocale).map((l) => buildLocaleState(doc.docMetaJson, viewType, l)),
+    locales: knownLocales(library, doc.docMetaJson, sourceLocale).map((l) => {
+      const state = buildLocaleState(doc.docMetaJson, viewType, l)
+      // Wer nur liest (auch ueber die Bruecke), erfaehrt nicht, wer korrigiert hat.
+      return canEdit ? state : ohneKorrekturPersonen(state)
+    }),
   }
 }
 

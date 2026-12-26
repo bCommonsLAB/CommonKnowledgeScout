@@ -87,7 +87,7 @@ export function TranslationRow({ row, canEdit, busy, onSave, onDiscard, onKeep, 
             )}
             {row.manual ? (
               <p className="text-[11px] text-muted-foreground">
-                Korrigiert am {formatDate(row.manual.at)} · {row.manual.by} · wird beim Neu-Übersetzen nicht überschrieben
+                Korrigiert am {formatDate(row.manual.at)} {row.manual.by ? `· ${row.manual.by} ` : ''}· wird beim Neu-Übersetzen nicht überschrieben
               </p>
             ) : null}
             {row.status === 'outdated' ? (

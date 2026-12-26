@@ -13,6 +13,13 @@ import { URHEBER_FELDER, URHEBER_NACHGETRAGEN, ohneUrheberFelder } from './felde
 
 const WEITERE_PERSONEN = ['verified_by', 'flagged_by', 'revised_by', 'published_by'] as const
 
+/**
+ * Hand-Korrekturen an Uebersetzungen (`<sprache>.fields|sections[].by`): Besucher
+ * lesen die wirksame Fassung in `translations` und brauchen die Korrekturen nicht.
+ * Darum faellt der ganze Bereich weg, nicht nur `by`.
+ */
+const BEREICHE_MIT_PERSONEN = ['translationOverrides'] as const
+
 /** Person am Index-Eintrag selbst: wer eingelesen bzw. veroeffentlicht hat. */
 const AM_INDEX_EINTRAG = ['user', 'userEmail', 'publishedBy'] as const
 
@@ -25,7 +32,7 @@ export function istPersonenFeld(feld: string): boolean {
 /** Kopie ohne Personen-Felder; das Original (Cache des Treibers) bleibt unberuehrt. */
 export function ohnePersonen(docMetaJson: Record<string, unknown>): Record<string, unknown> {
   const kopie = { ...ohneUrheberFelder(docMetaJson) }
-  for (const feld of WEITERE_PERSONEN) delete kopie[feld]
+  for (const feld of [...WEITERE_PERSONEN, ...BEREICHE_MIT_PERSONEN]) delete kopie[feld]
   const publikation = kopie.publication
   if (publikation && typeof publikation === 'object' && !Array.isArray(publikation)) {
     const { publishedBy: _person, ...rest } = publikation as Record<string, unknown>
