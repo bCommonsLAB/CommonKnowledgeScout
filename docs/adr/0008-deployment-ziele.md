@@ -323,3 +323,22 @@ Dazu, ebenfalls am 22.12.2026 entschieden: **keine eigene Domain für einen
 Wir-Raum (vorerst).** Eine per `PUBLIC_DOMAIN_LIBRARY_MAP` gemappte Domain
 bekommt keine Link-Sicht; die Lese-Routen prüfen den Host
 (`src/lib/website/link-sicht-host.ts`) und lehnen laut ab.
+
+## Nachtrag 2026-12-25 (Owner-Entscheidung, bindend): eine Website, Sichtbarkeit je Abschnitt
+
+Ersetzt vom 21./22.12.2026: „den Link-Schalter setzt nur der Owner“. Der Rest
+des Nachtrags vom 22.12.2026 (Embed, keine eigene Domain) gilt weiter.
+
+- **Eine Website je Raum, eine Adresse.** Fremde und Teilnehmende sehen dieselbe
+  Seite. Ein Abschnitt mit `sichtbar=teilnehmende` ist geschützt; in einem
+  Wir-Raum sind es Fragen, Themen und Dokumentenliste immer. An seiner Stelle
+  steht für Fremde ein Türschild mit „Zugang anfragen“.
+- **Der Server filtert.** Geschützter Text verlässt ihn ohne Lesezugang nicht,
+  auch nicht über Übersetzungen oder Nebenfelder (`besucher-seite.ts`). Ist
+  unklar, was geschützt ist, bleibt der ganze Seitentext zurück. Damit gilt die
+  Sperre auch für ein Embed.
+- **Freigeben dürfen Owner und Co-Creators:** `siteEnabled`, `siteLinkVisible`
+  und eine noch leere Adresse. Alles andere bleibt beim Owner
+  ([ADR 0011](0011-zusammenarbeit-in-stufen.md), Nachtrag 25.12.2026).
+- **Bekannte Grenze:** Bilder im öffentlichen Speicher bleiben über ihre genaue
+  Adresse ladbar; ausgeliefert wird die Adresse Fremden nicht mehr.

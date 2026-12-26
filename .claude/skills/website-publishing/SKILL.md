@@ -33,7 +33,9 @@ publizieren (Abschnitt am Ende).
    `https://<account>.blob.core.windows.net/knowledgescout/<library-id>/website/images/<datei>`
 4. **MongoDB nur lesend** für Analyse. Settings schreibt `veroeffentlichung_setzen`
    (dieselbe Validierung wie das Formular Einstellungen → Veröffentlichung;
-   nur Owner, nie den API-Schlüssel) oder das Formular selbst.
+   nie den API-Schlüssel) oder das Formular selbst. Der Owner setzt alles;
+   Co-Creators nur `siteEnabled`, `siteLinkVisible` und `slugName`, solange er
+   leer ist (ab 2.150.0). Der Owner bekommt dann eine Mail.
 
 ## Ablauf
 
@@ -146,6 +148,11 @@ Erweiterung in den Einstellungen aus- und einschalten.
      `cta2_label`/`cta2_url` für den zweiten Button), Body als
      Sektionen `<!-- section layout=… bg=… kicker="…" --> … <!-- /section -->`
      (`kicker` = Versalzeile über der Überschrift, optional).
+     Soll ein Abschnitt nur für Eingeladene sein: `sichtbar=teilnehmende` ins
+     Marker-Attribut (ab 2.150.0). Fremde sehen dort ein Türschild mit „Zugang
+     anfragen“. In einem Wir-Raum sind Fragen, Themen und Dokumentenliste immer
+     geschützt; Kopf (`hero_*`) und Titel sind immer offen, also nichts
+     Vertrauliches dorthin.
    - Kontakt: `menu_order` hoch, `slug`, `contact_email`, Sektion
      `layout=contact-form`.
    - Impressum: `menu_area: "footer"`.
@@ -217,7 +224,10 @@ Erweiterung in den Einstellungen aus- und einschalten.
 5. **Prüfen.** Erneut `seite_pruefen`: Startseite, Menüreihenfolge,
    Footer-Links, Sektionen je Seite, keine Fehler. `siteEnabled: true` mit
    `veroeffentlichung_setzen`, dann die Seite unter `/explore/<slug>`
-   ansehen.
+   ansehen. Wir-Raum für Fremde öffnen: zusätzlich `siteLinkVisible: true`,
+   vorher in `seite_pruefen` unter `linkSicht.ausblendungen` lesen, was offen
+   und was zu ist, und mit `?ansicht=fremde` ansehen. Anleitung für Menschen:
+   `docs/guides/seite-fuer-fremde-bauen.md`.
 5b. **Übersetzen** (ab Werkzeugsatz 2.88.0). `dokument_publizieren` übersetzt
    nicht; ohne diesen Schritt bleibt die Seite in ihrer Sprache, auch wenn die
    Oberfläche wechselt. `dokument_uebersetzen` mit `sourceIds` der Seiten

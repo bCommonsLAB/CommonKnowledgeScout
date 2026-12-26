@@ -18,7 +18,7 @@ festhält. In einem Gespräch gibt es vier Arten, dabei zu sein:
 | **Zuhören** | zuhören, nachfragen | lesen, im Chat fragen, sehen, nach welchen Regeln die Library arbeitet und was sie kostet |
 | **Mitreden** | eigene Gedanken einbringen, ergänzen, das Gesagte festhalten und berichtigen | Dokumente aufnehmen, korrigieren, ordnen, veröffentlichen, übersetzen, entfernen |
 | **Das Gespräch begleiten** | den Rahmen halten: Themen ordnen, Gesprächsregeln vereinbaren, eine Vorlage fürs Protokoll | Facetten und Suchfilter, Regeln für den Chat, Vorlagen, Suchindex neu aufbauen |
-| **Gastgeben** | den Raum stellen, den Schlüssel haben, einladen | Speicherplatz, Zugangsdaten, Adresse der Library, Einstellungen für die Website |
+| **Gastgeben** | den Raum stellen, den Schlüssel haben, einladen | Speicherplatz, Zugangsdaten, Adresse der Library, öffentlich schalten |
 
 Wer das Gespräch begleitet, redet nicht mehr mit als die anderen. Diese
 Person sorgt dafür, dass alle gut miteinander reden können. Das ist ein
@@ -40,7 +40,8 @@ Vorrecht des Owners, sondern eine Aufgabe, die man übernehmen kann. Die
 Prozessbegleitung ist **keine eigene Rolle**, sondern ein Zusatz an einer
 Co-Creator-Mitgliedschaft (Owner-Entscheid 20.12.2026, Weg a). Moderation
 (Tür und Ablauf eines Treffens: Zugriffsanfragen, Einladungen, QR-Code)
-bleibt davon getrennt und hält den Rahmen nicht.
+bleibt davon getrennt und hält den Rahmen nicht. Über Zugriffsanfragen
+entscheiden seit dem 25.12.2026 auch Co-Creators (§4).
 
 ### Wie man die Prozessbegleitung vergibt
 
@@ -67,7 +68,9 @@ Auch das **Logo und das Hintergrundbild** hochladen gehört zum Begleiten
 (Owner-Entscheid 21.12.2026). Im „Öffentlichen Auftritt“ gilt dieselbe
 Feldtrennung wie in den übrigen Einstellungen: Name, Beschreibung, Texte und
 Bilder für Besucher sind Begleiten; ob die Library öffentlich ist, ihre
-Adresse, die Website, die Startseite und der Schlüssel bleiben Gastgeben.
+Adresse, die Startseite und der Schlüssel bleiben Gastgeben (die Website
+freigeben können seit dem 25.12.2026 alle, die mitreden: eigene Seite
+„Website freigeben“, §4).
 Ändert die Begleitung dort ein Owner-Feld, lehnt der Server mit Klartext ab
 und speichert nichts. Das Formular selbst sieht vorerst nur der Owner.
 
@@ -99,22 +102,28 @@ Ein Satz je Rolle, etwa in der Einladung:
   Themen, Regeln, Vorlagen.“
 - **Owner:** „Du stellst den Raum zur Verfügung und lädst ein.“
 
-### Wer zuschaut, ohne dabei zu sein (Welle BR8)
+### Wer zuschaut, ohne dabei zu sein (BR8, neu gefasst 25.12.2026)
 
-Ein Wir-Raum kann seine **Website über den Link** zeigen (Owner-Entscheid
-21.12.2026). Im Bild: Die Gruppe hängt ein Plakat an die Tür. Wer
-vorbeikommt, liest es — wie eine nicht gelistete Seite, nirgends verzeichnet.
-Ins Gespräch selbst (Galerie, Dokumente) sieht nur, wer dabei ist, und
-**Fragen stellen** an den Bestand nur die Teilnehmenden: Leserinnen,
-Co-Creators und der Owner. Wer nur das Plakat sieht, liest statt des
-Eingabefelds „Fragen stellen können die Teilnehmenden dieses Raums“ mit
-Anmelden; wer angemeldet ist, aber nicht teilnimmt, kann dort **Zugriff
-anfragen** (Owner-Entscheid 22.12.2026) — die Tür, an die man klopft, ist
-dieselbe wie bei jeder anderen Zugriffsanfrage. Das Plakat hängt nur an der
-Tür der Hauptplattform, nicht unter einer eigenen Domain (vorerst).
-Den Schalter „Website über den Link sichtbar“ setzt der **Owner**
-(Gastgeben: Er bestimmt, wer zuschaut); Vorgabe aus. Leserinnen sehen die
-Website des Raums ebenfalls und dürfen dort fragen.
+Ein Wir-Raum hat **eine Website**. Im Bild: Der Raum hat ein Schaufenster zur
+Straße. Wer den Link kennt, sieht hinein: den Kopf und die offenen Abschnitte,
+nirgends verzeichnet. Wo das Gespräch selbst stattfindet (Fragen, Themen,
+Dokumente und alles, was die Autoren mit `sichtbar=teilnehmende` markieren),
+hängt für Vorbeigehende ein **Türschild** mit „Zugang anfragen“. Eingeladene
+sehen an derselben Adresse die ganze Seite.
+
+- **Das Schaufenster öffnen** alle, die mitreden: Owner und Co-Creators. Eine
+  bestehende Adresse ändert nur der Owner, ebenso, ob die Library ganz
+  öffentlich ist.
+- **An der Tür öffnen** Owner, Moderation und jeder Co-Creator, allein. Wer
+  hereinkommt, hört zu (Leserin), nie mehr. Einladen und wieder hinausbitten
+  bleiben bei Owner und Moderation.
+- **Der Owner erfährt es**, er muss nicht zustimmen: eine Mail, wenn Fremde
+  etwas Neues sehen, und eine, wenn jemand anderes über einen Zugang
+  entschieden hat. Wir suchen nur Widerstände. Er kann beides rückgängig machen.
+
+Das Schaufenster gibt es nur an der Adresse der Hauptplattform, nicht unter
+einer eigenen Domain (vorerst). Anleitung für Co-Creators:
+[So baue ich eine Seite, die auch Fremde sehen](../guides/seite-fuer-fremde-bauen.md).
 
 ## 5. Was das in der Anwendung heißt
 
@@ -126,9 +135,9 @@ Browser.
 | Stufe im Code | Im Gespräch | Wer kommt heute durch | Beispiele |
 |---|---|---|---|
 | `lesen` | Zuhören | jede Person mit Zugang | `ordner_listen`, `dokumente_auflisten`, `frage_stellen`, `konfiguration_lesen`, Verbrauch lesen |
-| `mitgestalten` | Mitreden | Owner, Co-Creators | `datei_anlegen`, `dokument_publizieren`, `bild_veroeffentlichen`, `loeschen`, `fragen_log` |
+| `mitgestalten` | Mitreden | Owner, Co-Creators | `datei_anlegen`, `dokument_publizieren`, `bild_veroeffentlichen`, `loeschen`, `fragen_log`, `veroeffentlichung_setzen` (nur `siteEnabled`, `siteLinkVisible`, leerer `slugName`) |
 | `einrichten` | Begleiten | Owner, Prozessbegleitung | `konfiguration_setzen`, `vorlage_schreiben`, `index_aktualisieren`, `golden_set_fahren` |
-| `owner` | Gastgeben | nur Owner | `speicher_verbindung_zuweisen`, `adresse_setzen`, `veroeffentlichung_setzen` (auch `siteLinkVisible`, BR8), Instanzdaten |
+| `owner` | Gastgeben | nur Owner | `speicher_verbindung_zuweisen`, `adresse_setzen`, `veroeffentlichung_setzen` mit allen übrigen Feldern (prüft das Werkzeug), Instanzdaten |
 | `person` | — | jede angemeldete Person, ohne Library | `bibliotheken_auflisten`, `bruecke_info`, `bibliothek_anlegen` |
 
 Fehlt die Stufe, sagt die Brücke im Klartext, welches Werkzeug welche Stufe
@@ -150,8 +159,9 @@ nennt je Library die Rolle und die Stufen, die die Person dort hat.
 - In der **Oberfläche** prüfen die Routen seit der Sicherheitswelle vom
   20.12.2026 dieselben Stufen: Publizieren, Entfernen, Übersetzungen,
   Fragen-Log und Entwürfe sehen sind Mitreden (Owner, Co-Creators);
-  Zugriffsanfragen, Einladungen und die Moderation einer Veranstaltung
-  (Testimonials, QR-Code) bleiben bei Owner und Moderation. Seit der Welle
+  Einladungen und die Moderation einer Veranstaltung (Testimonials, QR-Code)
+  bleiben bei Owner und Moderation; Zugriffsanfragen entscheiden seit dem
+  25.12.2026 auch Co-Creators. Seit der Welle
   „Rollen-Rest“ (20.12.2026) zeigt die Galerie Publizieren, Entfernen und die
   Sammelaktionen nur Owner und Co-Creators (Rolle vom Server), und Vorlagen
   sind auch in der App Begleiten: anlegen, ändern, löschen, Import und Export
