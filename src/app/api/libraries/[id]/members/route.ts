@@ -3,17 +3,19 @@
  * 
  * @description
  * API endpoint for managing library members (moderators, co-creators).
- * Only owners can add/remove members.
- * Beim Hinzufuegen wird eine Einladungs-E-Mail versendet (status: pending).
+ * Eingeladen wird ueber `/api/libraries/[id]/invites` (Owner, Co-Creators,
+ * Moderation; 26.12.2026). Hier: Liste, erneut senden, entfernen (Owner).
  * 
  * @module api
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { addMember, removeMember, listMembers, updateMemberInviteToken } from '@/lib/repositories/library-members-repo';
+import { getMember, removeMember, listMembers } from '@/lib/repositories/library-members-repo';
 import { LibraryService } from '@/lib/services/library-service';
-import { MailjetService } from '@/lib/services/mailjet-service';
+import { mailPersonAus } from '@/lib/library-access/einladung/einwand';
+import { sendeEinladung } from '@/lib/library-access/einladung/mails';
+import { erneuereToken } from '@/lib/repositories/library-einladungen-repo';
 import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
 import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung';
 import { mitgliederFuerBegleitung } from '@/lib/library-access/mitglieder-fuer-begleitung';
@@ -26,8 +28,8 @@ import { mitgliederFuerBegleitung } from '@/lib/library-access/mitglieder-fuer-b
  * 21.12.2026): liest die Liste, um den Zusatz „begleitet das Gespräch“ zu
  * setzen — `verwaltung: 'nur-prozessbegleitung'`, dann OHNE E-Mail-Adressen:
  * Anzeigename und undurchsichtige Kennung je Mitglied (Owner-Entscheid
- * 21.12.2026). Einladen, Rollen aendern und entfernen bleiben beim Owner
- * (POST/DELETE pruefen weiter Besitz).
+ * 21.12.2026). Rollen aendern und entfernen bleiben beim Owner
+ * (PUT/DELETE pruefen weiter Besitz).
  */
 export async function GET(
   request: NextRequest,
@@ -65,126 +67,11 @@ export async function GET(
 
     const members = await listMembers(libraryId);
 
-    if (ownerCheck) return NextResponse.json({ members, verwaltung: 'voll' });
+    // Einladungs-Token sind Zugangsgeheimnisse und gehen nie an den Client.
+    if (ownerCheck) return NextResponse.json({ members: members.map((m) => ({ ...m, inviteToken: undefined })), verwaltung: 'voll' });
     return NextResponse.json({ members: await mitgliederFuerBegleitung(members), verwaltung: 'nur-prozessbegleitung' });
   } catch (error) {
     console.error('[API] Fehler beim Laden der Mitglieder:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },
-      { status: 500 }
-    );
-  }
-}
-
-/**
- * POST /api/libraries/[id]/members
- * Laedt ein Mitglied (Moderator oder Co-Creator) per E-Mail-Einladung ein.
- * 
- * Body: { email: string, role: 'moderator' | 'co-creator' }
- */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id: libraryId } = await params;
-
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'Nicht authentifiziert' },
-        { status: 401 }
-      );
-    }
-
-    const user = await currentUser();
-    const userEmail = getPreferredUserEmail(user);
-    if (!userEmail) {
-      return NextResponse.json(
-        { error: 'Keine E-Mail-Adresse gefunden' },
-        { status: 401 }
-      );
-    }
-
-    // Nur Owner koennen Mitglieder einladen
-    const libraryService = LibraryService.getInstance();
-    const isOwner = await libraryService.isOwner(userEmail, libraryId);
-    if (!isOwner) {
-      return NextResponse.json(
-        { error: 'Keine Berechtigung. Nur Owner koennen Mitglieder einladen.' },
-        { status: 403 }
-      );
-    }
-    const library = await libraryService.getLibrary(userEmail, libraryId);
-
-    const body = await request.json().catch(() => ({}));
-    const { email: memberEmail, role } = body;
-
-    if (!memberEmail || typeof memberEmail !== 'string') {
-      return NextResponse.json(
-        { error: 'E-Mail-Adresse ist erforderlich' },
-        { status: 400 }
-      );
-    }
-
-    if (role !== 'moderator' && role !== 'co-creator' && role !== 'contributor') {
-      return NextResponse.json(
-        { error: 'Ungueltige Rolle. Erlaubt sind "moderator", "co-creator" und "contributor".' },
-        { status: 400 }
-      );
-    }
-
-    const normalizedMemberEmail = normalizeEmail(memberEmail);
-    if (!normalizedMemberEmail) {
-      return NextResponse.json(
-        { error: 'E-Mail-Adresse ist erforderlich' },
-        { status: 400 }
-      );
-    }
-
-    const normalizedUserEmail = normalizeEmail(userEmail);
-
-    // Man kann sich nicht selbst als Mitglied einladen
-    if (normalizedMemberEmail === normalizedUserEmail) {
-      return NextResponse.json(
-        { error: 'Sie koennen sich nicht selbst als Mitglied einladen.' },
-        { status: 400 }
-      );
-    }
-
-    // Mitglied anlegen (status: pending) und Token erhalten
-    const inviteToken = await addMember(libraryId, normalizedMemberEmail, role, userEmail);
-
-    // Einladungs-E-Mail senden
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
-    const inviteUrl = `${appUrl}/invite/${inviteToken}`;
-    const libraryName = library?.label || 'Library';
-    const inviterName = user?.fullName || user?.firstName || userEmail;
-
-    const emailSent = await MailjetService.sendMemberInviteEmail(
-      normalizedMemberEmail,
-      memberEmail.trim(),
-      libraryName,
-      role,
-      inviteUrl,
-      inviterName
-    );
-
-    const roleLabel = role === 'co-creator' ? 'Co-Creator' : role === 'contributor' ? 'Mitwirkender' : 'Moderator';
-
-    if (!emailSent) {
-      console.warn('[API] Einladungs-E-Mail konnte nicht gesendet werden, Einladung wurde trotzdem erstellt.');
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: emailSent
-        ? `Einladung als ${roleLabel} wurde an ${normalizedMemberEmail} gesendet.`
-        : `Einladung als ${roleLabel} wurde erstellt, E-Mail konnte jedoch nicht gesendet werden.`,
-      emailSent,
-    });
-  } catch (error) {
-    console.error('[API] Fehler beim Einladen des Mitglieds:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },
       { status: 500 }
@@ -243,34 +130,27 @@ export async function PUT(
       );
     }
 
-    // Neuen Token generieren
-    const newToken = await updateMemberInviteToken(libraryId, memberEmail);
-    if (!newToken) {
+    const member = await getMember(libraryId, memberEmail);
+    if (!member || member.status !== 'pending' || member.role === 'owner') {
       return NextResponse.json(
         { error: 'Keine ausstehende Einladung fuer diese E-Mail-Adresse gefunden.' },
         { status: 404 }
       );
     }
+    if (!library) throw new Error(`Library ${libraryId} nicht gefunden`);
+    const newToken = await erneuereToken({ art: 'mitglied', libraryId, userEmail: member.userEmail });
+    if (!newToken) {
+      return NextResponse.json({ error: 'Die Einladung ging gerade erst hinaus. Bitte in zehn Minuten noch einmal versuchen.' }, { status: 429 });
+    }
 
-    // E-Mail erneut senden
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
-    const inviteUrl = `${appUrl}/invite/${newToken}`;
-    const libraryName = library?.label || 'Library';
-    const inviterName = user?.fullName || user?.firstName || userEmail;
-
-    // Rolle aus der DB holen (wir wissen sie nicht aus dem Request)
-    const members = await listMembers(libraryId);
-    const member = members.find(m => normalizeEmail(m.userEmail) === normalizeEmail(memberEmail));
-    const role = member?.role || 'co-creator';
-
-    const emailSent = await MailjetService.sendMemberInviteEmail(
-      normalizeEmail(memberEmail),
-      memberEmail.trim(),
-      libraryName,
-      role,
-      inviteUrl,
-      inviterName
-    );
+    const emailSent = await sendeEinladung({
+      libraryId,
+      libraryName: library.config?.publicPublishing?.publicName || library.label,
+      einladend: mailPersonAus(user, userEmail),
+      eingeladen: { email: normalizeEmail(member.userEmail), name: member.eingeladenAls ?? null },
+      rolle: member.role,
+      nachricht: member.nachricht,
+    }, newToken);
 
     return NextResponse.json({
       success: true,

@@ -1,136 +1,35 @@
 /**
- * @fileoverview Library Invites API Route
- * 
- * @description
- * API endpoint for creating moderator invitations. Owners and moderators can
- * invite users by email. Creates an access request with invite token that
- * can be accepted by the invited user.
- * 
+ * @fileoverview Einladungen einer Library (Owner 26.12.2026).
+ *
+ * GET: was der Dialog VOR dem Absenden zeigt (erlaubte Rollen, wer informiert
+ * wird). POST: einladen, der einzige Weg fuer alle Rollen. Rechte in
+ * `einladung/recht.ts`: Owner, aktive Co-Creators, Moderation (nur Gaeste).
+ *
  * @module api
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { auth, currentUser } from '@/lib/auth/server';
-import { createAccessRequest, getAccessRequestByUserAndLibrary } from '@/lib/repositories/library-access-repo';
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
-import { LibraryService } from '@/lib/services/library-service';
-import { MailjetService } from '@/lib/services/mailjet-service';
-import crypto from 'crypto';
+import { NextRequest } from 'next/server'
+import { ladeEin, pruefeEinladungsEingabe } from '@/lib/library-access/einladung/einladen'
+import { alsVorschau, informierterKreis } from '@/lib/library-access/einladung/kreis'
+import { verlangeEinladeRecht } from '@/lib/library-access/einladung/recht'
+import { mitAnmeldung } from '@/lib/library-access/einladung/route-hilfe'
 
-/**
- * POST /api/libraries/[id]/invites
- * Erstellt eine Einladung für einen Benutzer per E-Mail
- */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id: libraryId } = await params;
+type Kontext = { params: Promise<{ id: string }> }
 
-    // Authentifizierung prüfen
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'Nicht authentifiziert' },
-        { status: 401 }
-      );
-    }
-
-    const user = await currentUser();
-    if (!user?.emailAddresses?.[0]?.emailAddress) {
-      return NextResponse.json(
-        { error: 'Keine E-Mail-Adresse gefunden' },
-        { status: 401 }
-      );
-    }
-
-    const inviterEmail = user.emailAddresses[0].emailAddress;
-    const inviterName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || inviterEmail;
-
-    // Prüfe ob Benutzer Owner oder Moderator ist
-    const hasPermission = await isModeratorOrOwner(libraryId, inviterEmail);
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Keine Berechtigung. Nur Owner und Moderatoren können Einladungen versenden.' },
-        { status: 403 }
-      );
-    }
-
-    // Request Body parsen
-    const body = await request.json().catch(() => ({}));
-    const { email: invitedEmail, name: invitedName, inviteMessage } = body;
-
-    // Validierung
-    if (!invitedEmail || typeof invitedEmail !== 'string') {
-      return NextResponse.json(
-        { error: 'E-Mail-Adresse ist erforderlich' },
-        { status: 400 }
-      );
-    }
-
-    // Prüfe ob eingeladener Benutzer bereits Zugriff hat
-    const existingRequest = await getAccessRequestByUserAndLibrary(libraryId, invitedEmail);
-    if (existingRequest && existingRequest.status === 'approved') {
-      return NextResponse.json(
-        { error: 'Dieser Benutzer hat bereits Zugriff auf die Library' },
-        { status: 400 }
-      );
-    }
-
-    // Library-Informationen laden (aus den Libraries des Einladenden, nicht nur öffentliche)
-    const libraryService = LibraryService.getInstance();
-    const library = await libraryService.getLibrary(inviterEmail, libraryId);
-
-    if (!library) {
-      return NextResponse.json(
-        { error: 'Library nicht gefunden' },
-        { status: 404 }
-      );
-    }
-
-    // Generiere Invite-Token
-    const inviteToken = crypto.randomBytes(32).toString('base64url');
-
-    // Erstelle Access Request mit Invite-Token
-    const requestId = await createAccessRequest({
-      libraryId,
-      userEmail: invitedEmail,
-      userName: invitedName || invitedEmail.split('@')[0],
-      status: 'pending',
-      source: 'moderatorInvite',
-      invitedBy: inviterEmail,
-      inviteToken,
-    });
-
-    // Erstelle Invite-URL
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
-    const inviteUrl = `${appUrl}/invite/${inviteToken}`;
-
-    // Sende Einladungs-E-Mail
-    const libraryName = library.config?.publicPublishing?.publicName || library.label;
-    await MailjetService.sendInviteEmail(
-      invitedEmail,
-      invitedName || invitedEmail.split('@')[0],
-      libraryName,
-      inviteUrl,
-      inviterName,
-      inviteMessage || undefined
-    );
-
-    return NextResponse.json({
-      success: true,
-      requestId,
-      inviteToken,
-      inviteUrl,
-      message: 'Einladung wurde erfolgreich versendet',
-    });
-  } catch (error) {
-    console.error('[API] Fehler beim Erstellen der Einladung:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },
-      { status: 500 }
-    );
-  }
+export async function GET(_request: NextRequest, { params }: Kontext) {
+  const { id: libraryId } = await params
+  return mitAnmeldung('Die Liste der Informierten laden', async (person) => {
+    const recht = await verlangeEinladeRecht(libraryId, person.email)
+    return alsVorschau(await informierterKreis(libraryId, person.email), recht)
+  })
 }
 
+/** Body: `{ email, rolle, stand, name?, nachricht? }`; `stand` aus GET. 409 mit `vorschau`, wenn sich der Kreis geaendert hat. */
+export async function POST(request: NextRequest, { params }: Kontext) {
+  const { id: libraryId } = await params
+  return mitAnmeldung('Das Einladen', async (einladend) => {
+    // Erst das Recht: Fremde erfahren nichts ueber Eingaben oder Bestand.
+    await verlangeEinladeRecht(libraryId, einladend.email)
+    return ladeEin({ libraryId, einladend, eingabe: pruefeEinladungsEingabe(await request.json().catch(() => null)) })
+  })
+}

@@ -11,7 +11,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { getAccessRequestByInviteToken, updateAccessRequestStatus } from '@/lib/repositories/library-access-repo';
+import { getAccessRequestByInviteToken } from '@/lib/repositories/library-access-repo';
+import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
+import { beantworteEinladung } from '@/lib/library-access/einladung/annehmen';
+import { EinladungFehler } from '@/lib/library-access/einladung/fehler';
 import { LibraryService } from '@/lib/services/library-service';
 import { MailjetService } from '@/lib/services/mailjet-service';
 
@@ -36,14 +39,13 @@ export async function POST(
     }
 
     const user = await currentUser();
-    if (!user?.emailAddresses?.[0]?.emailAddress) {
+    const userEmail = getPreferredUserEmail(user);
+    if (!userEmail) {
       return NextResponse.json(
         { error: 'Keine E-Mail-Adresse gefunden' },
         { status: 401 }
       );
     }
-
-    const userEmail = user.emailAddresses[0].emailAddress;
 
     // Access Request über Token finden
     const accessRequest = await getAccessRequestByInviteToken(token);
@@ -55,7 +57,7 @@ export async function POST(
     }
 
     // Prüfe ob E-Mail übereinstimmt
-    if (accessRequest.userEmail !== userEmail) {
+    if (normalizeEmail(accessRequest.userEmail) !== userEmail) {
       return NextResponse.json(
         { 
           error: 'Diese Einladung ist für eine andere E-Mail-Adresse bestimmt',
@@ -75,25 +77,10 @@ export async function POST(
       });
     }
 
-    // Status auf approved setzen
-    const reviewedBy = accessRequest.invitedBy || 'system';
-    const success = await updateAccessRequestStatus(
-      accessRequest.id,
-      'approved',
-      reviewedBy
-    );
-
-    if (!success) {
-      return NextResponse.json(
-        { error: 'Fehler beim Akzeptieren der Einladung' },
-        { status: 500 }
-      );
-    }
+    await beantworteEinladung({ libraryId: accessRequest.libraryId, art: 'access-request', email: userEmail, annehmen: true });
 
     // Library-Informationen für E-Mail laden
-    const libraryService = LibraryService.getInstance();
-    const publicLibraries = await libraryService.getAllPublicLibraries();
-    const library = publicLibraries.find(lib => lib.id === accessRequest.libraryId);
+    const library = await LibraryService.getInstance().getLibraryById(accessRequest.libraryId);
     const libraryName = library?.config?.publicPublishing?.publicName || library?.label || 'Library';
     const librarySlug = library?.config?.publicPublishing?.slugName || '';
 
@@ -112,6 +99,7 @@ export async function POST(
       librarySlug,
     });
   } catch (error) {
+    if (error instanceof EinladungFehler) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('[API] Fehler beim Akzeptieren der Einladung:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },

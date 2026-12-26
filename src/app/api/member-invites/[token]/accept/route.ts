@@ -13,7 +13,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { getMemberByInviteToken, acceptMemberInvite } from '@/lib/repositories/library-members-repo';
 import { LibraryService } from '@/lib/services/library-service';
-import { normalizeEmail } from '@/lib/auth/user-email';
+import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
+import { nachAnnahme } from '@/lib/library-access/einladung/annehmen';
 
 /**
  * POST /api/member-invites/[token]/accept
@@ -36,14 +37,13 @@ export async function POST(
     }
 
     const user = await currentUser();
-    if (!user?.emailAddresses?.[0]?.emailAddress) {
+    const userEmail = getPreferredUserEmail(user);
+    if (!userEmail) {
       return NextResponse.json(
         { error: 'Keine E-Mail-Adresse gefunden' },
         { status: 401 }
       );
     }
-
-    const userEmail = user.emailAddresses[0].emailAddress;
 
     // Mitglied ueber Token finden
     const member = await getMemberByInviteToken(token);
@@ -68,22 +68,17 @@ export async function POST(
       );
     }
 
-    // Bereits aktiv?
-    if (member.status === 'active') {
-      return NextResponse.json({
-        success: true,
-        message: 'Einladung wurde bereits angenommen',
-        libraryId: member.libraryId,
-      });
-    }
-
-    // Einladung annehmen (status -> active)
-    const updatedMember = await acceptMemberInvite(token, userEmail);
-    if (!updatedMember) {
-      return NextResponse.json(
-        { error: 'Fehler beim Akzeptieren der Einladung' },
-        { status: 500 }
-      );
+    // Einladung annehmen (status -> active). Schon aktiv (Link zweimal geoeffnet
+    // oder im Popup angenommen) ist kein Fehler.
+    if (member.status !== 'active') {
+      if (await acceptMemberInvite(token, userEmail)) {
+        if (member.role !== 'owner') await nachAnnahme(member.libraryId, userEmail, member.role);
+      } else if ((await getMemberByInviteToken(token))?.status !== 'active') {
+        return NextResponse.json(
+          { error: 'Diese Einladung gibt es nicht mehr. Vielleicht wurde sie zurückgezogen.' },
+          { status: 409 }
+        );
+      }
     }
 
     // Library-Info fuer die Antwort laden
