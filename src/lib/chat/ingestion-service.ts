@@ -51,7 +51,6 @@ import { baueKapitelVektoren } from '@/lib/ingestion/kapitel-vektoren'
 import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { meldeSeitenAenderung } from '@/lib/website/website-meldung'
 import { ohneUrheberFelder, urheberFelderFuerIndex } from '@/lib/urheberschaft/felder'
-import * as fs from 'fs/promises'
 
 /**
  * Best-effort Trace-Emitter fuer die Telemetry-Pfade in dieser Datei.
@@ -1421,67 +1420,16 @@ export class IngestionService {
                         })
                       }
                     } else {
-                      // Versuche Streaming-Upload, wenn möglich (direkt vom Dateisystem)
-                      // Prüfe, ob Provider einen direkten Dateipfad liefern kann
-                      let useStreaming = false
-                      let filePath: string | undefined = undefined
-                      
-                      try {
-                        // Prüfe, ob Provider getPathById unterstützt
-                        // getPathById gibt einen relativen Pfad zurück - wir müssen den Library-Path kennen
-                        if ('getPathById' in provider && typeof provider.getPathById === 'function') {
-                          const relativePath = await provider.getPathById(fileId)
-                          
-                          if (typeof relativePath === 'string' && relativePath !== '/') {
-                            // Hole Library-Path aus Library-Service
-                            try {
-                              const { LibraryService } = await import('@/lib/services/library-service')
-                              const libService = LibraryService.getInstance()
-                              const library = await libService.getLibrary(userEmail, libraryId)
-                              
-                              if (library && library.path) {
-                                // Konstruiere absoluten Pfad: library.path + relativePath
-                                const pathLib = await import('path')
-                                // Entferne führenden Slash vom relativen Pfad, falls vorhanden
-                                const cleanRelativePath = relativePath.startsWith('/') ? relativePath.slice(1) : relativePath
-                                const absolutePath = pathLib.join(library.path, cleanRelativePath)
-                                
-                                // Prüfe, ob Datei existiert
-                                try {
-                                  const stats = await fs.stat(absolutePath)
-                                  if (stats.isFile()) {
-                                    filePath = absolutePath
-                                    useStreaming = true
-                                    FileLogger.info('ingestion', 'Streaming-Upload möglich - verwende direkten Dateipfad', {
-                                      fileId,
-                                      filePath,
-                                      relativePath,
-                                      libraryPath: library.path,
-                                      fileSize: stats.size,
-                                    })
-                                  }
-                                } catch {
-                                  // Datei nicht gefunden oder kein Zugriff - Fallback auf Buffer
-                                  FileLogger.debug('ingestion', 'Datei nicht gefunden oder kein Zugriff, verwende Buffer-Fallback', {
-                                    fileId,
-                                    absolutePath,
-                                  })
-                                }
-                              }
-                            } catch (libError) {
-                              // Library-Service Fehler - Fallback auf Buffer
-                              FileLogger.debug('ingestion', 'Library-Path konnte nicht ermittelt werden, verwende Buffer-Fallback', {
-                                fileId,
-                                error: libError instanceof Error ? libError.message : String(libError),
-                              })
-                            }
-                          }
-                        }
-                      } catch {
-                        // getPathById nicht verfügbar oder Fehler - Fallback auf Buffer
-                      }
-                      
-                      if (useStreaming && filePath) {
+                      // Lokale Library: direkt von der Platte, sonst ueber den Provider.
+                      const { LibraryService } = await import('@/lib/services/library-service')
+                      const { direkterDateipfad } = await import('@/lib/storage/direkter-dateipfad')
+                      const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId).catch((error: unknown) => {
+                        FileLogger.warn('ingestion', 'Library nicht lesbar, Original kommt ueber den Provider', { fileId, error: error instanceof Error ? error.message : String(error) })
+                        return null
+                      })
+                      const filePath = library ? await direkterDateipfad(library, fileId) : null
+
+                      if (filePath) {
                         // Streaming-Upload direkt vom Dateisystem
                         pdfUrl = await azureStorageInstance.uploadPdfToScopeFromFile(
                           azureConfig.containerName,

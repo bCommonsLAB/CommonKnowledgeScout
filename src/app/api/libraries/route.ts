@@ -25,6 +25,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { LibraryService } from '@/lib/services/library-service';
+import { speicherStatus } from '@/lib/library-access/speicherort-fehler';
 import { sitzungsPerson } from '@/lib/auth/sitzungs-email';
 import { getAuthCapabilities } from '@/lib/auth/capabilities';
 import { Library } from '@/types/library';
@@ -252,7 +253,7 @@ export async function POST(request: NextRequest) {
       ...(process.env.NODE_ENV === 'development' && { 
         details: error instanceof Error ? error.message : 'Unbekannter Fehler' 
       })
-    }, { status: 500 });
+    }, { status: speicherStatus(error) });
   }
 }
 

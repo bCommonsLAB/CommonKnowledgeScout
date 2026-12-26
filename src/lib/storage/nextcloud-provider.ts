@@ -26,6 +26,7 @@ import { StorageProvider, StorageItem, StorageValidationResult } from './types'
 import type { StorageUpdateOptions, StorageUpdateResult, StorageVersioning } from './types'
 import type { StorageCapabilities, StorageCapabilityInfo } from './types'
 import { StorageVersionConflictError } from './types'
+import { pfadAusKennung, pruefeEintragsname, pruefeNichtWurzel, pruefeRelativenPfad } from './library-grenze'
 
 /**
  * Normalisiert eine WebDAV-URL robust fuer den HTTP-Client.
@@ -52,13 +53,20 @@ function pathToId(relativePath: string): string {
   return Buffer.from(normalized, 'utf-8').toString('base64')
 }
 
+const PROVIDER = 'nextcloud'
+
 /**
- * Dekodiert eine base64-ID zurueck zum relativen Pfad.
+ * Library-relativer Pfad zu einer Kennung, mit fuehrendem Trenner ('/' = Library-Ordner).
+ * Wirft, wenn die Kennung keine Pfad-Kennung ist oder aus dem Ordner fuehrt.
  */
 function idToPath(id: string): string {
-  if (id === 'root') return '/'
-  const decoded = Buffer.from(id, 'base64').toString('utf-8')
-  return '/' + decoded.replace(/^\/+|\/+$/g, '')
+  return '/' + pfadAusKennung(id, PROVIDER)
+}
+
+/** Library-relativer Pfad eines neuen Eintrags in einem Ordner; prueft den Namen. */
+function kindPfad(ordnerPfad: string, name: string): string {
+  const geprueft = pruefeEintragsname(name, PROVIDER)
+  return ordnerPfad === '/' ? `/${geprueft}` : `${ordnerPfad}/${geprueft}`
 }
 
 /**
@@ -241,6 +249,7 @@ export class NextcloudProvider implements StorageProvider, StorageVersioning, St
     if (!path || path === '/' || path === '.') return ''
     let normalized = path.replace(/\/+/g, '/').replace(/\/+$/, '')
     if (!normalized.startsWith('/')) normalized = '/' + normalized
+    pruefeRelativenPfad(normalized.slice(1), PROVIDER)
     return normalized
   }
 
@@ -325,7 +334,7 @@ export class NextcloudProvider implements StorageProvider, StorageVersioning, St
 
   async createFolder(parentId: string, name: string): Promise<StorageItem> {
     const parentRelPath = idToPath(parentId)
-    const newRelPath = parentRelPath === '/' ? `/${name}` : `${parentRelPath}/${name}`
+    const newRelPath = kindPfad(parentRelPath, name)
     const webdavNewPath = this.toWebDavPath(newRelPath)
     try {
       await withRetry(() => this.client.createDirectory(webdavNewPath), `createFolder(${name})`)
@@ -340,26 +349,29 @@ export class NextcloudProvider implements StorageProvider, StorageVersioning, St
   }
 
   async deleteItem(itemId: string): Promise<void> {
+    pruefeNichtWurzel(itemId, PROVIDER)
     const webdavPath = this.toWebDavPath(idToPath(itemId))
     await withRetry(() => this.client.deleteFile(webdavPath), `deleteItem(${itemId})`)
   }
 
   async moveItem(itemId: string, newParentId: string): Promise<void> {
+    pruefeNichtWurzel(itemId, PROVIDER)
     const sourceRelPath = idToPath(itemId)
     const fileName = sourceRelPath.split('/').pop() || ''
     const targetParentRel = idToPath(newParentId)
-    const targetRelPath = targetParentRel === '/' ? `/${fileName}` : `${targetParentRel}/${fileName}`
+    const targetRelPath = kindPfad(targetParentRel, fileName)
     const webdavSource = this.toWebDavPath(sourceRelPath)
     const webdavTarget = this.toWebDavPath(targetRelPath)
     await withRetry(() => this.client.moveFile(webdavSource, webdavTarget), `moveItem(${itemId})`)
   }
 
   async renameItem(itemId: string, newName: string): Promise<StorageItem> {
+    pruefeNichtWurzel(itemId, PROVIDER)
     const sourceRelPath = idToPath(itemId)
     const parts = sourceRelPath.split('/')
     parts.pop()
     const parentRelPath = parts.join('/') || '/'
-    const targetRelPath = parentRelPath === '/' ? `/${newName}` : `${parentRelPath}/${newName}`
+    const targetRelPath = kindPfad(parentRelPath, newName)
     const webdavSource = this.toWebDavPath(sourceRelPath)
     const webdavTarget = this.toWebDavPath(targetRelPath)
     await withRetry(() => this.client.moveFile(webdavSource, webdavTarget), `renameItem(${newName})`)
@@ -453,7 +465,7 @@ export class NextcloudProvider implements StorageProvider, StorageVersioning, St
 
   async uploadFile(parentId: string, file: File): Promise<StorageItem> {
     const parentRelPath = idToPath(parentId)
-    const targetRelPath = parentRelPath === '/' ? `/${file.name}` : `${parentRelPath}/${file.name}`
+    const targetRelPath = kindPfad(parentRelPath, file.name)
     const webdavTarget = this.toWebDavPath(targetRelPath)
     const buffer = Buffer.from(await file.arrayBuffer())
     await withRetry(
@@ -497,12 +509,12 @@ export class NextcloudProvider implements StorageProvider, StorageVersioning, St
   }
 
   async getPathById(itemId: string): Promise<string> {
-    if (itemId === 'root') return '/'
     return idToPath(itemId)
   }
 
   async getStreamingUrl(itemId: string): Promise<string> {
     // Proxy ueber die Nextcloud-API-Route (Credentials duerfen nicht an den Client)
+    idToPath(itemId) // wirft fuer Kennungen ausserhalb der Library
     return `/api/storage/nextcloud?action=binary&fileId=${encodeURIComponent(itemId)}&libraryId=${encodeURIComponent(this.id)}`
   }
 
@@ -540,7 +552,8 @@ export class NextcloudProvider implements StorageProvider, StorageVersioning, St
         if (item.type === 'folder') {
           pathItems.push(item)
         }
-      } catch {
+      } catch (error) {
+        console.warn('[NextcloudProvider] Ordnerkette unvollstaendig', { status: (error as { status?: number }).status })
         break
       }
     }

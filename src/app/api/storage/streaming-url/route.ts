@@ -6,7 +6,7 @@
  * eine Binary-Streaming-URL aufloest.
  *
  * Phase 4 (media-storage-determinismus):
- * Die Route prueft ZUERST in MongoDB (`binaryFragments`), ob das gesuchte Bild bereits
+ * Nach der Pruefung des Zugangs zur Library sucht die Route ZUERST in MongoDB (`binaryFragments`), ob das gesuchte Bild bereits
  * mit einer absoluten Azure-URL hinterlegt ist. Trifft das zu -> 302 direkt auf die Azure-URL,
  * ohne den Storage-Provider zu fragen. Damit verschwindet der Filesystem-Lookup-Spam, der
  * bei `azure-only`-Konfiguration entstand, und der Browser laedt deterministisch direkt aus Azure.
@@ -34,7 +34,9 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
+import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getRequestPublicOrigin } from '@/lib/http/request-public-origin'
+import { grenzStatus } from '@/lib/storage/library-grenze'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { findBinaryFragmentInLibraryByLookupName, getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import { matchBinaryFragmentByLookupName } from '@/lib/shadow-twin/binary-fragment-lookup'
@@ -76,6 +78,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Keine E-Mail-Adresse gefunden' }, { status: 401 })
     }
     const userEmail = user.emailAddresses[0].emailAddress
+
+    // Zugang zur Library zuerst: ohne ihn wird nichts nachgeschlagen und nichts
+    // weitergeleitet. Dieselbe Pruefung wie Galerie und Medienablage; sie deckt
+    // oeffentliche Libraries und das Besucher-Passwort ab. Kein Zugang sieht aus
+    // wie „gibt es nicht".
+    if (!(await loadLibraryChatContext(userEmail, libraryId))) {
+      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+    }
 
     // ─── Phase 4: Mongo-Lookup-First fuer Bilder ────────────────────────────────
     // Die fileId ist (in Bild-Pfaden aus dem MarkdownPreview) eine base64-kodierte
@@ -168,7 +178,7 @@ export async function GET(request: NextRequest) {
     console.error('[streaming-url] Fehler:', error)
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },
-      { status: 500 }
+      { status: grenzStatus(error) ?? 500 }
     )
   }
 }
