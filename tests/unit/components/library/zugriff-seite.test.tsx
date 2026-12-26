@@ -19,7 +19,7 @@ import type { ZugriffeEinfach, ZugriffeVoll } from '@/types/library-zugriffe'
 const gemeinsam = { raum: 'Garten', owner: { name: 'Anna', ich: false }, speicher: 'nextcloud' as const, geprueftAm: '2026-12-20T08:10:00Z' }
 const voll = (ueber: Partial<ZugriffeVoll> = {}): ZugriffeVoll => ({
   ...gemeinsam, sicht: 'voll', hinweis: { art: 'passt' }, nichtSichtbar: [{ art: 'technik' }], ordner: { name: 'Garten', besitz: 'owner', besitzerName: null },
-  speichern: { person: { name: 'Ben', ich: true }, konto: 'Anna' }, zeilen: [{ art: 'person', name: 'Anna', ich: false, raum: 'owner', ordner: 'gehoert', eingeladenVon: null }],
+  speichern: { person: { name: 'Ben', ich: true }, konto: 'Anna' }, zeilen: [{ art: 'person', name: 'Anna', ich: false, raum: 'owner', ordner: 'gehoert', eingeladenVon: null, klaeren: [] }], auswahl: [],
   freigabeAdresse: 'https://cloud.example.com/f/1', pruefbar: true, pruefungFaellig: false, ...ueber,
 })
 const einfach = (ueber: Partial<ZugriffeEinfach> = {}): ZugriffeEinfach => ({
@@ -39,7 +39,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('Owner und Co-Creators', () => {
   it('eine nicht eingeladene Person: Text, Einladen mit Vorschlag, Weg zur Freigabe; nichts geschieht von selbst', async () => {
-    antworte(voll({ hinweis: { art: 'fremde', kann: 'aendern', unklar: false, personen: [{ name: 'Dora' }] } }))
+    antworte(voll({ hinweis: { art: 'fremde', kann: 'aendern', ungeklaert: 0, personen: [{ name: 'Dora' }] } }))
     await zeige()
     expect(screen.getByText('Dora kann Dateien ändern, ist hier aber nicht eingeladen')).toBeTruthy()
     expect(screen.getByText('Der Ordner ist in der Nextcloud für Dora freigegeben. Lade Dora ein oder beende die Freigabe in der Nextcloud.')).toBeTruthy()
@@ -51,10 +51,28 @@ describe('Owner und Co-Creators', () => {
   })
 
   it('mehrere: ein Hinweis in der Mehrzahl', async () => {
-    antworte(voll({ hinweis: { art: 'fremde', kann: 'beides', unklar: false, personen: [{ name: 'Dora' }, { name: 'Emil' }] } }))
+    antworte(voll({ hinweis: { art: 'fremde', kann: 'beides', ungeklaert: 0, personen: [{ name: 'Dora' }, { name: 'Emil' }] } }))
     await zeige()
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByText('Dora und Emil können Dateien öffnen, sind hier aber nicht eingeladen')).toBeTruthy()
+  })
+
+  it('„Wer ist das?“: nichts vorausgewählt, sagt dass sich kein Recht ändert, sendet nur den Verweis', async () => {
+    const dora = { art: 'person' as const, name: 'Dora', ich: false, raum: 'ungeklaert' as const, ordner: 'aendern' as const, eingeladenVon: null, klaeren: [{ konto: 'k1', name: 'Dora' }] }
+    antworte(voll({ hinweis: { art: 'ungeklaert', personen: [{ name: 'Dora' }] }, zeilen: [dora], auswahl: [{ mitglied: 'm1', name: 'Dora', ich: false, raum: 'co-creator' }, { mitglied: 'm2', name: 'Ben', ich: true, raum: 'co-creator' }] }))
+    await zeige()
+    expect(screen.getByRole('status').textContent).toContain('Wir wissen nicht, ob Dora hier eingeladen ist')
+    expect(screen.getByText('noch nicht geklärt')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Wer ist das?' }))
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false'])
+    expect(screen.getByText(/Es ändert keine Rechte/)).toBeTruthy()
+    const speichern = screen.getByRole('button', { name: 'Speichern' }) as HTMLButtonElement
+    expect(speichern.disabled).toBe(true)
+    fireEvent.click(screen.getByLabelText('Niemand von hier'))
+    fireEvent.click(speichern)
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    expect([posts()[0][0], JSON.parse(posts()[0][1].body)]).toEqual(['/api/libraries/l1/zugriffe/zuordnung', { person: 'k1', mitglied: null }])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it.each([

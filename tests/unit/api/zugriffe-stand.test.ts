@@ -98,7 +98,7 @@ describe('Ein Fehler ist nie „alles passt“', () => {
     expect(a.hinweis).toEqual({ art: 'unvollstaendig', weil })
     if (weil === 'fremder_ordner') {
       expect(a.zeilen[0].ordner).toBe('lesen')
-      expect(a.zeilen.at(-1)).toMatchObject({ name: 'Bruno', raum: 'nicht_zugeordnet', ordner: 'gehoert' })
+      expect(a.zeilen.at(-1)).toMatchObject({ name: 'Bruno', raum: 'ungeklaert', ordner: 'gehoert' })
       expect(JSON.stringify(await lies(GET, LESERIN))).not.toContain('Bruno')
     }
   })

@@ -59,7 +59,7 @@ describe('Owner und Co-Creators', () => {
     const res = await pruefe(OWNER)
     expect(await res.clone().text()).not.toContain('kennung')
     const a = await voll(res)
-    expect(a.hinweis).toEqual({ art: 'fremde', kann: 'aendern', unklar: false, personen: [{ name: 'Dora', email: 'dora@example.org' }] })
+    expect(a.hinweis).toEqual({ art: 'fremde', kann: 'aendern', ungeklaert: 0, personen: [{ name: 'Dora', email: 'dora@example.org' }] })
     expect(a.zeilen.map((p) => [p.name, p.raum, p.ordner])).toEqual([
       ['Ona Owner', 'owner', 'gehoert'], ['Bea Gleitung', 'co-creator', 'nur_raum'], ['Coco Creator', 'co-creator', 'aendern'], ['Mo Deration', 'moderator', 'kein_zugriff'],
       ['Mit Wirkend', 'contributor', 'kein_zugriff'], [null, 'reader', 'kein_zugriff'], ['Dora', 'nicht_eingeladen', 'aendern'], ['Vorstand', 'nicht_eingeladen', 'lesen'],
@@ -81,8 +81,8 @@ describe('Owner und Co-Creators', () => {
   it('gleicher Name ist keine Zuordnung; ohne Adresse bleibt es offen', async () => {
     z.liesZugriffe.mockResolvedValue(ergebnis([eintrag('person', 'Coco Creator')]))
     const a = await voll(await pruefe(OWNER))
-    expect(a.hinweis).toMatchObject({ art: 'fremde', unklar: true })
-    expect(a.zeilen.at(-1)).toMatchObject({ name: 'Coco Creator', raum: 'nicht_zugeordnet' })
+    expect(a.hinweis).toMatchObject({ art: 'ungeklaert' })
+    expect(a.zeilen.at(-1)).toMatchObject({ name: 'Coco Creator', raum: 'ungeklaert' })
     expect(a.zeilen.find((p) => p.raum === 'co-creator')!.ordner).toBe('unbekannt')
   })
 

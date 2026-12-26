@@ -23,7 +23,7 @@ wer den Ordner direkt im Speicher öffnen kann.
 ## §2 Ein Fehler ist nie „alles passt“
 
 - Grün nur, wenn die letzte Prüfung gelang, der Ordner dem verbundenen Konto gehört,
-  es weder Lücken noch Gruppen oder Links gibt und jede Person zugeordnet ist.
+  es weder Lücken noch Gruppen oder Links gibt und jede Person geklärt ist.
 - Nach einem Fehlversuch bleibt der alte Stand mit seinem Datum; ohne alten Stand
   sagt die Seite das klar.
 - „kein Zugriff“ und „nur über diesen Raum“ stehen nur da, wenn das belegt ist,
@@ -31,9 +31,23 @@ wer den Ordner direkt im Speicher öffnen kann.
 
 ## §3 Zuordnen
 
-Nur bei genau gleicher E-Mail, die der Speicher selbst nennt. Nie nach Namen, nie nach
-Anmeldenamen. Ohne Treffer: mit Adresse „nicht eingeladen“, ohne Adresse „nicht
-zugeordnet“. Nie automatisch einladen oder entziehen.
+Von selbst nur bei genau gleicher E-Mail, die der Speicher nennt. Nie nach Namen, nie nach
+Anmeldenamen. Ohne Treffer: mit Adresse „nicht eingeladen“, ohne Adresse „noch nicht
+geklärt“. Nie automatisch einladen oder entziehen.
+
+**Von Hand** („Wer ist das?“, `POST …/zugriffe/zuordnung`): Owner und Co-Creators wählen
+für ein Konto ohne Adresse eine Person des Raums oder „Niemand von hier“.
+
+- **Eine Zuordnung vergibt nie ein Recht**, weder hier noch im Speicher. Sie steht nur im
+  Stand (Kennung, Adresse des Mitglieds, wer, wann), und nur diese Seite und der Hinweis
+  beim Entfernen lesen sie. Kein anderer Code darf sie als Nachweis nehmen.
+- Kein Vorschlag nach Namensähnlichkeit, nichts vorausgewählt.
+- Sie bleibt beim neuen Prüfen. Sie endet, wenn die Freigabe verschwindet, das Mitglied
+  entfernt wird (`loescheZuordnungen` in jedem Weg, der Zugang beendet), die Library
+  umzieht oder der Speicher eine Adresse nennt.
+- Wer nach der Zuordnung dazukam, war nicht gemeint: „Niemand von hier“ ist dann wieder
+  offen (`gueltigeZuordnungen`).
+- Die Oberfläche bekommt nur undurchsichtige Verweise, nie Kennung oder Adresse.
 
 ## §4 Wer bekommt was (entscheidet der Server)
 
@@ -42,7 +56,7 @@ zugeordnet“. Nie automatisch einladen oder entziehen.
 | Namen nicht Eingeladener, Gruppen | ja | ja | nur die Anzahl | 401/404 |
 | E-Mail nicht Eingeladener | ja | nein (auch nicht als Name) | nein | – |
 | Kennungen des Speichers | nein | nein | nein | – |
-| Prüfen (`POST`) | ja | ja | 403 | 401/404 |
+| Prüfen und Zuordnen (`POST`) | ja | ja | 403 | 401/404 |
 
 ## §5 Stand (`library_zugriffsstand`)
 
@@ -62,6 +76,6 @@ Dialog das (`oeffnetOrdner`). Das Feld geht nur an Personen, die entfernen dürf
 
 ## Tests
 
-`tests/unit/api/zugriffe-{route,stand}.test.ts` (Rollen an der Antwort),
+`tests/unit/api/zugriffe-{route,stand,zuordnung}.test.ts` (Rollen an der Antwort),
 `tests/unit/storage/{nextcloud,onedrive}-zugriffe.test.ts` (Nachbauten),
 `tests/unit/components/library/zugriff-seite.test.tsx`.
