@@ -41,7 +41,8 @@ import {
 } from '@/atoms/library-atom';
 import { useActiveLibrary, useActiveLibraryId } from '@ks/shell/react'
 import { toast } from "sonner";
-import { begleitdateienDaneben, loescheQuelleRequest, loeschHinweise, restMeldung, type LoeschAntwort } from './file-list/quelle-loeschen-request';
+import { begleitdateienDaneben, ladeSpurenVorschau, loescheEintraege } from './file-list/quelle-loeschen-request';
+import { LoeschDialog, type LoeschAuftrag } from './file-list/loesch-dialog';
 import {
   selectedBatchItemsAtom,
   selectedTransformationItemsAtom,
@@ -110,6 +111,8 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
   const { provider, refreshItems, currentLibrary } = useStorage();
   const activeLibraryId = useActiveLibraryId();
   const activeLibrary = useActiveLibrary();
+  // Löschen ist Mitgestalten: Gäste sehen den Knopf nicht; der Server prüft selbst (fehlende Rolle = eigene Library).
+  const darfLoeschen = activeLibrary !== undefined && ['owner', 'co-creator'].includes(activeLibrary.accessRole ?? 'owner');
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [isFolderSyncing, setIsFolderSyncing] = React.useState(false);
   // Zweistufiger Ordner-Abgleich: Pruef-Report + Bestaetigungs-Dialog (Welle 4).
@@ -805,65 +808,34 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
     }
   }, [selectedBatchItems, selectedTransformationItems]);
 
-  // Löschfunktion
-  const handleDeleteClick = React.useCallback(async (e: React.MouseEvent<HTMLButtonElement>, itemToDelete: StorageItem) => {
-    e.stopPropagation();
-    
+  // Löschen: Der Dialog prüft erst, was es zu den Dateien gibt, fragt und meldet das Ergebnis.
+  const [loeschAuftrag, setLoeschAuftrag] = React.useState<(LoeschAuftrag & { danach: () => Promise<void> }) | null>(null);
+  const starteLoeschen = React.useCallback((ziele: StorageItem[], was: string, zusammen: boolean, danach: () => Promise<void>) => {
     if (!activeLibraryId) {
       toast.error("Fehler", { description: "Keine aktive Bibliothek" });
       return;
     }
+    setLoeschAuftrag({
+      was,
+      pruefe: () => ladeSpurenVorschau(activeLibraryId, ziele.map((z) => z.id)),
+      loesche: (mitloeschen) => loescheEintraege(activeLibraryId, ziele.map((z) => ({ id: z.id, name: z.metadata.name })), mitloeschen, zusammen),
+      danach,
+    });
+  }, [activeLibraryId]);
 
-    try {
-      // Finde die FileGroup für dieses Item
-      const itemStem = getBaseName(itemToDelete.metadata.name);
-      const fileGroup = findFileGroup(fileGroupsWithShadowTwinFolders, itemStem);
-
-      // Bestätigungsnachricht vorbereiten
-      let confirmMessage = `Möchten Sie "${itemToDelete.metadata.name}" wirklich löschen?`;
-      if (fileGroup && itemToDelete.id === fileGroup.baseItem?.id) {
-        if (fileGroup.transcriptFiles && fileGroup.transcriptFiles.length > 0 || fileGroup.transformed) {
-          confirmMessage = `Möchten Sie "${itemToDelete.metadata.name}" und alle zugehörigen Dateien wirklich löschen?`;
-        }
-      }
-
-      // Benutzer um Bestätigung bitten
-      if (!window.confirm(confirmMessage)) {
-        return;
-      }
-
-      // Twin, Index-Eintrag, Medien und Twin-Ordner entfernt die Server-Route mit der Quelle.
-      const antworten = [await loescheQuelleRequest(activeLibraryId, itemToDelete.id)];
-      const daneben = fileGroup && itemToDelete.id === fileGroup.baseItem?.id
-        ? begleitdateienDaneben(itemToDelete, [...(fileGroup.transcriptFiles ?? []), fileGroup.transformed])
-        : [];
-      for (const begleiter of daneben) {
-        try {
-          antworten.push(await loescheQuelleRequest(activeLibraryId, begleiter.id));
-        } catch (error) {
-          antworten.push({ uebrig: [{ name: begleiter.metadata.name, was: 'Datei', grund: error instanceof Error ? error.message : String(error) }], hinweise: [] });
-        }
-      }
-      const rest = restMeldung(antworten);
-      if (rest) toast.warning(`${itemToDelete.metadata.name} gelöscht, aber nicht alles`, { description: rest });
-      else toast.success("Gelöscht", { description: [`${itemToDelete.metadata.name} und zugehörige Daten wurden gelöscht.`, ...loeschHinweise(antworten)].join(' ') });
-
-      // Aktualisiere die Dateiliste
+  const handleDeleteClick = React.useCallback((e: React.MouseEvent<HTMLButtonElement>, itemToDelete: StorageItem) => {
+    e.stopPropagation();
+    // Alte Begleitdateien neben der Quelle gehen mit; den Rest kennt die Server-Route.
+    const fileGroup = findFileGroup(fileGroupsWithShadowTwinFolders, getBaseName(itemToDelete.metadata.name));
+    const daneben = fileGroup && itemToDelete.id === fileGroup.baseItem?.id
+      ? begleitdateienDaneben(itemToDelete, [...(fileGroup.transcriptFiles ?? []), fileGroup.transformed])
+      : [];
+    starteLoeschen([itemToDelete, ...daneben], `„${itemToDelete.metadata.name}“`, true, async () => {
       await handleRefresh();
-
-      // Wenn die gelöschte Datei ausgewählt war, Auswahl aufheben
       setSelectedFile(null);
-      
-      // Aus der Batch-Auswahl entfernen
       setSelectedBatchItems(prev => prev.filter(i => i.item.id !== itemToDelete.id));
-
-    } catch (error) {
-      FileLogger.error('FileList', 'Fehler beim Löschen', error);
-      toast.error("Fehler", {
-        description: `Die Datei konnte nicht gelöscht werden: ${error instanceof Error ? error.message : 'Unbekannter Fehler'}`
-      });
-    }
-  }, [activeLibraryId, handleRefresh, fileGroupsWithShadowTwinFolders, setSelectedFile, setSelectedBatchItems, findFileGroup]);
+    });
+  }, [starteLoeschen, handleRefresh, fileGroupsWithShadowTwinFolders, setSelectedFile, setSelectedBatchItems, findFileGroup]);
 
   // ── Familien-Umzug (Welle 0e): Umbenennen/Verschieben inkl. Twin-Ordner + DB ──
   // Dateien laufen ueber die move-family-Route (Import → bewegen → DB → Export);
@@ -1250,38 +1222,18 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
   );
 
   // Bulk-Löschung für ausgewählte Dateien (unabhängig von Batch/Transformation-Selektor)
-  const handleBulkDelete = React.useCallback(async () => {
-    if (!activeLibraryId) return;
+  const handleBulkDelete = React.useCallback(() => {
     const targets = [...new Map(
       [...selectedBatchItems, ...selectedTransformationItems].map(x => [x.item.id, x.item]),
     ).values()];
     if (targets.length === 0) return;
-    const confirmMsg = targets.length === 1
-      ? `"${targets[0].metadata.name}" wirklich löschen?`
-      : `${targets.length} Dateien wirklich löschen?`;
-    if (!window.confirm(confirmMsg)) return;
-
-    try {
-      const parentId = targets[0].parentId || 'root';
-      const antworten: LoeschAntwort[] = [];
-      for (const t of targets) {
-        try { antworten.push(await loescheQuelleRequest(activeLibraryId, t.id)); } catch (err) {
-          FileLogger.error('FileList', 'Bulk Delete failed', { id: t.id, name: t.metadata.name, err });
-          antworten.push({ uebrig: [{ name: t.metadata.name, was: 'Datei', grund: err instanceof Error ? err.message : String(err) }], hinweise: [] });
-        }
-      }
-      const rest = restMeldung(antworten);
-      if (rest) toast.warning('Nicht alles wurde gelöscht', { description: rest });
-      else toast.success(`${targets.length} Datei${targets.length === 1 ? '' : 'en'} gelöscht`, { description: loeschHinweise(antworten).join(' ') || undefined });
-      const refreshed = await refreshItems(parentId);
-      setFolderItems(refreshed);
+    const parentId = targets[0].parentId || 'root';
+    starteLoeschen(targets, targets.length === 1 ? `„${targets[0].metadata.name}“` : `${targets.length} Dateien`, false, async () => {
+      setFolderItems(await refreshItems(parentId));
       setSelectedBatchItems([]);
       setSelectedTransformationItems([]);
-    } catch (error) {
-      FileLogger.error('FileList', 'Bulk Delete error', error);
-      toast.error('Fehler beim Löschen', { description: error instanceof Error ? error.message : String(error) });
-    }
-  }, [activeLibraryId, selectedBatchItems, selectedTransformationItems, refreshItems, setFolderItems, setSelectedBatchItems, setSelectedTransformationItems]);
+    });
+  }, [starteLoeschen, selectedBatchItems, selectedTransformationItems, refreshItems, setFolderItems, setSelectedBatchItems, setSelectedTransformationItems]);
 
   // Intelligente Batch-Auswahl basierend auf Filter
   const handleSelectAll = useCallback((checked: boolean) => {
@@ -1520,7 +1472,7 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
                 <Combine className={cn("h-4 w-4", isCreatingCompositeTransformations && "animate-spin")} />
               </Button>
             )}
-            {(selectedBatchItems.length + selectedTransformationItems.length) > 0 && (
+            {darfLoeschen && (selectedBatchItems.length + selectedTransformationItems.length) > 0 && (
               <Button size="icon" variant="destructive" title="Ausgewählte löschen" aria-label="Ausgewählte löschen" onClick={handleBulkDelete}>
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -1691,7 +1643,7 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
                   isSelected={isItemSelected(item)}
                   isActive={isActive}
                   onSelect={() => handleSelect(item, group)}
-                  onDelete={(e) => handleDeleteClick(e, item)}
+                  onDelete={darfLoeschen ? (e) => handleDeleteClick(e, item) : undefined}
                   fileGroup={group}
                   onRename={handleRename}
                   compact={compact}
@@ -1730,6 +1682,21 @@ export const FileList = React.memo(function FileList({ compact = false }: FileLi
         onConfirm={handleConfirmCompositeTransformations}
         isSubmitting={isCreatingCompositeTransformations}
       />
+
+      {loeschAuftrag ? (
+        <LoeschDialog
+          auftrag={loeschAuftrag}
+          onSchliessen={(gelaufen) => {
+            setLoeschAuftrag(null);
+            if (gelaufen) {
+              loeschAuftrag.danach().catch((error: unknown) => {
+                FileLogger.error('FileList', 'Liste nach dem Löschen nicht neu geladen', error);
+                toast.error('Die Liste konnte nicht neu geladen werden', { description: error instanceof Error ? error.message : String(error) });
+              });
+            }
+          }}
+        />
+      ) : null}
     </div>
   );
 }); 

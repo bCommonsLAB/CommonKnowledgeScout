@@ -1,22 +1,61 @@
 import type { StorageItem } from '@/lib/storage/types'
 import { isMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
+import type { SpurArt, SpurenVorschau, SpurenZahl, SpurUngeprueft } from '@/lib/quelle-loeschen/spuren-arten'
 
+/** Ergebnis je Datei oder Ordner; `fehler` (ganzer Satz) heisst: nicht geloescht oder ohne klare Antwort. */
 export interface LoeschAntwort {
+  name: string
+  fehler?: string
   /** Was nicht entfernt werden konnte; leer = alles weg. */
   uebrig: Array<{ name?: string; was: string; grund: string }>
+  mitgeloescht: SpurenZahl[]
+  geblieben: SpurenZahl[]
+  nichtPruefbar: SpurUngeprueft[]
   hinweise: string[]
 }
 
-/** Loescht eine Datei oder einen Ordner samt Twin, Index-Eintrag und Medien (Server-Route). */
-export async function loescheQuelleRequest(libraryId: string, itemId: string): Promise<LoeschAntwort> {
-  const res = await fetch(`/api/library/${encodeURIComponent(libraryId)}/quellen/loeschen`, {
+/** Der Server hat nicht mit Klartext geantwortet (Netz, Zeitlimit): Ob etwas geschah, ist offen. */
+class OhneAntwort extends Error {}
+
+export async function sende<T>(libraryId: string, weg: string, body: unknown): Promise<T> {
+  const res = await fetch(`/api/library/${encodeURIComponent(libraryId)}/quellen/${weg}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ itemId }),
-  })
-  const json = (await res.json().catch(() => ({}))) as { error?: string; ergebnis?: LoeschAntwort }
-  if (!res.ok || !json.ergebnis) throw new Error(json.error || `HTTP ${res.status}`)
-  return json.ergebnis
+    body: JSON.stringify(body),
+  }).catch((error: unknown) => { throw new OhneAntwort(error instanceof Error ? error.message : String(error)) })
+  const json = (await res.json().catch(() => ({}))) as T & { error?: string }
+  if (!res.ok && !json.error) throw new OhneAntwort(`HTTP ${res.status}`)
+  if (!res.ok) throw new Error(json.error)
+  return json
+}
+
+/** Was gibt es zu diesen Dateien oder Ordnern? Liest nur. */
+export async function ladeSpurenVorschau(libraryId: string, itemIds: string[]): Promise<SpurenVorschau> {
+  return (await sende<{ vorschau: SpurenVorschau }>(libraryId, 'spuren', { itemIds })).vorschau
+}
+
+/**
+ * Loescht nacheinander (Server-Route je Eintrag). Ein Fehler steht in der
+ * Antwort des Eintrags. `zusammen`: Die weiteren Eintraege gehoeren zum ersten
+ * und bleiben stehen, wenn er nicht geloescht werden konnte.
+ */
+export async function loescheEintraege(
+  libraryId: string, ziele: ReadonlyArray<{ id: string; name: string }>, mitloeschen: SpurArt[], zusammen: boolean,
+): Promise<LoeschAntwort[]> {
+  const antworten: LoeschAntwort[] = []
+  for (const { id, name } of ziele) {
+    try {
+      antworten.push({ ...(await sende<{ ergebnis: LoeschAntwort }>(libraryId, 'loeschen', { itemId: id, mitloeschen })).ergebnis, name })
+    } catch (error) {
+      const grund = error instanceof Error ? error.message : String(error)
+      const fehler = error instanceof OhneAntwort
+        ? `Zu „${name}“ kam keine Antwort (${grund}). Ob gelöscht wurde, ist nicht sicher; bitte die Liste ansehen.`
+        : `„${name}“ wurde nicht gelöscht: ${grund}`
+      antworten.push({ name, fehler, uebrig: [], mitgeloescht: [], geblieben: [], nichtPruefbar: [], hinweise: [] })
+      if (zusammen && antworten.length === 1) break
+    }
+  }
+  return antworten
 }
 
 /**
@@ -27,15 +66,4 @@ export function begleitdateienDaneben(quelle: StorageItem, begleiter: ReadonlyAr
   const daneben = begleiter.filter((b): b is StorageItem =>
     b !== undefined && b.id !== quelle.id && b.parentId === quelle.parentId && !isMongoShadowTwinId(b.id))
   return [...new Map(daneben.map((b) => [b.id, b])).values()]
-}
-
-/** Hinweise aller Antworten, jeder einmal (z. B. Sammeldateien mit dem Text der Quelle). */
-export const loeschHinweise = (antworten: readonly LoeschAntwort[]): string[] => [...new Set(antworten.flatMap((a) => a.hinweise))]
-
-/** Meldung fuer die Person, wenn etwas uebrig blieb; sonst null. */
-export function restMeldung(antworten: readonly LoeschAntwort[]): string | null {
-  const uebrig = antworten.flatMap((a) => a.uebrig.map((u) => `${u.name ? `${u.name}, ` : ''}${u.was}: ${u.grund}`))
-  if (uebrig.length === 0) return null
-  const rest = uebrig.length > 3 ? ` … und ${uebrig.length - 3} weitere` : ''
-  return `Nicht entfernt: ${uebrig.slice(0, 3).join(' | ')}${rest}`
 }

@@ -53,7 +53,8 @@ export interface FileRowProps {
   isSelected: boolean;
   isActive?: boolean;
   onSelect: () => void;
-  onDelete: (e: React.MouseEvent<HTMLButtonElement>, item: StorageItem) => void;
+  /** Fehlt, wenn die Person hier nicht löschen darf. */
+  onDelete?: (e: React.MouseEvent<HTMLButtonElement>, item: StorageItem) => void;
   fileGroup?: FileGroup;
   onRename?: (item: StorageItem, newName: string) => Promise<void>;
   compact?: boolean;
@@ -494,23 +495,25 @@ export const FileRow = React.memo(function FileRow({
           </TooltipProvider>
         ) : null}
         {/* Delete direkt neben Dokument-Icons */}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 p-0 hover:bg-destructive/10 hover:text-destructive"
-                onClick={(e) => onDelete(e as React.MouseEvent<HTMLButtonElement>, item)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Datei loeschen</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        {onDelete ? (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6 p-0 hover:bg-destructive/10 hover:text-destructive"
+                  onClick={(e) => onDelete(e as React.MouseEvent<HTMLButtonElement>, item)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Datei loeschen</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : null}
       </div>
       <div />
     </div>
