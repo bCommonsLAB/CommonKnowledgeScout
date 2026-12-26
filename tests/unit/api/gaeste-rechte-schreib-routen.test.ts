@@ -128,3 +128,19 @@ describe('Pruefen bleibt fuer Lesende offen', () => {
     expect(h.arbeit).toHaveBeenCalled()
   })
 })
+
+describe('creation/write-bundle', () => {
+  const laden = () => import('@/app/api/library/[libraryId]/creation/write-bundle/route')
+  const body = { sourceFileId: 'f', sourceFileName: 'f.md', sourceParentId: 'p', sources: [], transcriptContent: 'x', templateName: 'v' }
+  // Ohne Zugang antwortet die Route wie bisher mit 200 „skipped“, ohne zu schreiben.
+  it.each([[null, 401], [FREMD, 200], [LESERIN, 403], [MODERATION, 403], [MITWIRKEND, 403]] as const)('%s: %i, nichts begonnen', async (email, status) => {
+    h.email = email
+    expect((await ruf(laden, body)).status).toBe(status)
+    expect(h.arbeit).not.toHaveBeenCalled()
+  })
+  it.each([OWNER, CO])('%s darf', async (email) => {
+    h.email = email
+    await ruf(laden, body)
+    expect(h.arbeit).toHaveBeenCalled()
+  })
+})
