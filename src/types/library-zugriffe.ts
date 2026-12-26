@@ -9,11 +9,19 @@
 import type { ZugriffFehlerGrund, ZugriffRecht, ZugriffSpeicher } from '@/lib/storage/types'
 import type { DabeiRolle } from './library-dabei'
 
-export type RaumMarke = DabeiRolle | 'offen' | 'nicht_eingeladen' | 'nicht_zugeordnet'
+export type RaumMarke = DabeiRolle | 'offen' | 'nicht_eingeladen' | 'ungeklaert'
 export type OrdnerMarke = 'gehoert' | ZugriffRecht | 'nur_raum' | 'kein_zugriff' | 'unbekannt'
 /** `unbekannt`: noch nie gelesen, der Speicher hat sich noch nicht vorgestellt. */
 export type SpeicherWort = ZugriffSpeicher | 'unbekannt'
 export type OrdnerBesitz = 'owner' | 'andere' | 'unbekannt'
+
+/** Konto im Speicher ohne Adresse, das eine Person von Hand zuordnen kann. Verweise sind undurchsichtig. */
+export interface ZuKlaeren {
+  konto: string
+  name: string | null
+  /** Bisherige Antwort; `null` heisst „Niemand von hier“, ohne Feld ist noch nichts geklaert. */
+  gewaehlt?: string | null
+}
 
 export interface ZugriffZeile {
   art: 'person' | 'gruppe'
@@ -24,13 +32,15 @@ export interface ZugriffZeile {
   eingeladenVon: { name: string | null } | null
   /** Adresse nicht Eingeladener: nur fuer den Owner. */
   adresse?: string
+  klaeren: ZuKlaeren[]
 }
 
 /** Nicht eingeladene Person im gelben Hinweis; `email` nur fuer den Owner. */
 export interface FremdePerson { name: string | null; email?: string }
 
 export type ZugriffHinweis =
-  | { art: 'fremde'; personen: FremdePerson[]; kann: ZugriffRecht | 'beides'; /** Mindestens eine Person hat im Speicher keine Adresse. */ unklar: boolean }
+  | { art: 'fremde'; personen: FremdePerson[]; kann: ZugriffRecht | 'beides'; /** So viele weitere sind noch nicht geklaert. */ ungeklaert: number }
+  | { art: 'ungeklaert'; personen: Array<{ name: string | null }> }
   | { art: 'andere'; personen: number; gruppen: number; unklar: boolean }
   | { art: 'passt' }
   | { art: 'fehler'; grund: ZugriffFehlerGrund }
@@ -59,6 +69,8 @@ export interface ZugriffeVoll extends Gemeinsam {
   ordner: { name: string | null; besitz: OrdnerBesitz; besitzerName: string | null }
   speichern: { person: { name: string | null; ich: boolean }; konto: string | null }
   zeilen: ZugriffZeile[]
+  /** Personen des Raums fuer „Wer ist das?“; leer, wenn es nichts zu klaeren gibt. */
+  auswahl: Array<{ mitglied: string; name: string | null; ich: boolean; raum: DabeiRolle | 'offen' }>
   freigabeAdresse: string | null
   /** Ob es etwas zu pruefen gibt (Knopf „Jetzt neu prüfen“). */
   pruefbar: boolean

@@ -11,6 +11,7 @@ import { invalidateAccessCheckCache } from '@/lib/library-access/access-check-ca
 import { protokolliereAktion } from '@/lib/repositories/aktions-protokoll-repo'
 import { entzieheZugriffsanfragen } from '@/lib/repositories/library-access-repo'
 import { getMember, removeMember } from '@/lib/repositories/library-members-repo'
+import { loescheZuordnungen } from '@/lib/repositories/library-zugriffsstand-repo'
 
 export async function entzieheZugang(libraryId: string, email: string, entzogenVon: string): Promise<void> {
   const person = normalizeEmail(email)
@@ -18,6 +19,7 @@ export async function entzieheZugang(libraryId: string, email: string, entzogenV
   // Zuerst die Anfragen: Scheitert ein Schritt, steht das Mitglied noch in der Liste
   // und der Owner kann es erneut entfernen.
   const anfragen = await entzieheZugriffsanfragen(libraryId, person, normalizeEmail(entzogenVon))
+  await loescheZuordnungen(libraryId, person)
   await removeMember(libraryId, person)
   invalidateAccessCheckCache(libraryId, person)
   invalidateLibraryContextCache(libraryId)

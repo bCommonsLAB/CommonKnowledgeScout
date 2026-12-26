@@ -1505,23 +1505,13 @@
           "aendern": "{namen} can change files but is not invited here",
           "lesen": "{namen} can read files but is not invited here"
         },
-        "eineUnklar": {
-          "aendern": "{namen} can change files, but we don’t know whether {namen} is invited here",
-          "lesen": "{namen} can read files, but we don’t know whether {namen} is invited here"
-        },
         "mehrere": {
           "aendern": "{namen} can change files but are not invited here",
           "lesen": "{namen} can read files but are not invited here",
           "beides": "{namen} can open files but are not invited here"
         },
-        "mehrereUnklar": {
-          "aendern": "{namen} can change files, but we don’t know whether they are all invited here",
-          "lesen": "{namen} can read files, but we don’t know whether they are all invited here",
-          "beides": "{namen} can open files, but we don’t know whether they are all invited here"
-        },
         "textEine": "The folder is shared with {namen} {im}. Invite {namen} or stop sharing {im}.",
         "textMehrere": "The folder is shared with them {im}. Invite them or stop sharing {im}.",
-        "textUnklar": "We cannot see every email address {im}. Check who is already here. Invite the others or stop sharing {im}.",
         "jemand": "Someone without a name",
         "weitere": "{anzahl} more",
         "einladenName": "Invite {name}",
@@ -1571,6 +1561,14 @@
         "titel": "There is nothing we can check here",
         "rechner": "Anyone who uses the computer may also be able to open the files.",
         "keine_auskunft": "{der} does not tell us who the folder is shared with."
+      },
+      "ungeklaert": {
+        "eine": "We don’t know whether {namen} is invited here",
+        "eineText": "The folder is shared with {namen} {im}. We cannot see an email address there. Tell us who this is.",
+        "mehrere": "We don’t know whether {namen} are invited here",
+        "mehrereText": "The folder is shared with them {im}. We cannot see email addresses there. Tell us who they are.",
+        "weitereEine": "For one more person we don’t know whether they are invited.",
+        "weitere": "For {anzahl} more people we don’t know whether they are invited."
       }
     },
     "dateien": {
@@ -1608,7 +1606,7 @@
       "reader": "reads",
       "offen": "invited, not accepted yet",
       "nicht_eingeladen": "not invited",
-      "nicht_zugeordnet": "not matched"
+      "ungeklaert": "not clear yet"
     },
     "ordner": {
       "gehoert": "Folder belongs to {name}",
@@ -1631,6 +1629,19 @@
       "technik": "Who looks after the technology",
       "technikText": "Anyone who manages {den} or KnowledgeScout can always get to the files."
     },
-    "entfernen": "{name} can still open the files directly in the folder afterwards. To stop that, also end the sharing {im}."
+    "entfernen": "{name} can still open the files directly in the folder afterwards. To stop that, also end the sharing {im}.",
+    "klaeren": {
+      "frage": "Who is this?",
+      "aendern": "Change who this is",
+      "konto": "{Im}: “{name}”",
+      "titel": "Who is “{name}”?",
+      "text": "This person can open the folder {im}. Who is it here in the space?",
+      "niemand": "Nobody from here",
+      "keinRecht": "This only affects what you see here. It changes no permissions, and nobody gets invited.",
+      "geaendert": "The list has just changed. Please close this window and check the folder again.",
+      "fehler": "Saving did not work. Please try again.",
+      "abbrechen": "Cancel",
+      "speichern": "Save"
+    }
   }
 }

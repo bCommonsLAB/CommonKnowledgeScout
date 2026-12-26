@@ -20,9 +20,12 @@ function ruhig(stand: Zugriffsstand | null, z: Zuordnung): ZugriffHinweis {
 export function hinweisVoll(stand: Zugriffsstand | null, z: Zuordnung, mitAdressen: boolean): ZugriffHinweis {
   if (stand?.fehler) return { art: 'fehler', grund: stand.fehler.grund }
   if (z.fremde.length === 0) return ruhig(stand, z)
+  // Ein Hinweis: Wer sicher nicht eingeladen ist, geht vor; die Ungeklaerten zaehlen dann nur mit.
+  const sicher = z.fremde.filter((f) => !f.ungeklaert)
+  if (sicher.length === 0) return { art: 'ungeklaert', personen: z.fremde.map((f) => ({ name: sichtbarerName(f.name, mitAdressen) })) }
   return {
-    art: 'fremde', kann: kann(z.fremde), unklar: z.fremde.some((f) => !f.email),
-    personen: z.fremde.map((f) => ({ name: sichtbarerName(f.name, mitAdressen), ...(mitAdressen && f.email ? { email: f.email } : {}) })),
+    art: 'fremde', kann: kann(sicher), ungeklaert: z.fremde.length - sicher.length,
+    personen: sicher.map((f) => ({ name: sichtbarerName(f.name, mitAdressen), ...(mitAdressen && f.email ? { email: f.email } : {}) })),
   }
 }
 
@@ -30,7 +33,7 @@ export function hinweisVoll(stand: Zugriffsstand | null, z: Zuordnung, mitAdress
 export function hinweisEinfach(stand: Zugriffsstand | null, z: Zuordnung): ZugriffHinweis {
   const personen = z.fremde.length
   const gruppen = z.gruppen.length
-  if (personen + gruppen > 0) return { art: 'andere', personen, gruppen, unklar: z.fremde.some((f) => !f.email) }
+  if (personen + gruppen > 0) return { art: 'andere', personen, gruppen, unklar: z.fremde.some((f) => f.ungeklaert) }
   if (stand?.fehler) return { art: 'fehler', grund: stand.fehler.grund }
   return ruhig(stand, z)
 }

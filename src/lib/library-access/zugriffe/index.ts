@@ -15,6 +15,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import type { Library } from '@/types/library'
 import type { ZugriffeAnsicht } from '@/types/library-zugriffe'
 import { baueAnsicht } from './ansicht'
+import { klaere, leseEingabe } from './klaeren'
 import { AUF_RECHNER, liegtAufRechner, ortVon, pruefeZugriffe } from './pruefen'
 
 interface Zugang { library: Library; owner: string; ich: string; sicht: 'voll' | 'einfach' }
@@ -40,6 +41,17 @@ export async function pruefeUndZeige(libraryId: string, anfragend: string): Prom
   return ansicht(zugang)
 }
 
+/** „Wer ist das?“ beantworten; nur Anzeige, vergibt kein Recht. */
+export async function ordneVonHandZu(libraryId: string, anfragend: string, body: unknown): Promise<ZugriffeAnsicht> {
+  const zugang = await verlangeZugang(libraryId, anfragend)
+  if (zugang.sicht !== 'voll') throw new EinladungFehler('Das können Owner und Co-Creators.', 403)
+  const eingabe = leseEingabe(body)
+  const { library, owner, ich } = zugang
+  const [stand, personen] = await Promise.all([ladeZugriffsstand(libraryId, ortVon(library)), eintraege(libraryId, owner)])
+  await klaere(stand, personen, eingabe, ich)
+  return ansicht(zugang)
+}
+
 async function ansicht({ library, owner, ich, sicht }: Zugang): Promise<ZugriffeAnsicht> {
   const aufRechner = liegtAufRechner(library)
   const [personen, stand] = await Promise.all([
@@ -55,7 +67,7 @@ async function ansicht({ library, owner, ich, sicht }: Zugang): Promise<Zugriffe
   })
 }
 
-const rechnerStand = (library: Library): Zugriffsstand => ({ _id: library.id, ort: ortVon(library), ergebnis: AUF_RECHNER, geprueftAm: null, fehler: null })
+const rechnerStand = (library: Library): Zugriffsstand => ({ _id: library.id, ort: ortVon(library), ergebnis: AUF_RECHNER, geprueftAm: null, fehler: null, zuordnungen: [], salz: '' })
 
 function sortiert(personen: Eintrag[], name: (email: string) => string | null): Eintrag[] {
   // Wer schon dabei ist und eine neue Rolle angeboten bekam, steht nur einmal da.

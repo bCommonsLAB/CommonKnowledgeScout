@@ -1505,23 +1505,13 @@
           "aendern": "{namen} peut modifier des fichiers, mais n’a pas d’invitation ici",
           "lesen": "{namen} peut lire des fichiers, mais n’a pas d’invitation ici"
         },
-        "eineUnklar": {
-          "aendern": "{namen} peut modifier des fichiers, mais nous ne savons pas si cette personne a une invitation ici",
-          "lesen": "{namen} peut lire des fichiers, mais nous ne savons pas si cette personne a une invitation ici"
-        },
         "mehrere": {
           "aendern": "{namen} peuvent modifier des fichiers, mais n’ont pas d’invitation ici",
           "lesen": "{namen} peuvent lire des fichiers, mais n’ont pas d’invitation ici",
           "beides": "{namen} peuvent ouvrir des fichiers, mais n’ont pas d’invitation ici"
         },
-        "mehrereUnklar": {
-          "aendern": "{namen} peuvent modifier des fichiers, mais nous ne savons pas si toutes ces personnes ont une invitation ici",
-          "lesen": "{namen} peuvent lire des fichiers, mais nous ne savons pas si toutes ces personnes ont une invitation ici",
-          "beides": "{namen} peuvent ouvrir des fichiers, mais nous ne savons pas si toutes ces personnes ont une invitation ici"
-        },
         "textEine": "Le dossier est partagé avec {namen} {im}. Invite {namen} ou arrête le partage {im}.",
         "textMehrere": "Le dossier est partagé avec ces personnes {im}. Invite-les ou arrête le partage {im}.",
-        "textUnklar": "Nous ne voyons pas toutes les adresses e-mail {im}. Regarde qui participe déjà. Invite les autres ou arrête le partage {im}.",
         "jemand": "Quelqu’un sans nom",
         "weitere": "{anzahl} autres",
         "einladenName": "Inviter {name}",
@@ -1571,6 +1561,14 @@
         "titel": "Ici, nous ne pouvons rien vérifier",
         "rechner": "Les personnes qui utilisent l’ordinateur peuvent peut-être aussi ouvrir les fichiers.",
         "keine_auskunft": "{der} ne nous dit pas avec qui le dossier est partagé."
+      },
+      "ungeklaert": {
+        "eine": "Nous ne savons pas si {namen} a une invitation ici",
+        "eineText": "Le dossier est partagé avec {namen} {im}. Nous n’y voyons pas d’adresse e-mail. Dis-nous qui c’est.",
+        "mehrere": "Nous ne savons pas si {namen} ont une invitation ici",
+        "mehrereText": "Le dossier est partagé avec ces personnes {im}. Nous n’y voyons pas les adresses e-mail. Dis-nous qui c’est.",
+        "weitereEine": "Pour une autre personne, nous ne savons pas si elle a une invitation.",
+        "weitere": "Pour {anzahl} autres personnes, nous ne savons pas si elles ont une invitation."
       }
     },
     "dateien": {
@@ -1608,7 +1606,7 @@
       "reader": "lit",
       "offen": "invitation pas encore acceptée",
       "nicht_eingeladen": "sans invitation",
-      "nicht_zugeordnet": "non attribué"
+      "ungeklaert": "pas encore clarifié"
     },
     "ordner": {
       "gehoert": "Le dossier appartient à {name}",
@@ -1631,6 +1629,19 @@
       "technik": "Qui s’occupe de la technique",
       "technikText": "Les personnes qui administrent {den} ou KnowledgeScout peuvent toujours accéder aux fichiers."
     },
-    "entfernen": "{name} pourra encore ouvrir les fichiers directement dans le dossier. Pour l’éviter, arrête aussi le partage {im}."
+    "entfernen": "{name} pourra encore ouvrir les fichiers directement dans le dossier. Pour l’éviter, arrête aussi le partage {im}.",
+    "klaeren": {
+      "frage": "Qui est-ce ?",
+      "aendern": "Changer la personne",
+      "konto": "{Im} : « {name} »",
+      "titel": "Qui est « {name} » ?",
+      "text": "Cette personne peut ouvrir le dossier {im}. Qui est-ce ici dans l’espace ?",
+      "niemand": "Personne d’ici",
+      "keinRecht": "Cela ne change que cet affichage. Aucun droit n’est modifié et personne n’est invité.",
+      "geaendert": "La liste vient de changer. Ferme cette fenêtre et vérifie de nouveau le dossier.",
+      "fehler": "L’enregistrement n’a pas fonctionné. Réessaie.",
+      "abbrechen": "Annuler",
+      "speichern": "Enregistrer"
+    }
   }
 }

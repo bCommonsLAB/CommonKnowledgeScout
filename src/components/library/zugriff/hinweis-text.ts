@@ -15,6 +15,7 @@ export function hinweisText(a: ZugriffeAnsicht, w: Worte): HinweisText {
   const frag = (schluessel: 'frag' | 'fragKurz') => (a.owner.ich ? '' : ` ${t(`zugriff.hinweis.${schluessel}`, owner)}`)
   switch (h.art) {
     case 'fremde': return fremde(h, w, s)
+    case 'ungeklaert': return ungeklaert(h.personen, w, s)
     case 'andere': return { ton: 'ruhig', titel: t('zugriff.hinweis.andere.titel'), text: andere(h, w) + frag('frag') }
     case 'passt': return { ton: 'gruen', titel: t('zugriff.hinweis.passt.titel'), text: t('zugriff.hinweis.passt.text') }
     case 'fehler': return {
@@ -35,12 +36,19 @@ function fremde(h: Extract<ZugriffHinweis, { art: 'fremde' }>, w: Worte, s: Retu
   const eine = h.personen.length === 1
   const ohneName = h.personen.some((p) => !p.name && !p.email)
   const namen = w.aufzaehlung(h.personen.map((p) => p.name ?? p.email ?? w.t('zugriff.hinweis.fremde.jemand')))
-  const text = h.unklar ? 'textUnklar' : eine && !ohneName ? 'textEine' : 'textMehrere'
+  const text = eine && !ohneName ? 'textEine' : 'textMehrere'
   return {
     ton: 'gelb',
-    titel: w.t(`zugriff.hinweis.fremde.${eine ? 'eine' : 'mehrere'}${h.unklar ? 'Unklar' : ''}.${h.kann}`, { namen }),
-    text: w.t(`zugriff.hinweis.fremde.${text}`, { ...s, namen }),
+    titel: w.t(`zugriff.hinweis.fremde.${eine ? 'eine' : 'mehrere'}.${h.kann}`, { namen }),
+    text: w.t(`zugriff.hinweis.fremde.${text}`, { ...s, namen })
+      + (h.ungeklaert === 0 ? '' : ` ${h.ungeklaert === 1 ? w.t('zugriff.hinweis.ungeklaert.weitereEine') : w.t('zugriff.hinweis.ungeklaert.weitere', { anzahl: h.ungeklaert })}`),
   }
+}
+
+function ungeklaert(personen: Array<{ name: string | null }>, w: Worte, s: ReturnType<Worte['speicher']>): HinweisText {
+  const form = personen.length === 1 ? 'eine' : 'mehrere'
+  const namen = w.aufzaehlung(personen.map((p) => p.name ?? w.t('zugriff.hinweis.fremde.jemand')))
+  return { ton: 'gelb', titel: w.t(`zugriff.hinweis.ungeklaert.${form}`, { namen }), text: w.t(`zugriff.hinweis.ungeklaert.${form}Text`, { ...s, namen }) }
 }
 
 function andere(h: Extract<ZugriffHinweis, { art: 'andere' }>, { t, aufzaehlung }: Worte): string {

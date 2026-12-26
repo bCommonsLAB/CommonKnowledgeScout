@@ -1,26 +1,39 @@
 /**
  * Eintraege aus dem Speicher den Personen der Library zuordnen: nur bei genau
- * gleicher E-Mail-Adresse, nie nach Namen. Ohne Adresse bleibt eine Person
- * „nicht zugeordnet“.
+ * gleicher E-Mail-Adresse, nie nach Namen. Ohne Adresse gilt, was jemand von
+ * Hand zugeordnet hat; sonst ist die Person „noch nicht geklaert“.
  */
 
 import { normalizeEmail } from '@/lib/auth/user-email'
+import type { ZuordnungVonHand } from '@/lib/repositories/library-zugriffsstand-repo'
 import type { ZugriffEintrag, ZugriffRecht } from '@/lib/storage/types'
 import type { ZugriffHinweis } from '@/types/library-zugriffe'
+
+export interface Fremd {
+  name: string | null
+  email: string | null
+  recht: ZugriffRecht
+  kennung: string
+  /** Weder Adresse noch Zuordnung: Wir wissen nicht, ob die Person hier eingeladen ist. */
+  ungeklaert: boolean
+}
 
 export interface Zuordnung {
   /** Recht im Ordner je Person der Library (normalisierte Adresse). */
   bekannt: Map<string, ZugriffRecht>
   /** Personen, die nicht zu einer Person der Library passen. */
-  fremde: Array<{ name: string | null; email: string | null; recht: ZugriffRecht }>
+  fremde: Fremd[]
+  /** Konten im Speicher, die jemand von Hand einer Person zugeordnet hat. */
+  vonHand: Array<{ email: string; name: string | null; kennung: string }>
   gruppen: Array<{ name: string | null; recht: ZugriffRecht }>
   links: ZugriffRecht[]
 }
 
 const staerker = (a: ZugriffRecht | undefined, b: ZugriffRecht): ZugriffRecht => (a === 'aendern' ? a : b)
 
-export function ordneZu(eintraege: ZugriffEintrag[], adressen: ReadonlySet<string>): Zuordnung {
-  const z: Zuordnung = { bekannt: new Map(), fremde: [], gruppen: [], links: [] }
+export function ordneZu(eintraege: ZugriffEintrag[], adressen: ReadonlySet<string>, zuordnungen: ZuordnungVonHand[]): Zuordnung {
+  const z: Zuordnung = { bekannt: new Map(), fremde: [], vonHand: [], gruppen: [], links: [] }
+  const antworten = new Map(zuordnungen.map((a) => [a.kennung, a.email]))
   const fremdeJeAdresse = new Map<string, Zuordnung['fremde'][number]>()
   for (const e of eintraege) {
     switch (e.art) {
@@ -35,9 +48,15 @@ export function ordneZu(eintraege: ZugriffEintrag[], adressen: ReadonlySet<strin
       case 'extern': {
         const email = e.email ? normalizeEmail(e.email) : null
         if (email && adressen.has(email)) { z.bekannt.set(email, staerker(z.bekannt.get(email), e.recht)); break }
+        const antwort = email ? undefined : antworten.get(e.kennung)
+        if (antwort && adressen.has(antwort)) {
+          z.bekannt.set(antwort, staerker(z.bekannt.get(antwort), e.recht))
+          z.vonHand.push({ email: antwort, name: e.name, kennung: e.kennung })
+          break
+        }
         const schon = email ? fremdeJeAdresse.get(email) : undefined
         if (schon) { schon.recht = staerker(schon.recht, e.recht); schon.name ??= e.name; break }
-        const neu = { name: e.name, email, recht: e.recht }
+        const neu: Fremd = { name: e.name, email, recht: e.recht, kennung: e.kennung, ungeklaert: !email && antwort !== null }
         z.fremde.push(neu)
         if (email) fremdeJeAdresse.set(email, neu)
         break
@@ -51,7 +70,7 @@ export function ordneZu(eintraege: ZugriffEintrag[], adressen: ReadonlySet<strin
   return z
 }
 
-export function kann(fremde: Zuordnung['fremde']): Extract<ZugriffHinweis, { art: 'fremde' }>['kann'] {
+export function kann(fremde: Fremd[]): Extract<ZugriffHinweis, { art: 'fremde' }>['kann'] {
   const rechte = new Set(fremde.map((f) => f.recht))
   return rechte.size > 1 ? 'beides' : [...rechte][0]
 }

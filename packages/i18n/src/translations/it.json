@@ -1505,23 +1505,13 @@
           "aendern": "{namen} può modificare i file, ma qui non ha un invito",
           "lesen": "{namen} può leggere i file, ma qui non ha un invito"
         },
-        "eineUnklar": {
-          "aendern": "{namen} può modificare i file, ma non sappiamo se qui ha un invito",
-          "lesen": "{namen} può leggere i file, ma non sappiamo se qui ha un invito"
-        },
         "mehrere": {
           "aendern": "{namen} possono modificare i file, ma qui non hanno un invito",
           "lesen": "{namen} possono leggere i file, ma qui non hanno un invito",
           "beides": "{namen} possono aprire i file, ma qui non hanno un invito"
         },
-        "mehrereUnklar": {
-          "aendern": "{namen} possono modificare i file, ma non sappiamo se tutte queste persone hanno un invito qui",
-          "lesen": "{namen} possono leggere i file, ma non sappiamo se tutte queste persone hanno un invito qui",
-          "beides": "{namen} possono aprire i file, ma non sappiamo se tutte queste persone hanno un invito qui"
-        },
         "textEine": "La cartella è condivisa con {namen} {im}. Invita {namen} o termina la condivisione {im}.",
         "textMehrere": "La cartella è condivisa con queste persone {im}. Invitale o termina la condivisione {im}.",
-        "textUnklar": "Non vediamo tutti gli indirizzi e-mail {im}. Guarda chi partecipa già. Invita le altre persone o termina la condivisione {im}.",
         "jemand": "Qualcuno senza nome",
         "weitere": "altre {anzahl}",
         "einladenName": "Invita {name}",
@@ -1571,6 +1561,14 @@
         "titel": "Qui non possiamo controllare nulla",
         "rechner": "Chi usa il computer forse può aprire anche i file.",
         "keine_auskunft": "{der} non ci dice con chi è condivisa la cartella."
+      },
+      "ungeklaert": {
+        "eine": "Non sappiamo se {namen} qui ha un invito",
+        "eineText": "La cartella è condivisa con {namen} {im}. Lì non vediamo un indirizzo e-mail. Dicci chi è.",
+        "mehrere": "Non sappiamo se {namen} qui hanno un invito",
+        "mehrereText": "La cartella è condivisa con queste persone {im}. Lì non vediamo gli indirizzi e-mail. Dicci chi sono.",
+        "weitereEine": "Di un’altra persona non sappiamo se ha un invito.",
+        "weitere": "Di altre {anzahl} persone non sappiamo se hanno un invito."
       }
     },
     "dateien": {
@@ -1608,7 +1606,7 @@
       "reader": "legge",
       "offen": "con invito, non ancora accettato",
       "nicht_eingeladen": "senza invito",
-      "nicht_zugeordnet": "non abbinata"
+      "ungeklaert": "ancora da chiarire"
     },
     "ordner": {
       "gehoert": "La cartella appartiene a {name}",
@@ -1631,6 +1629,19 @@
       "technik": "Chi si occupa della tecnica",
       "technikText": "Chi amministra {den} o KnowledgeScout può sempre arrivare ai file."
     },
-    "entfernen": "{name} potrà ancora aprire i file direttamente nella cartella. Per evitarlo, termina anche la condivisione {im}."
+    "entfernen": "{name} potrà ancora aprire i file direttamente nella cartella. Per evitarlo, termina anche la condivisione {im}.",
+    "klaeren": {
+      "frage": "Chi è?",
+      "aendern": "Cambia chi è",
+      "konto": "{Im}: «{name}»",
+      "titel": "Chi è «{name}»?",
+      "text": "Questa persona può aprire la cartella {im}. Chi è qui nello spazio?",
+      "niemand": "Nessuno di qui",
+      "keinRecht": "Cambia solo ciò che si vede qui. Non cambia alcun permesso e nessuno viene invitato.",
+      "geaendert": "L’elenco è appena cambiato. Chiudi questa finestra e controlla di nuovo la cartella.",
+      "fehler": "Il salvataggio non è riuscito. Riprova.",
+      "abbrechen": "Annulla",
+      "speichern": "Salva"
+    }
   }
 }

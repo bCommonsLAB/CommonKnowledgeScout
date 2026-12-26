@@ -11,6 +11,7 @@ import { invalidateAccessCheckCache } from '@/lib/library-access/access-check-ca
 import { entzieheZugang } from '@/lib/library-access/zugang-entziehen'
 import { entzieheZugriffsanfragen } from '@/lib/repositories/library-access-repo'
 import { findeEinladung, loescheOffene, type EinladungsSatz } from '@/lib/repositories/library-einladungen-repo'
+import { loescheZuordnungen } from '@/lib/repositories/library-zugriffsstand-repo'
 import { EinladungFehler } from './fehler'
 import { verlangeEinladeRecht, type EinladeRecht } from './recht'
 
@@ -42,6 +43,7 @@ export async function nimmEinladungZurueck(libraryId: string, einladungId: strin
     ? (await entzieheZugriffsanfragen(libraryId, satz.email, ich, verwaltet ? undefined : ich)) > 0
     : await loescheOffene(satz)
   if (!geschehen) throw new EinladungFehler('An der Einladung hat sich gerade etwas geändert. Bitte noch einmal ansehen.', 409)
+  await loescheZuordnungen(libraryId, satz.email)
   invalidateAccessCheckCache(libraryId, satz.email)
   invalidateLibraryContextCache(libraryId)
   return satz.status === 'offen' ? 'zurueckgezogen' : 'entfernt'

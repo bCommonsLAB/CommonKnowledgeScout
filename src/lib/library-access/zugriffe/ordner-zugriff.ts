@@ -15,8 +15,9 @@ import { ordneZu } from './zuordnung'
 export async function ordnerZugriff(libraryId: string, emails: string[]): Promise<Map<string, ZugriffSpeicher>> {
   const library = await LibraryService.getInstance().getLibraryById(libraryId)
   if (!library || liegtAufRechner(library)) return new Map()
-  const ergebnis = (await ladeZugriffsstand(libraryId, ortVon(library)))?.ergebnis
-  if (ergebnis?.art !== 'teilweise') return new Map()
-  const { bekannt } = ordneZu(ergebnis.eintraege, new Set(emails))
+  const stand = await ladeZugriffsstand(libraryId, ortVon(library))
+  if (stand?.ergebnis?.art !== 'teilweise') return new Map()
+  const { ergebnis, zuordnungen } = stand
+  const { bekannt } = ordneZu(ergebnis.eintraege, new Set(emails), zuordnungen)
   return new Map([...bekannt.keys()].map((email) => [email, ergebnis.speicher]))
 }

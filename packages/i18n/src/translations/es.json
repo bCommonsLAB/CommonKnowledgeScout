@@ -1505,23 +1505,13 @@
           "aendern": "{namen} puede cambiar archivos, pero no tiene invitación aquí",
           "lesen": "{namen} puede leer archivos, pero no tiene invitación aquí"
         },
-        "eineUnklar": {
-          "aendern": "{namen} puede cambiar archivos, pero no sabemos si tiene invitación aquí",
-          "lesen": "{namen} puede leer archivos, pero no sabemos si tiene invitación aquí"
-        },
         "mehrere": {
           "aendern": "{namen} pueden cambiar archivos, pero no tienen invitación aquí",
           "lesen": "{namen} pueden leer archivos, pero no tienen invitación aquí",
           "beides": "{namen} pueden abrir archivos, pero no tienen invitación aquí"
         },
-        "mehrereUnklar": {
-          "aendern": "{namen} pueden cambiar archivos, pero no sabemos si todas esas personas tienen invitación aquí",
-          "lesen": "{namen} pueden leer archivos, pero no sabemos si todas esas personas tienen invitación aquí",
-          "beides": "{namen} pueden abrir archivos, pero no sabemos si todas esas personas tienen invitación aquí"
-        },
         "textEine": "La carpeta está compartida con {namen} {im}. Invita a {namen} o deja de compartirla {im}.",
         "textMehrere": "La carpeta está compartida con estas personas {im}. Invítalas o deja de compartirla {im}.",
-        "textUnklar": "No vemos todas las direcciones de correo {im}. Mira quién participa ya. Invita a las demás personas o deja de compartir la carpeta {im}.",
         "jemand": "Alguien sin nombre",
         "weitere": "{anzahl} más",
         "einladenName": "Invitar a {name}",
@@ -1571,6 +1561,14 @@
         "titel": "Aquí no podemos comprobar nada",
         "rechner": "Quien usa el ordenador quizá también pueda abrir los archivos.",
         "keine_auskunft": "{der} no nos dice con quién está compartida la carpeta."
+      },
+      "ungeklaert": {
+        "eine": "No sabemos si {namen} tiene invitación aquí",
+        "eineText": "La carpeta está compartida con {namen} {im}. Allí no vemos ninguna dirección de correo. Dinos quién es.",
+        "mehrere": "No sabemos si {namen} tienen invitación aquí",
+        "mehrereText": "La carpeta está compartida con estas personas {im}. Allí no vemos las direcciones de correo. Dinos quiénes son.",
+        "weitereEine": "De otra persona no sabemos si tiene invitación.",
+        "weitere": "De otras {anzahl} personas no sabemos si tienen invitación."
       }
     },
     "dateien": {
@@ -1608,7 +1606,7 @@
       "reader": "lee",
       "offen": "con invitación, aún sin aceptar",
       "nicht_eingeladen": "sin invitación",
-      "nicht_zugeordnet": "sin asignar"
+      "ungeklaert": "aún sin aclarar"
     },
     "ordner": {
       "gehoert": "La carpeta pertenece a {name}",
@@ -1631,6 +1629,19 @@
       "technik": "Quién se ocupa de la técnica",
       "technikText": "Quien administra {den} o KnowledgeScout siempre puede llegar a los archivos."
     },
-    "entfernen": "{name} podrá seguir abriendo los archivos directamente en la carpeta. Para evitarlo, deja también de compartirla {im}."
+    "entfernen": "{name} podrá seguir abriendo los archivos directamente en la carpeta. Para evitarlo, deja también de compartirla {im}.",
+    "klaeren": {
+      "frage": "¿Quién es?",
+      "aendern": "Cambiar quién es",
+      "konto": "{Im}: «{name}»",
+      "titel": "¿Quién es «{name}»?",
+      "text": "Esta persona puede abrir la carpeta {im}. ¿Quién es aquí en el espacio?",
+      "niemand": "Nadie de aquí",
+      "keinRecht": "Solo cambia lo que se ve aquí. No cambia ningún permiso y no se invita a nadie.",
+      "geaendert": "La lista acaba de cambiar. Cierra esta ventana y vuelve a comprobar la carpeta.",
+      "fehler": "No se ha podido guardar. Inténtalo de nuevo.",
+      "abbrechen": "Cancelar",
+      "speichern": "Guardar"
+    }
   }
 }

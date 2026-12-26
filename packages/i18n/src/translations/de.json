@@ -1552,23 +1552,13 @@
           "aendern": "{namen} kann Dateien ändern, ist hier aber nicht eingeladen",
           "lesen": "{namen} kann Dateien lesen, ist hier aber nicht eingeladen"
         },
-        "eineUnklar": {
-          "aendern": "{namen} kann Dateien ändern, aber wir wissen nicht, ob {namen} hier eingeladen ist",
-          "lesen": "{namen} kann Dateien lesen, aber wir wissen nicht, ob {namen} hier eingeladen ist"
-        },
         "mehrere": {
           "aendern": "{namen} können Dateien ändern, sind hier aber nicht eingeladen",
           "lesen": "{namen} können Dateien lesen, sind hier aber nicht eingeladen",
           "beides": "{namen} können Dateien öffnen, sind hier aber nicht eingeladen"
         },
-        "mehrereUnklar": {
-          "aendern": "{namen} können Dateien ändern, aber wir wissen nicht, ob alle hier eingeladen sind",
-          "lesen": "{namen} können Dateien lesen, aber wir wissen nicht, ob alle hier eingeladen sind",
-          "beides": "{namen} können Dateien öffnen, aber wir wissen nicht, ob alle hier eingeladen sind"
-        },
         "textEine": "Der Ordner ist {im} für {namen} freigegeben. Lade {namen} ein oder beende die Freigabe {im}.",
         "textMehrere": "Der Ordner ist {im} für sie freigegeben. Lade sie ein oder beende die Freigaben {im}.",
-        "textUnklar": "Wir sehen {im} nicht jede E-Mail-Adresse. Schau nach, wer schon dabei ist. Lade die anderen ein oder beende die Freigabe {im}.",
         "jemand": "Jemand ohne Namen",
         "weitere": "{anzahl} weitere",
         "einladenName": "{name} einladen",
@@ -1618,6 +1608,14 @@
         "titel": "Hier können wir nichts prüfen",
         "rechner": "Wer den Rechner benutzt, kann vielleicht auch die Dateien öffnen.",
         "keine_auskunft": "{der} sagt uns nicht, für wen der Ordner freigegeben ist."
+      },
+      "ungeklaert": {
+        "eine": "Wir wissen nicht, ob {namen} hier eingeladen ist",
+        "eineText": "Der Ordner ist {im} für {namen} freigegeben. Eine E-Mail-Adresse sehen wir dort nicht. Sag uns, wer das ist.",
+        "mehrere": "Wir wissen nicht, ob {namen} hier eingeladen sind",
+        "mehrereText": "Der Ordner ist {im} für sie freigegeben. E-Mail-Adressen sehen wir dort nicht. Sag uns, wer sie sind.",
+        "weitereEine": "Bei einer weiteren Person wissen wir nicht, ob sie eingeladen ist.",
+        "weitere": "Bei {anzahl} weiteren Personen wissen wir nicht, ob sie eingeladen sind."
       }
     },
     "dateien": {
@@ -1655,7 +1653,7 @@
       "reader": "liest mit",
       "offen": "eingeladen, noch nicht angenommen",
       "nicht_eingeladen": "nicht eingeladen",
-      "nicht_zugeordnet": "nicht zugeordnet"
+      "ungeklaert": "noch nicht geklärt"
     },
     "ordner": {
       "gehoert": "Ordner gehört {name}",
@@ -1678,6 +1676,19 @@
       "technik": "Wer die Technik betreut",
       "technikText": "Wer {den} oder KnowledgeScout verwaltet, kann immer an die Dateien."
     },
-    "entfernen": "{name} kann die Dateien danach weiter direkt im Ordner öffnen. Beende dafür auch die Freigabe {im}."
+    "entfernen": "{name} kann die Dateien danach weiter direkt im Ordner öffnen. Beende dafür auch die Freigabe {im}.",
+    "klaeren": {
+      "frage": "Wer ist das?",
+      "aendern": "Zuordnung ändern",
+      "konto": "{Im}: „{name}“",
+      "titel": "Wer ist „{name}“?",
+      "text": "Diese Person kann den Ordner {im} öffnen. Wer ist das hier im Raum?",
+      "niemand": "Niemand von hier",
+      "keinRecht": "Das ist nur für diese Anzeige. Es ändert keine Rechte, und niemand wird eingeladen.",
+      "geaendert": "An der Liste hat sich gerade etwas geändert. Bitte schließe das Fenster und prüfe den Ordner neu.",
+      "fehler": "Das Speichern hat nicht geklappt. Bitte versuche es noch einmal.",
+      "abbrechen": "Abbrechen",
+      "speichern": "Speichern"
+    }
   }
 }

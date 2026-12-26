@@ -66,7 +66,7 @@ export function ZugriffSeite({ libraryId }: { libraryId: string }) {
       </header>
       {pruefung.error ? <Alert variant="destructive"><AlertDescription className="text-[15px]">{t('zugriff.pruefFehler')}</AlertDescription></Alert> : null}
       {a.sicht === 'voll'
-        ? <SichtVoll libraryId={libraryId} a={a} w={w} prueft={pruefung.isPending} onPruefen={() => mutate()} onEingeladen={() => void refetch()} />
+        ? <SichtVoll libraryId={libraryId} a={a} w={w} prueft={pruefung.isPending} onPruefen={() => mutate()} onEingeladen={() => void refetch()} onGeklaert={(neu) => cache.setQueryData(schluessel, neu)} />
         : <SichtEinfach a={a} w={w} />}
     </>
   )

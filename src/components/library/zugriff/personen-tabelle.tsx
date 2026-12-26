@@ -3,9 +3,10 @@
 /** „Alle Personen“: am Computer drei Spalten, am Telefon untereinander mit Beschriftung. */
 
 import { Users } from 'lucide-react'
+import { Button } from '@ks/ui'
 import { cn } from '@/lib/utils'
 import { initialen } from '@/components/library/dabei/initialen'
-import type { ZugriffeVoll, ZugriffZeile } from '@/types/library-zugriffe'
+import type { ZugriffeVoll, ZugriffZeile, ZuKlaeren } from '@/types/library-zugriffe'
 import { InitialenKreis, Karte } from './karte'
 import type { Worte } from './worte'
 
@@ -19,7 +20,7 @@ function Marke({ gelb, children }: { gelb: boolean; children: string }) {
   )
 }
 
-export function PersonenTabelle({ a, w }: { a: ZugriffeVoll; w: Worte }) {
+export function PersonenTabelle({ a, w, onKlaeren }: { a: ZugriffeVoll; w: Worte; onKlaeren: (k: ZuKlaeren) => void }) {
   const { t } = w
   return (
     <Karte titel={t('zugriff.personen.titel')}>
@@ -27,17 +28,17 @@ export function PersonenTabelle({ a, w }: { a: ZugriffeVoll; w: Worte }) {
         <div role="row" className={cn('hidden border-b pb-2 text-muted-foreground', SPALTEN)}>
           {(['person', 'raum', 'ordner'] as const).map((s) => <span key={s} role="columnheader">{t(`zugriff.personen.${s}`)}</span>)}
         </div>
-        {a.zeilen.map((z, i) => <Zeile key={i} z={z} w={w} />)}
+        {a.zeilen.map((z, i) => <Zeile key={i} z={z} w={w} speicher={w.speicher(a.speicher)} onKlaeren={onKlaeren} />)}
       </div>
     </Karte>
   )
 }
 
-function Zeile({ z, w }: { z: ZugriffZeile; w: Worte }) {
+function Zeile({ z, w, speicher, onKlaeren }: { z: ZugriffZeile; w: Worte; speicher: ReturnType<Worte['speicher']>; onKlaeren: (k: ZuKlaeren) => void }) {
   const { t } = w
   const gruppe = z.art === 'gruppe'
   const name = gruppe ? (z.name ? t('zugriff.gruppe', { name: z.name }) : t('zugriff.gruppeOhneNamen')) : z.name ?? t('einladung.ohneNamen')
-  const gelb = z.raum === 'nicht_eingeladen' || (z.raum === 'nicht_zugeordnet' && z.ordner !== 'gehoert')
+  const gelb = z.raum === 'nicht_eingeladen' || (z.raum === 'ungeklaert' && z.ordner !== 'gehoert')
   const besitz = { name: z.name ?? w.person(null).name }
   const zelle = (spalte: 'raum' | 'ordner', text: string) => (
     <div role="cell" className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 pl-12 md:mt-0 md:pl-0">
@@ -54,6 +55,14 @@ function Zeile({ z, w }: { z: ZugriffZeile; w: Worte }) {
           {z.eingeladenVon ? <div className="break-words text-muted-foreground">{t('dabei.eingeladenVon', { name: z.eingeladenVon.name ?? t('einladung.ohneNamen') })}</div> : null}
           {gruppe ? <div className="text-muted-foreground">{t('zugriff.personen.mitgliederUnsichtbar')}</div> : null}
           {z.adresse && z.adresse !== z.name ? <div className="break-all text-muted-foreground">{z.adresse}</div> : null}
+          {z.klaeren.map((k) => (
+            <div key={k.konto} className="break-words text-muted-foreground">
+              {k.gewaehlt ? `${t('zugriff.klaeren.konto', { ...speicher, name: k.name ?? t('einladung.ohneNamen') })} ` : null}
+              <Button variant="link" className="h-auto min-h-8 whitespace-normal p-0 text-left text-[15px] text-foreground underline" onClick={() => onKlaeren(k)}>
+                {t(k.gewaehlt === undefined ? 'zugriff.klaeren.frage' : 'zugriff.klaeren.aendern')}<span className="sr-only"> ({k.name ?? t('einladung.ohneNamen')})</span>
+              </Button>
+            </div>
+          ))}
         </div>
       </div>
       {zelle('raum', t(`zugriff.raum.${z.raum}`, besitz))}
