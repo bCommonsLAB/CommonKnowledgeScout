@@ -33,12 +33,14 @@ import { promises as fs } from 'fs';
 import { Stats } from 'fs';
 import * as pathLib from 'path';
 import mime from 'mime-types';
-import { StorageItem } from '@/lib/storage/types';
+import type { StorageError, StorageItem } from '@/lib/storage/types';
 import { Library as LibraryType } from '@/types/library';
 import { LibraryService } from '@/lib/services/library-service';
 import { sitzungsPerson } from '@/lib/auth/sitzungs-email';
 import { AuthLogger } from '@/lib/debug/logger';
 import { kennungAusRelativemPfad } from '@/lib/storage/pfad-kennung';
+import { ausserhalbDerLibrary, grenzStatus, pruefeEintragsname, pruefeRelativenPfad } from '@/lib/storage/library-grenze';
+import { LOKALER_PROVIDER, liegtDarin, lokalerPfadAusKennung, lokalesZiel, pruefeBasisordner, pruefeLokalenOrt } from '@/lib/storage/lokale-grenze';
 import { helferOrdnerFuerZugriff } from '@/lib/verbindung/helfer-ordner';
 import { meldeAusDerApp, personDerSitzung, schreibeMitUrheber } from '@/lib/urheberschaft/dateien';
 import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht';
@@ -102,80 +104,28 @@ async function getLibrary(libraryId: string, email: string): Promise<LibraryType
 }
 
 
-// Konvertiert eine ID zurück in einen Pfad
-function getPathFromId(library: LibraryType, fileId: string): string {
-  // Defensive: fileId kommt teilweise als String "undefined"/"null" aus dem Client (sollte root sein).
-  if (fileId === 'root' || fileId === 'undefined' || fileId === 'null') {
-    return library.path;
-  }
+/**
+ * Absoluter Pfad zu einer Kennung. Er liegt nachweislich im Library-Ordner, auch
+ * über Verknüpfungen (`lokale-grenze.ts`). Nur 'root' ergibt den Library-Ordner:
+ * Ein Rückfall darauf würde beim Löschen das ganze Verzeichnis treffen.
+ */
+async function getPathFromId(library: LibraryType, fileId: string): Promise<string> {
+  // Clients schicken gelegentlich die Texte "undefined"/"null" statt root.
+  const kennung = fileId === 'undefined' || fileId === 'null' ? 'root' : fileId;
+  return lokalerPfadAusKennung(library.path, kennung);
+}
 
-  // SICHERHEIT: Mongo-Shadow-Twin-IDs dürfen NIEMALS an den Filesystem-Provider gelangen.
-  // Diese IDs beginnen mit "mongo-shadow-twin:" und sind keine Dateipfade.
-  // Ohne diese Prüfung fällt getPathFromId auf library.path zurück, was bei DELETE
-  // zur rekursiven Löschung des gesamten Bibliotheksverzeichnisses führen kann!
-  if (fileId.startsWith('mongo-shadow-twin:')) {
-    throw new Error(`[getPathFromId] Mongo-Shadow-Twin-ID ist keine Filesystem-ID. Aufruf über falschen Provider.`)
+/** Antwort auf einen Fehler: ohne Serverpfade, Einzelheiten stehen im Server-Log. */
+function fehlerAntwort(error: unknown): { error: string; status: number } {
+  const status = grenzStatus(error);
+  if (status !== null) return { error: (error as Error).message, status };
+  const code = (error as NodeJS.ErrnoException).code;
+  if (code === 'ENOENT') return { error: 'Datei oder Ordner nicht gefunden', status: 500 };
+  // Meldungen des Dateisystems nennen den vollen Pfad auf dem Server.
+  if (typeof (error as NodeJS.ErrnoException).syscall === 'string') {
+    return { error: `Fehler beim Zugriff auf das Dateisystem (${code ?? 'unbekannt'})`, status: 500 };
   }
-
-  // Wenn es NICHT wie Base64 aussieht, nicht dekodieren – sondern Fehler werfen.
-  // KRITISCH: Vorher wurde hier library.path zurückgegeben, was bei DELETE
-  // zur Löschung des gesamten Bibliotheksverzeichnisses geführt hat!
-  // Nur explizite 'root'-Aufrufe (oben geprüft) dürfen library.path erhalten.
-  if (!/^[A-Za-z0-9+/=]+$/.test(fileId) || fileId.length % 4 !== 0) {
-    throw new Error(`[getPathFromId] fileId ist kein gültiges Base64-Format und kann nicht zu einem Pfad aufgelöst werden.`)
-  }
-  
-  try {
-    const decodedPath = Buffer.from(fileId, 'base64').toString();
-    
-    // Always treat decoded path as relative path and normalize it
-    const normalizedPath = decodedPath.replace(/\\/g, '/');
-    
-    // Check for path traversal attempts
-    if (normalizedPath.includes('..')) {
-      throw new Error(`[getPathFromId] Path-Traversal-Versuch erkannt in fileId`)
-    }
-    
-    // Join with base path using pathLib.join to handle separators correctly
-    const result = pathLib.join(library.path, normalizedPath);
-    
-    // Double check the result is within the library path
-    const normalizedResult = pathLib.normalize(result).replace(/\\/g, '/');
-    const normalizedLibPath = pathLib.normalize(library.path).replace(/\\/g, '/');
-    
-    // Verbesserte Sicherheitsprüfung für Windows-Pfade
-    let isWithinLibrary = false;
-    
-    // Fall 1: Standard-Prüfung
-    if (normalizedResult.startsWith(normalizedLibPath)) {
-      isWithinLibrary = true;
-    }
-    // Fall 2: Windows-Laufwerk-Prüfung (z.B. W: vs W:/)
-    else if (normalizedLibPath.endsWith(':') && normalizedResult.startsWith(normalizedLibPath + '/')) {
-      isWithinLibrary = true;
-    }
-    // Fall 3: Windows-Laufwerk mit Punkt (z.B. W:. vs W:/)
-    else if (normalizedLibPath.endsWith(':.') && normalizedResult.startsWith(normalizedLibPath.slice(0, -1) + '/')) {
-      isWithinLibrary = true;
-    }
-    
-    if (!isWithinLibrary) {
-      throw new Error(`[getPathFromId] Pfad liegt außerhalb der Bibliothek`)
-    }
-    
-    return result;
-  } catch (error) {
-    console.error('[getPathFromId] Fehler beim Dekodieren des Pfads:', {
-      error: error instanceof Error ? {
-        message: error.message,
-        name: error.name
-      } : error,
-      fileId: fileId.slice(0, 60),
-      libraryPath: library.path
-    });
-    // KRITISCH: Niemals library.path als Fallback! Das führt bei DELETE zum Löschen des Root-Verzeichnisses.
-    throw error instanceof Error ? error : new Error(`[getPathFromId] Unbekannter Fehler beim Dekodieren`)
-  }
+  return { error: error instanceof Error ? error.message : 'Unbekannter Fehler', status: 500 };
 }
 
 /**
@@ -212,33 +162,15 @@ function sanitizeFileName(input: string): string {
 
 // Konvertiert einen Pfad in eine ID
 function getIdFromPath(library: LibraryType, absolutePath: string): string {
-  
-  if (absolutePath === library.path) return 'root';
-  
-  // Normalize both paths to use forward slashes
-  const normalizedBasePath = pathLib.normalize(library.path).replace(/\\/g, '/');
-  const normalizedPath = pathLib.normalize(absolutePath).replace(/\\/g, '/');
-  
-  // Get relative path by removing base path
-  const relativePath = pathLib.relative(normalizedBasePath, normalizedPath)
-    .replace(/\\/g, '/') // Normalize to forward slashes
-    .replace(/^\/+|\/+$/g, ''); // Remove leading/trailing slashes
-  
-  // If path tries to go up, return root
-  if (relativePath.includes('..')) {
-    return 'root';
-  }
-    
-  
+  if (!liegtDarin(library.path, absolutePath)) throw ausserhalbDerLibrary(LOKALER_PROVIDER);
   // Eine Stelle fuer die Pfad-Kennung (Welle H3b): die Kennungspruefung der Helfer bildet sie gleich.
-  return kennungAusRelativemPfad(relativePath);
+  return kennungAusRelativemPfad(pathLib.relative(library.path, absolutePath).split(pathLib.sep).join('/'));
 }
 
 // Konvertiert Stats in ein StorageItem
 async function statsToStorageItem(library: LibraryType, absolutePath: string, stats: Stats): Promise<StorageItem> {
   const id = getIdFromPath(library, absolutePath);
-  const parentPath = pathLib.dirname(absolutePath);
-  const parentId = parentPath === library.path ? 'root' : getIdFromPath(library, parentPath);
+  const parentId = id === 'root' ? 'root' : getIdFromPath(library, pathLib.dirname(absolutePath));
 
   return {
     id,
@@ -276,26 +208,29 @@ function isShadowTwinFolderPath(absolutePath: string, libraryPath: string): bool
 
 // Listet Items in einem Verzeichnis
 async function listItems(library: LibraryType, fileId: string): Promise<StorageItem[]> {
-  const absolutePath = getPathFromId(library, fileId);
+  const absolutePath = await getPathFromId(library, fileId);
   
   try {
     // Prüfe zuerst, ob das Verzeichnis existiert
     const stats = await fs.stat(absolutePath);
     if (!stats.isDirectory()) {
       console.error(`[API] Pfad ist kein Verzeichnis: "${absolutePath}"`);
-      const error = new Error(`Der angegebene Pfad ist kein Verzeichnis: ${absolutePath}`);
+      const error = new Error('Der angegebene Pfad ist kein Verzeichnis');
       error.name = 'NotDirectoryError';
       throw error;
     }
     
-    const items = await fs.readdir(absolutePath);
+    const items = await fs.readdir(absolutePath, { withFileTypes: true });
     
     const itemPromises = items.map(async (item) => {
-      const itemPath = pathLib.join(absolutePath, item);
+      const itemPath = pathLib.join(absolutePath, item.name);
       try {
+        // Nur Verknüpfungen können hinausführen; der Ordner selbst ist geprüft.
+        if (item.isSymbolicLink()) await pruefeLokalenOrt(library.path, itemPath);
         const stats = await fs.stat(itemPath);
-        return statsToStorageItem(library, itemPath, stats);
-      } catch {
+        return await statsToStorageItem(library, itemPath, stats);
+      } catch (error) {
+        console.warn('[API][filesystem][list] Eintrag nicht aufgelistet', { name: item.name, code: (error as NodeJS.ErrnoException).code });
         return null;
       }
     });
@@ -326,7 +261,7 @@ async function listItems(library: LibraryType, fileId: string): Promise<StorageI
         const normalizedLibraryPath = pathLib.normalize(library.path).replace(/\\/g, '/');
         if (normalizedPath === normalizedLibraryPath) {
           // Bibliothek selbst nicht gefunden - echter Fehler
-          const specificError = new Error(`Die Bibliothek "${library.label}" konnte nicht gefunden werden. Pfad: "${library.path}"`);
+          const specificError = new Error(`Die Bibliothek "${library.label}" konnte nicht gefunden werden: Ihr Ordner fehlt auf dem Server.`);
           specificError.name = 'LibraryPathNotFoundError';
           throw specificError;
         }
@@ -336,7 +271,7 @@ async function listItems(library: LibraryType, fileId: string): Promise<StorageI
         return [];
       } else if (nodeError.code === 'EACCES') {
         // Keine Berechtigung
-        const specificError = new Error(`Keine Berechtigung für den Zugriff auf die Bibliothek "${library.label}". Pfad: "${library.path}"`);
+        const specificError = new Error(`Keine Berechtigung für den Zugriff auf die Bibliothek "${library.label}"`);
         specificError.name = 'LibraryAccessDeniedError';
         throw specificError;
       } else if (error.name === 'NotDirectoryError') {
@@ -480,14 +415,14 @@ export async function GET(request: NextRequest) {
 
       case 'get': {
         try {
-          const absolutePath = getPathFromId(library, fileId);
+          const absolutePath = await getPathFromId(library, fileId);
           const stats = await fs.stat(absolutePath);
           const item = await statsToStorageItem(library, absolutePath, stats);
           return NextResponse.json(item, { headers: debugHeaders });
         } catch (error) {
           const nodeError = error as NodeJS.ErrnoException;
           if (nodeError.code === 'ENOENT') {
-            const absolutePath = getPathFromId(library, fileId);
+            const absolutePath = await getPathFromId(library, fileId);
             console.error('[API][filesystem][get] Datei nicht gefunden:', {
               fileId,
               absolutePath,
@@ -499,7 +434,6 @@ export async function GET(request: NextRequest) {
               error: 'Datei nicht gefunden',
               errorCode: 'FILE_NOT_FOUND',
               fileId,
-              absolutePath,
               requestId
             }, { status: 404 });
           }
@@ -530,7 +464,7 @@ export async function GET(request: NextRequest) {
             }, { status: 400 });
           }
 
-          const absolutePath = getPathFromId(library, fileId);
+          const absolutePath = await getPathFromId(library, fileId);
 
           let stats: Awaited<ReturnType<typeof fs.stat>>;
           try {
@@ -550,7 +484,6 @@ export async function GET(request: NextRequest) {
                 error: 'Datei nicht gefunden',
                 errorCode: 'FILE_NOT_FOUND',
                 fileId,
-                absolutePath,
                 requestId
               }, { status: 404 });
             }
@@ -600,20 +533,11 @@ export async function GET(request: NextRequest) {
           });
           
           // Spezielle Headers für PDFs, damit sie im Browser angezeigt werden
-          // WICHTIG: Bereinige alle Header-Werte, die nicht-ASCII-Zeichen enthalten könnten
-          // HTTP-Header müssen ByteString-kompatibel sein (nur ASCII-Zeichen 0-255)
-          const cleanedPath = absolutePath
-            .replace(/['']/g, "'") // Typografische Apostrophe → Standard-Apostroph
-            .replace(/[""]/g, '"') // Typografische Anführungszeichen → Standard-Anführungszeichen
-            .replace(/[–—]/g, '-') // En/Em-Dash → Bindestrich
-            .replace(/[^\x20-\x7E]/g, '_'); // Alle anderen nicht-ASCII-Zeichen → Unterstrich
-          
           const headers: HeadersInit = {
             'Content-Type': mimeType,
             'Content-Length': stats.size.toString(),
             'Cache-Control': 'no-store',
             'X-Debug-Request-Id': requestId,
-            'X-Debug-File-Path': cleanedPath, // Bereinigter Pfad für Header-Kompatibilität
             'X-Debug-File-Size': stats.size.toString(),
             'X-Debug-Mime-Type': mimeType
           };
@@ -647,6 +571,10 @@ export async function GET(request: NextRequest) {
           const errorMessage = error instanceof Error ? error.message : String(error);
           const errorName = error instanceof Error ? error.name : 'UnknownError';
           const errorStack = error instanceof Error ? error.stack : undefined;
+          const status = grenzStatus(error);
+          if (status !== null) {
+            return NextResponse.json({ error: errorMessage, errorCode: (error as StorageError).code, requestId }, { status });
+          }
           
           console.error('[API][filesystem] 💥 FEHLER:', {
             error: {
@@ -670,7 +598,7 @@ export async function GET(request: NextRequest) {
               : 'Fehler beim Laden der Datei',
             errorCode: isHeaderEncodingError ? 'HEADER_ENCODING_ERROR' : 'FILE_LOAD_ERROR',
             errorDetails: {
-              message: errorMessage,
+              message: fehlerAntwort(error).error,
               name: errorName,
               isHeaderEncodingError
             },
@@ -725,7 +653,9 @@ export async function GET(request: NextRequest) {
         errorMessage = error.message;
         statusCode = 400;
       } else {
-        errorMessage = error.message;
+        const antwort = fehlerAntwort(error);
+        errorMessage = antwort.error;
+        statusCode = antwort.status;
       }
     }
     
@@ -763,8 +693,8 @@ export async function POST(request: NextRequest) {
     switch (action) {
       case 'createFolder': {
         const { name } = await request.json();
-        const parentPath = getPathFromId(library, fileId);
-        const newFolderPath = pathLib.join(parentPath, name);
+        const parentPath = await getPathFromId(library, fileId);
+        const newFolderPath = await lokalesZiel(library.path, parentPath, name);
         
         await fs.mkdir(newFolderPath, { recursive: true });
         const stats = await fs.stat(newFolderPath);
@@ -783,7 +713,7 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: 'zipBase64 fehlt' }, { status: 400 })
         }
 
-        const parentPath = getPathFromId(library, fileId)
+        const parentPath = await getPathFromId(library, fileId)
         await fs.mkdir(parentPath, { recursive: true })
 
         // ZIP laden
@@ -832,7 +762,7 @@ export async function POST(request: NextRequest) {
             return `page_${String(pageNum).padStart(3, '0')}`
           })
 
-          const outPath = pathLib.join(parentPath, finalName)
+          const outPath = await lokalesZiel(library.path, parentPath, finalName)
           const fileBuffer = await entry.async('nodebuffer')
 
           // Überschreiben ist ok (idempotenter Import)
@@ -862,17 +792,19 @@ export async function POST(request: NextRequest) {
           // - Wenn Clients aus Versehen einen Dateinamen/relativen Pfad als fileId senden, dürfen wir NICHT Base64-dekodieren.
           const rawIncomingName = typeof file.name === 'string' ? file.name : ''
           const isBlobName = rawIncomingName.trim().length === 0 || rawIncomingName === 'blob'
+          // Ein Name mit Pfad wird abgewiesen, nicht auf seinen letzten Teil gekürzt.
+          if (!isBlobName) pruefeEintragsname(rawIncomingName, LOKALER_PROVIDER)
 
           // Fallback: wenn file.name="blob" und fileId keine Base64-ID ist, interpretieren wir fileId als Dateiname/relativen Pfad.
           const fileIdLooksLikePath = fileId !== 'root' && !isLikelyBase64Id(fileId)
 
-          let parentPath = library.path
+          let parentPath = pruefeBasisordner(library.path)
           let finalFileName = sanitizeFileName(rawIncomingName)
 
           if (fileId === 'root') {
             parentPath = library.path
           } else if (isLikelyBase64Id(fileId)) {
-            const decodedPath = getPathFromId(library, fileId)
+            const decodedPath = await getPathFromId(library, fileId)
             try {
               const decodedStats = await fs.stat(decodedPath)
               if (decodedStats.isDirectory()) {
@@ -882,13 +814,14 @@ export async function POST(request: NextRequest) {
                 parentPath = pathLib.dirname(decodedPath)
                 finalFileName = sanitizeFileName(pathLib.basename(decodedPath))
               }
-            } catch {
+            } catch (error) {
+              if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
               // Pfad existiert noch nicht – interpretieren als Zielordner
               parentPath = decodedPath
             }
           } else if (fileIdLooksLikePath) {
-            const normalized = fileId.replace(/\\/g, '/').replace(/^\/+/, '')
-            if (!normalized.includes('..') && normalized.trim().length > 0) {
+            const normalized = pruefeRelativenPfad(fileId.replace(/\\/g, '/').replace(/^\/+/, ''), LOKALER_PROVIDER)
+            if (normalized.trim().length > 0) {
               // Wenn es wie ein Dateipfad aussieht (hat Slash oder Extension), behandeln wir es als "library-relative file path"
               const looksLikeFile = normalized.includes('/') || /\.[A-Za-z0-9]{1,8}$/.test(normalized)
               if (looksLikeFile) {
@@ -909,18 +842,13 @@ export async function POST(request: NextRequest) {
 
           if (!finalFileName) finalFileName = 'upload.bin'
 
-          // Sicherheit: parentPath muss innerhalb von library.path liegen
-          const normalizedParent = pathLib.normalize(parentPath).replace(/\\/g, '/')
-          const normalizedLib = pathLib.normalize(library.path).replace(/\\/g, '/')
-          if (!normalizedParent.startsWith(normalizedLib)) {
-            parentPath = library.path
-          }
+          // Zielordner und Ziel liegen in der Library, sonst Fehler (kein Ausweichen auf die Wurzel)
+          await pruefeLokalenOrt(library.path, parentPath)
+          const filePath = await lokalesZiel(library.path, parentPath, finalFileName);
 
           // ENOENT Fix: Zielordner sicher erstellen
           await fs.mkdir(parentPath, { recursive: true })
 
-          const filePath = pathLib.join(parentPath, finalFileName);
-  
           // WICHTIG: { flag: 'w' } überschreibt eine bestehende Datei.
           const relativerOrdner = pathLib.relative(library.path, parentPath).replace(/\\/g, '/');
           const item = await schreibeMitUrheber({
@@ -946,9 +874,8 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     console.error('[API] Error:', error);
-    return NextResponse.json({ 
-      error: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 500 });
+    const { error: meldung, status } = fehlerAntwort(error);
+    return NextResponse.json({ error: meldung }, { status });
   }
 }
 
@@ -986,7 +913,7 @@ export async function DELETE(request: NextRequest) {
   if (verweigert) return verweigert;
 
   try {
-    const absolutePath = getPathFromId(library, fileId);
+    const absolutePath = await getPathFromId(library, fileId);
 
     // SICHERHEIT: Löschen des Library-Root-Verzeichnisses IMMER verhindern.
     // Das ist die letzte Verteidigungslinie, falls getPathFromId trotz aller Prüfungen library.path zurückgibt.
@@ -1042,9 +969,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[API] Error:', error);
-    return NextResponse.json({ 
-      error: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 500 });
+    const { error: meldung, status } = fehlerAntwort(error);
+    return NextResponse.json({ error: meldung }, { status });
   }
 }
 
@@ -1085,9 +1011,9 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: 'Invalid new name' }, { status: 400 });
       }
 
-      const sourcePath = getPathFromId(library, fileId);
+      const sourcePath = await getPathFromId(library, fileId);
       const parentPath = pathLib.dirname(sourcePath);
-      const targetPath = pathLib.join(parentPath, newName);
+      const targetPath = await lokalesZiel(library.path, parentPath, newName);
 
       // Prüfe auf bestehende Datei/Ordner mit gleichem Namen
       try {
@@ -1110,10 +1036,10 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid parent ID' }, { status: 400 });
     }
 
-    const sourcePath = getPathFromId(library, fileId);
-    const targetParentPath = getPathFromId(library, newParentId);
+    const sourcePath = await getPathFromId(library, fileId);
+    const targetParentPath = await getPathFromId(library, newParentId);
     const fileName = pathLib.basename(sourcePath);
-    const targetPath = pathLib.join(targetParentPath, fileName);
+    const targetPath = await lokalesZiel(library.path, targetParentPath, fileName);
 
     await fs.rename(sourcePath, targetPath);
     await meldeAusDerApp(libraryId, {
@@ -1123,16 +1049,15 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[API] Error:', error);
-    return NextResponse.json({ 
-      error: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 500 });
+    const { error: meldung, status } = fehlerAntwort(error);
+    return NextResponse.json({ error: meldung }, { status });
   }
 }
 
 async function handleGetPath(library: LibraryType, fileId: string): Promise<Response> {
   try {
     vLog('[API] GET path fileId=', fileId);
-    const absolutePath = getPathFromId(library, fileId);
+    const absolutePath = await getPathFromId(library, fileId);
     
     // Konvertiere absoluten Pfad zu relativem Pfad
     const relativePath = pathLib.relative(library.path, absolutePath)
@@ -1144,6 +1069,8 @@ async function handleGetPath(library: LibraryType, fileId: string): Promise<Resp
     return new Response(displayPath);
   } catch (error) {
     console.error('[API] Error getting path:', error);
+    const status = grenzStatus(error);
+    if (status !== null) return new Response((error as Error).message, { status });
     return new Response('Failed to get path', { status: 500 });
   }
 } 
