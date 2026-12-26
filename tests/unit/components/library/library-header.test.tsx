@@ -26,6 +26,9 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }))
 
+const rolle = vi.hoisted(() => ({ isMember: false }))
+vi.mock('@ks/module-explorer/react', () => ({ useLibraryRole: () => rolle }))
+
 vi.mock('@/hooks/use-folder-navigation', () => ({
   useFolderNavigation: () => vi.fn().mockResolvedValue(undefined),
 }))
@@ -53,6 +56,7 @@ vi.mock('@/components/library/breadcrumb', () => ({
 describe('LibraryHeader', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    rolle.isMember = false
   })
 
   afterEach(() => {
@@ -110,5 +114,15 @@ describe('LibraryHeader', () => {
     )
 
     expect(screen.getByText('Fataler Storage-Fehler')).toBeTruthy()
+  })
+
+  it('„Was ist neu?“ sehen nur Owner und Co-Creators', () => {
+    const zeichne = () => render(<Provider store={createStore()}><LibraryHeader provider={null} /></Provider>)
+    zeichne()
+    expect(screen.queryByLabelText("What's new?")).toBeNull()
+    cleanup()
+    rolle.isMember = true
+    zeichne()
+    expect(screen.getByLabelText("What's new?")).toBeTruthy()
   })
 })

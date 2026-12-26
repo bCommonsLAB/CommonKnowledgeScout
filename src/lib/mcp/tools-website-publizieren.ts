@@ -110,7 +110,7 @@ export function registerWebsitePublizierenTools(server: McpServer): void {
           { werkzeug: 'dokument_depublizieren', libraryId, akteur: mcpUserEmail(), begruendung, sourceId },
           async () => {
             const library = await requireLibrary(mcpUserEmail(), libraryId)
-            const ergebnis = await depubliziereQuelle({ library, fileId: sourceId })
+            const ergebnis = await depubliziereQuelle({ library, userEmail: mcpUserEmail(), fileId: sourceId })
             // Das Dokument ist aus dem Index: Nachbarn und Teppich ziehen von selbst nach.
             const auffrischung = ergebnis.warPubliziert
               ? await fordereTeppichAuffrischungNachArbeit({ library, libraryId, userEmail: mcpUserEmail(), anlass: 'dokument_depublizieren' })

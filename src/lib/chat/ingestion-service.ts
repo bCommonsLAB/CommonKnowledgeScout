@@ -48,6 +48,7 @@ import { zieheVerzeichnisNach, type VerzeichnisNachzug } from '@/lib/library/ver
 import { bewahreUebersetzungen } from '@/lib/ingestion/uebersetzungen-bewahren'
 import type { VorberechneteEinbettung } from '@/lib/ingestion/vorberechnete-einbettung'
 import { baueKapitelVektoren } from '@/lib/ingestion/kapitel-vektoren'
+import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { ohneUrheberFelder, urheberFelderFuerIndex } from '@/lib/urheberschaft/felder'
 import * as fs from 'fs/promises'
 
@@ -2006,11 +2007,23 @@ export class IngestionService {
         (metaDoc as Record<string, unknown>).embedding = documentEmbedding
       }
       
+      // Vorheriger Stand fuer „Was ist neu?“; `null` = nicht lesbar, dann wird nichts behauptet.
+      const warSichtbar = await getMetaByFileId(ort, fileId).then(
+        (vorher) => vorher !== null && publicationStatusAus(vorher.docMetaJson as Record<string, unknown> | undefined) === 'published',
+        (error) => {
+          FileLogger.warn('ingestion', 'Vorheriger Stand nicht lesbar — kein Vermerk „veroeffentlicht“', { fileId, error: String(error) })
+          return null
+        },
+      )
       try {
         await upsertVectorMeta(ort, metaDoc, dimension, retrieverCtx.ctx.library)
         // Spiegel an den Chunks (siehe chunk-publication-status.ts); die Chunks liegen schon in MongoDB.
         const chunksMitStatus = await setChunkPublicationStatus(ort, fileId, publicationStatus)
         FileLogger.info('ingestion', 'Veroeffentlichungs-Status an Chunks gespiegelt', { fileId, publicationStatus, chunks: chunksMitStatus })
+        // Welle Z1: Zum ersten Mal sichtbar (nicht beim Neu-Einlesen, nicht beim Aufbau aus dem Ordner).
+        if (publicationStatus === 'published' && warSichtbar === false && !vorberechnet) {
+          await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'auftrag' }, 'veroeffentlicht', { id: fileId, name: fileName })
+        }
         FileLogger.info('ingestion', 'Meta-Dokument gespeichert', { fileId, chunks: chunksUpserted, hasEmbedding: !!documentEmbedding })
         // Der Index hat sich geaendert: Nachbarn und Teppich ziehen von selbst nach (Owner 29.11.2026).
         const auffrischung = await fordereTeppichAuffrischungNachArbeit({ library: retrieverCtx.ctx.library, libraryId, userEmail, anlass: 'ingest' })

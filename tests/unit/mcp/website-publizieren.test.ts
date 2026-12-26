@@ -139,10 +139,10 @@ describe('vorlageFuer', () => {
 describe('depubliziereQuelle', () => {
   it('loescht nur, wenn ein Meta-Dokument existiert, und sagt es', async () => {
     h.getMeta.mockResolvedValueOnce(null)
-    expect(await depubliziereQuelle({ library: LIB, fileId: 'f' })).toEqual({ fileId: 'f', warPubliziert: false })
+    expect(await depubliziereQuelle({ userEmail: 'anna@example.org', library: LIB, fileId: 'f' })).toEqual({ fileId: 'f', warPubliziert: false })
     expect(h.deleteVectors).not.toHaveBeenCalled()
     h.getMeta.mockResolvedValueOnce({ fileId: 'f' })
-    expect(await depubliziereQuelle({ library: LIB, fileId: 'f' })).toEqual({ fileId: 'f', warPubliziert: true })
+    expect(await depubliziereQuelle({ userEmail: 'anna@example.org', library: LIB, fileId: 'f' })).toEqual({ fileId: 'f', warPubliziert: true })
     expect(h.deleteVectors).toHaveBeenCalledWith({ libraryId: 'lib-1', sammlung: 'col' }, 'f')
   })
 })

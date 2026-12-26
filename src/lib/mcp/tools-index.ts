@@ -138,7 +138,7 @@ export function registerIndexTools(server: McpServer): void {
           const zeilen: Array<{ sourceId: string; warPubliziert?: boolean; fehler?: string }> = []
           for (const sourceId of sourceIds) {
             try {
-              zeilen.push(await depubliziereQuelle({ library, fileId: sourceId }).then((r) => ({ sourceId, warPubliziert: r.warPubliziert })))
+              zeilen.push(await depubliziereQuelle({ library, userEmail: mcpUserEmail(), fileId: sourceId }).then((r) => ({ sourceId, warPubliziert: r.warPubliziert })))
             } catch (error) {
               zeilen.push({ sourceId, fehler: error instanceof Error ? error.message : String(error) })
             }

@@ -41,6 +41,16 @@ export async function meldeAufbereitet(
   ])
 }
 
+/** Ein Eintrag ist jetzt sichtbar oder nicht mehr (Entwurf, aus dem Index genommen). */
+export async function meldeSichtbarkeit(
+  wer: { libraryId: string; userEmail: string; kanal: keyof typeof TEXTE },
+  aktion: 'veroeffentlicht' | 'zurueckgezogen',
+  eintrag: { id: string; name?: unknown },
+): Promise<void> {
+  const name = typeof eintrag.name === 'string' && eintrag.name.trim() ? { name: eintrag.name.trim() } : {}
+  await meldeEreignisse(wer, [{ aktion, sourceId: eintrag.id, ...name }])
+}
+
 /**
  * Haelt Ereignisse fest. Wirft nie: Die Aktion ist schon geschehen, ein
  * fehlender Eintrag darf sie nicht als gescheitert melden (er wird geloggt).

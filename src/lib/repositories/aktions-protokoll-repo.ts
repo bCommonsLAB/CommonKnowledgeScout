@@ -172,14 +172,15 @@ export function ereignisLeser(libraryId: string): EreignisLeser {
 }
 
 /** Ereignisse einer Library, juengste zuerst (Liste „Was ist neu?“). */
-export async function leseEreignisse(args: { libraryId: string; limit: number; vor?: string }): Promise<EreignisMitPerson[]> {
+export async function leseEreignisse(args: { libraryId: string; limit: number; vor?: string }): Promise<{ ereignisse: EreignisMitPerson[]; weiter: string | null }> {
   const col = await collection()
   const eintraege = await col
-    .find({ libraryId: args.libraryId, 'ereignisse.0': { $exists: true }, ...(args.vor ? { createdAt: { $lt: args.vor } } : {}) })
+    .find({ libraryId: args.libraryId, ereignisse: { $exists: true }, ...(args.vor ? { createdAt: { $lt: args.vor } } : {}) })
     .sort({ createdAt: -1 })
     .limit(args.limit)
     .toArray()
-  return alsEreignisse(eintraege)
+  // `weiter` zaehlt Eintraege, nicht Ereignisse: Ein Eintrag kann viele tragen und wird nie geteilt.
+  return { ereignisse: alsEreignisse(eintraege), weiter: eintraege.length === args.limit ? eintraege[eintraege.length - 1].createdAt : null }
 }
 
 /** Kennung der Datei, die diese Person seit `seit` an genau diesem Ort geloescht hat, oder null. */

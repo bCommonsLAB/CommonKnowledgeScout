@@ -18,6 +18,7 @@
  * @module api/chat/docs/publish
  */
 
+import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
@@ -127,6 +128,7 @@ export async function POST(
     if (!updated) {
       return NextResponse.json({ error: 'Update fehlgeschlagen' }, { status: 500 })
     }
+    await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'app' }, status === 'published' ? 'veroeffentlicht' : 'zurueckgezogen', { id: fileId, name: sourceName })
 
     // 7) Optional: External Jobs enqueuen.
     let enqueued: Record<string, string> = {}

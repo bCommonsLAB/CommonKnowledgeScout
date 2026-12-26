@@ -28,6 +28,7 @@
  * @module api/chat/docs/publish-bulk
  */
 
+import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
@@ -163,6 +164,7 @@ export async function POST(
           continue
         }
         affected++
+        await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'app' }, status === 'published' ? 'veroeffentlicht' : 'zurueckgezogen', { id: fileId, name: sourceName })
 
         if (status === 'published' && autoTranslate && targetLocales.length > 0) {
           const enq = await enqueueTranslationJobsForLocales(

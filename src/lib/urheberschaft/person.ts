@@ -4,6 +4,8 @@
  * @module urheberschaft
  */
 
+import type { StueckAktion } from './ereignis'
+
 export type Person =
   | { stand: 'bekannt'; name: string }
   /** Die Person ist festgehalten, hat aber keinen Namen hinterlegt. */
@@ -14,6 +16,24 @@ export type Person =
 export interface StueckPersonen {
   hochgeladen: Person
   aufbereitet: Person | { stand: 'noch_nicht' }
+}
+
+/** Eine Zeile der Liste „Was ist neu?“. */
+export interface Neuigkeit {
+  aktion: StueckAktion
+  zeit: string
+  /** `null`, wenn der Name nicht festgehalten werden konnte. */
+  name: string | null
+  typ: 'datei' | 'ordner'
+  person: Person
+}
+
+export interface Neuigkeiten {
+  /** `false`: Diese Installation zeichnet nichts auf (Desktop). */
+  aufzeichnung: boolean
+  eintraege: Neuigkeit[]
+  /** Zeitpunkt fuer „Aeltere zeigen“; `null` = Ende. */
+  weiter: string | null
 }
 
 const TEXTE = { ohne_name: 'Person ohne hinterlegten Namen', unbekannt: 'nicht bekannt', noch_nicht: 'noch nicht aufbereitet' } as const

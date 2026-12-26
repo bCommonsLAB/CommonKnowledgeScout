@@ -1312,5 +1312,26 @@
     "unbekannt": "non noto",
     "ohneName": "persona senza nome registrato",
     "ladefehler": "Impossibile caricare chi ha caricato il file."
+  },
+  "neues": {
+    "titel": "Che cosa c'è di nuovo?",
+    "abWann": "La registrazione parte dall'introduzione di questo elenco; ciò che è più vecchio non compare.",
+    "leer": "Ancora nulla di registrato.",
+    "laedt": "Caricamento …",
+    "ladefehler": "Impossibile caricare l'elenco.",
+    "aeltere": "Mostra precedenti",
+    "ohneDateiname": "File senza nome registrato",
+    "keineAufzeichnung": "Questa installazione non registra chi ha fatto che cosa.",
+    "keineLibrary": "Apri prima una library nell'archivio.",
+    "nurMitglieder": "Solo l'owner e i co-creator vedono questo elenco.",
+    "aktion": {
+      "hochgeladen": "caricato",
+      "ersetzt": "modificato",
+      "aufbereitet": "elaborato",
+      "veroeffentlicht": "pubblicato",
+      "zurueckgezogen": "tolto dalla galleria",
+      "verschoben": "spostato o rinominato",
+      "geloescht": "eliminato"
+    }
   }
 }

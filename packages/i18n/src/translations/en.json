@@ -1312,5 +1312,26 @@
     "unbekannt": "unknown",
     "ohneName": "person without a stored name",
     "ladefehler": "Could not load who uploaded this file."
+  },
+  "neues": {
+    "titel": "What's new?",
+    "abWann": "Recording started when this list was introduced; anything older is not shown.",
+    "leer": "Nothing recorded yet.",
+    "laedt": "Loading …",
+    "ladefehler": "The list could not be loaded.",
+    "aeltere": "Show older",
+    "ohneDateiname": "File without a recorded name",
+    "keineAufzeichnung": "This installation does not record who did what.",
+    "keineLibrary": "Please open a library in the archive first.",
+    "nurMitglieder": "Only the owner and co-creators can see this list.",
+    "aktion": {
+      "hochgeladen": "uploaded",
+      "ersetzt": "changed",
+      "aufbereitet": "prepared",
+      "veroeffentlicht": "published",
+      "zurueckgezogen": "removed from the gallery",
+      "verschoben": "moved or renamed",
+      "geloescht": "deleted"
+    }
   }
 }
