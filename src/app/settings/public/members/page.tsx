@@ -17,6 +17,7 @@ import { useActiveLibraryId } from '@ks/shell/react'
 import { MembersList } from "@/components/settings/members-list"
 import { MembersBegleitungListe } from "@/components/settings/members-begleitung-liste"
 import type { BegleitMitglied } from "@/lib/library-access/begleit-mitglied"
+import { ZugriffLink } from "@/components/library/zugriff/zugriff-link"
 import { ReadersList } from "@/components/settings/readers-list"
 import { Alert, AlertDescription, AlertTitle, Separator } from '@ks/ui'
 import { AlertCircle, Loader2 } from "lucide-react"
@@ -143,6 +144,7 @@ export default function MembersPage() {
             oder wieder nehmen. Einladen kannst du in der Library oben unter „Wer ist dabei?“; Rollen ändern
             und Entfernen macht der Owner.
           </p>
+          <ZugriffLink libraryId={activeLibraryId} className="mt-2" />
         </div>
         <Separator />
         <MembersBegleitungListe
@@ -164,6 +166,7 @@ export default function MembersPage() {
           <strong>Moderatoren</strong> verwalten Zugriffsanfragen,{" "}
           <strong>Co-Creators</strong> arbeiten voll mit (ohne Einstellungen).
         </p>
+        <ZugriffLink libraryId={activeLibraryId} className="mt-2" />
       </div>
       <Separator />
       <MembersList libraryId={activeLibraryId} />

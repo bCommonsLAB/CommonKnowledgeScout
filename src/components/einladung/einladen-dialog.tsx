@@ -7,7 +7,7 @@
  * steht je Person da, was geschah.
  */
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Loader2, Mail } from 'lucide-react'
 import {
   Alert, AlertDescription, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -15,7 +15,7 @@ import {
 } from '@ks/ui'
 import { useTranslation } from '@ks/i18n/react'
 import { MAX_NACHRICHT, MAX_PERSONEN, type EinladenAntwort, type EinladeRolle } from '@/types/library-einladung'
-import { LEERE_ZEILE } from './adressen'
+import { LEERE_ZEILE, type PersonZeile } from './adressen'
 import { EinladungsErgebnis } from './einladungs-ergebnis'
 import { InformierteListe } from './informierte-liste'
 import { PersonenFelder } from './personen-felder'
@@ -26,18 +26,27 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   onGesendet?: () => void
+  /** Beim Oeffnen eingetragene Personen; fehlt die Adresse, traegt man sie ein. */
+  vorschlag?: PersonZeile[]
 }
 
 /** Gast zuerst: die Rolle mit den wenigsten Rechten ist vorgewaehlt. */
 const LEER: EinladungsFormular = { personen: [LEERE_ZEILE], rolle: 'reader', nachricht: '' }
 
-export function EinladenDialog({ libraryId, open, onOpenChange, onGesendet }: Props) {
+export function EinladenDialog({ libraryId, open, onOpenChange, onGesendet, vorschlag }: Props) {
   const { t } = useTranslation()
   const { vorschau, ladefehler, fehler, sendet, lade, sende } = useEinladen(libraryId, open)
   const [formular, setFormular] = useState(LEER)
   const [antwort, setAntwort] = useState<EinladenAntwort | null>(null)
   const setze = (teil: Partial<EinladungsFormular>) => setFormular((f) => ({ ...f, ...teil }))
   useEffect(() => { setFormular(LEER); setAntwort(null) }, [libraryId])
+  const vorgeschlagen = useRef(vorschlag)
+  vorgeschlagen.current = vorschlag
+  useEffect(() => {
+    if (!open || !vorgeschlagen.current?.length) return
+    setFormular({ ...LEER, personen: vorgeschlagen.current.slice(0, MAX_PERSONEN) })
+    setAntwort(null)
+  }, [open])
 
   async function absenden(ereignis: FormEvent) {
     ereignis.preventDefault()

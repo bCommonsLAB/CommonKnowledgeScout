@@ -11,6 +11,7 @@ import { einladungsPfad, rufe } from '@/components/einladung/anfrage'
 import { EinwaendeHinweis } from '@/components/einladung/einwaende-hinweis'
 import { ConfirmActionDialog } from '@/components/shared/confirm-action-dialog'
 import type { Dabei, DabeiPerson, OffeneEinladung } from '@/types/library-dabei'
+import { OrdnerHinweis } from '@/components/library/zugriff/ordner-hinweis'
 import { initialen } from './initialen'
 
 interface Props {
@@ -64,7 +65,7 @@ export function DabeiListe({ libraryId, dabei, onGeaendert }: Props) {
           <ConfirmActionDialog
             destructive
             title={t(`dabei.${art}.titel`, { name })}
-            description={t(`dabei.${art}.text`)}
+            description={<>{t(`dabei.${art}.text`)}<OrdnerHinweis name={name} speicher={p.oeffnetOrdner} /></>}
             confirmLabel={t(`dabei.${art}.knopf`)}
             onConfirm={() => void nimmZurueck(id)}
             trigger={<Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" disabled={laeuft === id}>{t(`dabei.${art}.knopf`)}</Button>}

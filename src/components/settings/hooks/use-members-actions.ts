@@ -13,7 +13,11 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useToast } from '@ks/ui'
+import type { ZugriffSpeicher } from '@/lib/storage/types'
 import type { LibraryMember } from '@/types/library-members'
+
+/** `oeffnetOrdner`: kann den Ordner laut letztem Stand auch direkt oeffnen. */
+export type MitgliedZeile = LibraryMember & { oeffnetOrdner?: ZugriffSpeicher }
 
 interface UseMembersActionsOptions {
   libraryId: string
@@ -21,7 +25,7 @@ interface UseMembersActionsOptions {
 
 interface UseMembersActionsReturn {
   /** Geladene Mitglieder-Liste */
-  members: LibraryMember[]
+  members: MitgliedZeile[]
   /** Lade-Zustand (initial und bei Reload) */
   loading: boolean
   /** Fehler beim Laden, oder null */
@@ -48,7 +52,7 @@ export function useMembersActions({
   libraryId,
 }: UseMembersActionsOptions): UseMembersActionsReturn {
   const { toast } = useToast()
-  const [members, setMembers] = useState<LibraryMember[]>([])
+  const [members, setMembers] = useState<MitgliedZeile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 

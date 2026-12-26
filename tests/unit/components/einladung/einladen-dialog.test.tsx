@@ -44,6 +44,15 @@ describe('EinladenDialog', () => {
     expect(netz).toHaveBeenCalledTimes(1)
   })
 
+  it('Vorschlag aus „Wer hat Zugriff?“: Name steht da, die Adresse trägt die Person ein, nichts geht von selbst hinaus', async () => {
+    netz.mockResolvedValue(antwort(200, vorschau([person('Ona Owner', 'owner')])))
+    render(<EinladenDialog libraryId="l1" open onOpenChange={vi.fn()} vorschlag={[{ name: 'Dora', email: '' }]} />)
+    await screen.findByText('Ona Owner')
+    expect(screen.getByDisplayValue('Dora')).toBeTruthy()
+    expect((screen.getByLabelText('E-Mail-Adresse') as HTMLInputElement).value).toBe('')
+    expect(netz).toHaveBeenCalledTimes(1)
+  })
+
   it('Liste nicht ladbar: Absenden gesperrt, noch einmal versuchen hilft', async () => {
     netz.mockResolvedValueOnce(antwort(500, { error: 'weg' })).mockResolvedValueOnce(antwort(200, vorschau([person('Ona Owner', 'owner')])))
     zeige()
