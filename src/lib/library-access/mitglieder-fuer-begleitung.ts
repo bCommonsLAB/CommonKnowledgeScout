@@ -41,16 +41,39 @@ export function alsBegleitMitglieder(members: LibraryMember[], namen: ReadonlyMa
   })
 }
 
-interface ClerkNamensNutzer {
+export interface ClerkNamensNutzer {
   firstName?: string | null
   lastName?: string | null
   username?: string | null
   emailAddresses?: Array<{ emailAddress: string }>
 }
 
-function nameAusClerk(nutzer: ClerkNamensNutzer): string {
+/** Anzeigename aus dem Konto; leer ohne Namen. Steht im Namensfeld eine Adresse, gilt sie nicht als Name. */
+export function nameAusClerk(nutzer: ClerkNamensNutzer): string {
   const voll = [nutzer.firstName?.trim(), nutzer.lastName?.trim()].filter(Boolean).join(' ')
-  return voll || nutzer.username?.trim() || ''
+  const name = voll || nutzer.username?.trim() || ''
+  return name.includes('@') ? '' : name
+}
+
+/** Clerk nimmt je Abfrage hoechstens so viele Adressen. */
+const ADRESSEN_JE_ABFRAGE = 100
+
+/** Wie {@link clerkNamen}, wirft aber, wenn die Namen nicht abrufbar sind. */
+export async function verlangeClerkNamen(emails: string[]): Promise<Map<string, string>> {
+  const namen = new Map<string, string>()
+  const gesucht = [...new Set(emails)]
+  if (gesucht.length === 0) return namen
+  const client = await clerkClient()
+  for (let i = 0; i < gesucht.length; i += ADRESSEN_JE_ABFRAGE) {
+    const teil = gesucht.slice(i, i + ADRESSEN_JE_ABFRAGE)
+    const antwort = await client.users.getUserList({ emailAddress: teil, limit: teil.length })
+    for (const nutzer of antwort.data as ClerkNamensNutzer[]) {
+      const name = nameAusClerk(nutzer)
+      if (!name) continue
+      for (const adresse of nutzer.emailAddresses ?? []) namen.set(normalizeEmail(adresse.emailAddress), name)
+    }
+  }
+  return namen
 }
 
 /**
@@ -59,20 +82,12 @@ function nameAusClerk(nutzer: ClerkNamensNutzer): string {
  * neutrale Bezeichnungen — nie die Adresse (Owner-Entscheid 21.12.2026).
  */
 export async function clerkNamen(emails: string[]): Promise<Map<string, string>> {
-  const namen = new Map<string, string>()
-  if (emails.length === 0) return namen
   try {
-    const client = await clerkClient()
-    const antwort = await client.users.getUserList({ emailAddress: emails, limit: Math.min(emails.length, 500) })
-    for (const nutzer of antwort.data as ClerkNamensNutzer[]) {
-      const name = nameAusClerk(nutzer)
-      if (!name) continue
-      for (const adresse of nutzer.emailAddresses ?? []) namen.set(normalizeEmail(adresse.emailAddress), name)
-    }
+    return await verlangeClerkNamen(emails)
   } catch (error) {
     console.warn('[mitglieder-fuer-begleitung] Anzeigenamen aus Clerk nicht abrufbar — neutrale Bezeichnungen:', error instanceof Error ? error.message : error)
+    return new Map()
   }
-  return namen
 }
 
 /** Die Liste fuer die Prozessbegleitung, ohne E-Mail-Adressen. */
