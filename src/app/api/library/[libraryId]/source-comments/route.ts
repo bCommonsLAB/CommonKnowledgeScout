@@ -9,8 +9,8 @@
  * - Gast (eingeloggt, kein Member): nur eigene Kommentare (Repo-Filter
  *   `onlyAuthorEmail = email`).
  *
- * Schreiben (POST): In oeffentlichen Libraries jede angemeldete Person, sonst
- * nur, wer die Library lesen darf (404, ihre Existenz bleibt verborgen).
+ * Schreiben (POST): In frei zugaenglichen oeffentlichen Libraries jede
+ * angemeldete Person, sonst nur, wer die Library lesen darf (404, ihre Existenz bleibt verborgen).
  *
  * @module api/library
  *
@@ -34,6 +34,7 @@ import {
   listCommentsByFileId,
 } from '@/lib/repositories/source-comments-repo';
 import { canReadLibrary, isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo';
+import { besucherDarfLesen } from '@/lib/besucher-passwort/besucher-zugang';
 import { LibraryService } from '@/lib/services/library-service';
 import { getPreferredUserEmail } from '@/lib/auth/user-email';
 import type {
@@ -51,11 +52,13 @@ async function getAuthEmail(): Promise<string | null> {
   return email || null;
 }
 
-/** Kommentieren: mit Lesezugang, in einer oeffentlichen Library jede angemeldete Person. */
+/** Kommentieren darf, wer lesen darf: mit Lesezugang oder als Besucher einer frei zugaenglichen oeffentlichen Library. */
 async function darfKommentieren(libraryId: string, email: string): Promise<boolean> {
   if (await canReadLibrary(libraryId, email)) return true;
   const oeffentlich = await LibraryService.getInstance().getPublicLibraryById(libraryId);
-  return oeffentlich?.config?.publicPublishing?.isPublic === true;
+  const pub = oeffentlich?.config?.publicPublishing;
+  if (!oeffentlich || pub?.isPublic !== true || pub.requiresAuth === true) return false;
+  return besucherDarfLesen(oeffentlich);
 }
 
 /**
@@ -129,7 +132,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 /**
  * POST /api/library/[libraryId]/source-comments
  * Body: { fileId, body }
- * Schreiben darf, wer die Library lesen darf; oeffentliche jede angemeldete Person.
+ * Schreiben darf, wer die Library lesen darf; frei zugaengliche oeffentliche jede angemeldete Person.
  */
 export async function POST(request: NextRequest, { params }: RouteParams) {
   const email = await getAuthEmail();

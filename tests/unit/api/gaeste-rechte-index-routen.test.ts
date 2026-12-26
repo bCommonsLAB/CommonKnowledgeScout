@@ -49,7 +49,7 @@ import { POST as reparieren } from '@/app/api/library/[libraryId]/repair-thumbna
 import { POST as twinModus } from '@/app/api/library/[libraryId]/shadow-twin-mode/route'
 import { LibraryService } from '@/lib/services/library-service'
 import { invalidateLibraryContextCache } from '@/lib/chat/loader'
-import { CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
+import { BEGLEITUNG, CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
 
 const FREMD = 'fremd@example.org'
 const ctx = { params: Promise.resolve({ libraryId: LIB }) }
@@ -62,7 +62,6 @@ const ruf = async (route: Route, query: string, body: unknown): Promise<Response
 
 const ROUTEN: Array<[string, Route, string, unknown]> = [
   ['ingest', ingest, '', {}],
-  ['ingest?mode=reset', ingest, '?mode=reset', {}],
   ['ingest?mode=test', ingest, '?mode=test', {}],
   ['upsert-file', upsertDatei, '', { fileId: 'f1', content: 'Text' }],
   ['upsert-doc-meta', upsertMeta, '', { fileId: 'f1' }],
@@ -90,6 +89,19 @@ describe.each(ROUTEN)('POST %s', (_name, route, query, body) => {
     h.email = email
     expect((await ruf(route, query, body)).status).toBe(200)
     expect(h.arbeit).toHaveBeenCalled()
+  })
+})
+
+describe('POST ingest?mode=reset (Stufe einrichten)', () => {
+  it.each([...ABGELEHNT, [CO, 403]] as const)('%s: %i, nichts geloescht', async (email, status) => {
+    h.email = email
+    expect((await ruf(ingest, '?mode=reset', {})).status).toBe(status)
+    expect(h.arbeit).not.toHaveBeenCalled()
+  })
+  it.each([OWNER, BEGLEITUNG])('%s darf', async (email) => {
+    h.email = email
+    expect((await ruf(ingest, '?mode=reset', {})).status).toBe(200)
+    expect(h.arbeit.mock.calls.filter(([art]) => art === 'reset')).toHaveLength(1)
   })
 })
 
