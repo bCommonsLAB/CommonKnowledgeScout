@@ -10,6 +10,10 @@ const stub = vi.hoisted(() => ({
   library: { id: 'lib-1', config: { shadowTwin: { primaryStore: 'mongo', persistToFilesystem: true } } } as unknown,
 }))
 vi.mock('@/lib/services/library-service', () => ({ LibraryService: { getInstance: () => ({ getLibrary: async () => stub.library }) } }))
+vi.mock('@/lib/urheberschaft/bestimmen', () => ({
+  urheberDerHandlung: async () => ({ erstelltVon: 'anna@example.org', imNamenVon: null }), urheberDerQuelle: async () => 'bert@example.org',
+}))
+vi.mock('@/lib/urheberschaft/ereignisse-schreiben', () => ({ meldeAufbereitet: vi.fn() }))
 vi.mock('@/lib/shadow-twin/media-persistence-service', () => ({
   persistOcrImages: stub.persistOcrImages,
   freezeMarkdownImageUrls: () => { throw new Error('intern friert nicht ein') },

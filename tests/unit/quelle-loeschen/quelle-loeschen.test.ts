@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   sammeldateien: [] as Array<{ sourceId: string; sourceName: string }>,
   auffrischung: vi.fn(async () => 'eingereiht'),
   indexFehler: null as Error | null,
+  protokoll: vi.fn(async (_eintrag: Record<string, unknown>) => undefined),
   jobs: new Map<string, { jobId: string; status: string; sourceId: string; name?: string; text: boolean }>(),
 }))
 const auswahl = (m: Map<string, unknown>, ids: string[]) => new Map(ids.filter((i) => m.has(i)).map((i) => [i, m.get(i)]))
@@ -33,6 +34,8 @@ vi.mock('@/lib/repositories/transcript-segments-repo', () => ({
   deleteTranscriptSegments: async (_l: string, id: string) => { h.segmente.delete(id) },
   getTranscriptSegments: async (a: { sourceId: string }) => (h.segmente.has(a.sourceId) ? {} : null),
 }))
+vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({ protokolliereAktion: h.protokoll }))
+vi.mock('@/lib/db/umsetzung', async (original) => ({ ...(await original<object>()), brauchtMongoForm: () => true }))
 vi.mock('@/lib/repositories/auftraege-der-library', () => ({ verlangeEigeneAuftraege: async () => undefined }))
 vi.mock('@/lib/repositories/external-jobs-wartung-repo', () => ({
   findeAuftraegeZuQuellen: async (_l: string, ids: string[]) => [...h.jobs.values()].filter((j) => ids.includes(j.sourceId)),
@@ -231,5 +234,39 @@ describe('loescheVerwaistenTwin', () => {
     await lauf(provider)
     expect(items.has('tw')).toBe(true)
     expect(h.twins.size).toBe(0)
+  })
+})
+
+describe('Meldung ans Protokoll', () => {
+  const gemeldet = () => h.protokoll.mock.calls.map(([e]) => e)
+
+  it.each([
+    ['q1', { aktion: 'geloescht', sourceId: 'q1', name: 'a.pdf', typ: 'datei' }],
+    ['o', { aktion: 'geloescht', sourceId: 'o', name: 'Ordner', typ: 'ordner' }],
+  ])('%s: ein Eintrag mit Person und Name, ohne Inhalt der Quelle', async (itemId, ereignis) => {
+    erschlossen('q1', 'a.pdf')
+    const { provider } = speicher([['o', 'root', 'Ordner', 'folder'], ['q1', 'o', 'a.pdf'], ['t1', 'o', '_a.pdf', 'folder']])
+    await loescheQuelle({ ...BASE, provider, itemId })
+    expect(gemeldet()).toEqual([{
+      libraryId: 'lib', akteur: 'person@example.org', kanal: 'app', werkzeug: 'app', begruendung: 'Handlung in der Oberfläche',
+      status: 'ok', nurEreignis: true, ereignisse: [ereignis],
+    }])
+  })
+
+  it('verwaister Twin: gemeldet beim Loeschen, nicht bei der Vorschau', async () => {
+    erschlossen('weg', 'alt.m4a')
+    const { provider } = speicher([['andere', 'root', 'x.md']])
+    await loescheVerwaistenTwin({ ...BASE, provider, sourceId: 'weg', nurVorschau: true })
+    expect(gemeldet()).toEqual([])
+    await loescheVerwaistenTwin({ ...BASE, provider, sourceId: 'weg', nurVorschau: false })
+    expect(gemeldet()).toMatchObject([{ akteur: 'person@example.org', ereignisse: [{ aktion: 'geloescht', sourceId: 'weg', name: 'alt.m4a' }] }])
+  })
+
+  it('gescheitertes Loeschen und technische Ordner werden nicht gemeldet', async () => {
+    const { provider } = speicher([['q1', 'root', 'a.pdf'], ['t1', 'root', '_a.pdf', 'folder']])
+    provider.deleteItem.mockRejectedValueOnce(new Error('gesperrt'))
+    await expect(loescheQuelle({ ...BASE, provider, itemId: 'q1' })).rejects.toThrow('gesperrt')
+    await loescheQuelle({ ...BASE, provider, itemId: 't1' })
+    expect(gemeldet()).toEqual([])
   })
 })

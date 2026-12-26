@@ -15,6 +15,8 @@
  * @see docs/_secretary-service-docu/image-analyzer.md
  */
 
+import { mitPersonenAmTwin } from '@/lib/urheberschaft/bestimmen'
+import { meldeAufbereitet } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { NextRequest, NextResponse } from 'next/server'
 import { FileLogger } from '@/lib/debug/logger'
 import type { ExternalJob } from '@/types/external-job'
@@ -357,10 +359,13 @@ export async function runCompositeMultiImagePath(
       kind: 'transformation',
       targetLanguage,
       templateName,
-      markdown: responseData.text,
+      // Welle Z1: am Writer-Stempel vorbei — die Personen hier eintragen.
+      markdown: await mitPersonenAmTwin(responseData.text, { library, userEmail: job.userEmail, quelle: { id: sourceItemId, name: sourceName }, provider }),
       // shadowTwinFolderId wird vom Service ggf. selbst aufgeloest;
       // hier kein eigener Folder, da die Quelle bereits eine .md ist.
     })
+
+    await meldeAufbereitet({ libraryId: job.libraryId, userEmail: job.userEmail }, { id: sourceItemId, name: sourceName, ordnerId: parentId })
 
     await repo.updateStep(jobId, 'transform_template', {
       status: 'completed',

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ohnePersonen } from '@/lib/urheberschaft/besucher-sicht'
+import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { publicationStatusAus } from '@/lib/repositories/chunk-publication-status'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
@@ -140,17 +142,21 @@ export async function GET(
     // Sonst koennten anonyme via Slug-Direktlink ein nicht-publiziertes Dokument
     // oeffnen (z.B. nach versehentlich geteiltem Link).
     // E16/F3: interne Dateien ebenso (`publicationStatusAus` kennt beide Regeln).
-    if (publicationStatusAus(docMetaJson) === 'draft') {
-      const allowDrafts = await canSeeDrafts(libraryId, userEmail || null)
-      if (!allowDrafts) {
-        return NextResponse.json({ error: 'Dokument nicht gefunden' }, { status: 404 })
-      }
+    const darfMitgestalten = await canSeeDrafts(libraryId, userEmail || null)
+    if (publicationStatusAus(docMetaJson) === 'draft' && !darfMitgestalten) {
+      return NextResponse.json({ error: 'Dokument nicht gefunden' }, { status: 404 })
+    }
+    // Wie `doc-meta`: Personen nur fuer Mitgestaltende, das Moderations-Geheimnis
+    // einer oeffentlichen Library nur fuer Owner und Moderation (Welle Z1).
+    const sicht = darfMitgestalten ? { ...docMetaJson } : ohnePersonen(docMetaJson)
+    if (ctx.library.config?.publicPublishing?.isPublic && !(userEmail && (await isModeratorOrOwner(libraryId, userEmail)))) {
+      delete sicht.testimonialWriteKey
     }
 
     return NextResponse.json({
       fileId: doc.fileId,
       fileName: typeof doc.fileName === 'string' ? doc.fileName : undefined,
-      docMetaJson,
+      docMetaJson: sicht,
     })
   } catch (error) {
     console.error('[doc-by-slug] ERROR:', error)

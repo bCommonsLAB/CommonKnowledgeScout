@@ -22,6 +22,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { z } from 'zod'
 import { MAX_BEGRUENDUNG, protokolliereAktion } from '@/lib/repositories/aktions-protokoll-repo'
+import { mitEreignisSammlung } from '@/lib/urheberschaft/ereignisse-schreiben'
+import type { StueckEreignis } from '@/lib/urheberschaft/ereignis'
 
 /** Pflichtfeld jeder schreibenden Aktion — ein Satz, warum sie noetig ist. */
 export const BEGRUENDUNG = z
@@ -74,13 +76,17 @@ export function protokollSchreibtWebInstanz(): boolean {
 export async function mitProtokoll<T>(kopf: ProtokollKopf, ausfuehren: () => Promise<T>): Promise<T> {
   // Auf dem Geraet: Die Web-Instanz protokolliert den weitergeleiteten Aufruf.
   if (protokollSchreibtWebInstanz()) return ausfuehren()
+  // Welle Z1: Was die Aktion an einzelnen Dateien tat, haengt am selben Eintrag.
+  const ereignisse: StueckEreignis[] = []
+  const mitEreignissen = () => (ereignisse.length > 0 ? { ereignisse } : {})
   try {
-    const ergebnis = await ausfuehren()
+    const ergebnis = await mitEreignisSammlung(ereignisse, ausfuehren)
     await protokolliereAktion({
       ...kopf,
       kanal: kopf.kanal ?? 'bruecke',
       status: 'ok',
       ergebnis: zusammenfassung(ergebnis),
+      ...mitEreignissen(),
     })
     return ergebnis
   } catch (fehler) {
@@ -91,6 +97,8 @@ export async function mitProtokoll<T>(kopf: ProtokollKopf, ausfuehren: () => Pro
       kanal: kopf.kanal ?? 'bruecke',
       status: 'fehler',
       fehler: fehler instanceof Error ? fehler.message : String(fehler),
+      // Auch vor einem Fehlschlag kann schon etwas geschrieben worden sein.
+      ...mitEreignissen(),
     })
     throw fehler
   }

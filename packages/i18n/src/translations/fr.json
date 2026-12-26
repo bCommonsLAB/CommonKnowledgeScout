@@ -1304,5 +1304,34 @@
   "original": {
     "openOriginal": "Ouvrir l'original",
     "source": "Source"
+  },
+  "stueck": {
+    "hochgeladenVon": "Téléversé par {name}",
+    "aufbereitetVon": "Préparé par {name}",
+    "nochNicht": "pas encore préparé",
+    "unbekannt": "inconnu",
+    "ohneName": "personne sans nom enregistré",
+    "ladefehler": "Impossible de charger qui a téléversé le fichier."
+  },
+  "neues": {
+    "titel": "Quoi de neuf ?",
+    "abWann": "L'enregistrement a commencé avec cette liste ; ce qui est plus ancien n'y figure pas.",
+    "leer": "Rien d'enregistré pour l'instant.",
+    "laedt": "Chargement …",
+    "ladefehler": "La liste n'a pas pu être chargée.",
+    "aeltere": "Afficher les plus anciens",
+    "ohneDateiname": "Fichier sans nom enregistré",
+    "keineAufzeichnung": "Cette installation n'enregistre pas qui a fait quoi.",
+    "keineLibrary": "Ouvrez d'abord une library dans l'archive.",
+    "nurMitglieder": "Seuls l'owner et les co-créateurs voient cette liste.",
+    "aktion": {
+      "hochgeladen": "téléversé",
+      "ersetzt": "modifié",
+      "aufbereitet": "préparé",
+      "veroeffentlicht": "publié",
+      "zurueckgezogen": "retiré de la galerie",
+      "verschoben": "déplacé ou renommé",
+      "geloescht": "supprimé"
+    }
   }
 }

@@ -21,6 +21,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import { getServerProvider } from '@/lib/storage/server-provider'
+import { schreibeMitUrheber } from '@/lib/urheberschaft/dateien'
 import {
   buildCompositeMultiReference,
   COMPOSITE_MULTI_MIN_IMAGES,
@@ -186,7 +187,10 @@ export async function POST(
     // Persistieren
     const blob = new Blob([compositeResult.markdown], { type: 'text/markdown' })
     const file = new File([blob], filename, { type: 'text/markdown' })
-    const savedItem = await provider.uploadFile(parentId, file)
+    const savedItem = await schreibeMitUrheber({
+      library, userEmail, kanal: 'app', datei: file, ordnerId: parentId, ersetzt: false,
+      schreibe: (datei) => provider.uploadFile(parentId, datei),
+    })
 
     FileLogger.info('composite-multi/api', 'Composite-Multi gespeichert', {
       libraryId,

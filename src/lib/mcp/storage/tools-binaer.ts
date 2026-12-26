@@ -31,6 +31,7 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { BEGRUENDUNG, mitProtokoll } from '../protokoll'
 import { LIBRARY_ID, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from '../tool-shared'
+import { schreibeMitUrheber } from '@/lib/urheberschaft/dateien'
 import { storageFehler } from './fehler'
 import { ADRESSE_ID, ADRESSE_PFAD, loeseAdresse, normalisiere } from './adressierung'
 import { ordnerSicherstellen, trenne } from './pfad-helfer'
@@ -166,7 +167,7 @@ export function registerStorageBinaerTools(server: McpServer): void {
           { werkzeug: 'datei_binaer_anlegen', libraryId, akteur: mcpUserEmail(), begruendung, pfad },
           async () => {
             const userEmail = mcpUserEmail()
-            await requireLibrary(userEmail, libraryId)
+            const library = await requireLibrary(userEmail, libraryId)
             const provider = await requireProvider(userEmail, libraryId)
             pruefeSchreibschutz(pfad, 'anlegen')
 
@@ -189,10 +190,10 @@ export function registerStorageBinaerTools(server: McpServer): void {
             }
 
             const typ = mimeType ?? 'application/octet-stream'
-            const angelegt = await provider.uploadFile(
-              ordnerId,
-              new File([new Uint8Array(puffer)], name, { type: typ }),
-            )
+            const angelegt = await schreibeMitUrheber({
+              library, userEmail, kanal: 'app', ordnerId, pfad: normalisiere(pfad), ersetzt: Boolean(vorhanden),
+              datei: new File([new Uint8Array(puffer)], name, { type: typ }), schreibe: (datei) => provider.uploadFile(ordnerId, datei),
+            })
             return jsonResult({
               pfad: normalisiere(pfad),
               id: angelegt.id,

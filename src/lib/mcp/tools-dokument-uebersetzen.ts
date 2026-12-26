@@ -11,6 +11,8 @@
  * @module mcp
  */
 
+import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
+import { publicationStatusAus } from '@/lib/repositories/chunk-publication-status'
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { SUPPORTED_LOCALES } from '@ks/i18n'
@@ -84,6 +86,10 @@ export function registerDokumentUebersetzenTool(server: McpServer): void {
                 const titel = [kopf.title, docMetaJson?.title, kopf.fileName].find((t): t is string => typeof t === 'string' && t.trim() !== '')
                 const gesetzt = await setDocPublication(ort, fileId, { status: 'published', publishedBy: userEmail, targetLocales: plan.zielsprachen })
                 if (!gesetzt) throw new Error('Publikationsstatus konnte nicht gesetzt werden')
+                // Uebersetzen gibt einen Entwurf frei; ein schon sichtbarer Eintrag ist nicht neu.
+                if (publicationStatusAus(docMetaJson) === 'draft') {
+                  await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'app' }, 'veroeffentlicht', { id: fileId, name: titel })
+                }
                 const jobs = await enqueueTranslationJobsForLocales(
                   {
                     libraryId, fileId, sourceLocale: plan.quellsprache, userEmail, force: erzwingen === true, sourceName: titel,

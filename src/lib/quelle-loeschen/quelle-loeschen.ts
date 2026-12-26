@@ -15,6 +15,7 @@ import { isMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { findShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
+import { meldeGeloescht } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { verlangeKeineAktivenAuftraege } from './auftraege-bereinigen'
 import { sammleQuellen } from './quellen-sammeln'
 import { entferneSpuren, grundAus, type SpurenErgebnis } from './spuren-entfernen'
@@ -40,6 +41,7 @@ export async function loescheQuelle(args: {
   const twinOrdner = item.type === 'file' ? await findShadowTwinFolder(item.parentId, item.metadata.name, provider) : null
 
   await provider.deleteItem(item.id)
+  await meldeGeloescht({ libraryId: library.id, userEmail }, { id: item.id, name: item.metadata.name, typ: item.type === 'folder' ? 'ordner' : 'datei' })
 
   const ordnerRest: SpurenErgebnis['uebrig'] = []
   if (twinOrdner) {

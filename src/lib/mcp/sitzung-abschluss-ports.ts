@@ -20,6 +20,7 @@ import { meldeSitzungen, setzeSitzung } from '@/lib/agent-view/sitzungen-registe
 import { aendereZeile, holeNachKennung, holeZeile } from '@/lib/repositories/agent-view-sitzungen-repo'
 import { supportsVersioning, type StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
+import { schreibeMitUrheber } from '@/lib/urheberschaft/dateien'
 import { loeseAdresse } from './storage/adressierung'
 import { pruefeSchreibschutz } from './storage/schreibschutz'
 import { standardLlmModell } from './tools-erschliessen-shared'
@@ -72,7 +73,10 @@ export function abschlussPorts(args: {
       anlegen: async (ordnerId, name, text) => {
         const ordnerPfad = pfadVon.get(ordnerId)
         if (ordnerPfad !== undefined) pruefeSchreibschutz(`${ordnerPfad}/${name}`, 'anlegen')
-        const angelegt = await provider.uploadFile(ordnerId, new File([text], name, { type: 'text/markdown' }))
+        const angelegt = await schreibeMitUrheber({
+          library, userEmail, kanal: 'app', ordnerId, ersetzt: false, ...(ordnerPfad === undefined ? {} : { pfad: `${ordnerPfad}/${name}` }),
+          datei: new File([text], name, { type: 'text/markdown' }), schreibe: (d) => provider.uploadFile(ordnerId, d),
+        })
         return { id: angelegt.id }
       },
       ersetzen: async (id, text, version) => {

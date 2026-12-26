@@ -1304,5 +1304,34 @@
   "original": {
     "openOriginal": "Abrir original",
     "source": "Fuente"
+  },
+  "stueck": {
+    "hochgeladenVon": "Subido por {name}",
+    "aufbereitetVon": "Preparado por {name}",
+    "nochNicht": "aún sin preparar",
+    "unbekannt": "desconocido",
+    "ohneName": "persona sin nombre registrado",
+    "ladefehler": "No se pudo cargar quién subió el archivo."
+  },
+  "neues": {
+    "titel": "¿Qué hay de nuevo?",
+    "abWann": "El registro empezó con esta lista; lo anterior no aparece.",
+    "leer": "Todavía no hay nada registrado.",
+    "laedt": "Cargando …",
+    "ladefehler": "No se pudo cargar la lista.",
+    "aeltere": "Mostrar anteriores",
+    "ohneDateiname": "Archivo sin nombre registrado",
+    "keineAufzeichnung": "Esta instalación no registra quién hizo qué.",
+    "keineLibrary": "Abre primero una library en el archivo.",
+    "nurMitglieder": "Solo el owner y los co-creadores ven esta lista.",
+    "aktion": {
+      "hochgeladen": "subido",
+      "ersetzt": "modificado",
+      "aufbereitet": "preparado",
+      "veroeffentlicht": "publicado",
+      "zurueckgezogen": "retirado de la galería",
+      "verschoben": "movido o renombrado",
+      "geloescht": "eliminado"
+    }
   }
 }

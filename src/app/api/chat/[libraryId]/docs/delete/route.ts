@@ -1,8 +1,9 @@
 import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
+import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { deleteVectorsByFileId } from '@/lib/repositories/vector-repo'
+import { deleteVectorsByFileId, getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
@@ -87,8 +88,10 @@ export async function DELETE(
 
     for (const fileId of fileIds) {
       try {
+        const eintrag = await getMetaByFileId(ort, fileId)
         await deleteVectorsByFileId(ort, fileId)
         deletedCount++
+        if (eintrag) await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'app' }, 'zurueckgezogen', { id: fileId, name: eintrag.fileName })
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Unbekannter Fehler'
         errors.push({ fileId, error: errorMessage })

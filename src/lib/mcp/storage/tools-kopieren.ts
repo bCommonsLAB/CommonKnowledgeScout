@@ -18,6 +18,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { BEGRUENDUNG, mitProtokoll } from '../protokoll'
 import { LIBRARY_ID, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from '../tool-shared'
 import { loeseAdresse, normalisiere } from './adressierung'
+import { schreibeMitUrheber } from '@/lib/urheberschaft/dateien'
 import { storageFehler } from './fehler'
 import { waehleImOrdner, type Ausgelassen, type PlanEintrag } from './kopier-plan'
 import { ordnerSicherstellen, trenne } from './pfad-helfer'
@@ -54,7 +55,7 @@ export function registerStorageKopierenTool(server: McpServer): void {
           { werkzeug: 'kopieren', libraryId, akteur: mcpUserEmail(), begruendung, pfad: von, ...(vorschau ? { modus: 'vorschau' as const } : {}) },
           async () => {
             const userEmail = mcpUserEmail()
-            await requireLibrary(userEmail, libraryId)
+            const library = await requireLibrary(userEmail, libraryId)
             const provider = await requireProvider(userEmail, libraryId)
             pruefeSchreibschutz(nach, 'anlegen')
 
@@ -121,7 +122,10 @@ export function registerStorageKopierenTool(server: McpServer): void {
               try {
                 const zielOrdner = quelle.typ === 'file' ? zielElternId : (ordnerIds.get(trenne(datei.relativ).eltern) as string)
                 const { blob, mimeType } = await provider.getBinary(datei.id)
-                const angelegt = await provider.uploadFile(zielOrdner, new File([blob], datei.name, { type: mimeType }))
+                const angelegt = await schreibeMitUrheber({
+                  library, userEmail, kanal: 'app', ordnerId: zielOrdner, ersetzt: false,
+                  datei: new File([blob], datei.name, { type: mimeType }), schreibe: (d) => provider.uploadFile(zielOrdner, d),
+                })
                 zeilen.push({ datei: datei.relativ, id: angelegt.id })
               } catch (error) {
                 zeilen.push({ datei: datei.relativ, fehler: error instanceof Error ? error.message : String(error) })

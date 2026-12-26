@@ -1,3 +1,4 @@
+import { istPersonenFeld } from '@/lib/urheberschaft/besucher-sicht'
 import { normalizeChatConfig } from '@/lib/chat/config'
 import { Library } from '@/types/library'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
@@ -54,6 +55,11 @@ export function parseFacetDefs(library: Library): FacetDef[] {
     if (!d.metaKey) continue
     if (seen.has(d.metaKey)) continue
     seen.add(d.metaKey)
+    // Facettenwerte gehen an alle Besucher (Filter, Belege, Prompt) — Adressen nie (Welle Z1).
+    if (istPersonenFeld(d.metaKey)) {
+      console.warn('[dynamic-facets] Personen-Feld ist keine Facette, uebergangen:', { libraryId: library.id, metaKey: d.metaKey })
+      continue
+    }
     out.push({
       metaKey: d.metaKey,
       label: d.label || d.metaKey,

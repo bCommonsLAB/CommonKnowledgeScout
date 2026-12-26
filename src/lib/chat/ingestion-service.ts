@@ -48,6 +48,8 @@ import { zieheVerzeichnisNach, type VerzeichnisNachzug } from '@/lib/library/ver
 import { bewahreUebersetzungen } from '@/lib/ingestion/uebersetzungen-bewahren'
 import type { VorberechneteEinbettung } from '@/lib/ingestion/vorberechnete-einbettung'
 import { baueKapitelVektoren } from '@/lib/ingestion/kapitel-vektoren'
+import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
+import { ohneUrheberFelder, urheberFelderFuerIndex } from '@/lib/urheberschaft/felder'
 import * as fs from 'fs/promises'
 
 /**
@@ -390,7 +392,8 @@ export class IngestionService {
       const jsonClean = ((metaEffective as Record<string, unknown>)['__jsonClean'] as Record<string, unknown>) || {}
       // Basis: metaEffective mit allen Frontmatter-Feldern
       // Merge: Facetten-validierte Werte aus __jsonClean haben Priorität
-      const docMetaJsonObj = { ...metaEffective, ...jsonClean } as Record<string, unknown>
+      // Welle Z1: Urheber-Felder sind intern — nie in docMetaJson, Facetten oder Chunks (siehe unten am Meta-Dokument).
+      const docMetaJsonObj = ohneUrheberFelder({ ...metaEffective, ...jsonClean } as Record<string, unknown>)
       // Welle Q2: Anzeige-Wert in die Lesersicht; Anhaenge, die nicht hochgeladen werden
       // duerfen, vor der Medien-Aufloesung zurueckhalten (laut im Job-Log).
       const zurueckgehalteneAnhaenge = wendeOriginaleAufLesersichtAn(docMetaJsonObj, originale)
@@ -1972,7 +1975,8 @@ export class IngestionService {
       const publicationStatus = publicationStatusAus(docMetaJsonObj)
 
       // Meta-Dokument erstellen und speichern (ersetzt doc_meta Collection)
-      const metaDoc = buildMetaDocument(
+      // `user` ist, wer den Ingest ausgeloest hat; die Urheber stehen daneben (Welle Z1).
+      const metaDoc = Object.assign(buildMetaDocument(
         mongoDoc,
         docMetaJsonObj,
         chaptersForMongo,
@@ -1980,7 +1984,7 @@ export class IngestionService {
         chunksUpserted,
         facetValues,
         userEmail
-      )
+      ), urheberFelderFuerIndex(metaEffective))
       
       // Debug: Logge metaDoc-Inhalt nach buildMetaDocument
       FileLogger.info('ingestion', 'metaDoc nach buildMetaDocument', {
@@ -2003,11 +2007,23 @@ export class IngestionService {
         (metaDoc as Record<string, unknown>).embedding = documentEmbedding
       }
       
+      // Vorheriger Stand fuer „Was ist neu?“; `null` = nicht lesbar, dann wird nichts behauptet.
+      const warSichtbar = await getMetaByFileId(ort, fileId).then(
+        (vorher) => vorher !== null && publicationStatusAus(vorher.docMetaJson as Record<string, unknown> | undefined) === 'published',
+        (error) => {
+          FileLogger.warn('ingestion', 'Vorheriger Stand nicht lesbar — kein Vermerk „veroeffentlicht“', { fileId, error: String(error) })
+          return null
+        },
+      )
       try {
         await upsertVectorMeta(ort, metaDoc, dimension, retrieverCtx.ctx.library)
         // Spiegel an den Chunks (siehe chunk-publication-status.ts); die Chunks liegen schon in MongoDB.
         const chunksMitStatus = await setChunkPublicationStatus(ort, fileId, publicationStatus)
         FileLogger.info('ingestion', 'Veroeffentlichungs-Status an Chunks gespiegelt', { fileId, publicationStatus, chunks: chunksMitStatus })
+        // Welle Z1: Zum ersten Mal sichtbar (nicht beim Neu-Einlesen, nicht beim Aufbau aus dem Ordner).
+        if (publicationStatus === 'published' && warSichtbar === false && !vorberechnet) {
+          await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'auftrag' }, 'veroeffentlicht', { id: fileId, name: fileName })
+        }
         FileLogger.info('ingestion', 'Meta-Dokument gespeichert', { fileId, chunks: chunksUpserted, hasEmbedding: !!documentEmbedding })
         // Der Index hat sich geaendert: Nachbarn und Teppich ziehen von selbst nach (Owner 29.11.2026).
         const auffrischung = await fordereTeppichAuffrischungNachArbeit({ library: retrieverCtx.ctx.library, libraryId, userEmail, anlass: 'ingest' })

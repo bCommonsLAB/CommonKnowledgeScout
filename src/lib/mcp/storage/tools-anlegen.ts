@@ -14,6 +14,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { BEGRUENDUNG, mitProtokoll } from '../protokoll'
 import { LIBRARY_ID, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from '../tool-shared'
 import { berichtHinweis } from './bericht-hinweis'
+import { schreibeMitUrheber } from '@/lib/urheberschaft/dateien'
 import { storageFehler } from './fehler'
 import { normalisiere } from './adressierung'
 import { ordnerSicherstellen, trenne } from './pfad-helfer'
@@ -63,9 +64,10 @@ export function registerStorageAnlegenTools(server: McpServer): void {
               )
             }
 
-            const angelegt = await provider.uploadFile(
-              ordnerId, new File([inhalt], name, { type: 'text/markdown' }),
-            )
+            const angelegt = await schreibeMitUrheber({
+              library, userEmail, kanal: 'app', ordnerId, pfad: normalisiere(pfad), ersetzt: Boolean(vorhanden),
+              datei: new File([inhalt], name, { type: 'text/markdown' }), schreibe: (datei) => provider.uploadFile(ordnerId, datei),
+            })
             return jsonResult({
               pfad: normalisiere(pfad), id: angelegt.id,
               version: angelegt.metadata.version ?? null,

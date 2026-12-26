@@ -38,7 +38,9 @@ export default defineConfig({
     // die lokale Ablage setzen KS_MEDIA_MODE/KS_MEDIA_DIR mit vi.stubEnv.
     // Datenhaltung wie auf dem Server (Welle P1): mongodb. Die Contract-Tests der
     // Repos setzen KS_DB_MODE=postgres mit vi.stubEnv (tests/unit/repositories/vertrag-treiber.ts).
-    env: { KS_AUTH_MODE: 'clerk', KS_MEDIA_MODE: 'azure', KS_DB_MODE: 'mongodb' },
+    // Nie eine echte Datenbank: Steht MONGODB_URI in der Umgebung, koennte ein Test ohne
+    // Attrappe dort schreiben (Protokoll, Welle Z1). Leer scheitert er sofort und laut.
+    env: { MONGODB_URI: '', KS_AUTH_MODE: 'clerk', KS_MEDIA_MODE: 'azure', KS_DB_MODE: 'mongodb' },
   },
 })
 

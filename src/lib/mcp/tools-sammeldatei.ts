@@ -14,6 +14,7 @@
  * @module mcp
  */
 
+import { schreibeMitUrheber } from '@/lib/urheberschaft/dateien'
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { buildCompositeReference, resolveCompositeTranscript } from '@/lib/creation/composite-transcript'
@@ -84,7 +85,10 @@ export function registerSammeldateiTools(server: McpServer): void {
           const vorhanden = (await provider.listItemsById(folderId)).find((i) => i.type === 'file' && i.metadata.name.toLowerCase() === dateiname.toLowerCase())
           if (vorhanden) throw new Error(`"${dateiname}" gibt es in diesem Ordner schon (${vorhanden.id}) — anderen Namen waehlen oder sammeldatei_pruefen`)
           const markdown = ergaenzeSammeldateiFrontmatter(referenz.markdown, { titel, includeSelf, medien })
-          const datei = await provider.uploadFile(folderId, new File([markdown], dateiname, { type: 'text/markdown' }))
+          const datei = await schreibeMitUrheber({
+            library, userEmail, kanal: 'app', ordnerId: folderId, ersetzt: false,
+            datei: new File([markdown], dateiname, { type: 'text/markdown' }), schreibe: (d) => provider.uploadFile(folderId, d),
+          })
           let transformation: { jobId: string } | null = null
           // Welle I: Ingest nie still — Weglassen heisst false und steht in der Antwort.
           const ingestEntscheidung = transformieren ? entscheideIngest(ingest) : null

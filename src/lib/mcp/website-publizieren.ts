@@ -15,6 +15,7 @@
  * @module mcp
  */
 
+import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { IngestionService } from '@/lib/chat/ingestion-service'
 import { deleteVectorsByFileId, getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
@@ -119,11 +120,13 @@ export async function publiziereMarkdownQuelle(args: {
  */
 export async function depubliziereQuelle(args: {
   library: Library
+  userEmail: string
   fileId: string
 }): Promise<{ fileId: string; warPubliziert: boolean }> {
   const ort = indexOrtFuer(args.library)
   const meta = await getMetaByFileId(ort, args.fileId)
   if (!meta) return { fileId: args.fileId, warPubliziert: false }
   await deleteVectorsByFileId(ort, args.fileId)
+  await meldeSichtbarkeit({ libraryId: args.library.id, userEmail: args.userEmail, kanal: 'app' }, 'zurueckgezogen', { id: args.fileId, name: meta.fileName })
   return { fileId: args.fileId, warPubliziert: true }
 }

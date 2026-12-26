@@ -1351,5 +1351,34 @@
   "original": {
     "openOriginal": "Original öffnen",
     "source": "Fundstelle"
+  },
+  "stueck": {
+    "hochgeladenVon": "Hochgeladen von {name}",
+    "aufbereitetVon": "Aufbereitet von {name}",
+    "nochNicht": "noch nicht aufbereitet",
+    "unbekannt": "nicht bekannt",
+    "ohneName": "Person ohne hinterlegten Namen",
+    "ladefehler": "Wer die Datei hochgeladen hat, konnte nicht geladen werden."
+  },
+  "neues": {
+    "titel": "Was ist neu?",
+    "abWann": "Aufgezeichnet wird erst seit Einführung dieser Liste; Älteres steht hier nicht.",
+    "leer": "Noch nichts aufgezeichnet.",
+    "laedt": "Wird geladen …",
+    "ladefehler": "Die Liste konnte nicht geladen werden.",
+    "aeltere": "Ältere zeigen",
+    "ohneDateiname": "Datei ohne festgehaltenen Namen",
+    "keineAufzeichnung": "In dieser Installation wird nicht aufgezeichnet, wer was getan hat.",
+    "keineLibrary": "Bitte zuerst im Archiv eine Library öffnen.",
+    "nurMitglieder": "Diese Liste sehen nur der Owner und Co-Creators.",
+    "aktion": {
+      "hochgeladen": "hochgeladen",
+      "ersetzt": "geändert",
+      "aufbereitet": "aufbereitet",
+      "veroeffentlicht": "veröffentlicht",
+      "zurueckgezogen": "aus der Galerie genommen",
+      "verschoben": "verschoben oder umbenannt",
+      "geloescht": "gelöscht"
+    }
   }
 }

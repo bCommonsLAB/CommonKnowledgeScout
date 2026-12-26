@@ -22,6 +22,8 @@ import { FileLogger } from '@/lib/debug/logger'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { persistOcrImages, freezeMarkdownImageUrls } from '@/lib/shadow-twin/media-persistence-service'
 import { stampTwinCoreFrontmatter } from '@/lib/shadow-twin/twin-core-stamp'
+import { urheberDerHandlung, urheberDerQuelle } from '@/lib/urheberschaft/bestimmen'
+import { meldeAufbereitet } from '@/lib/urheberschaft/ereignisse-schreiben'
 import path from 'path'
 
 /** Letztes URL-Segment ohne Query (Azure-Blob-Name / Dateiname) */
@@ -454,6 +456,9 @@ export async function persistShadowTwinToMongo(args: {
   // Aufrufer in den Dateisystem-Spiegel (writeArtifact), damit Mongo und
   // Spiegel dieselbe gestempelte Fassung tragen.
   if (generatedBy) {
+    // Welle Z1: `userEmail` ist die Person, die den Auftrag gestartet hat (aus Sitzung oder Schluessel).
+    const urheber = await urheberDerHandlung(library, userEmail)
+    const quelleErstelltVon = await urheberDerQuelle({ libraryId, quelle: { id: sourceItem.id, name: sourceItem.metadata.name }, provider })
     markdownToPersist = stampTwinCoreFrontmatter(markdownToPersist, {
       kind: artifactKey.kind,
       targetLanguage: artifactKey.targetLanguage,
@@ -462,6 +467,7 @@ export async function persistShadowTwinToMongo(args: {
       generatedBy,
       llmModel,
       freigabe,
+      urheber: { ...urheber, quelleErstelltVon },
     })
   }
 
@@ -524,6 +530,10 @@ export async function persistShadowTwinToMongo(args: {
       error: error instanceof Error ? error.message : String(error),
     })
     throw error
+  }
+
+  if (generatedBy && (artifactKey.kind === 'transcript' || artifactKey.kind === 'transformation')) {
+    await meldeAufbereitet({ libraryId, userEmail }, { id: sourceItem.id, name: sourceItem.metadata.name, ordnerId: sourceItem.parentId })
   }
 
   return {

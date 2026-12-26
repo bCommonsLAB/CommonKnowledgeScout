@@ -22,6 +22,7 @@
  * @module shadow-twin
  */
 
+import { meldeEreignisse } from '@/lib/urheberschaft/ereignisse-schreiben'
 import type { Library } from '@/types/library'
 import type { StorageProvider } from '@/lib/storage/types'
 import { findShadowTwinFolder } from '@/lib/storage/shadow-twin'
@@ -154,6 +155,9 @@ export async function moveFamily(args: MoveFamilyArgs): Promise<MoveFamilyResult
   }
   result.newSourceId = currentId
   result.sourceIdChanged = currentId !== sourceId
+  await meldeEreignisse({ libraryId, userEmail, kanal: 'app' }, [
+    { aktion: 'verschoben', sourceId: currentId, vorherigeSourceId: sourceId, name: finalName, ordnerId: finalParentId, typ: 'datei' },
+  ])
 
   // 4) MONGO: Ort/Name des Twin-Dokuments nachziehen (nach Import ggf. neu
   //    entstanden), bei Id-Wechsel umschluesseln — sonst zeigt der Schluessel

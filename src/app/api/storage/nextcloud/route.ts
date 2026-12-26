@@ -29,6 +29,8 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import { NextcloudProvider } from '@/lib/storage/nextcloud-provider'
 import { loadLibraryConnection } from '@/lib/storage-connections/library-storage'
+import { kennungImOrdner, meldeAusDerApp, schreibeMitUrheber } from '@/lib/urheberschaft/dateien'
+import { relativerPfadAusKennung } from '@/lib/storage/pfad-kennung'
 import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 import type { Library as LibraryType } from '@/types/library'
 
@@ -118,6 +120,18 @@ async function tryCreateProvider(library: LibraryType): Promise<NextcloudProvide
 /** Typ-Guard: prueft ob das Ergebnis ein Fehler-Response ist */
 function isErrorResponse(result: NextcloudProvider | NextResponse): result is NextResponse {
   return result instanceof NextResponse
+}
+
+/** 404 = es gibt sie nicht; jeder andere Fehler ist keiner, den wir deuten duerfen. */
+async function dateiVorhanden(provider: NextcloudProvider, kennung: string | null): Promise<boolean> {
+  if (kennung === null) throw new Error('Ordner-Kennung ist kein Pfad')
+  try {
+    await provider.getItemById(kennung)
+    return true
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) return false
+    throw error
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -252,7 +266,11 @@ export async function POST(request: NextRequest) {
         if (!file || !(file instanceof File)) {
           return NextResponse.json({ error: 'Keine gueltige Datei' }, { status: 400 })
         }
-        const item = await provider.uploadFile(fileId, file)
+        const item = await schreibeMitUrheber({
+          library, userEmail: email, kanal: 'app', datei: file, ordnerId: fileId,
+          ersetzt: () => dateiVorhanden(provider, kennungImOrdner(fileId, file.name)),
+          schreibe: (datei) => provider.uploadFile(fileId, datei),
+        })
         return NextResponse.json(item)
       }
 
@@ -295,6 +313,7 @@ export async function DELETE(request: NextRequest) {
 
   try {
     await provider.deleteItem(fileId)
+    await meldeAusDerApp(libraryId, { aktion: 'geloescht', sourceId: fileId })
     return NextResponse.json({ success: true })
   } catch (error) {
     return errorResponse('DELETE', error)
@@ -338,6 +357,7 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: 'Neuer Name fehlt' }, { status: 400 })
       }
       const item = await provider.renameItem(fileId, body.name)
+      await meldeAusDerApp(libraryId, { aktion: 'verschoben', sourceId: item.id, vorherigeSourceId: fileId })
       return NextResponse.json(item)
     }
 
@@ -347,6 +367,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'newParentId fehlt' }, { status: 400 })
     }
     await provider.moveItem(fileId, newParentId)
+    const name = relativerPfadAusKennung(fileId)?.split('/').pop()
+    const neueKennung = name ? kennungImOrdner(newParentId, name) : null
+    if (neueKennung) await meldeAusDerApp(libraryId, { aktion: 'verschoben', sourceId: neueKennung, vorherigeSourceId: fileId })
     return NextResponse.json({ success: true })
   } catch (error) {
     return errorResponse('PATCH', error)

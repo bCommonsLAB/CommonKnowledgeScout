@@ -58,6 +58,7 @@ import { indexWeb, indexWebSchreiben } from './index-web'
 import { setzeMetaDokument } from './index-meta-schreiben'
 import { galerieZeilenSql, kurztitelListeSql } from './index-sql-galerie'
 import { gruppenFilter, gruppenSchluesselSql } from './index-sql-gruppen'
+import { hebeUrheberFelder } from '@/lib/urheberschaft/felder'
 import { ansichtsTypenSql, facettenSql } from './index-sql-facetten'
 import { vektorSucheSql } from './index-sql-vektoren'
 import { pruefeIndexDimension } from './vektor-index-dimension'
@@ -708,16 +709,18 @@ async function upsertVectorsMongo(
 /**
  * Upsert eines Meta-Dokuments (kind: 'meta').
  * @param ort Index-Ort der Library (Welle P6)
- * @param metaDoc Meta-Dokument (ohne _id, wird automatisch generiert)
+ * @param roh Meta-Dokument (ohne _id, wird automatisch generiert)
  * @param dimension Embedding-Dimension (MUSS explizit angegeben sein)
  * @param library Library-Objekt (MUSS vorhanden sein)
  */
 export async function upsertVectorMeta(
   ort: IndexOrt,
-  metaDoc: Omit<VectorDocument, '_id' | 'kind'> & { fileId: string },
+  roh: Omit<VectorDocument, '_id' | 'kind'> & { fileId: string },
   dimension: number,
   library: Library
 ): Promise<void> {
+  // Welle Z1: Urheber-Felder nie in docMetaJson (anonym lesbar), auch auf Wegen am Ingest vorbei.
+  const metaDoc = hebeUrheberFelder(roh)
   const doc: VectorDocument = {
     _id: `${metaDoc.fileId}-meta`,
     kind: 'meta',

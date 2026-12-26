@@ -1155,7 +1155,7 @@ Archiv, die einen systematischen Durchlauf brauchen.
 | 0008 | Ein Deployment, viele Sites; Embed liefert nur Öffentliches | akzeptiert 2026-09-09 |
 | 0009 | Mehrere Libraries pro Site, Brücken dazwischen | geplant (nur Typfeld `federated?`) |
 | 0010 | Retrieval-Profil je Library: Zugang, Strategie, Sprachen | geplant |
-| 0011 | Zusammenarbeit in Stufen: Co-Creators arbeiten sichtbar mit dem Speicherzugang des Owners, Urheberschaft am Artefakt | akzeptiert 2026-10-16, Umsetzung geplant (Z1–Z4; am 29.11. kein Code) |
+| 0011 | Zusammenarbeit in Stufen: Co-Creators arbeiten sichtbar mit dem Speicherzugang des Owners, Urheberschaft am Artefakt | akzeptiert 2026-10-16; Z1 gebaut 26.12. (Abnahme und Lauf über den Altbestand offen), Z2–Z4 geplant |
 | 0012 | Sterne-Zahl öffentlich, Namen privat; Fokus aus Sternen | akzeptiert 2026-10-16, gebaut (F1–F4) |
 | 0015 | Die Datei im Library-Ordner ist die Wahrheit, die Datenbank je Instanz ist abgeleitet | akzeptiert 2026-12-05, Stufe 1 gebaut (beide Wellen) |
 

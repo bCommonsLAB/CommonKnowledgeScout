@@ -39,7 +39,9 @@ function bedingung(vorhanden: unknown[], soll: unknown): boolean {
       case '$nin': return vorhanden.length === 0 ? !(arg as unknown[]).includes(null) : !vorhanden.some((v) => (arg as unknown[]).some((a) => gleich(v, a)))
       case '$regex': return vorhanden.some((v) => typeof v === 'string' && (arg as RegExp).test(v))
       case '$gte': return vorhanden.some((v) => vergleich(v, arg) >= 0)
+      case '$gt': return vorhanden.some((v) => vergleich(v, arg) > 0)
       case '$lt': return vorhanden.some((v) => vergleich(v, arg) < 0)
+      case '$elemMatch': return vorhanden.some((v) => v !== null && typeof v === 'object' && passt(v as Doc, arg as Filter))
       default: throw new Error(`Attrappe kennt den Operator ${op} nicht`)
     }
   })

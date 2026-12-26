@@ -68,6 +68,7 @@ export { galleryFiltersAtom } from './atoms/gallery-filters'
 export { chatReferencesAtom } from './atoms/chat-references-atom'
 
 export { useGalleryData } from './hooks/use-gallery-data'
+export { StueckPersonenZeile, type StueckPersonenZeileProps } from './components/stueck-personen'
 export { useLibraryRole, type LibraryRoleClient, type UseLibraryRoleResult } from './hooks/use-library-role'
 
 export { readGalleryMode, nextParamsForMode, type GalleryMode } from './lib/mode-params'

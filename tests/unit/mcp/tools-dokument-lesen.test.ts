@@ -10,12 +10,15 @@ const h = vi.hoisted(() => ({
   requireLibrary: vi.fn(),
   requireProvider: vi.fn(),
   resolveSourceItem: vi.fn(),
+  mitgestalten: vi.fn(), personenAmStueck: vi.fn(),
   registriert: new Map<string, { schema: Record<string, unknown>; handler: (args: never) => Promise<unknown> }>(),
 }))
 
 vi.mock('@/lib/repositories/vector-repo', () => ({
   getMetaByFileId: h.getMetaByFileId,
 }))
+vi.mock('@/lib/repositories/library-members-repo', () => ({ isCoCreatorOrOwner: h.mitgestalten }))
+vi.mock('@/lib/urheberschaft/personen', () => ({ personenAmStueck: h.personenAmStueck }))
 vi.mock('@/lib/mcp/tools-erschliessen-shared', () => ({ resolveSourceItem: h.resolveSourceItem }))
 vi.mock('@/lib/mcp/tool-shared', async () => {
   const { z } = await import('zod')
@@ -54,6 +57,8 @@ beforeEach(() => {
   registerDokumentLesenTool(server)
   h.requireLibrary.mockResolvedValue({ id: 'lib-1', config: { chat: { vectorStore: { collectionName: 'doc_meta__lib-1' } }, publicPublishing: { slugName: 'neu', publicName: 'N', description: '', isPublic: true } } })
   h.requireProvider.mockResolvedValue({})
+  h.mitgestalten.mockResolvedValue(true)
+  h.personenAmStueck.mockResolvedValue({ hochgeladen: { stand: 'bekannt', name: 'Anna Beispiel' }, aufbereitet: { stand: 'unbekannt' } })
 })
 
 describe('dokument_lesen', () => {
@@ -91,5 +96,16 @@ describe('dokument_lesen', () => {
     const antwort = await aufrufen({ libraryId: 'lib-1' })
     expect(antwort.ok).toBe(false)
     expect(antwort.fehler).toMatch(/sourceId oder pfad/)
+  })
+
+  it('Welle Z1: Namen fuer Mitgestaltende, sonst null und keine Abfrage', async () => {
+    h.getMetaByFileId.mockResolvedValue({ ...META, erstellt_von: 'anna@example.org' })
+    expect((await aufrufen({ libraryId: 'lib-1', sourceId: 'src-1' })).wert).toMatchObject({ hochgeladenVon: 'Anna Beispiel', aufbereitetVon: 'nicht bekannt' })
+    h.personenAmStueck.mockClear()
+    h.mitgestalten.mockResolvedValue(false)
+    const { wert } = await aufrufen({ libraryId: 'lib-1', sourceId: 'src-1' })
+    expect(wert).toMatchObject({ hochgeladenVon: null, aufbereitetVon: null })
+    expect(JSON.stringify(wert)).not.toContain('@')
+    expect(h.personenAmStueck).not.toHaveBeenCalled()
   })
 })

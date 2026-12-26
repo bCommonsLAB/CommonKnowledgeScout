@@ -15,6 +15,7 @@
  */
 
 import { getRequiredFields } from '@/lib/detail-view-types/registry'
+import { URHEBER_FELDER, URHEBER_NACHGETRAGEN } from '@/lib/urheberschaft/felder'
 
 /** Werte, die die Pipeline rechnet oder verwaltet — nie von Hand setzen. */
 export const GESPERRTE_FELDER: ReadonlySet<string> = new Set([
@@ -30,6 +31,8 @@ export const GESPERRTE_FELDER: ReadonlySet<string> = new Set([
   // E16: Die Freigabe der Datei wechselt nur ueber einen eigenen Weg (Welle F4),
   // der die Medienablage aufraeumt — nie als Feld-Patch.
   'freigabe',
+  // Welle Z1: wer etwas erstellt hat, setzt der Server aus Sitzung oder Schluessel.
+  ...URHEBER_FELDER, URHEBER_NACHGETRAGEN,
 ])
 
 export interface FeldAenderungen {

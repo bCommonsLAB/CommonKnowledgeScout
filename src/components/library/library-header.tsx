@@ -1,13 +1,15 @@
 import * as React from "react"
 import { UILogger } from "@/lib/debug/logger"
 import { Button, Alert, AlertDescription } from '@ks/ui'
-import { Upload, AlertTriangle, ArrowLeft, FileStack, Sidebar, LayoutList, Plus } from "lucide-react"
+import { Upload, AlertTriangle, ArrowLeft, FileStack, Sidebar, LayoutList, Plus, History } from "lucide-react"
 import { UploadDialog } from "./upload-dialog"
 import { StorageProvider } from "@/lib/storage/types"
 import { useCallback } from "react"
 import { useAtom, useAtomValue } from "jotai"
 import { currentFolderIdAtom, folderNavigationAtom } from "@/atoms/library-atom"
 import { useActiveLibrary } from "@ks/shell/react"
+import { useTranslation } from '@ks/i18n/react'
+import { useLibraryRole } from '@ks/module-explorer/react'
 import { Breadcrumb } from "./breadcrumb"
 import { AudioRecorderClient } from "./audio-recorder-client"
 import PdfBulkImportDialog from "./pdf-bulk-import-dialog"
@@ -43,6 +45,8 @@ export function LibraryHeader({
   const folderNav = useAtomValue(folderNavigationAtom);
   const navigateToFolder = useFolderNavigation();
   const router = useRouter();
+  const { t } = useTranslation();
+  const { isMember } = useLibraryRole(activeLibrary?.id);
 
   // Aktueller Library-Name (für Root-Ebene)
   const currentLibraryName = React.useMemo(() => {
@@ -140,6 +144,18 @@ export function LibraryHeader({
             >
               {/* Gleiches Icon; Tooltip unterscheidet */}
               <LayoutList className="h-4 w-4" />
+            </Button>
+          )}
+
+          {isMember && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => router.push('/library/neues')}
+              title={t('neues.titel')}
+              aria-label={t('neues.titel')}
+            >
+              <History className="h-4 w-4" />
             </Button>
           )}
 

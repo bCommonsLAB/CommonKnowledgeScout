@@ -20,6 +20,7 @@ vi.mock('@/lib/auth/server', () => ({
 }))
 
 // LibraryService mocken
+vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({ protokolliereAktion: vi.fn(async () => undefined), letzteLoeschung: vi.fn(async () => null) }))
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: {
     getInstance: vi.fn(() => ({
@@ -57,7 +58,8 @@ async function setupAuthenticatedRequest(): Promise<{ providerMock: ReturnType<t
   const { LibraryService } = await import('@/lib/services/library-service')
   const getInstanceMock = LibraryService.getInstance as unknown as ReturnType<typeof vi.fn>
   getInstanceMock.mockReturnValue({
-    getLibrary: vi.fn().mockResolvedValue({ id: 'lib-1', name: 'Test' }),
+    getLibrary: vi.fn().mockResolvedValue({ id: 'lib-1', name: 'Test', type: 'local' }),
+    findOwnerEmailForLibraryId: vi.fn().mockResolvedValue('owner@example.org'),
   })
 
   const providerMock = makeProviderMock()
