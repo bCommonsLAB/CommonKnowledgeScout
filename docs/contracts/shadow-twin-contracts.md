@@ -248,6 +248,15 @@ Satz-Segmente, Index-Eintrag samt Vektoren, Medien (Ablage und Kopien unter
 - **Verwaister Twin** (Quelle fehlt im Speicher): nur einzeln und bewusst über
   `verwaisten_twin_loeschen` mit Begründung. Es lehnt ab, solange die Quelle da
   ist oder der Speicher nicht eindeutig „nicht gefunden“ antwortet.
-- **Bleibt stehen:** die Auftrags-Historie (`external_jobs`), die den
-  ausgelesenen Text enthalten kann, und Sammeldateien, die aus der Quelle
-  gebildet wurden. Beides nennt die Antwort unter `hinweise`.
+- **Auftrags-Historie** (`external_jobs`): Der Auftrag bleibt mit Person,
+  Zeiten, Status, Schritten und Einstellungen; die Inhalte gehen
+  (`external-jobs-inhalt.ts`). Die Liste dort nennt, was BLEIBT: Ein neues Feld
+  am Auftrag fällt weg, bis es bewusst eingetragen ist. Begrenzt auf Library und
+  Quell-Kennung, für alle Personen.
+- **Wartet oder läuft ein Auftrag** zur Quelle, wird das Löschen abgelehnt,
+  bevor etwas weg ist; der Auftrag schriebe den Twin sonst neu.
+- **Alte Kennung:** Bei pfadbasierten Kennungen behalten Aufträge von vor einem
+  Umzug die alte sourceId. Ihr Text geht über `verwaisten_twin_loeschen` mit
+  dieser Kennung weg; einen Twin braucht es dafür nicht.
+- **Bleibt stehen:** Sammeldateien, die aus der Quelle gebildet wurden; die
+  Antwort nennt sie unter `hinweise`.

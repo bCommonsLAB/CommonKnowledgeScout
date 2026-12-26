@@ -1,6 +1,7 @@
 /**
  * @fileoverview Alles entfernen, was KnowledgeScout ueber geloeschte Quellen
- * gespeichert hat: Index-Eintrag samt Vektoren, Medien, Satz-Segmente, Twin.
+ * gespeichert hat: Index-Eintrag samt Vektoren, Medien, Satz-Segmente, Twin
+ * und die Inhalte in der Auftrags-Historie (die Auftraege selbst bleiben).
  *
  * Nur fuer BEWUSSTES Loeschen (`quelle-loeschen.ts`, `verwaister-twin.ts`).
  * Verschieben, Umbenennen und der Abgleich rufen das nie auf.
@@ -13,6 +14,8 @@
  */
 import 'server-only'
 import { fordereTeppichAuffrischungNachArbeit } from '@/lib/external-jobs/teppich-auffrischung'
+import { verlangeEigeneAuftraege } from '@/lib/repositories/auftraege-der-library'
+import { findeAuftraegeZuQuellen, type AuftragZurQuelle } from '@/lib/repositories/external-jobs-wartung-repo'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { deleteShadowTwinBySourceId, getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
 import { findeSammeldateienMitQuelle } from '@/lib/repositories/shadow-twin-sammeldatei'
@@ -20,6 +23,7 @@ import { deleteTranscriptSegments } from '@/lib/repositories/transcript-segments
 import { deleteVectorsByFileId, getByFileIds } from '@/lib/repositories/vector-repo'
 import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
+import { bereinigeAuftraege } from './auftraege-bereinigen'
 import { entferneMedien, nochInDerAblage } from './medien-entfernen'
 
 const STAPEL = 50
@@ -27,7 +31,7 @@ const STAPEL = 50
 export interface Rest {
   sourceId: string
   name?: string
-  was: 'index' | 'medien' | 'segmente' | 'twin' | 'twin-ordner'
+  was: 'index' | 'medien' | 'segmente' | 'twin' | 'twin-ordner' | 'auftrag'
   grund: string
 }
 
@@ -35,6 +39,8 @@ export interface SpurenErgebnis {
   twins: number
   indexEintraege: number
   medien: number
+  /** Auftraege, aus denen der Text der Quelle entfernt wurde. */
+  auftraege: number
   /** Was nicht entfernt werden konnte; leer = alles weg. */
   uebrig: Rest[]
   hinweise: string[]
@@ -42,10 +48,7 @@ export interface SpurenErgebnis {
 
 export const grundAus = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-const AUFTRAEGE_HINWEIS =
-  'Die Auftrags-Historie früherer Verarbeitungen bleibt stehen und kann den ausgelesenen Text noch enthalten.'
-
-/** `alle: false` (Ordner) laesst Dateien aus, zu denen es weder Twin noch Index-Eintrag gibt. */
+/** `alle: false` (Ordner) laesst Dateien aus, zu denen es weder Twin noch Index-Eintrag noch Auftraege gibt. */
 export async function entferneSpuren(args: {
   library: Library
   userEmail: string
@@ -55,7 +58,7 @@ export async function entferneSpuren(args: {
 }): Promise<SpurenErgebnis> {
   const { library, sourceIds } = args
   const libraryId = library.id
-  const erg: SpurenErgebnis = { twins: 0, indexEintraege: 0, medien: 0, uebrig: [], hinweise: [] }
+  const erg: SpurenErgebnis = { twins: 0, indexEintraege: 0, medien: 0, auftraege: 0, uebrig: [], hinweise: [] }
   const geloeschte = new Set(sourceIds)
   const sammeldateien = new Set<string>()
   const unklareMedien = new Map<string, string>()
@@ -65,10 +68,12 @@ export async function entferneSpuren(args: {
     let twins: Awaited<ReturnType<typeof getShadowTwinsBySourceIds>>
     let ort: ReturnType<typeof indexOrtFuer>
     let imIndex: Awaited<ReturnType<typeof getByFileIds>>
+    let auftraege: AuftragZurQuelle[]
     try {
       ort = indexOrtFuer(library)
       twins = await getShadowTwinsBySourceIds({ libraryId, sourceIds: ids })
       imIndex = await getByFileIds(ort, ids)
+      auftraege = await findeAuftraegeZuQuellen(libraryId, ids)
     } catch (error) {
       // Die Quelle ist schon weg: nicht werfen, sondern jede offene Kennung nennen.
       erg.uebrig.push(...ids.map((sourceId): Rest => ({ sourceId, was: 'twin', grund: `Bestand nicht lesbar: ${grundAus(error)}` })))
@@ -76,8 +81,9 @@ export async function entferneSpuren(args: {
     }
     for (const sourceId of ids) {
       const twin = twins.get(sourceId)
-      if (!args.alle && !twin && !imIndex.has(sourceId)) continue
-      const name = twin?.sourceName
+      const zurQuelle = auftraege.filter((a) => a.sourceId === sourceId)
+      if (!args.alle && !twin && !imIndex.has(sourceId) && zurQuelle.length === 0) continue
+      const name = twin?.sourceName ?? zurQuelle[0]?.name
       const schritt = async (was: Rest['was'], tun: () => Promise<void>) => {
         try {
           await tun()
@@ -108,6 +114,9 @@ export async function entferneSpuren(args: {
         await deleteShadowTwinBySourceId(libraryId, sourceId)
         if (twin) erg.twins += 1
       })
+      const historie = await bereinigeAuftraege(zurQuelle)
+      erg.auftraege += historie.bereinigt
+      erg.uebrig.push(...historie.gescheitert.map((grund): Rest => ({ sourceId, ...(name ? { name } : {}), was: 'auftrag', grund })))
     }
   }
 
@@ -121,7 +130,14 @@ export async function entferneSpuren(args: {
   if (sammeldateien.size > 0) {
     erg.hinweise.push(`Diese Sammeldateien wurden auch aus der gelöschten Quelle gebildet und enthalten ihren Text weiter: ${[...sammeldateien].join(', ')}.`)
   }
-  if (erg.twins > 0) erg.hinweise.push(AUFTRAEGE_HINWEIS)
+  if (sourceIds.length > 0) {
+    try {
+      // Verbundene Library: Bereinigt sind nur die Auftraege dieses Geraets.
+      await verlangeEigeneAuftraege(libraryId, 'Text aus der Auftrags-Historie entfernen')
+    } catch (error) {
+      erg.uebrig.push({ sourceId: sourceIds[0], was: 'auftrag', grund: grundAus(error) })
+    }
+  }
   if (erg.indexEintraege > 0) {
     const auffrischung = await fordereTeppichAuffrischungNachArbeit({ library, libraryId, userEmail: args.userEmail, anlass: 'loeschen' })
     if (auffrischung === 'fehler') erg.hinweise.push('Nachbarn und Teppich wurden nicht neu angefordert; bitte von Hand neu berechnen.')

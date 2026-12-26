@@ -21,8 +21,9 @@ export function registerVerwaisterTwinTool(server: McpServer): void {
       title: 'Verwaisten Twin endgueltig loeschen (SCHREIBT)',
       description:
         'Loescht zu EINER sourceId, deren Quelle nicht mehr im Speicher liegt (Befund quelle_verschwunden), alles, was ' +
-        'KnowledgeScout noch hat: Transkript und Transformationen, Index-Eintrag samt Vektoren, Medien und den ' +
-        'Twin-Ordner. Nicht umkehrbar. Lehnt ab, solange die Quelle noch im Speicher liegt (dafuer: loeschen) oder der ' +
+        'KnowledgeScout noch hat: Transkript und Transformationen, Index-Eintrag samt Vektoren, Medien, den ' +
+        'Twin-Ordner und den Text in frueheren Auftraegen (die Auftraege bleiben). Geht auch ohne Twin, wenn nur noch ' +
+        'Auftraege da sind, z. B. unter der alten Kennung vor einem Umzug (job_status). Nicht umkehrbar. Lehnt ab, solange die Quelle noch im Speicher liegt (dafuer: loeschen) oder der ' +
         'Speicher nicht eindeutig antwortet. Erst nurVorschau: true, dem Menschen zeigen, dann nach Bestaetigung loeschen. ' +
         'uebrig nennt, was nicht entfernt werden konnte; ein zweiter Aufruf versucht es erneut.',
       inputSchema: {

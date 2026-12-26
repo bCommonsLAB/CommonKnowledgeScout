@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   sammeldateien: [] as Array<{ sourceId: string; sourceName: string }>,
   auffrischung: vi.fn(async () => 'eingereiht'),
   indexFehler: null as Error | null,
+  jobs: new Map<string, { jobId: string; status: string; sourceId: string; name?: string; text: boolean }>(),
 }))
 const auswahl = (m: Map<string, unknown>, ids: string[]) => new Map(ids.filter((i) => m.has(i)).map((i) => [i, m.get(i)]))
 
@@ -31,6 +32,16 @@ vi.mock('@/lib/repositories/vector-repo', () => ({
 vi.mock('@/lib/repositories/transcript-segments-repo', () => ({
   deleteTranscriptSegments: async (_l: string, id: string) => { h.segmente.delete(id) },
   getTranscriptSegments: async (a: { sourceId: string }) => (h.segmente.has(a.sourceId) ? {} : null),
+}))
+vi.mock('@/lib/repositories/auftraege-der-library', () => ({ verlangeEigeneAuftraege: async () => undefined }))
+vi.mock('@/lib/repositories/external-jobs-wartung-repo', () => ({
+  findeAuftraegeZuQuellen: async (_l: string, ids: string[]) => [...h.jobs.values()].filter((j) => ids.includes(j.sourceId)),
+  entferneAuftragsInhalt: async (jobId: string) => {
+    const job = h.jobs.get(jobId)
+    if (!job?.text) return 'nichts-da'
+    job.text = false
+    return 'entfernt'
+  },
 }))
 vi.mock('@/lib/repositories/index-ort', () => ({ indexOrtFuer: () => ({ libraryId: 'lib', sammlung: 's' }) }))
 vi.mock('@/lib/repositories/shadow-twin-sammeldatei', () => ({ findeSammeldateienMitQuelle: async () => h.sammeldateien }))
@@ -56,10 +67,12 @@ function erschlossen(id: string, name: string, bild = `${id}.png`, parentId = 'r
   h.segmente.add(id)
   h.blobs.add(`lib/books/${id.toLowerCase().slice(0, 63)}/${bild}`)
 }
+const auftrag = (jobId: string, sourceId: string, status = 'completed') => h.jobs.set(jobId, { jobId, sourceId, status, name: 'alt.m4a', text: true })
+const mitText = () => [...h.jobs.values()].filter((j) => j.text).map((j) => j.jobId)
 const bestand = () => ({ twins: [...h.twins.keys()], index: [...h.index.keys()], segmente: [...h.segmente], blobs: [...h.blobs] })
 
 beforeEach(() => {
-  for (const m of [h.twins, h.index, h.segmente, h.blobs]) m.clear()
+  for (const m of [h.twins, h.index, h.segmente, h.blobs, h.jobs]) m.clear()
   h.sammeldateien = []
   h.indexFehler = null
   vi.clearAllMocks()
@@ -138,6 +151,29 @@ describe('loescheQuelle', () => {
     expect(e.uebrig.map((u) => u.grund)).toEqual([expect.stringMatching(/unklar\.png.*mehrerer Quellen/)])
   })
 
+  it('Auftraege der geloeschten Quellen verlieren ihren Text, auch ohne Twin; andere behalten ihn', async () => {
+    erschlossen('q1', 'a.pdf')
+    auftrag('j1', 'q1')
+    auftrag('j2', 'q1', 'failed')
+    auftrag('j3', 'ohne-twin')
+    auftrag('j4', 'q2')
+    const { provider } = speicher([['o', 'root', 'Ordner', 'folder'], ['q1', 'o', 'a.pdf'], ['ohne-twin', 'o', 'b.pdf'], ['q2', 'root', 'c.pdf']])
+    expect(await loescheQuelle({ ...BASE, provider, itemId: 'o' })).toMatchObject({ auftraege: 3, uebrig: [] })
+    expect(mitText()).toEqual(['j4'])
+    expect(h.jobs.size).toBe(4)
+  })
+
+  it.each(['queued', 'running'])('Auftrag %s: abgelehnt, bevor etwas geloescht ist', async (status) => {
+    erschlossen('q1', 'a.pdf')
+    auftrag('j1', 'q1', status)
+    const vorher = bestand()
+    const { provider } = speicher([['q1', 'root', 'a.pdf']])
+    await expect(loescheQuelle({ ...BASE, provider, itemId: 'q1' })).rejects.toThrow(/läuft noch eine Verarbeitung. Nichts gelöscht/)
+    expect(provider.deleteItem).not.toHaveBeenCalled()
+    expect(bestand()).toEqual(vorher)
+    expect(mitText()).toEqual(['j1'])
+  })
+
   it('lehnt den Hauptordner ab', async () => {
     const { provider } = speicher([['q1', 'root', 'a.pdf']])
     await expect(loescheQuelle({ ...BASE, provider, itemId: 'root' })).rejects.toThrow(/Hauptordner/)
@@ -170,6 +206,23 @@ describe('loescheVerwaistenTwin', () => {
     await expect(lauf(speicher([]).provider)).rejects.toThrow(/leer oder nicht richtig verbunden/)
     expect(bestand()).toEqual(vorher)
     await expect(loescheVerwaistenTwin({ ...BASE, provider, sourceId: 'unbekannt', nurVorschau: false })).rejects.toThrow(/weder Twin noch/)
+  })
+
+  it('nur noch Auftraege uebrig: Vorschau nennt sie, Loeschen entfernt ihren Text', async () => {
+    auftrag('j1', 'weg')
+    const { provider } = speicher([['andere', 'root', 'x.md']])
+    expect(await lauf(provider, true)).toMatchObject({ vorschau: true, sourceName: 'alt.m4a', transkript: false, auftraege: 1 })
+    expect(mitText()).toEqual(['j1'])
+    expect(await lauf(provider)).toMatchObject({ twins: 0, auftraege: 1, uebrig: [] })
+    expect(mitText()).toEqual([])
+  })
+
+  it('laufender Auftrag: abgelehnt, nichts geloescht', async () => {
+    erschlossen('weg', 'alt.m4a')
+    auftrag('j1', 'weg', 'running')
+    const vorher = bestand()
+    await expect(lauf(speicher([['andere', 'root', 'x.md']]).provider)).rejects.toThrow(/Nichts gelöscht/)
+    expect(bestand()).toEqual(vorher)
   })
 
   it('laesst den Twin-Ordner stehen, wenn eine gleichnamige Datei zurueck ist', async () => {

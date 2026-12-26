@@ -4,11 +4,13 @@
  *
  * „Verwaist" heisst: Der Speicher ist erreichbar und sagt ausdruecklich, dass
  * es die Quelle nicht gibt. Jeder andere Fehler (Netz, Anmeldung, Kennung
- * eines anderen Speichers) bricht ab.
+ * eines anderen Speichers) bricht ab. Geht auch ohne Twin, wenn nur noch die
+ * Auftrags-Historie Text der Quelle haelt.
  *
  * @module quelle-loeschen
  */
 import 'server-only'
+import { findeAuftraegeZuQuellen } from '@/lib/repositories/external-jobs-wartung-repo'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { getShadowTwinsBySourceIds, type ShadowTwinDocument } from '@/lib/repositories/shadow-twin-repo'
 import { getTranscriptSegments } from '@/lib/repositories/transcript-segments-repo'
@@ -16,6 +18,7 @@ import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { generateShadowTwinFolderNameVariants } from '@/lib/storage/shadow-twin'
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
+import { verlangeKeineAktivenAuftraege } from './auftraege-bereinigen'
 import { entferneSpuren, grundAus, type SpurenErgebnis } from './spuren-entfernen'
 
 const NICHT_DA = new Set(['NOT_FOUND', 'FILE_NOT_FOUND', 'ENOENT'])
@@ -55,7 +58,7 @@ async function findeTwinOrdner(provider: StorageProvider, twin: ShadowTwinDocume
 }
 
 export type VerwaistErgebnis =
-  | { vorschau: true; sourceName: string | null; transkript: boolean; vorlagen: string[]; imIndex: boolean; twinOrdner: boolean }
+  | { vorschau: true; sourceName: string | null; transkript: boolean; vorlagen: string[]; imIndex: boolean; twinOrdner: boolean; auftraege: number }
   | ({ vorschau: false; twinOrdnerGeloescht: boolean } & SpurenErgebnis)
 
 export async function loescheVerwaistenTwin(args: {
@@ -70,16 +73,18 @@ export async function loescheVerwaistenTwin(args: {
 
   const twin = (await getShadowTwinsBySourceIds({ libraryId: library.id, sourceIds: [sourceId] })).get(sourceId)
   const imIndex = (await getByFileIds(indexOrtFuer(library), [sourceId])).has(sourceId)
-  if (!twin && !imIndex && !(await getTranscriptSegments({ libraryId: library.id, sourceId }))) {
-    throw new Error('Zu dieser sourceId gibt es in der Library weder Twin noch Index-Eintrag. Nichts gelöscht.')
+  const auftraege = await findeAuftraegeZuQuellen(library.id, [sourceId])
+  if (!twin && !imIndex && auftraege.length === 0 && !(await getTranscriptSegments({ libraryId: library.id, sourceId }))) {
+    throw new Error('Zu dieser sourceId gibt es in der Library weder Twin noch Index-Eintrag noch Aufträge. Nichts gelöscht.')
   }
   const ordner = twin ? await findeTwinOrdner(provider, twin) : null
   if (args.nurVorschau) {
     return {
-      vorschau: true, sourceName: twin?.sourceName ?? null, transkript: Boolean(twin?.artifacts?.transcript),
-      vorlagen: Object.keys(twin?.artifacts?.transformation ?? {}), imIndex, twinOrdner: ordner !== null,
+      vorschau: true, sourceName: twin?.sourceName ?? auftraege[0]?.name ?? null, transkript: Boolean(twin?.artifacts?.transcript),
+      vorlagen: Object.keys(twin?.artifacts?.transformation ?? {}), imIndex, twinOrdner: ordner !== null, auftraege: auftraege.length,
     }
   }
+  await verlangeKeineAktivenAuftraege(library.id, [sourceId])
   const uebrig: SpurenErgebnis['uebrig'] = []
   if (ordner) {
     try {

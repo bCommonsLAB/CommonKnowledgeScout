@@ -2,7 +2,8 @@
  * @fileoverview Datei oder Ordner bewusst loeschen, samt allem, was
  * KnowledgeScout dazu gespeichert hat. EIN Weg fuer App und Bruecke.
  *
- * Reihenfolge: Quellen sammeln (scheitert das, bleibt alles stehen), im
+ * Reihenfolge: Quellen sammeln und laufende Auftraege ausschliessen
+ * (scheitert das, bleibt alles stehen), im
  * Speicher loeschen (scheitert das, bleiben die Twins stehen), dann die Spuren
  * entfernen. Bewusst NICHT in `StorageProvider.deleteItem`: Das nutzen auch
  * Verschieben, Ersetzen und der Abgleich, und die duerfen keinen Twin loeschen.
@@ -14,6 +15,7 @@ import { isMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { findShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
+import { verlangeKeineAktivenAuftraege } from './auftraege-bereinigen'
 import { sammleQuellen } from './quellen-sammeln'
 import { entferneSpuren, grundAus, type SpurenErgebnis } from './spuren-entfernen'
 
@@ -34,6 +36,7 @@ export async function loescheQuelle(args: {
 
   const item = await provider.getItemById(itemId)
   const sourceIds = await sammleQuellen(provider, item)
+  await verlangeKeineAktivenAuftraege(library.id, sourceIds)
   const twinOrdner = item.type === 'file' ? await findShadowTwinFolder(item.parentId, item.metadata.name, provider) : null
 
   await provider.deleteItem(item.id)

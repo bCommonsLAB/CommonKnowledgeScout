@@ -91,7 +91,8 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
         'ausdruecklichem endgueltig: true. Fuer Archiv-Quellen gilt „Geloescht wird nie": dort ' +
         'gehoert quelle_verwerfen hin, das nach "zu klaeren/" verschiebt. Mit der Quelle (auch ' +
         'jeder Quelle in einem Ordner) verschwinden ihr Twin, ihr Index-Eintrag samt Vektoren und ihre ' +
-        'Medien, immer endgueltig; entfernt zaehlt sie, uebrig nennt, was stehen blieb. Nur nach ' +
+        'Medien, immer endgueltig, und der Text in ihren frueheren Auftraegen (die Auftraege bleiben). Wartet ' +
+        'oder laeuft noch ein Auftrag dazu, wird nichts geloescht. entfernt zaehlt, uebrig nennt, was stehen blieb. Nur nach ' +
         'Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
@@ -152,7 +153,7 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
                 ? 'Im Papierkorb des Speichers — ueber dessen Oberflaeche wiederherstellbar. Twin, Index-Eintrag ' +
                   'und Medien kommen dabei nicht zurueck; die Quelle dann neu erschliessen.'
                 : 'Endgueltig geloescht. Nicht wiederherstellbar.',
-              entfernt: { twins: spuren.twins, indexEintraege: spuren.indexEintraege, medien: spuren.medien },
+              entfernt: { twins: spuren.twins, indexEintraege: spuren.indexEintraege, medien: spuren.medien, auftraege: spuren.auftraege },
               vollstaendig: spuren.uebrig.length === 0,
               uebrig: spuren.uebrig,
               hinweise: spuren.hinweise,
