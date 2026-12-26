@@ -26,7 +26,7 @@ interface UseAccessRequestsActionsOptions {
 interface UseAccessRequestsActionsReturn {
   /** Geladene Zugriffsanfragen */
   requests: LibraryAccessRequest[]
-  /** Einladen und Entfernen: Owner und Moderation; Co-Creators nur entscheiden (vom Server). */
+  /** Entfernen: Owner und Moderation; Co-Creators entscheiden und laden ein (vom Server). */
   darfVerwalten: boolean
   /** Lade-Zustand */
   loading: boolean

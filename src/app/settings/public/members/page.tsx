@@ -140,7 +140,8 @@ export default function MembersPage() {
           <h3 className="text-lg font-medium">Personen</h3>
           <p className="text-sm text-muted-foreground">
             Als Prozessbegleitung kannst du aktiven Co-Creators den Zusatz „begleitet das Gespräch“ geben
-            oder wieder nehmen. Einladen, Rollen und Entfernen macht die Gastgeberin (Owner).
+            oder wieder nehmen. Einladen kannst du in der Library oben unter „Wer ist dabei?“; Rollen ändern
+            und Entfernen macht der Owner.
           </p>
         </div>
         <Separator />

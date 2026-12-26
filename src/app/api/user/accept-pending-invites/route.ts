@@ -14,12 +14,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { getPendingInvitesByEmail, updateAccessRequestStatus } from '@/lib/repositories/library-access-repo';
-import {
-  getPendingMembersByEmail,
-  acceptMemberByEmail,
-  declineMemberByEmail,
-} from '@/lib/repositories/library-members-repo';
+import { getPendingInvitesByEmail } from '@/lib/repositories/library-access-repo';
+import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
+import { beantworteEinladung } from '@/lib/library-access/einladung/annehmen';
+import { EinladungFehler } from '@/lib/library-access/einladung/fehler';
+import { clerkNamen } from '@/lib/library-access/mitglieder-fuer-begleitung';
+import { getPendingMembersByEmail } from '@/lib/repositories/library-members-repo';
+import { alsOffeneEinladung, angeboteAn } from '@/lib/repositories/library-rollenwechsel';
 import { LibraryService } from '@/lib/services/library-service';
 
 /** Einheitliches Format für ausstehende Einladungen (Client-seitig) */
@@ -27,7 +28,10 @@ export interface PendingInvite {
   libraryId: string;
   libraryLabel: string;
   role: string;
-  invitedBy: string;
+  /** Name der einladenden Person, nie ihre Adresse; `null` ohne Namen im Konto. */
+  invitedBy: string | null;
+  /** „Warum lade ich ein?“ */
+  nachricht: string | null;
   invitedAt: string;
   /** 'member' = Co-Creator/Moderator, 'access-request' = Reader */
   type: 'member' | 'access-request';
@@ -45,37 +49,44 @@ export async function GET() {
     }
 
     const user = await currentUser();
-    if (!user?.emailAddresses?.[0]?.emailAddress) {
+    const userEmail = getPreferredUserEmail(user);
+    if (!userEmail) {
       return NextResponse.json({ error: 'Keine E-Mail-Adresse gefunden' }, { status: 401 });
     }
 
-    const userEmail = user.emailAddresses[0].emailAddress;
     const libraryService = LibraryService.getInstance();
     const invites: PendingInvite[] = [];
 
     // Member-Einladungen (Co-Creator / Moderator)
-    const pendingMembers = await getPendingMembersByEmail(userEmail);
+    const angebote = (await angeboteAn(userEmail)).flatMap((m) => alsOffeneEinladung(m) ?? []);
+    const pendingMembers = [...(await getPendingMembersByEmail(userEmail)), ...angebote];
+    // Aeltere Mehrfach-Einladungen derselben Library: eine Zeile genuegt, beantwortet werden alle.
+    const pendingAccess = (await getPendingInvitesByEmail(userEmail))
+      .filter((a, i, alle) => alle.findIndex((b) => b.libraryId === a.libraryId) === i);
+    const namen = await clerkNamen([...new Set([...pendingMembers.map((m) => m.addedBy), ...pendingAccess.map((a) => a.invitedBy)]
+      .filter((e): e is string => Boolean(e)).map(normalizeEmail))]);
     for (const m of pendingMembers) {
       const lib = await libraryService.getLibraryById(m.libraryId);
       invites.push({
         libraryId: m.libraryId,
         libraryLabel: lib?.label || m.libraryId,
         role: m.role,
-        invitedBy: m.addedBy || 'Unbekannt',
+        invitedBy: namen.get(normalizeEmail(m.addedBy)) ?? null,
+        nachricht: m.nachricht ?? null,
         invitedAt: m.addedAt ? new Date(m.addedAt).toISOString() : new Date().toISOString(),
         type: 'member',
       });
     }
 
     // Access-Request-Einladungen (Reader)
-    const pendingAccess = await getPendingInvitesByEmail(userEmail);
     for (const a of pendingAccess) {
       const lib = await libraryService.getLibraryById(a.libraryId);
       invites.push({
         libraryId: a.libraryId,
         libraryLabel: lib?.label || a.libraryId,
         role: 'reader',
-        invitedBy: a.invitedBy || 'Unbekannt',
+        invitedBy: a.invitedBy ? namen.get(normalizeEmail(a.invitedBy)) ?? null : null,
+        nachricht: a.nachricht ?? null,
         invitedAt: a.requestedAt ? new Date(a.requestedAt).toISOString() : new Date().toISOString(),
         type: 'access-request',
       });
@@ -104,11 +115,11 @@ export async function POST(request: NextRequest) {
     }
 
     const user = await currentUser();
-    if (!user?.emailAddresses?.[0]?.emailAddress) {
+    const userEmail = getPreferredUserEmail(user);
+    if (!userEmail) {
       return NextResponse.json({ error: 'Keine E-Mail-Adresse gefunden' }, { status: 401 });
     }
 
-    const userEmail = user.emailAddresses[0].emailAddress;
 
     const body = await request.json().catch(() => ({}));
     const { libraryId, type, action } = body as {
@@ -117,38 +128,14 @@ export async function POST(request: NextRequest) {
       action?: 'accept' | 'decline';
     };
 
-    if (!libraryId || !type || !action) {
+    if (!libraryId || (type !== 'member' && type !== 'access-request') || (action !== 'accept' && action !== 'decline')) {
       return NextResponse.json(
         { error: 'libraryId, type und action sind erforderlich' },
         { status: 400 }
       );
     }
 
-    let success = false;
-
-    if (type === 'member') {
-      if (action === 'accept') {
-        success = await acceptMemberByEmail(libraryId, userEmail);
-      } else {
-        success = await declineMemberByEmail(libraryId, userEmail);
-      }
-    } else if (type === 'access-request') {
-      // Access-Request-ID über libraryId + userEmail finden
-      const pendingAccess = await getPendingInvitesByEmail(userEmail);
-      const match = pendingAccess.find(a => a.libraryId === libraryId);
-      if (match) {
-        const status = action === 'accept' ? 'approved' : 'rejected';
-        const reviewedBy = match.invitedBy || 'self';
-        success = await updateAccessRequestStatus(match.id, status, reviewedBy);
-      }
-    }
-
-    if (!success) {
-      return NextResponse.json(
-        { error: 'Einladung konnte nicht verarbeitet werden' },
-        { status: 404 }
-      );
-    }
+    await beantworteEinladung({ libraryId, art: type, email: userEmail, annehmen: action === 'accept' });
 
     const label = action === 'accept' ? 'akzeptiert' : 'abgelehnt';
     console.log(`[API] Einladung ${label}: ${userEmail} → ${libraryId} (${type})`);
@@ -170,6 +157,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, action });
   } catch (error) {
+    if (error instanceof EinladungFehler) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('[API] Fehler beim Verarbeiten der Einladung:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },

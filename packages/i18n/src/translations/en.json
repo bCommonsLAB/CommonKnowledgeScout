@@ -1351,6 +1351,112 @@
       "zurueckgezogen": "removed from the gallery",
       "verschoben": "moved or renamed",
       "geloescht": "deleted"
+    },
+    "person": {
+      "eingeladen": "{person} invited {wen}",
+      "beigetreten": "{wen} has joined"
+    }
+  },
+  "einladung": {
+    "knopf": "Invite",
+    "titel": "Invite",
+    "einleitung": "The invitations are sent by email right away. Role and message apply to everyone.",
+    "email": "Email address",
+    "name": "Name (optional)",
+    "rolle": "Invite as",
+    "nachricht": "Why am I inviting? (optional)",
+    "nachrichtHinweis": "The invited person and everyone who is informed will read this.",
+    "kreisTitel": "These people will be informed together in about an hour and can raise objections",
+    "kreisSatz": "Nobody has to approve. The invitations go out right away. If you see a conflict coming, talk to those concerned first.",
+    "kreisLeer": "Nobody besides you belongs to the group yet. Nobody will be informed.",
+    "alleZeigen": "Show all {anzahl}",
+    "wenigerZeigen": "Show fewer",
+    "laedt": "Checking who will be informed …",
+    "ladefehler": "We could not find out who would be informed. The invitation cannot be sent right now.",
+    "nochmal": "Try again",
+    "abbrechen": "Cancel",
+    "senden": "Send invitation",
+    "sendet": "Sending …",
+    "fehler": "No invitation was sent.",
+    "gesendet": "Invitations sent",
+    "informiert": "{anzahl} people will be informed together in about an hour.",
+    "informiertEine": "One person will be informed in about an hour.",
+    "informiertKeine": "There is nobody to inform.",
+    "mailFehlt": "But the email to this person was not sent.",
+    "rollen": {
+      "reader": "Guest",
+      "co-creator": "Co-creator",
+      "contributor": "Contributor",
+      "moderator": "Moderation",
+      "owner": "Owner"
+    },
+    "darf": {
+      "reader": "Can read, ask questions and comment.",
+      "co-creator": "Works on everything. Can also change and delete other people's files.",
+      "contributor": "Can submit contributions but not publish them.",
+      "moderator": "Decides on access requests and invites guests."
+    },
+    "einwand": {
+      "titel": "Raise an objection",
+      "worum": "{von} invited {wen} to “{library}”.",
+      "rolle": "Role: {rolle}.",
+      "nachricht": "Message from {von}",
+      "frage": "What speaks against it?",
+      "hinweis": "Your reason goes to the person who invited and to the owner. It does not block anything by itself.",
+      "senden": "Send objection",
+      "danke": "Your objection has been recorded.",
+      "mailFehlt": "Your objection has been recorded, but the email about it was not sent. Please talk to the person who invited.",
+      "schon": "You have already raised your objection.",
+      "linkFehlt": "This link is incomplete.",
+      "titelListe": "Objection from {von}"
+    },
+    "ohneNamen": "Person without a name",
+    "wen": "Who are you inviting?",
+    "wenHinweis": "Several at once: paste a list of addresses into a field. The name helps the others know who this is.",
+    "nochEine": "Another person",
+    "zeileWeg": "Remove row",
+    "zuViele": "That is {anzahl} people. Please invite at most {max} at a time.",
+    "sendenMehrere": "Invite {anzahl} people",
+    "ergebnisText": "This is what happened for each person:",
+    "verbessern": "Correct the failed ones",
+    "fertig": "Done",
+    "leer": "(empty)",
+    "ergebnis": {
+      "eingeladen": "Invited.",
+      "schonDabei": "Already a member.",
+      "schonEingeladen": "Already invited.",
+      "ungueltig": "Not invited.",
+      "nichtMoeglich": "Not invited.",
+      "fehler": "Not invited."
+    }
+  },
+  "dabei": {
+    "titel": "Who is here?",
+    "anzahl": "{anzahl} people",
+    "einladen": "Invite",
+    "du": "you",
+    "offen": "Invited, not accepted yet",
+    "eingeladenVon": "invited by {name}",
+    "begleitet": "guides the conversation",
+    "ladefehler": "The list could not be loaded.",
+    "zurueckgezogen": "Invitation withdrawn",
+    "entfernt": "Person removed",
+    "rollen": {
+      "owner": "runs this library",
+      "co-creator": "works on it",
+      "moderator": "moderates",
+      "contributor": "contributes",
+      "reader": "reads along (guest)"
+    },
+    "entfernen": {
+      "titel": "Remove {name}?",
+      "text": "This person loses all access right away, including as a guest. You can invite them again later.",
+      "knopf": "Remove"
+    },
+    "zurueckziehen": {
+      "titel": "Withdraw the invitation to {name}?",
+      "text": "The link in the email will stop working. You can invite again later.",
+      "knopf": "Withdraw"
     }
   }
 }

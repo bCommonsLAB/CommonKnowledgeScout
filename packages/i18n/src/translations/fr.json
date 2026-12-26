@@ -1351,6 +1351,112 @@
       "zurueckgezogen": "retiré de la galerie",
       "verschoben": "déplacé ou renommé",
       "geloescht": "supprimé"
+    },
+    "person": {
+      "eingeladen": "{person} a invité {wen}",
+      "beigetreten": "{wen} a rejoint"
+    }
+  },
+  "einladung": {
+    "knopf": "Inviter",
+    "titel": "Inviter",
+    "einleitung": "Les invitations partent tout de suite par e-mail. Le rôle et le message valent pour tout le monde.",
+    "email": "Adresse e-mail",
+    "name": "Nom (facultatif)",
+    "rolle": "Inviter comme",
+    "nachricht": "Pourquoi j'invite ? (facultatif)",
+    "nachrichtHinweis": "La personne invitée et toutes les personnes informées le liront.",
+    "kreisTitel": "Ces personnes seront informées ensemble dans environ une heure et peuvent formuler des objections",
+    "kreisSatz": "On n'attend aucun accord. Les invitations partent tout de suite. Si tu vois venir un conflit, parles-en d'abord aux personnes concernées.",
+    "kreisLeer": "À part toi, il n'y a encore personne. Personne n'est informé.",
+    "alleZeigen": "Afficher les {anzahl}",
+    "wenigerZeigen": "Afficher moins",
+    "laedt": "Recherche des personnes à informer …",
+    "ladefehler": "Impossible de savoir qui serait informé. L'invitation ne peut pas partir maintenant.",
+    "nochmal": "Réessayer",
+    "abbrechen": "Annuler",
+    "senden": "Envoyer l'invitation",
+    "sendet": "Envoi …",
+    "fehler": "Aucune invitation n'est partie.",
+    "gesendet": "Invitations envoyées",
+    "informiert": "{anzahl} personnes seront informées ensemble dans environ une heure.",
+    "informiertEine": "Une personne sera informée dans environ une heure.",
+    "informiertKeine": "Il n'y a personne à informer.",
+    "mailFehlt": "Mais l'e-mail à cette personne n'est pas parti.",
+    "rollen": {
+      "reader": "Invité",
+      "co-creator": "Co-créateur",
+      "contributor": "Contribution",
+      "moderator": "Modération",
+      "owner": "Owner"
+    },
+    "darf": {
+      "reader": "Peut lire, poser des questions et commenter.",
+      "co-creator": "Participe pleinement. Peut aussi modifier et supprimer les fichiers des autres.",
+      "contributor": "Peut proposer des contributions, mais pas les publier.",
+      "moderator": "Décide des demandes d'accès et invite des personnes en lecture."
+    },
+    "einwand": {
+      "titel": "Formuler une objection",
+      "worum": "{von} a invité {wen} dans « {library} ».",
+      "rolle": "Rôle : {rolle}.",
+      "nachricht": "Message de {von}",
+      "frage": "Qu'est-ce qui s'y oppose ?",
+      "hinweis": "Ta raison est transmise à la personne qui invite et à l'owner. Elle ne bloque rien à elle seule.",
+      "senden": "Envoyer l'objection",
+      "danke": "Ton objection est enregistrée.",
+      "mailFehlt": "Ton objection est enregistrée, mais l'e-mail n'est pas parti. Parle directement à la personne qui a invité.",
+      "schon": "Tu as déjà formulé ton objection.",
+      "linkFehlt": "Ce lien est incomplet.",
+      "titelListe": "Objection de {von}"
+    },
+    "ohneNamen": "Personne sans nom",
+    "wen": "Qui invites-tu ?",
+    "wenHinweis": "Plusieurs à la fois : colle une liste d'adresses dans un champ. Le nom aide les autres à savoir de qui il s'agit.",
+    "nochEine": "Autre personne",
+    "zeileWeg": "Retirer la ligne",
+    "zuViele": "Cela fait {anzahl} personnes. Invite au plus {max} personnes à la fois.",
+    "sendenMehrere": "Inviter {anzahl} personnes",
+    "ergebnisText": "Voici ce qui s'est passé pour chaque personne :",
+    "verbessern": "Corriger les erreurs",
+    "fertig": "Terminé",
+    "leer": "(vide)",
+    "ergebnis": {
+      "eingeladen": "Invitation envoyée.",
+      "schonDabei": "Participe déjà.",
+      "schonEingeladen": "A déjà une invitation.",
+      "ungueltig": "Pas d'invitation.",
+      "nichtMoeglich": "Pas d'invitation.",
+      "fehler": "Pas d'invitation."
+    }
+  },
+  "dabei": {
+    "titel": "Qui participe ?",
+    "anzahl": "{anzahl} personnes",
+    "einladen": "Inviter",
+    "du": "toi",
+    "offen": "Invitations pas encore acceptées",
+    "eingeladenVon": "sur invitation de {name}",
+    "begleitet": "accompagne le dialogue",
+    "ladefehler": "La liste n'a pas pu être chargée.",
+    "zurueckgezogen": "Invitation retirée",
+    "entfernt": "Personne retirée",
+    "rollen": {
+      "owner": "dirige cette library",
+      "co-creator": "collabore",
+      "moderator": "modère",
+      "contributor": "contribue",
+      "reader": "lit (invité)"
+    },
+    "entfernen": {
+      "titel": "Retirer {name} ?",
+      "text": "Cette personne perd immédiatement tout accès, même en tant qu’invitée. Tu pourras la réinviter plus tard.",
+      "knopf": "Retirer"
+    },
+    "zurueckziehen": {
+      "titel": "Retirer l'invitation à {name} ?",
+      "text": "Le lien dans l'e-mail ne fonctionnera plus. Tu pourras inviter à nouveau plus tard.",
+      "knopf": "Retirer"
     }
   }
 }

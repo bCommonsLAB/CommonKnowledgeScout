@@ -4,6 +4,8 @@
  * @description
  * Lädt beim Login/App-Start ausstehende Einladungen (Co-Creator, Moderator, Reader).
  * Gibt die Einladungen zurück, damit die UI einen Dialog anzeigen kann.
+ * Auf der Seite des Einladungslinks fragt er nicht: Dort wird dieselbe
+ * Einladung schon angenommen (26.12.2026).
  * Akzeptiert NICHT automatisch – der Benutzer entscheidet selbst.
  *
  * @module hooks
@@ -12,6 +14,7 @@
 "use client"
 
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { usePathname } from 'next/navigation'
 import { useUser } from '@/lib/auth/client'
 import { useStorage } from '@/contexts/storage-context'
 import { useSetActiveLibraryId } from '@ks/shell/react'
@@ -23,6 +26,7 @@ export function useAutoAcceptInvites() {
   const setActiveLibraryId = useSetActiveLibraryId()
   const hasCheckedRef = useRef(false)
   const lastUserIdRef = useRef<string | null>(null)
+  const aufEinladungsLink = usePathname()?.startsWith('/invite/') ?? false
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([])
 
   useEffect(() => {
@@ -34,6 +38,8 @@ export function useAutoAcceptInvites() {
       setPendingInvites([])
       return
     }
+
+    if (aufEinladungsLink) return
 
     const currentUserId = user.id
     if (currentUserId === lastUserIdRef.current) return
@@ -59,7 +65,7 @@ export function useAutoAcceptInvites() {
           console.error('[useAutoAcceptInvites] Fehler:', err)
         })
     }
-  }, [user, isLoaded])
+  }, [user, isLoaded, aufEinladungsLink])
 
   /**
    * Wird nach Abschluss des Dialogs aufgerufen.

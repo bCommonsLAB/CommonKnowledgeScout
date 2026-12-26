@@ -15,6 +15,7 @@ vi.mock('@/lib/library/library-datei-nachziehen', () => ({ libraryDateiNachSpeic
 import { GET, PUT } from '@/app/api/libraries/[id]/website-freigabe/route'
 import { LibraryService } from '@/lib/services/library-service'
 import { BUENDEL_MS, meldeSeitenAenderung, sendeFaelligeWebsiteMeldungen } from '@/lib/website/website-meldung'
+import { MAX_VERSUCHE } from '@/lib/sammelmeldungen/versand'
 import { attrappe } from '../db/mongo-attrappe'
 import { BEGLEITUNG, CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
 
@@ -118,27 +119,45 @@ describe('Mail an den Owner', () => {
     await meldeSeitenAenderung({ library, akteur: CO, name: 's', vorher: null, nachher: { ...seite('a', 'x'), detailViewType: 'book' } })
     const zu = { ...library, config: { ...library.config, publicPublishing: { ...library.config!.publicPublishing!, siteLinkVisible: false } } }
     await meldeSeitenAenderung({ library: zu, akteur: CO, name: 's', vorher: null, nachher: seite('a', 'x') })
-    expect(attrappe.sammlung('website_meldungen').docs).toEqual([])
+    expect(attrappe.sammlung('sammelmeldungen').docs).toEqual([])
     await meldeSeitenAenderung({ library, akteur: CO, name: 's', vorher: entwurf, nachher: seite('a', 'x') })
-    expect(attrappe.sammlung('website_meldungen').docs).toHaveLength(1)
+    expect(attrappe.sammlung('sammelmeldungen').docs).toHaveLength(1)
   })
 
   it('eine korrigierte Übersetzung zählt nur mit genannter Sprache', async () => {
     const library = await offenerRaum()
     const mit = (text: string) => ({ ...seite('a', 'x'), translations: { detail: { en: { title: 'Home', markdown: seite(text, 'x').markdown } } } })
     await meldeSeitenAenderung({ library, akteur: CO, name: 's', vorher: mit('one'), nachher: mit('two') })
-    expect(attrappe.sammlung('website_meldungen').docs).toEqual([])
+    expect(attrappe.sammlung('sammelmeldungen').docs).toEqual([])
     await meldeSeitenAenderung({ library, akteur: CO, name: 's', vorher: mit('one'), nachher: mit('two'), sprache: 'en' })
-    expect(attrappe.sammlung('website_meldungen').docs).toHaveLength(1)
+    expect(attrappe.sammlung('sammelmeldungen').docs).toHaveLength(1)
   })
 
-  it('wiederholt einen gescheiterten Versand höchstens dreimal', async () => {
+  it('übernimmt offene Einträge der alten Sammlung genau einmal, auch bei zwei Prozessen', async () => {
+    await offenerRaum()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    const alt = attrappe.sammlung('website_meldungen')
+    const am = new Date().toISOString()
+    await alt.insertOne({ _id: `${LIB}|${CO}`, libraryId: LIB, akteur: CO, faelligAb: am, versuche: 2, eintraege: [{ was: 'Seite „Alt“ geändert', am }] })
+    await Promise.all([spaeter(), spaeter()])
+    await spaeter()
+    expect(mails()).toHaveLength(1)
+    expect(mails()[0]).toMatchObject({ an: [OWNER], text: expect.stringContaining('Seite „Alt“ geändert') })
+    expect(mails()[0].text).toContain(CO)
+    expect([alt.docs, attrappe.sammlung('sammelmeldungen').docs]).toEqual([[], []])
+  })
+
+  it('wiederholt einen gescheiterten Versand mit wachsendem Abstand und hebt Aufgegebenes auf', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const library = await offenerRaum()
     h.mail.mockResolvedValue(false)
     await meldeSeitenAenderung({ library, akteur: CO, name: 's', vorher: null, nachher: seite('a', 'x') })
-    for (let i = 1; i <= 5; i += 1) await sendeFaelligeWebsiteMeldungen(new Date(Date.now() + i * (BUENDEL_MS + 1000)))
-    expect(h.mail).toHaveBeenCalledTimes(3)
-    expect(attrappe.sammlung('website_meldungen').docs).toEqual([])
+    const nach = (minuten: number) => sendeFaelligeWebsiteMeldungen(new Date(Date.now() + minuten * 60_000))
+    await nach(11)
+    await nach(12)
+    expect(h.mail).toHaveBeenCalledTimes(1)
+    for (let tag = 1; tag <= 12; tag += 1) await nach(tag * 24 * 60)
+    expect(h.mail).toHaveBeenCalledTimes(MAX_VERSUCHE)
+    expect(attrappe.sammlung('sammelmeldungen').docs).toEqual([expect.objectContaining({ versuche: MAX_VERSUCHE, aufgegebenAm: expect.any(String) })])
   })
 })

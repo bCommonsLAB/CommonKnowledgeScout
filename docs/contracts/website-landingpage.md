@@ -497,7 +497,7 @@ Er wirkt nur mit `siteEnabled` und ohne `isPublic` (`linkSichtWirkung` in
 - **Mail an den Owner** (`src/lib/website/website-meldung.ts`): wenn jemand
   anderes die Website für Fremde öffnet oder sich `oeffentlicherTeil` einer
   Seite ändert. Gesammelt zehn Minuten je Person und Library
-  (`website_meldungen`), nie bei Änderungen nur an geschützten Abschnitten.
+  (`sammelmeldungen`), nie bei Änderungen nur an geschützten Abschnitten.
   Wer einen neuen Weg baut, der `docMetaJson` einer Seite ändert, ruft
   `meldeSeitenAenderung`.
 - **Zugang anfragen** (`zugriff-anfragen-knopf.tsx`): Anonyme melden sich an und

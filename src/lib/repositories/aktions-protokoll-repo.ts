@@ -28,6 +28,7 @@ import type { Collection } from 'mongodb'
 import { getCollection } from '@/lib/mongodb-service'
 import { FileLogger } from '@/lib/debug/logger'
 import type { StueckAktion, StueckEreignis } from '@/lib/urheberschaft/ereignis'
+import type { PersonenEreignis } from '@/lib/urheberschaft/personen-ereignis'
 import type { EreignisLeser, EreignisMitPerson } from '@/lib/urheberschaft/quelle-urheber'
 
 const COLLECTION_NAME = 'aktions_protokoll'
@@ -56,6 +57,8 @@ export interface AktionsProtokollEintrag {
   kanal: 'bruecke' | 'app' | 'auftrag'
   /** Was an welcher Datei geschah (Welle Z1): Quelle fuer „Hochgeladen von …“ und „Was ist neu?“. */
   ereignisse?: StueckEreignis[]
+  /** Jemand wurde eingeladen oder ist dazugekommen (26.12.2026); steht nur in „Was ist neu?“. */
+  personenEreignis?: PersonenEreignis
   /**
    * Eintrag traegt nur Ereignisse, keine Begruendung eines Agenten (App-Knopf,
    * Auftrag). {@link leseAktionsProtokoll} laesst ihn aus.
@@ -171,16 +174,23 @@ export function ereignisLeser(libraryId: string): EreignisLeser {
   }
 }
 
+export type PersonenEreignisMitZeit = PersonenEreignis & { person: string; zeit: string }
+
 /** Ereignisse einer Library, juengste zuerst (Liste „Was ist neu?“). */
-export async function leseEreignisse(args: { libraryId: string; limit: number; vor?: string }): Promise<{ ereignisse: EreignisMitPerson[]; weiter: string | null }> {
+export async function leseEreignisse(args: { libraryId: string; limit: number; vor?: string }): Promise<{
+  ereignisse: EreignisMitPerson[]
+  personen: PersonenEreignisMitZeit[]
+  weiter: string | null
+}> {
   const col = await collection()
   const eintraege = await col
-    .find({ libraryId: args.libraryId, ereignisse: { $exists: true }, ...(args.vor ? { createdAt: { $lt: args.vor } } : {}) })
+    .find({ libraryId: args.libraryId, $or: [{ ereignisse: { $exists: true } }, { personenEreignis: { $exists: true } }], ...(args.vor ? { createdAt: { $lt: args.vor } } : {}) })
     .sort({ createdAt: -1 })
     .limit(args.limit)
     .toArray()
   // `weiter` zaehlt Eintraege, nicht Ereignisse: Ein Eintrag kann viele tragen und wird nie geteilt.
-  return { ereignisse: alsEreignisse(eintraege), weiter: eintraege.length === args.limit ? eintraege[eintraege.length - 1].createdAt : null }
+  const personen = eintraege.flatMap((e) => (e.personenEreignis ? [{ ...e.personenEreignis, person: e.akteur, zeit: e.createdAt }] : []))
+  return { ereignisse: alsEreignisse(eintraege), personen, weiter: eintraege.length === args.limit ? eintraege[eintraege.length - 1].createdAt : null }
 }
 
 /** Kennung der Datei, die diese Person seit `seit` an genau diesem Ort geloescht hat, oder null. */

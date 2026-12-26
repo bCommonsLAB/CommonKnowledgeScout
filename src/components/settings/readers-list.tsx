@@ -26,6 +26,7 @@ import {
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
 import { Loader2, RefreshCw, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { EinwaendeHinweis } from "@/components/einladung/einwaende-hinweis"
 import type { LibraryAccessRequest } from "@/types/library-access"
 
 interface ReadersListProps {
@@ -134,7 +135,10 @@ export function ReadersList({ libraryId }: ReadersListProps) {
             <TableBody>
               {readers.map((reader) => (
                 <TableRow key={reader.id}>
-                  <TableCell className="font-medium">{reader.userName}</TableCell>
+                  <TableCell className="font-medium">
+                    {reader.userName}
+                    <EinwaendeHinweis einwaende={reader.einwaende} />
+                  </TableCell>
                   <TableCell>{reader.userEmail}</TableCell>
                   <TableCell>
                     {reader.reviewedAt

@@ -11,7 +11,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { listAccessRequestsForLibrary } from '@/lib/repositories/library-access-repo';
-import { isCoCreatorOrOwner, isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
+import { normalizeEmail } from '@/lib/auth/user-email';
+import { isCoCreatorOrOwner, isLibraryOwner, isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 
 /**
  * GET /api/libraries/[id]/access-requests
@@ -52,6 +53,8 @@ export async function GET(
       );
     }
 
+    const istOwner = await isLibraryOwner(libraryId, userEmail);
+
     // Optional: Filter nach Status
     const searchParams = request.nextUrl.searchParams;
     const statusParam = searchParams.get('status');
@@ -63,7 +66,11 @@ export async function GET(
     const alle = await listAccessRequestsForLibrary(libraryId, status);
     // Einladungs-Token nie an den Client; Einladungen gehen Co-Creators nichts an
     const requests = (darfVerwalten ? alle : alle.filter((r) => r.source === 'self'))
-      .map((r) => ({ ...r, inviteToken: undefined }));
+      .map((r) => ({
+        ...r, inviteToken: undefined, informiert: undefined,
+        // Einwaende sehen nur der Owner und wer eingeladen hat (26.12.2026)
+        einwaende: istOwner || r.invitedBy === normalizeEmail(userEmail) ? r.einwaende : undefined,
+      }));
 
     return NextResponse.json({
       requests,

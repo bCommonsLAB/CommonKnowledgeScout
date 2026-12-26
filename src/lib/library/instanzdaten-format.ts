@@ -52,9 +52,13 @@ export function kopfZeile(args: { library: { id: string; label: string }; bereic
   })
 }
 
-/** Datenzeile; Geheimnis-Felder der obersten Ebene entfallen. */
+const ohne = (daten: object): Record<string, unknown> => Object.fromEntries(Object.entries(daten).filter(([feld]) => !GEHEIM.has(feld)))
+
+/** Datenzeile ohne Geheimnis-Felder; auch das Angebot einer neuen Rolle am Mitglied traegt einen Token. */
 export function datenZeile(art: ZeilenArt, daten: Record<string, unknown>): string {
-  const ohneGeheimnis = Object.fromEntries(Object.entries(daten).filter(([feld]) => !GEHEIM.has(feld)))
+  const ohneGeheimnis = ohne(daten)
+  const angebot = ohneGeheimnis.rollenwechsel
+  if (angebot && typeof angebot === 'object') ohneGeheimnis.rollenwechsel = ohne(angebot)
   return zeile({ art, daten: ohneGeheimnis })
 }
 

@@ -11,6 +11,8 @@
  */
 
 import { useState, useRef } from 'react'
+import { useTranslation } from '@ks/i18n/react'
+import { rufe } from '@/components/einladung/anfrage'
 import {
   Dialog,
   DialogContent,
@@ -29,6 +31,9 @@ interface PendingInvitesDialogProps {
   onComplete: (lastAcceptedLibraryId?: string) => void
 }
 
+/** Als Gast UND Co-Creator eingeladen: zwei Zeilen, darum nicht nur die Library. */
+const schluessel = (i: PendingInvite): string => `${i.type}:${i.libraryId}`
+
 function roleLabel(role: string): string {
   switch (role) {
     case 'co-creator': return 'Co-Creator'
@@ -42,42 +47,34 @@ function roleLabel(role: string): string {
 export function PendingInvitesDialog({ invites, onComplete }: PendingInvitesDialogProps) {
   const [open, setOpen] = useState(true)
   const [states, setStates] = useState<Record<string, string>>(
-    () => Object.fromEntries(invites.map(i => [i.libraryId, 'pending']))
+    () => Object.fromEntries(invites.map(i => [schluessel(i), 'pending']))
   )
+  // Was der Server gesagt hat, warum es nicht ging
+  const [gruende, setGruende] = useState<Record<string, string>>({})
+  const { t } = useTranslation()
   // Merkt sich die ID der zuletzt akzeptierten Library
   const lastAcceptedRef = useRef<string | undefined>(undefined)
 
   const allProcessed = invites.every(i => {
-    const s = states[i.libraryId]
-    return s === 'accepted' || s === 'declined' || s === 'error'
+    const s = states[schluessel(i)]
+    return s === 'accepted' || s === 'declined'
   })
 
   async function handleAction(invite: PendingInvite, action: 'accept' | 'decline') {
-    const key = invite.libraryId
+    const key = schluessel(invite)
     setStates(prev => ({ ...prev, [key]: action === 'accept' ? 'accepting' : 'declining' }))
 
     try {
-      const res = await fetch('/api/user/accept-pending-invites', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          libraryId: invite.libraryId,
-          type: invite.type,
-          action,
-        }),
-      })
-
-      if (!res.ok) {
-        setStates(prev => ({ ...prev, [key]: 'error' }))
-        return
-      }
+      await rufe('/api/user/accept-pending-invites', 'POST', { libraryId: invite.libraryId, type: invite.type, action })
 
       if (action === 'accept') {
         lastAcceptedRef.current = invite.libraryId
       }
 
       setStates(prev => ({ ...prev, [key]: action === 'accept' ? 'accepted' : 'declined' }))
-    } catch {
+    } catch (error) {
+      console.error('[PendingInvitesDialog] Einladung nicht beantwortet:', error)
+      setGruende(prev => ({ ...prev, [key]: error instanceof Error ? error.message : String(error) }))
       setStates(prev => ({ ...prev, [key]: 'error' }))
     }
   }
@@ -89,7 +86,7 @@ export function PendingInvitesDialog({ invites, onComplete }: PendingInvitesDial
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose() }}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
@@ -103,13 +100,13 @@ export function PendingInvitesDialog({ invites, onComplete }: PendingInvitesDial
 
         <div className="space-y-3 py-2">
           {invites.map(invite => {
-            const state = states[invite.libraryId]
+            const state = states[schluessel(invite)]
             const isProcessing = state === 'accepting' || state === 'declining'
             const isDone = state === 'accepted' || state === 'declined'
 
             return (
               <div
-                key={invite.libraryId}
+                key={schluessel(invite)}
                 className={`flex items-center justify-between rounded-lg border p-3 transition-opacity ${
                   isDone ? 'opacity-60' : ''
                 }`}
@@ -117,8 +114,10 @@ export function PendingInvitesDialog({ invites, onComplete }: PendingInvitesDial
                 <div className="min-w-0 flex-1">
                   <p className="font-medium truncate">{invite.libraryLabel}</p>
                   <p className="text-sm text-muted-foreground">
-                    als {roleLabel(invite.role)} · von {invite.invitedBy}
+                    als {roleLabel(invite.role)} · von {invite.invitedBy ?? t('einladung.ohneNamen')}
                   </p>
+                  {invite.nachricht && <p className="mt-1 whitespace-pre-wrap break-words text-sm">„{invite.nachricht}“</p>}
+                  {state === 'error' && <p role="alert" className="mt-1 text-sm text-destructive">{gruende[schluessel(invite)]}</p>}
                 </div>
 
                 <div className="flex gap-2 ml-3 shrink-0">
@@ -132,10 +131,7 @@ export function PendingInvitesDialog({ invites, onComplete }: PendingInvitesDial
                       <X className="h-4 w-4" /> Abgelehnt
                     </span>
                   )}
-                  {state === 'error' && (
-                    <span className="text-sm text-destructive">Fehler</span>
-                  )}
-                  {state === 'pending' && (
+                  {(state === 'pending' || state === 'error') && (
                     <>
                       <Button
                         size="sm"

@@ -9,12 +9,12 @@
  * @module repositories
  * 
  * @exports
- * - addMember: Adds a member to a library (status: pending, mit inviteToken)
+ * - Einladungen anlegen, zurueckziehen, Einwand: siehe `library-einladungen-repo.ts` (26.12.2026)
+ * - Neue Rolle fuer aktive Mitglieder: siehe `library-rollenwechsel.ts` (26.12.2026)
  * - removeMember: Removes a member from a library
  * - getMember: Gets a member by library and email
  * - getMemberByInviteToken: Gets a member by invite token
  * - acceptMemberInvite: Accepts a pending invitation (status -> active)
- * - updateMemberInviteToken: Updates the invite token (for resend)
  * - listMembers: Lists all members for a library (pending + active)
  * - listMembershipsByEmail: Lists active memberships for a user
  * - isModeratorOrOwner: Checks if user is active moderator or owner
@@ -37,14 +37,13 @@ import { geteilterZugang } from '@/lib/repositories/library-geteilter-zugang';
 import type { Collection } from 'mongodb';
 import type { LibraryMember, LibraryRole } from '@/types/library-members';
 import { buildCaseInsensitiveEmailRegex, normalizeEmail } from '@/lib/auth/user-email';
-import { v4 as uuidv4 } from 'uuid';
 
 const COLLECTION_NAME = 'library_members';
 
 /**
  * Gibt die MongoDB-Collection für Library Members zurück und erstellt Indizes
  */
-async function getMembersCollection(): Promise<Collection<LibraryMember>> {
+export async function getMembersCollection(): Promise<Collection<LibraryMember>> {
   // Domaene „nein“ fuer SQL (Plan library-lebenszyklus §11.2): unter postgres ein Fehler.
   verlangeMongoDb(COLLECTION_NAME);
   const col = await getCollection<LibraryMember>(COLLECTION_NAME);
@@ -53,67 +52,12 @@ async function getMembersCollection(): Promise<Collection<LibraryMember>> {
       col.createIndex({ libraryId: 1, userEmail: 1 }, { unique: true, name: 'library_user_unique' }),
       col.createIndex({ libraryId: 1, role: 1 }, { name: 'library_role' }),
       col.createIndex({ inviteToken: 1 }, { unique: true, sparse: true, name: 'invite_token_unique' }),
+      col.createIndex({ 'rollenwechsel.inviteToken': 1 }, { sparse: true, name: 'rollenwechsel_token' }),
     ]);
   } catch {
     // Indizes existieren bereits oder Fehler beim Erstellen (ignorieren)
   }
   return col;
-}
-
-/**
- * Fuegt ein Mitglied zu einer Library hinzu (Status: pending, mit inviteToken).
- * Gibt das generierte inviteToken zurueck.
- * 
- * @param libraryId Library-ID
- * @param userEmail E-Mail des Mitglieds
- * @param role Rolle des Mitglieds
- * @param addedBy E-Mail des Benutzers, der das Mitglied eingeladen hat
- * @returns Das generierte inviteToken
- */
-export async function addMember(
-  libraryId: string,
-  userEmail: string,
-  role: LibraryRole,
-  addedBy: string
-): Promise<string> {
-  const col = await getMembersCollection();
-  const normalizedUserEmail = normalizeEmail(userEmail);
-  const normalizedAddedBy = normalizeEmail(addedBy);
-  const inviteToken = uuidv4();
-  
-  // Prüfe ob Mitglied bereits existiert
-  const existing =
-    (await col.findOne({ libraryId, userEmail: normalizedUserEmail })) ||
-    (await col.findOne({ libraryId, userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizedUserEmail) } }));
-  if (existing) {
-    // Aktualisiere bestehendes Mitglied (neuer Token, zurueck auf pending)
-    await col.updateOne(
-      { libraryId, userEmail: existing.userEmail },
-      {
-        $set: {
-          role,
-          status: 'pending',
-          inviteToken,
-          addedBy: normalizedAddedBy,
-          addedAt: new Date(),
-        },
-        // Neue Einladung = neue Rolle: der Zusatz Prozessbegleitung gilt nicht weiter (BR6).
-        $unset: { acceptedAt: '', prozessbegleitung: '' },
-      }
-    );
-  } else {
-    await col.insertOne({
-      libraryId,
-      userEmail: normalizedUserEmail,
-      role,
-      status: 'pending',
-      inviteToken,
-      addedAt: new Date(),
-      addedBy: normalizedAddedBy,
-    });
-  }
-
-  return inviteToken;
 }
 
 /**
@@ -131,7 +75,8 @@ export async function getMemberByInviteToken(
 
 /**
  * Akzeptiert eine ausstehende Mitglieder-Einladung.
- * Setzt den Status auf 'active' und entfernt den Token.
+ * Setzt den Status auf 'active'. Der Token bleibt: Wer den Link in der Mail
+ * danach noch einmal oeffnet, ist schon dabei und bekommt keinen Fehler.
  *
  * @param token Einladungs-Token
  * @param userEmail E-Mail des annehmenden Benutzers (zur Validierung)
@@ -170,13 +115,9 @@ export async function acceptMemberInvite(
     setFields.localPathOverride = trimmedOverride;
   }
 
-  await col.updateOne(
-    { inviteToken: token },
-    {
-      $set: setFields,
-      $unset: { inviteToken: '' },
-    }
-  );
+  // Nur eine offene Einladung: Inzwischen abgelehnt oder zurueckgezogen heisst nicht dabei.
+  const result = await col.updateOne({ inviteToken: token, status: 'pending' }, { $set: setFields });
+  if (result.modifiedCount !== 1) return null;
 
   return {
     ...member,
@@ -241,7 +182,6 @@ export async function acceptMemberByEmail(
         status: 'active' as const,
         acceptedAt: new Date(),
       },
-      $unset: { inviteToken: '' },
     }
   );
 
@@ -282,36 +222,6 @@ export async function declineMemberByEmail(
   );
 
   return result.modifiedCount > 0;
-}
-
-/**
- * Aktualisiert den Einladungs-Token (z.B. beim erneuten Senden).
- * 
- * @param libraryId Library-ID
- * @param userEmail E-Mail des Mitglieds
- * @returns Der neue Token oder null bei Fehler
- */
-export async function updateMemberInviteToken(
-  libraryId: string,
-  userEmail: string
-): Promise<string | null> {
-  const col = await getMembersCollection();
-  const normalizedUserEmail = normalizeEmail(userEmail);
-  const newToken = uuidv4();
-
-  const result = await col.updateOne(
-    {
-      libraryId,
-      $or: [
-        { userEmail: normalizedUserEmail },
-        { userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizedUserEmail) } },
-      ],
-      status: 'pending',
-    },
-    { $set: { inviteToken: newToken, addedAt: new Date() } }
-  );
-
-  return result.modifiedCount > 0 ? newToken : null;
 }
 
 /**
