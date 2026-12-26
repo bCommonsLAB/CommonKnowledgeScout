@@ -58,7 +58,7 @@ describe('Ein alter Link genehmigt nichts mehr', () => {
   it.each([['abgelehnt', {}], ['entzogen', { withdrawn: true }]])('Altbestand: %s, aber der Token steht noch da; auch eine andere offene Einladung nimmt er nicht an', async (_name, mehr) => {
     await gast('alt', { status: 'rejected', reviewedAt: new Date(0), ...mehr })
     await gast('neu')
-    expect((await oeffne(gastLink, 't-alt')).status).toBe(409)
+    expect((await oeffne(gastLink, 't-alt')).status).toBe(404)
     expect([stand('alt')?.status, stand('neu')?.status]).toEqual(['rejected', 'pending'])
     expect(await canReadLibrary(LIB, NEU)).toBe(false)
   })
