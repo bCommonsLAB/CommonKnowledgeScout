@@ -3,6 +3,7 @@ import { auth, currentUser } from '@/lib/auth/server'
 import * as z from 'zod'
 import { FileLogger } from '@/lib/debug/logger'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 import { getCollectionNameForLibrary, upsertVectorMeta, getMetaByFileId } from '@/lib/repositories/vector-repo'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
@@ -52,6 +53,8 @@ export async function POST(
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Den Suchindex ändern')
+    if (verweigert) return verweigert
     const ctx = await loadLibraryChatContext(userEmail, libraryId)
     if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
 

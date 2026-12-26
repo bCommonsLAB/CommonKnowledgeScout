@@ -46,6 +46,7 @@ import {
 } from '@/lib/repositories/libraries-suche-repo';
 import { geteilterZugang } from '@/lib/repositories/library-geteilter-zugang';
 import { WebInstanzFehler } from '@/lib/verbindung/fern-lesen';
+import { FremdeLibraryFehler } from '@/lib/library-access/fremde-library-fehler';
 
 export type { UserLibraries } from '@/lib/repositories/libraries-repo';
 
@@ -295,7 +296,8 @@ export class LibraryService {
   }
 
   /**
-   * Einzelne Bibliothek aktualisieren
+   * Einzelne Bibliothek aktualisieren oder neu anlegen.
+   * Wirft `FremdeLibraryFehler`, wenn die Kennung schon einem anderen Konto gehört.
    * @param email E-Mail-Adresse des Benutzers
    * @param updatedLibrary Aktualisierte Bibliothek
    */
@@ -314,7 +316,12 @@ export class LibraryService {
       const sanitizedLibrary = preserveMaskedSecrets(updatedLibrary, existing);
 
       if (index === -1) {
-        // Wenn die Bibliothek nicht existiert, hinzufügen
+        // Ein Eintrag im Konto macht zum Owner: nur eine wirklich neue Kennung hinzufügen.
+        // Direkt über das Repo, damit ein Datenbankfehler nicht als „gehört niemandem“ gilt.
+        const besitzer = await findOwnerEmailByLibraryId(updatedLibrary.id);
+        if (besitzer && normalizeEmail(besitzer) !== normalizeEmail(email)) {
+          throw new FremdeLibraryFehler(updatedLibrary.id);
+        }
         libraries.push(sanitizedLibrary);
       } else {
         // Sonst aktualisieren
@@ -339,6 +346,7 @@ export class LibraryService {
       
       return result;
     } catch (error) {
+      if (error instanceof FremdeLibraryFehler) throw error;
       console.error('Fehler beim Aktualisieren der Bibliothek:', error);
       return false;
     }
