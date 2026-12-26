@@ -1304,5 +1304,13 @@
   "original": {
     "openOriginal": "Open original",
     "source": "Found at"
+  },
+  "stueck": {
+    "hochgeladenVon": "Uploaded by {name}",
+    "aufbereitetVon": "Prepared by {name}",
+    "nochNicht": "not prepared yet",
+    "unbekannt": "unknown",
+    "ohneName": "person without a stored name",
+    "ladefehler": "Could not load who uploaded this file."
   }
 }

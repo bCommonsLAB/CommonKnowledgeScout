@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ohnePersonen } from '@/lib/urheberschaft/besucher-sicht'
 import { publicationStatusAus } from '@/lib/repositories/chunk-publication-status'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
@@ -117,7 +118,8 @@ export async function GET(
     const docMetaJson = (() => {
       if (!docMetaJsonRaw) return undefined
       // Avoid mutating cached objects from Mongo driver
-      const cloned: Record<string, unknown> = { ...docMetaJsonRaw }
+      // Welle Z1: Personen (E-Mail-Adressen) sieht nur, wer mitgestaltet.
+      const cloned: Record<string, unknown> = darfEntwuerfe ? { ...docMetaJsonRaw } : ohnePersonen(docMetaJsonRaw)
       if (!canSeeSecrets) {
         delete cloned.testimonialWriteKey
       }

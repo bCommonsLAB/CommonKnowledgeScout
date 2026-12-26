@@ -1304,5 +1304,13 @@
   "original": {
     "openOriginal": "Ouvrir l'original",
     "source": "Source"
+  },
+  "stueck": {
+    "hochgeladenVon": "Téléversé par {name}",
+    "aufbereitetVon": "Préparé par {name}",
+    "nochNicht": "pas encore préparé",
+    "unbekannt": "inconnu",
+    "ohneName": "personne sans nom enregistré",
+    "ladefehler": "Impossible de charger qui a téléversé le fichier."
   }
 }

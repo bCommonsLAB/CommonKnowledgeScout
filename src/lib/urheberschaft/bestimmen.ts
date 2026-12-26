@@ -84,9 +84,9 @@ async function ausDerMarkdownQuelle(quelle: Quelle, provider: StorageProvider): 
  * Wer hat die Quelle hochgeladen? Eine Markdown-Quelle sagt es selbst, sonst
  * der bestehende Twin, sonst das Protokoll. `null` = nicht bekannt.
  */
-export async function urheberDerQuelle(args: { libraryId: string; quelle: Quelle; provider: StorageProvider }): Promise<string | null> {
+export async function urheberDerQuelle(args: { libraryId: string; quelle: Quelle; provider: StorageProvider | null }): Promise<string | null> {
   const { libraryId, quelle, provider } = args
-  const ausDatei = await ausDerMarkdownQuelle(quelle, provider)
+  const ausDatei = provider ? await ausDerMarkdownQuelle(quelle, provider) : null
   if (ausDatei) return ausDatei
   const doc = (await getShadowTwinsBySourceIds({ libraryId, sourceIds: [quelle.id] })).get(quelle.id)
   for (const twin of frontmatterDerTwins(doc)) {
@@ -124,17 +124,19 @@ export async function mitPersonenAmTwin(markdown: string, args: {
  * ein Neuschreiben koennte YAML verlieren, das unser Parser nicht kennt. Die
  * Zeilen selbst schreibt der eine Serializer (frontmatter-single-serializer).
  */
-export function mitUrheberImMarkdown(text: string, urheber: Urheber): string {
+export function mitUrheberImMarkdown(roh: string, urheber: Urheber): string {
+  // Ohne BOM am Anfang: Sonst haelt der Parser den Kopf fuer Text, und die Adressen gingen mit ihm in die Galerie.
+  const text = roh.replace(/^\uFEFF/, '')
   const vorhanden = leseUrheberFelder(parseFrontmatter(text).meta)
   if (vorhanden[ERSTELLT_VON] || !urheber.erstelltVon) return text
   const block = createMarkdownWithFrontmatter('', felderDesUrhebers(urheber))
-  const kopf = /^\uFEFF?---\r?\n/.exec(text)
+  const kopf = /^---\r?\n/.exec(text)
   // Nur ein geschlossener Block ist Frontmatter; eine Trennlinie am Anfang ist keiner.
   if (kopf && /\r?\n---\s*(\r?\n|$)/.test(text.slice(kopf[0].length - 1))) {
     const zeilen = block.replace(/^---\n/, '').replace(/---\n$/, '')
     return kopf[0] + zeilen + text.slice(kopf[0].length)
   }
-  return block + text.replace(/^\uFEFF/, '')
+  return block + text
 }
 
 /** Gilt die Regel oben fuer diese Datei? (Markdown, nicht in der technischen Ablage.) */

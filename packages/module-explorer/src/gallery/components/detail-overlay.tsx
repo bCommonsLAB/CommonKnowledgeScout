@@ -29,6 +29,7 @@ import { DetailBody } from './detail-overlay/detail-body'
 import { DetailKopf } from './detail-overlay/detail-kopf'
 import { useSeitenSprung } from './detail-overlay/seiten-sprung'
 import { useBewertung } from './detail-overlay/use-bewertung'
+import { StueckPersonenZeile } from './stueck-personen'
 import { useDocMeta } from './detail-overlay/use-doc-meta'
 import type { DetailOverlayProps, DetailRenderer, DetailRenderProps } from './detail-overlay/types'
 
@@ -108,6 +109,10 @@ export function DetailOverlay(props: DetailOverlayProps) {
           bewertung={bewertung}
           onScrollToComments={scrollToComments}
         />
+        {/* Welle Z1: nur Mitglieder; Besucher sehen hier nichts. */}
+        {fileId && (
+          <StueckPersonenZeile libraryId={libraryId} fileId={fileId} fileName={props.doc?.fileName} className='shrink-0 border-b px-4 py-1.5 text-xs text-muted-foreground sm:px-6' />
+        )}
 
         {/* Radix legt unter dem Viewport ein display:table-Element an, das sich
             an der Max-Content-Breite des Inhalts ausrichtet. Auf schmalen

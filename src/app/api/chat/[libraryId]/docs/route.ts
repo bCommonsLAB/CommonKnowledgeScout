@@ -1,4 +1,5 @@
 import { auth, currentUser } from '@/lib/auth/server'
+import { darfGruppieren } from '@/lib/documents/gruppier-felder'
 import { NextRequest, NextResponse } from 'next/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { buildFilterFromQuery } from '@/lib/chat/dynamic-facets'
@@ -153,6 +154,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
       groupByParam !== 'none' &&
       typeof groupOffsetParam === 'string' &&
       typeof groupsLimitParam === 'string'
+    if (useGrouped && !darfGruppieren(groupByParam, defs, ctx.library.config?.chat?.gallery?.groupByField)) {
+      return NextResponse.json({ error: `Nach „${groupByParam}" kann nicht gruppiert werden.` }, { status: 400 })
+    }
     const groupOffset = useGrouped ? Math.max(0, parseInt(groupOffsetParam, 10) || 0) : 0
     const groupsLimit = useGrouped ? Math.min(50, Math.max(1, parseInt(groupsLimitParam, 10) || 5)) : 5
 

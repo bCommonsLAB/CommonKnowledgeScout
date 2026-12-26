@@ -53,6 +53,7 @@ export {
   chatReferencesAtom,
   useGalleryData,
   useLibraryRole,
+  StueckPersonenZeile,
   readGalleryMode,
   nextParamsForMode,
   normalizeGalleryCardDensity,

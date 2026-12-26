@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ks/ui'
+import { StueckPersonenZeile } from '@ks/module-explorer/react'
 import { AlertCircle, ExternalLink, RefreshCw } from "lucide-react";
 // Nach Phase 2d werden MarkdownPreview, Tabs, FileText, Sparkles, Upload,
 // extractFrontmatter, ArtifactInfoPanel, IngestionDataProvider,
@@ -1021,7 +1022,7 @@ export function FilePreview({
   const activeLibraryId = useActiveLibraryId();
   const selectedFileFromAtom = useAtomValue(selectedFileAtom);
   const shadowTwinStates = useAtomValue(shadowTwinStateAtom)
-  const [, setShadowTwinAnalysisTrigger] = useAtom(shadowTwinAnalysisTriggerAtom)
+  const [shadowTwinAnalysisTrigger, setShadowTwinAnalysisTrigger] = useAtom(shadowTwinAnalysisTriggerAtom)
   
   // Verwende explizite file prop oder fallback zum selectedFileAtom
   const displayFile = file || selectedFileFromAtom;
@@ -1218,6 +1219,14 @@ export function FilePreview({
         <div className="min-w-0">
           <div className="truncate text-xs text-muted-foreground">Vorschau</div>
           <div className="truncate text-sm font-medium">{displayFile.metadata.name}</div>
+          {activeLibraryId && displayFile.type === 'file' ? (
+            <StueckPersonenZeile
+              libraryId={activeLibraryId}
+              fileId={displayFile.id}
+              fileName={displayFile.metadata.name}
+              stand={shadowTwinAnalysisTrigger}
+            />
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
           <TooltipProvider>

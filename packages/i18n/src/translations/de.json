@@ -1351,5 +1351,13 @@
   "original": {
     "openOriginal": "Original öffnen",
     "source": "Fundstelle"
+  },
+  "stueck": {
+    "hochgeladenVon": "Hochgeladen von {name}",
+    "aufbereitetVon": "Aufbereitet von {name}",
+    "nochNicht": "noch nicht aufbereitet",
+    "unbekannt": "nicht bekannt",
+    "ohneName": "Person ohne hinterlegten Namen",
+    "ladefehler": "Wer die Datei hochgeladen hat, konnte nicht geladen werden."
   }
 }

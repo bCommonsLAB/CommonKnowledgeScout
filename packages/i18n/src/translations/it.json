@@ -1304,5 +1304,13 @@
   "original": {
     "openOriginal": "Apri originale",
     "source": "Fonte"
+  },
+  "stueck": {
+    "hochgeladenVon": "Caricato da {name}",
+    "aufbereitetVon": "Elaborato da {name}",
+    "nochNicht": "non ancora elaborato",
+    "unbekannt": "non noto",
+    "ohneName": "persona senza nome registrato",
+    "ladefehler": "Impossibile caricare chi ha caricato il file."
   }
 }
