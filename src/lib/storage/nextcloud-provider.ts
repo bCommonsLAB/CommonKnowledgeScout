@@ -24,8 +24,9 @@ import 'server-only'
 import { createClient, type WebDAVClient, type FileStat, type ResponseDataDetailed } from 'webdav'
 import { StorageProvider, StorageItem, StorageValidationResult } from './types'
 import type { StorageUpdateOptions, StorageUpdateResult, StorageVersioning } from './types'
-import type { StorageCapabilities, StorageCapabilityInfo } from './types'
+import type { StorageCapabilities, StorageCapabilityInfo, StorageZugriffe, ZugriffeErgebnis } from './types'
 import { StorageVersionConflictError } from './types'
+import { liesNextcloudZugriffe } from './nextcloud/zugriffe'
 import { pfadAusKennung, pruefeEintragsname, pruefeNichtWurzel, pruefeRelativenPfad } from './library-grenze'
 
 /**
@@ -190,7 +191,7 @@ async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
   throw lastError
 }
 
-export class NextcloudProvider implements StorageProvider, StorageVersioning, StorageCapabilities {
+export class NextcloudProvider implements StorageProvider, StorageVersioning, StorageCapabilities, StorageZugriffe {
   name = 'Nextcloud (WebDAV)'
   id: string
   private client: WebDAVClient
@@ -200,6 +201,8 @@ export class NextcloudProvider implements StorageProvider, StorageVersioning, St
   private webdavUrlForLogs: string
   /** Benutzername fuer gezielte URL-Hinweise bei Konfigurationsfehlern. */
   private usernameForLogs: string
+  /** Fuer wen der Library-Ordner freigegeben ist (`nextcloud/zugriffe.ts`). */
+  readonly liesZugriffe: () => Promise<ZugriffeErgebnis>
 
   /**
    * @param webdavUrl  Vollstaendige WebDAV-URL (z.B. https://cloud.example.com/remote.php/dav/files/user)
@@ -224,6 +227,7 @@ export class NextcloudProvider implements StorageProvider, StorageVersioning, St
       username,
       password,
     })
+    this.liesZugriffe = () => liesNextcloudZugriffe({ webdavUrl: normalizedWebdavUrl, username, password, basePath: this.basePath })
   }
 
   private throwRootConfigHintIfNeeded(error: unknown, operation: string): never {

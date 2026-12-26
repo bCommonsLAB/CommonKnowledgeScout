@@ -23,7 +23,8 @@
 
 import { StorageProvider, StorageItem, StorageValidationResult, StorageError, StorageItemMetadata, SPEICHER_NICHT_VERBUNDEN } from './types';
 import type { StorageUpdateOptions, StorageUpdateResult, StorageVersioning } from './types';
-import type { StorageCapabilities, StorageCapabilityInfo } from './types';
+import type { StorageCapabilities, StorageCapabilityInfo, StorageZugriffe, ZugriffeErgebnis } from './types';
+import { liesOneDriveZugriffe } from './onedrive/zugriffe';
 import { StorageVersionConflictError } from './types';
 import { ClientLibrary } from '@/types/library';
 import { FileLogger } from '@/lib/debug/logger';
@@ -105,7 +106,7 @@ function normalizeEtag(etag: string): string {
  * OneDrive Provider
  * Implementiert die StorageProvider-Schnittstelle für Microsoft OneDrive
  */
-export class OneDriveProvider implements StorageProvider, StorageVersioning, StorageCapabilities {
+export class OneDriveProvider implements StorageProvider, StorageVersioning, StorageCapabilities, StorageZugriffe {
   private library: ClientLibrary;
   private baseUrl: string;
   private userEmail: string | null = null;
@@ -1768,6 +1769,14 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       version: normalizeEtag(updated.eTag),
       ...(updated.id === itemId ? {} : { idChanged: { from: itemId, to: updated.id } }),
     };
+  }
+
+  /** Fuer wen der Library-Ordner freigegeben ist (`onedrive/zugriffe.ts`); legt nie einen Ordner an. */
+  async liesZugriffe(): Promise<ZugriffeErgebnis> {
+    return liesOneDriveZugriffe(this.normalizeBasePath(this.library.path), async (url) => {
+      const accessToken = await this.ensureAccessToken();
+      return this.fetchWithRetry(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+    });
   }
 
   /** Selbstauskunft (Welle ST4) — siehe `storage-capabilities.ts`. */

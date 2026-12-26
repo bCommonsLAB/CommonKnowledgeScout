@@ -25,7 +25,7 @@
 import 'server-only'
 import { StorageProvider, StorageItem, StorageValidationResult, StorageError } from './types';
 import type { StorageUpdateOptions, StorageUpdateResult, StorageVersioning } from './types';
-import type { StorageCapabilities, StorageCapabilityInfo } from './types';
+import type { StorageCapabilities, StorageCapabilityInfo, StorageZugriffe, ZugriffeErgebnis } from './types';
 import { StorageVersionConflictError } from './types';
 import * as fs from 'fs/promises';
 import { Stats } from 'fs';
@@ -52,7 +52,7 @@ function fileVersion(stats: Stats): string {
   return `${stats.mtimeMs}-${stats.size}`;
 }
 
-export class FileSystemProvider implements StorageProvider, StorageVersioning, StorageCapabilities {
+export class FileSystemProvider implements StorageProvider, StorageVersioning, StorageCapabilities, StorageZugriffe {
   name = 'Local FileSystem';
   id = 'filesystem';
   private basePath: string;
@@ -262,6 +262,11 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
     // Hole die neuen Stats und generiere das aktualisierte StorageItem
     const stats = await fs.stat(targetPath);
     return this.statsToStorageItem(targetPath, stats);
+  }
+
+  /** Wer den Rechner benutzt, steht in keiner Freigabe: nichts zu pruefen. */
+  async liesZugriffe(): Promise<ZugriffeErgebnis> {
+    return { art: 'nicht_moeglich', speicher: 'rechner', grund: 'rechner' };
   }
 
   /**
