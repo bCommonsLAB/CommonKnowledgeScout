@@ -1334,6 +1334,66 @@
       "zurueckgezogen": "tolto dalla galleria",
       "verschoben": "spostato o rinominato",
       "geloescht": "eliminato"
+    },
+    "person": {
+      "eingeladen": "{person} ha invitato {wen}",
+      "beigetreten": "{wen} partecipa"
     }
+  },
+  "einladung": {
+    "knopf": "Invita una persona",
+    "titel": "Invita una persona",
+    "einleitung": "L'invito parte subito per e-mail.",
+    "email": "Indirizzo e-mail",
+    "name": "Nome (aiuta gli altri a capire di chi si tratta)",
+    "rolle": "Invita come",
+    "nachricht": "Perché invito? (facoltativo)",
+    "nachrichtHinweis": "Lo leggono la persona invitata e tutti coloro che vengono informati.",
+    "kreisTitel": "Queste persone vengono informate e possono sollevare obiezioni",
+    "kreisSatz": "Non si attende alcun consenso. L'invito parte subito. Se prevedi un conflitto, parlane prima con chi è coinvolto.",
+    "kreisLeer": "Oltre a te non c'è ancora nessuno. Nessuno viene informato.",
+    "alleZeigen": "Mostra tutti e {anzahl}",
+    "wenigerZeigen": "Mostra meno",
+    "laedt": "Verifica di chi viene informato …",
+    "ladefehler": "Non è stato possibile stabilire chi verrebbe informato. L'invito ora non può partire.",
+    "nochmal": "Riprova",
+    "abbrechen": "Annulla",
+    "senden": "Invia invito",
+    "sendet": "Invio in corso …",
+    "fehler": "L'invito non è partito.",
+    "gesendet": "Invito inviato",
+    "informiert": "{anzahl} persone sono state informate.",
+    "informiertEine": "Una persona è stata informata.",
+    "informiertKeine": "Non c'era nessuno da informare.",
+    "mailFehlt": "L'invito è stato creato, ma l'e-mail alla persona invitata non è partita.",
+    "nichtErreicht": "{anzahl} di loro non sono state raggiunte per e-mail.",
+    "rollen": {
+      "reader": "Ospite",
+      "co-creator": "Co-creator",
+      "contributor": "Collaborazione",
+      "moderator": "Moderazione",
+      "owner": "Owner"
+    },
+    "darf": {
+      "reader": "Può leggere, fare domande e commentare.",
+      "co-creator": "Collabora pienamente. Può anche modificare ed eliminare i file altrui.",
+      "contributor": "Può proporre contributi, ma non pubblicarli.",
+      "moderator": "Decide sulle richieste di accesso e invita ospiti."
+    },
+    "einwand": {
+      "titel": "Solleva un'obiezione",
+      "worum": "{von} ha invitato {wen} in «{library}».",
+      "rolle": "Ruolo: {rolle}.",
+      "nachricht": "Messaggio di {von}",
+      "frage": "Che cosa c'è di contrario?",
+      "hinweis": "La tua motivazione va a chi ha invitato e all'owner. Da sola non blocca nulla.",
+      "senden": "Invia obiezione",
+      "danke": "La tua obiezione è stata registrata.",
+      "mailFehlt": "La tua obiezione è stata registrata, ma l'e-mail non è partita. Parla direttamente con chi ha invitato.",
+      "schon": "Hai già sollevato la tua obiezione.",
+      "linkFehlt": "Questo link è incompleto.",
+      "titelListe": "Obiezione di {von}"
+    },
+    "ohneNamen": "Persona senza nome"
   }
 }

@@ -1381,6 +1381,66 @@
       "zurueckgezogen": "aus der Galerie genommen",
       "verschoben": "verschoben oder umbenannt",
       "geloescht": "gelöscht"
+    },
+    "person": {
+      "eingeladen": "{person} hat {wen} eingeladen",
+      "beigetreten": "{wen} ist dabei"
     }
+  },
+  "einladung": {
+    "knopf": "Person einladen",
+    "titel": "Person einladen",
+    "einleitung": "Die Einladung geht sofort per E-Mail hinaus.",
+    "email": "E-Mail-Adresse",
+    "name": "Name (hilft den anderen zu wissen, um wen es geht)",
+    "rolle": "Einladen als",
+    "nachricht": "Warum lade ich ein? (freiwillig)",
+    "nachrichtHinweis": "Das lesen die eingeladene Person und alle, die informiert werden.",
+    "kreisTitel": "Diese Personen werden informiert und können Einwände äußern",
+    "kreisSatz": "Auf Zustimmung wird nicht gewartet. Die Einladung geht sofort hinaus. Siehst du einen Konflikt kommen, sprich vorher mit den Betroffenen.",
+    "kreisLeer": "Außer dir gehört noch niemand zum Kreis. Es wird niemand informiert.",
+    "alleZeigen": "Alle {anzahl} zeigen",
+    "wenigerZeigen": "Weniger zeigen",
+    "laedt": "Es wird nachgesehen, wer informiert wird …",
+    "ladefehler": "Es ließ sich nicht feststellen, wer informiert wird. Darum kann die Einladung jetzt nicht hinausgehen.",
+    "nochmal": "Noch einmal versuchen",
+    "abbrechen": "Abbrechen",
+    "senden": "Einladung senden",
+    "sendet": "Wird gesendet …",
+    "fehler": "Die Einladung ging nicht hinaus.",
+    "gesendet": "Einladung verschickt",
+    "informiert": "{anzahl} Personen wurden informiert.",
+    "informiertEine": "Eine Person wurde informiert.",
+    "informiertKeine": "Es gab niemanden zu informieren.",
+    "mailFehlt": "Die Einladung ist angelegt, aber die E-Mail an die eingeladene Person ging nicht hinaus.",
+    "nichtErreicht": "{anzahl} davon konnten nicht per E-Mail erreicht werden.",
+    "rollen": {
+      "reader": "Gast",
+      "co-creator": "Co-Creator",
+      "contributor": "Mitwirkende Person",
+      "moderator": "Moderation",
+      "owner": "Owner"
+    },
+    "darf": {
+      "reader": "Darf lesen, Fragen stellen und kommentieren.",
+      "co-creator": "Arbeitet voll mit. Darf auch Dateien anderer ändern und löschen.",
+      "contributor": "Darf Beiträge einreichen, aber nichts selbst veröffentlichen.",
+      "moderator": "Entscheidet über Zugriffsanfragen und lädt Gäste ein."
+    },
+    "einwand": {
+      "titel": "Einwand äußern",
+      "worum": "{von} hat {wen} zu „{library}“ eingeladen.",
+      "rolle": "Rolle: {rolle}.",
+      "nachricht": "Nachricht von {von}",
+      "frage": "Was spricht dagegen?",
+      "hinweis": "Deine Begründung geht an die einladende Person und den Owner. Sie sperrt nichts von selbst.",
+      "senden": "Einwand senden",
+      "danke": "Dein Einwand ist festgehalten.",
+      "mailFehlt": "Dein Einwand ist festgehalten, aber die E-Mail dazu ging nicht hinaus. Bitte sprich die einladende Person selbst an.",
+      "schon": "Du hast deinen Einwand schon geäußert.",
+      "linkFehlt": "Dieser Link ist unvollständig.",
+      "titelListe": "Einwand von {von}"
+    },
+    "ohneNamen": "Person ohne Namen"
   }
 }
