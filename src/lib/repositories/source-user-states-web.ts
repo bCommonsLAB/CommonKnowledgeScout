@@ -14,7 +14,7 @@
 import 'server-only'
 import type { SourceUserStateValue } from '@/types/source-user-state'
 import type { WebInstanzOrt } from '@/lib/db/umsetzung'
-import { alsErledigt, alsListe, fernLesen, fernSchreiben } from '@/lib/verbindung/fern-lesen'
+import { alsErledigt, alsListe, fernLesen, fernSchreiben, nurAnDerWebInstanz } from '@/lib/verbindung/fern-lesen'
 import type { SternZeile, SterneSpeicher } from './source-user-states-speicher'
 
 function gleicheLibrary(ort: WebInstanzOrt, libraryId: string): void {
@@ -47,5 +47,7 @@ export function webSterne(ort: WebInstanzOrt): SterneSpeicher {
       gleicheLibrary(ort, libraryId)
       return alsListe<string>(await fernLesen(ort, 'sterne.mitMindestens', { k }), 'sterne.mitMindestens')
     },
+    anzahlZuQuellen: async () => nurAnDerWebInstanz('Sterne einer Quelle entfernen'),
+    loescheZuQuellen: async () => nurAnDerWebInstanz('Sterne einer Quelle entfernen'),
   }
 }

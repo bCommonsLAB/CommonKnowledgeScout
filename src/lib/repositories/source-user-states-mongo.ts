@@ -101,6 +101,12 @@ export function mongoSterne(): SterneSpeicher {
         .toArray();
       return rows.map((r) => r._id).filter((id): id is string => typeof id === 'string' && id.length > 0);
     },
+    async anzahlZuQuellen(libraryId, fileIds) {
+      return (await getStatesCollection()).countDocuments({ libraryId, fileId: { $in: fileIds } });
+    },
+    async loescheZuQuellen(libraryId, fileIds) {
+      return (await (await getStatesCollection()).deleteMany({ libraryId, fileId: { $in: fileIds } })).deletedCount;
+    },
   };
 }
 

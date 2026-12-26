@@ -59,5 +59,11 @@ export function sqlSterne(db: Datenbank): SterneSpeicher {
         .having(gte(count(), k))
       return zeilen.map((z) => z.fileId).filter((id) => id.length > 0)
     },
+    async anzahlZuQuellen(libraryId, fileIds) {
+      return db.$count(t, and(eq(t.libraryId, libraryId), inArray(t.fileId, fileIds)))
+    },
+    async loescheZuQuellen(libraryId, fileIds) {
+      return (await db.delete(t).where(and(eq(t.libraryId, libraryId), inArray(t.fileId, fileIds))).returning({ fileId: t.fileId })).length
+    },
   }
 }

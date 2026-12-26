@@ -7,7 +7,7 @@
  * - Filter: `null` trifft fehlende Felder, `$and`, `$regex` als Text mit `$options`
  *   (`mongo-attrappe-p3-filter.ts`).
  * - `find`/`findOne` mit `sort`, `limit`, Projektion auf Punkt-Pfade; `updateMany`.
- * - Updates `$addToSet`, `$push` mit `$each`/`$position`.
+ * - `replaceOne`. Updates `$addToSet`, `$push` mit `$each`/`$position`.
  * - `insertOne` vergibt eine ObjectId wie der Treiber (`insertedId`).
  * - Aggregation mit `$sort`, `$group` (`$first`, `$sum`, `$ifNull`, `$size`),
  *   `$count`, auch als asynchroner Durchlauf (`for await`).
@@ -107,6 +107,11 @@ proto.findOneAndUpdate = async function (this: Basis, filter: Filter, update: Do
   if (!doc) return null
   const neu = await basisFindOneAndUpdate.call(this, { _id: doc._id }, update)
   return neu ? mitObjectId(neu) : null
+}
+proto.replaceOne = async function (this: Basis, filter: Filter, neu: Doc) {
+  const [doc] = treffer(this, filter)
+  if (doc) this.docs[this.docs.indexOf(doc)] = { ...structuredClone(neu), _id: doc._id }
+  return { matchedCount: doc ? 1 : 0, modifiedCount: doc ? 1 : 0 }
 }
 proto.deleteOne = async function (this: Basis, filter: Filter) {
   const [doc] = treffer(this, filter)

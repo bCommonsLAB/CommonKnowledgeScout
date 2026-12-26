@@ -35,4 +35,8 @@ export interface KommentareSpeicher {
   aendern(commentId: string, body: string, editedAt: Date, revision: SourceCommentRevision): Promise<SourceComment | null>
   /** Markiert als geloescht. null, wenn es den Kommentar nicht mehr gibt. */
   alsGeloeschtMarkieren(commentId: string, deletedAt: Date, deletedBy: string): Promise<SourceComment | null>
+  /** Alle Kommentare zu den Quellen, auch als geloescht markierte (sie tragen ihren Text weiter). */
+  anzahlZuQuellen(libraryId: string, fileIds: string[]): Promise<number>
+  /** Entfernt sie samt frueheren Fassungen; nur mit der Quelle (shadow-twin-contracts §10). */
+  loescheZuQuellen(libraryId: string, fileIds: string[]): Promise<number>
 }

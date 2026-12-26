@@ -48,7 +48,8 @@ export class SourceCommentNotFoundError extends Error {
   }
 }
 
-function kommentare(): Promise<KommentareSpeicher> {
+/** Speicher ohne Rechtepruefung; ausserhalb der Fassade nur fuer das Loeschen der Quelle. */
+export function kommentare(): Promise<KommentareSpeicher> {
   return waehleUmsetzung({ mongodb: mongoKommentare, postgres: sqlKommentare });
 }
 

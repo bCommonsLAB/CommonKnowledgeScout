@@ -123,6 +123,12 @@ export function mongoKommentare(): KommentareSpeicher {
       );
       return updated ? toPublic(updated) : null;
     },
+    async anzahlZuQuellen(libraryId, fileIds) {
+      return (await getCommentsCollection()).countDocuments({ libraryId, fileId: { $in: fileIds } });
+    },
+    async loescheZuQuellen(libraryId, fileIds) {
+      return (await (await getCommentsCollection()).deleteMany({ libraryId, fileId: { $in: fileIds } })).deletedCount;
+    },
   };
 }
 

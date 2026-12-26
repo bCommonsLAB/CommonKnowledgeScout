@@ -11,6 +11,7 @@ import type { Collection, Filter } from 'mongodb'
 import type { QueryLog } from '@/types/query-log'
 import type { StoryTopicsData } from '@/types/story-topics'
 import type { FragenLogGruppe } from '@/lib/db/queries-verwaltung'
+import { verbrauchsRest, type FragenBezug } from './queries-quellen'
 import type { FragenSpeicher } from './queries-speicher'
 
 /** `null` matcht fehlend UND null — das Feld fehlt an allen Einträgen vor dieser Welle. */
@@ -28,11 +29,37 @@ const MIT_ANTWORT: Filter<QueryLog> = {
   ],
 }
 
+/** Mit einer Quelle geloeschte Eintraege (nur noch Verbrauchszahlen) liest und aendert niemand. */
+export const NICHT_ENTFERNT: Filter<QueryLog> = { nurVerbrauch: { $ne: true } }
+
+const BEZUGS_FELDER = {
+  _id: 0, queryId: 1, 'references.fileId': 1, 'sources.id': 1, 'retrieval.results.id': 1, 'retrieval.results.metadata.fileId': 1,
+  'retrieval.cachedQueryId': 1, 'facetsSelected.fileId': 1, 'cacheParams.facetsSelected.fileId': 1,
+} as const
+const REST_FELDER = {
+  _id: 0, queryId: 1, createdAt: 1, userEmail: 1, sessionId: 1, status: 1, 'tokenUsage.totalTokens': 1, 'tokenUsage.cost': 1,
+  'retrieval.cacheFound': 1, 'prompt.model': 1, 'cacheParams.llmModel': 1, 'cacheParams.queryType': 1, queryType: 1,
+} as const
+
+const texte = (werte: unknown[]) => werte.flat().filter((w): w is string => typeof w === 'string' && w !== '')
+function alsBezug(log: Partial<QueryLog> & { queryId: string }): FragenBezug {
+  const schritte = log.retrieval ?? []
+  const treffer = schritte.flatMap((s) => s.results ?? [])
+  return {
+    queryId: log.queryId,
+    kennungen: texte([
+      ...(log.references ?? []).map((r) => r.fileId), ...(log.sources ?? []).map((s) => s.id),
+      ...treffer.flatMap((t) => [t.id, t.metadata?.fileId]), log.facetsSelected?.fileId, log.cacheParams?.facetsSelected?.fileId,
+    ]),
+    uebernommenVon: texte(schritte.map((s) => s.cachedQueryId)),
+  }
+}
+
 function regexSicher(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-type Verwaltung = Pick<FragenSpeicher, 'gruppen' | 'gueltigeAntworten' | 'verwerfen' | 'eintragOhneErsteller'>
+type Verwaltung = Pick<FragenSpeicher, 'gruppen' | 'gueltigeAntworten' | 'verwerfen' | 'eintragOhneErsteller' | 'bezuege' | 'entfernenBisAufVerbrauch'>
 
 export function mongoFragenVerwaltung(sammlung: () => Promise<Collection<QueryLog>>): Verwaltung {
   return {
@@ -99,8 +126,24 @@ export function mongoFragenVerwaltung(sammlung: () => Promise<Collection<QueryLo
     },
     async eintragOhneErsteller(libraryId, queryId) {
       const col = await sammlung()
-      const log = await col.findOne({ queryId, libraryId }, { projection: { _id: 0, userEmail: 0, sessionId: 0 } })
+      const log = await col.findOne({ queryId, libraryId, ...NICHT_ENTFERNT }, { projection: { _id: 0, userEmail: 0, sessionId: 0 } })
       return log ?? null
+    },
+    async bezuege(libraryId) {
+      const col = await sammlung()
+      const rows = await col.find({ libraryId, ...NICHT_ENTFERNT }, { projection: BEZUGS_FELDER }).toArray()
+      return rows.map((r) => alsBezug(r))
+    },
+    async entfernenBisAufVerbrauch(libraryId, queryIds) {
+      const col = await sammlung()
+      const logs = await col.find({ libraryId, queryId: { $in: queryIds }, ...NICHT_ENTFERNT }, { projection: REST_FELDER }).toArray()
+      for (const { queryId, createdAt, userEmail, sessionId, status, ...log } of logs) {
+        const wo = { libraryId, queryId }
+        if (status !== 'ok') { await col.deleteOne(wo); continue }
+        const wer = { ...(userEmail ? { userEmail } : {}), ...(sessionId ? { sessionId } : {}) }
+        await col.replaceOne(wo, { queryId, libraryId, createdAt, ...wer, status, question: '', ...verbrauchsRest(log) } as QueryLog)
+      }
+      return logs.length
     },
   }
 }
