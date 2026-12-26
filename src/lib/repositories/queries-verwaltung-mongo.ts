@@ -34,7 +34,7 @@ export const NICHT_ENTFERNT: Filter<QueryLog> = { nurVerbrauch: { $ne: true } }
 
 const BEZUGS_FELDER = {
   _id: 0, queryId: 1, 'references.fileId': 1, 'sources.id': 1, 'retrieval.results.id': 1, 'retrieval.results.metadata.fileId': 1,
-  'retrieval.cachedQueryId': 1, 'facetsSelected.fileId': 1, 'cacheParams.facetsSelected.fileId': 1,
+  'retrieval.cachedQueryId': 1, chatId: 1, createdAt: 1, 'facetsSelected.fileId': 1, 'cacheParams.facetsSelected.fileId': 1,
 } as const
 const REST_FELDER = {
   _id: 0, queryId: 1, createdAt: 1, userEmail: 1, sessionId: 1, status: 1, 'tokenUsage.totalTokens': 1, 'tokenUsage.cost': 1,
@@ -42,7 +42,7 @@ const REST_FELDER = {
 } as const
 
 const texte = (werte: unknown[]) => werte.flat().filter((w): w is string => typeof w === 'string' && w !== '')
-function alsBezug(log: Partial<QueryLog> & { queryId: string }): FragenBezug {
+function alsBezug(log: Partial<QueryLog> & Pick<QueryLog, 'queryId' | 'createdAt'>): FragenBezug {
   const schritte = log.retrieval ?? []
   const treffer = schritte.flatMap((s) => s.results ?? [])
   return {
@@ -52,6 +52,8 @@ function alsBezug(log: Partial<QueryLog> & { queryId: string }): FragenBezug {
       ...treffer.flatMap((t) => [t.id, t.metadata?.fileId]), log.facetsSelected?.fileId, log.cacheParams?.facetsSelected?.fileId,
     ]),
     uebernommenVon: texte(schritte.map((s) => s.cachedQueryId)),
+    ...(log.chatId ? { chatId: log.chatId } : {}),
+    zeit: new Date(log.createdAt),
   }
 }
 

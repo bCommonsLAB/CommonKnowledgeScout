@@ -11,7 +11,7 @@ vi.mock('@/lib/chat/loader', () => ({ loadLibraryChatContext: async () => null }
 import '../db/mongo-attrappe-p3'
 
 import { fragenSpeicher } from '@/lib/db/queries-repo'
-import { fragenMitQuellen } from '@/lib/repositories/queries-quellen'
+import { folgeFragen, fragenMitQuellen } from '@/lib/repositories/queries-quellen'
 import { createComment, kommentare, softDeleteComment } from '@/lib/repositories/source-comments-repo'
 import { setState, sterneSpeicher } from '@/lib/repositories/source-user-states-repo'
 import type { QueryLog } from '@/types/query-log'
@@ -41,6 +41,21 @@ describe.each(vertragsTreiber(['queries', 'source_comments', 'source_user_states
     await s.anlegen(log('fremd', { references: [{ number: 1, fileId: 'q10' }], sources: [{ id: 'q1x-1' }, { id: 'q1-anhang-1' }] }))
     expect(await treffer(['q1'])).toEqual(['beleg', 'dokument', 'kapitel', 'kopie', 'kopie2', 'quelle'])
     expect(await treffer(['q1'], 'lib-2')).toEqual([])
+  })
+
+  it('Folgeantworten: nur nach dem Treffer im selben Chat, auch ueber den Antwort-Speicher; nie ohne Chat', async () => {
+    const s = await fragenSpeicher()
+    const um = (minute: number) => new Date(ZEIT.getTime() + minute * 60_000)
+    await s.anlegen(log('davor', { createdAt: um(-1) }))
+    await s.anlegen(log('treffer', { references: [{ number: 1, fileId: 'q1' }] }))
+    await s.anlegen(log('danach', { createdAt: um(1) }))
+    await s.anlegen(log('kopie', { chatId: 'c2', createdAt: um(2), retrieval: [{ stage: 'cache', cachedQueryId: 'danach' }] }))
+    await s.anlegen(log('nach-kopie', { chatId: 'c2', createdAt: um(3) }))
+    await s.anlegen(log('anderer-chat', { chatId: 'c3', createdAt: um(3) }))
+    await s.anlegen(log('ohne-chat', { chatId: undefined, createdAt: um(3) }))
+    const bezuege = await s.bezuege('lib-1')
+    expect(folgeFragen(bezuege, fragenMitQuellen(bezuege, ['q1'])).sort()).toEqual(['danach', 'kopie', 'nach-kopie'])
+    expect(folgeFragen(bezuege, [])).toEqual([])
   })
 
   it('entfernt den ganzen Eintrag, der Verbrauch bleibt gleich; andere Libraries und Fragen bleiben', async () => {

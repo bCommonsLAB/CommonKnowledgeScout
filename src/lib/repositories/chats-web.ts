@@ -17,6 +17,10 @@ function gleicheLibrary(ort: WebInstanzOrt, libraryId: string): void {
   if (libraryId !== ort.libraryId) throw new Error(`Chats der Library ${libraryId} über den Ort von ${ort.libraryId} gelesen.`)
 }
 
+function nurAnDerWebInstanz(): never {
+  throw new Error('Titel fremder Chats prüft und entfernt nur die Web-Instanz selbst.')
+}
+
 export function webChats(ort: WebInstanzOrt): ChatsSpeicher {
   return {
     async anlegen(chat) {
@@ -39,5 +43,7 @@ export function webChats(ort: WebInstanzOrt): ChatsSpeicher {
       alsErledigt(roh, 'chats.loeschen')
       return (roh as { geloescht?: unknown }).geloescht === true
     },
+    anzahlMitTitel: async () => nurAnDerWebInstanz(),
+    titelEntfernen: async () => nurAnDerWebInstanz(),
   }
 }

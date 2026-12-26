@@ -10,23 +10,29 @@
  * @module quelle-loeschen
  */
 import 'server-only'
+import { chatsSpeicher } from '@/lib/db/chats-repo'
 import { fragenSpeicher } from '@/lib/db/queries-repo'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
-import { fragenMitQuellen } from '@/lib/repositories/queries-quellen'
+import { folgeFragen, fragenMitQuellen } from '@/lib/repositories/queries-quellen'
 import {
   beziehungenZuQuellen, berichteMitStand, entferneErfassungen, erfassungenZuQuellen, protokollTexteZuQuellen, type SpurAblage,
 } from '@/lib/repositories/quellen-spuren-repo'
 import { kommentare } from '@/lib/repositories/source-comments-repo'
 import { sterneSpeicher } from '@/lib/repositories/source-user-states-repo'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { sitzungen } from '@/lib/repositories/wizard-session-repo'
+import { findeAuftraegeZuQuellen } from '@/lib/repositories/external-jobs-wartung-repo'
 import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { getInboxProvider } from '@/lib/storage/inbox/inbox-provider-entry'
 import type { Library } from '@/types/library'
 import { istNichtGefunden } from './nicht-gefunden'
 import { SPUR_ARTEN, spurenListe, spurName, type SpurArt, type SpurenZahl, type SpurUngeprueft } from './spuren-arten'
+import { durchlaeufeZuQuellen } from './durchlaeufe'
 import { grundAus } from './spuren-entfernen'
 
 const STAPEL = 200
+/** Diese Arten sind nur ueber die Antworten auffindbar und gehen deshalb vor ihnen weg. */
+const ZUERST: readonly SpurArt[] = ['chattitel', 'folgeantworten']
 
 export interface GefundeneSpuren {
   /** Nur Arten, zu denen es etwas gibt. */
@@ -59,11 +65,31 @@ export async function ermittleWeitereSpuren(args: { library: Library; userEmail:
   const hinweise: string[] = []
   const ort = await waehleUmsetzung<Ort>({ mongodb: () => 'mongodb', postgres: () => 'postgres', webInstanz: () => 'web-instanz' }, { libraryId })
 
+  let gelesen: Promise<{ direkt: string[]; folgen: string[]; chatIds: string[] }> | undefined
+  const gespraeche = () => (gelesen ??= (async () => {
+    const bezuege = await (await fragenSpeicher({ libraryId })).bezuege(libraryId)
+    const direkt = fragenMitQuellen(bezuege, sourceIds)
+    const folgen = folgeFragen(bezuege, direkt)
+    const alle = new Set([...direkt, ...folgen])
+    return { direkt, folgen, chatIds: [...new Set(bezuege.flatMap((b) => (b.chatId && alle.has(b.queryId) ? [b.chatId] : [])))] }
+  })())
+  const fragenAblage = (ids: string[]): SpurAblage => ({
+    anzahl: async () => ids.length, entferne: async () => (await fragenSpeicher({ libraryId })).entfernenBisAufVerbrauch(libraryId, ids),
+  })
+
   const ermittler: Record<SpurArt, () => Promise<SpurAblage>> = {
-    async antworten() {
-      const speicher = await fragenSpeicher({ libraryId })
-      const ids = fragenMitQuellen(await speicher.bezuege(libraryId), sourceIds)
-      return { anzahl: async () => ids.length, entferne: () => speicher.entfernenBisAufVerbrauch(libraryId, ids) }
+    antworten: async () => fragenAblage((await gespraeche()).direkt),
+    folgeantworten: async () => fragenAblage((await gespraeche()).folgen),
+    async chattitel() {
+      const { chatIds } = await gespraeche()
+      const speicher = await chatsSpeicher(libraryId)
+      return { anzahl: async () => (chatIds.length === 0 ? 0 : speicher.anzahlMitTitel(libraryId, chatIds)), entferne: () => speicher.titelEntfernen(libraryId, chatIds) }
+    },
+    async durchlaeufe() {
+      const speicher = await sitzungen()
+      const jobIds = (await findeAuftraegeZuQuellen(libraryId, sourceIds)).map((a) => a.jobId)
+      const ids = durchlaeufeZuQuellen(await speicher.bezuege(libraryId), sourceIds, jobIds)
+      return { anzahl: async () => ids.length, entferne: () => speicher.entfernen(libraryId, ids) }
     },
     beziehungen: async () => beziehungenZuQuellen(libraryId, sourceIds),
     async berichte() {
@@ -125,7 +151,8 @@ export async function ermittleWeitereSpuren(args: { library: Library; userEmail:
       const gesperrt = nichtPruefbar.filter((n) => arten.includes(n.art))
       if (gesperrt.length > 0) throw new Error(`${gesperrt.map((n) => `${spurName(n.art)}: ${n.grund}`).join(' | ')} — konnte nicht geprüft werden. Nichts gelöscht.`)
       const weg: SpurenZahl[] = []
-      for (const { art } of weitere.filter((w) => arten.includes(w.art))) {
+      const folge = [...weitere].sort((a, b) => Number(ZUERST.includes(b.art)) - Number(ZUERST.includes(a.art)))
+      for (const { art } of folge.filter((w) => arten.includes(w.art))) {
         try {
           weg.push({ art, anzahl: await (ablagen.get(art) as SpurAblage).entferne() })
         } catch (error) {

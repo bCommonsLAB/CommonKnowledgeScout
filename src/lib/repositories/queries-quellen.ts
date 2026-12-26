@@ -15,6 +15,9 @@ export interface FragenBezug {
   kennungen: string[]
   /** Eintraege, deren Antwort hier aus dem Speicher kam. */
   uebernommenVon: string[]
+  /** Fehlt bei Themenuebersichten: Sie haengen an keinem Chat. */
+  chatId?: string
+  zeit: Date
 }
 
 const VEKTOR_ENDE = /^-(\d+|meta|chap-.*)$/s
@@ -37,6 +40,25 @@ export function fragenMitQuellen(bezuege: readonly FragenBezug[], sourceIds: rea
     for (const b of bezuege) if (b.uebernommenVon.some((id) => treffer.has(id))) treffer.add(b.queryId)
   }
   return [...treffer]
+}
+
+/**
+ * Eintraege, die im selben Chat NACH einem Treffer stehen: Sie bekamen den
+ * Verlauf mit und koennen seinen Inhalt weitertragen, auch ohne Quellenangabe.
+ * Kopien aus dem Antwort-Speicher und was dort folgt zaehlen mit.
+ */
+export function folgeFragen(bezuege: readonly FragenBezug[], treffer: readonly string[]): string[] {
+  const alle = new Set(treffer)
+  for (let vorher = -1; vorher !== alle.size;) {
+    vorher = alle.size
+    const abWann = new Map<string, number>()
+    for (const b of bezuege) if (b.chatId && alle.has(b.queryId)) abWann.set(b.chatId, Math.min(b.zeit.getTime(), abWann.get(b.chatId) ?? Infinity))
+    for (const b of bezuege) {
+      if ((b.chatId && b.zeit.getTime() >= (abWann.get(b.chatId) ?? Infinity)) || b.uebernommenVon.some((id) => alle.has(id))) alle.add(b.queryId)
+    }
+  }
+  const direkt = new Set(treffer)
+  return [...alle].filter((id) => !direkt.has(id))
 }
 
 /** Was von einem beantworteten Eintrag bleibt: die Zahlen der Verbrauchsseite, kein Text, keine Quelle. */

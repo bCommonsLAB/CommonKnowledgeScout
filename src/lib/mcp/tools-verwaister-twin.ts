@@ -11,7 +11,7 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { loescheVerwaistenTwin } from '@/lib/quelle-loeschen/verwaister-twin'
-import { AUSSERHALB, MITLOESCHEN } from './mitloeschen'
+import { MITLOESCHEN, RAND } from './mitloeschen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 
@@ -47,7 +47,7 @@ export function registerVerwaisterTwinTool(server: McpServer): void {
           const library = await requireLibrary(userEmail, libraryId)
           const provider = await requireProvider(userEmail, libraryId)
           const ergebnis = await loescheVerwaistenTwin({ library, userEmail, provider, sourceId, nurVorschau: nurVorschau === true, mitloeschen })
-          return jsonResult({ sourceId, ...(ergebnis.vorschau ? {} : { vollstaendig: ergebnis.uebrig.length === 0 }), ...ergebnis, ausserhalb: AUSSERHALB })
+          return jsonResult({ sourceId, ...(ergebnis.vorschau ? {} : { vollstaendig: ergebnis.uebrig.length === 0 }), ...ergebnis, ...RAND })
         })
       } catch (error) {
         return errorResult(error)

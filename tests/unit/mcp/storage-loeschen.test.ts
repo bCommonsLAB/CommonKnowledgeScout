@@ -121,7 +121,7 @@ describe('loeschen', () => {
     const los = async (mehr: object) => (await ruf('loeschen', { libraryId: 'lib', pfad: 'Notiz.md', begruendung: 'weg', ...mehr }) as { wert: Record<string, unknown> }).wert
     const zeile = [{ art: 'kommentare', anzahl: 1 }]
 
-    expect(await los({ nurVorschau: true })).toMatchObject({ vorschau: { weitere: zeile }, ausserhalb: expect.stringMatching(/Secretary/) })
+    expect(await los({ nurVorschau: true })).toMatchObject({ vorschau: { weitere: zeile }, ausserhalb: expect.stringMatching(/Secretary/), bleibtImmer: expect.arrayContaining([expect.stringMatching(/Verbrauchszahlen/)]) })
     expect(p.deleteItem).not.toHaveBeenCalled()
     expect(await los({})).toMatchObject({ mitgeloescht: [], geblieben: zeile })
     expect(await los({ mitloeschen: ['kommentare'] })).toMatchObject({ mitgeloescht: zeile, geblieben: [] })

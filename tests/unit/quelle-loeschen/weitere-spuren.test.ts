@@ -34,7 +34,7 @@ import { attrappe } from '../db/mongo-attrappe'
 
 const BASE = { library: { id: 'lib', config: {} } as unknown as Library, userEmail: 'person@example.org' }
 const STAND = new Date('2026-11-01T08:00:00.000Z')
-const T = { queries: 'queries', relationen: 'doc_relations__lib', berichte: 'overlap_reports', erfassungen: 'wizard_submissions', kommentare: 'source_comments', sterne: 'source_user_states', protokoll: 'aktions_protokoll' }
+const T = { queries: 'queries', chats: 'chats', durchlaeufe: 'wizard_sessions', relationen: 'doc_relations__lib', berichte: 'overlap_reports', erfassungen: 'wizard_submissions', kommentare: 'source_comments', sterne: 'source_user_states', protokoll: 'aktions_protokoll' }
 const zahlen = () => Object.fromEntries(Object.entries(T).map(([k, name]) => [k, attrappe.sammlung(name).docs.length]))
 const neu = () => speicher([['q1', 'root', 'a.pdf'], ['q2', 'root', 'b.pdf']])
 const lauf = (provider: ReturnType<typeof neu>['provider'], mitloeschen?: SpurArt[]) => loescheQuelle({ ...BASE, provider, itemId: 'q1', mitloeschen })
@@ -46,9 +46,13 @@ beforeEach(async () => {
   attrappe.leeren()
   h.index.clear()
   h.index.set('q1', { fileId: 'q1', docMetaJson: { korrektur_stand: STAND.toISOString() } })
-  const frage = (queryId: string, libraryId: string, fileId: string) => ({ queryId, libraryId, question: 'Private Frage', answer: 'Private Antwort', status: 'ok', createdAt: STAND, references: [{ fileId }], userEmail: 'andere@example.org' })
+  const frage = (queryId: string, libraryId: string, fileId: string) => ({ queryId, libraryId, question: 'Private Frage', answer: 'Private Antwort', status: 'ok', createdAt: STAND, references: [{ fileId }], chatId: `c-${libraryId}-${fileId}`, userEmail: 'andere@example.org' })
+  const ohneQuelle = (queryId: string, felder: object) => ({ ...frage(queryId, 'lib', 'q1'), references: [], ...felder })
   const erfassung = (libraryId: string, id: string, itemId: string, fileName = 'x.pdf') => ({ libraryId, status: 'published', markdownBody: 'voller Text', events: [{ type: 'status', note: `Veroeffentlicht: ${id}` }], binaryRefs: [{ itemId, fileName }] })
-  await attrappe.sammlung(T.queries).insertMany([frage('f1', 'lib', 'q1'), frage('f2', 'lib', 'q2'), frage('f3', 'lib-2', 'q1')])
+  await attrappe.sammlung(T.queries).insertMany([frage('f1', 'lib', 'q1'), frage('f2', 'lib', 'q2'), frage('f3', 'lib-2', 'q1'),
+    ohneQuelle('davor', { createdAt: new Date(0) }), ohneQuelle('danach', { createdAt: new Date(STAND.getTime() + 1) }), ohneQuelle('ohne-chat', { chatId: undefined })])
+  await attrappe.sammlung(T.chats).insertMany([['lib', 'q1'], ['lib', 'q2'], ['lib-2', 'q1']].map(([libraryId, id]) => ({ chatId: `c-${libraryId}-${id}`, libraryId, title: 'Privater Titel' })))
+  await attrappe.sammlung(T.durchlaeufe).insertMany([['lib', 'q1'], ['lib', 'q2'], ['lib-2', 'q1']].map(([libraryId, id]) => ({ sessionId: `s-${libraryId}-${id}`, libraryId, jobIds: [], events: [{ fileIds: { savedItemId: id } }] })))
   await attrappe.sammlung(T.relationen).insertMany([{ libraryId: 'lib', sourceFileId: 'q1', targetFileId: 'q2' }, { libraryId: 'lib', sourceFileId: 'q2', targetFileId: 'q1' }, { libraryId: 'lib', sourceFileId: 'q2', targetFileId: 'q3' }])
   await attrappe.sammlung(T.berichte).insertMany([{ libraryId: 'lib', createdAt: STAND }, { libraryId: 'lib', createdAt: new Date(0) }, { libraryId: 'lib-2', createdAt: STAND }])
   for (const e of [erfassung('lib', 'q1', 'blob-allein'), erfassung('lib', 'mongo-shadow-twin:lib::q1::transcript::de::', 'blob-geteilt'), erfassung('lib', 'q2', 'blob-geteilt', 'a.pdf'), erfassung('lib-2', 'q1', 'blob-fremd')]) await attrappe.sammlung(T.erfassungen).insertOne(e)
@@ -63,7 +67,8 @@ beforeEach(async () => {
 })
 
 const ALLE = [
-  { art: 'antworten', anzahl: 1 }, { art: 'beziehungen', anzahl: 2 }, { art: 'berichte', anzahl: 1 }, { art: 'erfassungen', anzahl: 2 },
+  { art: 'antworten', anzahl: 1 }, { art: 'folgeantworten', anzahl: 1 }, { art: 'chattitel', anzahl: 1 }, { art: 'beziehungen', anzahl: 2 }, { art: 'berichte', anzahl: 1 }, { art: 'erfassungen', anzahl: 2 },
+  { art: 'durchlaeufe', anzahl: 1 },
   { art: 'kommentare', anzahl: 1 }, { art: 'sterne', anzahl: 1 }, { art: 'protokoll', anzahl: 2 },
 ]
 
@@ -90,11 +95,12 @@ describe('weitere Spuren', () => {
 
   it('alles gewaehlt: nur diese Quelle in dieser Library; Verbrauch und Protokoll-Kopf bleiben', async () => {
     const { provider } = neu()
-    expect(await lauf(provider, [...SPUR_ARTEN])).toMatchObject({ mitgeloescht: ALLE, geblieben: [] })
-    expect(zahlen()).toEqual({ queries: 3, relationen: 1, berichte: 2, erfassungen: 2, kommentare: 2, sterne: 2, protokoll: 4 })
+    expect(await lauf(provider, [...SPUR_ARTEN])).toMatchObject({ mitgeloescht: expect.arrayContaining(ALLE), geblieben: [] })
+    expect(zahlen()).toEqual({ queries: 6, chats: 3, durchlaeufe: 2, relationen: 1, berichte: 2, erfassungen: 2, kommentare: 2, sterne: 2, protokoll: 4 })
     const fragen = attrappe.sammlung(T.queries).docs
     expect(fragen.find((f) => f.queryId === 'f1')).toMatchObject({ question: '', nurVerbrauch: true })
-    expect(fragen.filter((f) => f.answer === 'Private Antwort').map((f) => f.queryId)).toEqual(['f2', 'f3'])
+    expect(fragen.filter((f) => f.answer === 'Private Antwort').map((f) => f.queryId)).toEqual(['f2', 'f3', 'davor', 'ohne-chat'])
+    expect(attrappe.sammlung(T.chats).docs.map((c) => c.title)).toEqual(['Titel entfernt', 'Privater Titel', 'Privater Titel'])
     expect(attrappe.sammlung(T.protokoll).docs.map((d) => [d.libraryId, 'ergebnis' in d || 'fehler' in d])).toEqual([['lib', false], ['lib', false], ['lib', false], ['lib-2', true]])
     expect(attrappe.sammlung(T.protokoll).docs[0].begruendung).toBe('warum')
     // Das geteilte Original nutzt noch eine andere Einreichung.
@@ -106,6 +112,11 @@ describe('weitere Spuren', () => {
     expect(e.mitgeloescht).toEqual([{ art: 'kommentare', anzahl: 1 }])
     expect(e.geblieben.map((g) => g.art)).toEqual(SPUR_ARTEN.filter((a) => a !== 'kommentare'))
     expect(attrappe.sammlung(T.sterne).docs).toHaveLength(3)
+  })
+
+  it('Chat-Titel und Folgeantworten gehen vor den Antworten weg: danach waeren sie nicht mehr zuordenbar', async () => {
+    const e = await lauf(neu().provider, ['antworten', 'folgeantworten', 'chattitel'])
+    expect(e.mitgeloescht.map((m) => m.art)).toEqual(['folgeantworten', 'chattitel', 'antworten'])
   })
 
   it('Teilfehler: laut, nennt das schon Geloeschte, die Quelle und ihr Twin bleiben', async () => {

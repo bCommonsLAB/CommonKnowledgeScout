@@ -25,7 +25,7 @@ import { BEGRUENDUNG, mitProtokoll } from '../protokoll'
 import { TOOLSET_VERSION } from '../tools-info'
 import { LIBRARY_ID, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from '../tool-shared'
 import { storageFehler } from './fehler'
-import { AUSSERHALB, MITLOESCHEN, weitereFelder } from '../mitloeschen'
+import { MITLOESCHEN, RAND, weitereFelder } from '../mitloeschen'
 import { ADRESSE_ID, ADRESSE_PFAD, loeseAdresse } from './adressierung'
 import { MAX_LISTINGS } from './listen'
 import { geschuetzteMuster, pruefeSchreibschutz } from './schreibschutz'
@@ -128,7 +128,7 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
             pruefeSchreibschutz(adresse.pfad, 'loeschen')
             if (nurVorschau) {
               return jsonResult({
-                pfad: adresse.pfad, id: adresse.id, vorschau: await ermittleVorschau({ library, userEmail, provider, itemIds: [adresse.id] }), ausserhalb: AUSSERHALB,
+                pfad: adresse.pfad, id: adresse.id, vorschau: await ermittleVorschau({ library, userEmail, provider, itemIds: [adresse.id] }), ...RAND,
               })
             }
 

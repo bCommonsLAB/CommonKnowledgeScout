@@ -8,7 +8,7 @@
  */
 import * as React from 'react'
 import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Label } from '@ks/ui'
-import { spurFolge, spurName, spurSatz, type SpurArt, type SpurenVorschau } from '@/lib/quelle-loeschen/spuren-arten'
+import { BLEIBT_IMMER, spurFolge, spurName, spurSatz, type SpurArt, type SpurenVorschau } from '@/lib/quelle-loeschen/spuren-arten'
 import { ausserhalbSaetze, fasseZusammen, selbstverstaendliches } from './loesch-texte'
 import type { LoeschAntwort } from './quelle-loeschen-request'
 
@@ -57,7 +57,7 @@ function Frage({ vorschau: v, dateiSchonWeg, gewaehlt, gesperrt, onWahl }: {
         </fieldset>
       ) : v.nichtPruefbar.length === 0 ? <p>Weitere Spuren wurden nicht gefunden.</p> : null}
       <Liste titel="Bleibt stehen: Sammeldateien, die den Text enthalten" saetze={v.sammeldateien.map((s) => `${s.name} (${s.ort})`)} />
-      <Liste titel="Nicht prüfbar" saetze={[...v.nichtPruefbar.map((n) => `${spurName(n.art)}: ${n.grund}`), ...v.hinweise]} />
+      <Liste titel="Lässt sich nicht prüfen oder bleibt" saetze={[...v.nichtPruefbar.map((n) => `${spurName(n.art)}: ${n.grund}`), ...v.hinweise, ...BLEIBT_IMMER]} />
       <Liste titel="Außerhalb von KnowledgeScout" saetze={ausserhalbSaetze(v.papierkorb, dateiSchonWeg)} />
     </>
   )
@@ -70,7 +70,8 @@ function Fertig({ vorschau, antworten, dateiSchonWeg }: { vorschau: SpurenVorsch
       <Liste titel="Nicht entfernt" saetze={z.fehler} rot />
       <Liste titel="Weg" saetze={z.weg} />
       <Liste titel="Geblieben" saetze={z.geblieben} />
-      <Liste titel="Hinweise" saetze={[...z.hinweise, ...(z.weg.length > 0 ? ausserhalbSaetze(vorschau.papierkorb, dateiSchonWeg) : [])]} />
+      <Liste titel="Lässt sich nicht prüfen oder bleibt" saetze={[...z.hinweise, ...(z.weg.length > 0 ? BLEIBT_IMMER : [])]} />
+      <Liste titel="Außerhalb von KnowledgeScout" saetze={z.weg.length > 0 ? ausserhalbSaetze(vorschau.papierkorb, dateiSchonWeg) : []} />
     </div>
   )
 }

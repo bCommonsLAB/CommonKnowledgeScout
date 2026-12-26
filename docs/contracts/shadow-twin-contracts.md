@@ -244,6 +244,9 @@ Satz-Segmente, Index-Eintrag samt Vektoren, Medien (Ablage und Kopien unter
 - **Weitere Spuren** (`spuren-arten.ts`, `weitere-spuren.ts`) bleiben ohne
   Auswahl (`mitloeschen`) stehen und stehen unter `geblieben`:
   `antworten` (Fragen-Log, auch Übernahmen aus dem Antwort-Speicher),
+  `folgeantworten` (im selben Chat nach einem Treffer: Der Verlauf ging in den
+  Prompt), `chattitel` (aus der ersten Frage; wird „Titel entfernt“),
+  `durchlaeufe` (`wizard_sessions`, über Datei- und Auftragskennungen),
   `beziehungen` (`doc_relations`), `berichte` (`overlap_reports`, Zuordnung nur
   über `korrektur_stand`/`hebel_stand` am Index), `erfassungen`
   (`wizard_submissions` samt ungeteiltem Original im Eingangskorb),
@@ -253,6 +256,9 @@ Satz-Segmente, Index-Eintrag samt Vektoren, Medien (Ablage und Kopien unter
 - **Antworten** gehen ganz weg; ein beantworteter Eintrag lässt eine Zeile mit
   den Verbrauchszahlen zurück (`nurVerbrauch`, ohne Frage, Antwort, Quellen),
   die nur die Verbrauchsseite liest.
+- `chattitel` und `folgeantworten` gehen vor den `antworten` weg: Nur über sie
+  sind sie auffindbar. Was sich nie zuordnen lässt oder immer bleibt, steht in
+  `BLEIBT_IMMER`; Dialog und Brücke nennen es.
 - **Nicht prüfbar heißt nicht „nichts gefunden“:** Scheitert eine Prüfung, steht
   die Art unter `nichtPruefbar` und lässt sich nicht wählen. Für verbundene
   Libraries gilt das für alle Arten. In der Desktop-App gibt es `beziehungen`,

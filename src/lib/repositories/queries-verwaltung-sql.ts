@@ -84,12 +84,12 @@ export function sqlFragenVerwaltung(db: Datenbank): Verwaltung {
     async bezuege(libraryId) {
       const pfad = (p: string) => sql`jsonb_path_query_array(${t.daten}, ${p}::jsonpath)`
       const zeilen = await db.select({
-        queryId: t.queryId,
+        queryId: t.queryId, chatId: t.chatId, zeit: t.createdAt,
         kennungen: sql<unknown[]>`${pfad('$.references[*].fileId')} || ${pfad('$.sources[*].id')} || ${pfad('$.retrieval[*].results[*].id')} || ${pfad('$.retrieval[*].results[*].metadata.fileId')} || ${pfad('$.facetsSelected.fileId[*]')} || ${pfad('$.cacheParams.facetsSelected.fileId[*]')}`,
         uebernommenVon: sql<unknown[]>`${pfad('$.retrieval[*].cachedQueryId')}`,
       }).from(t).where(and(eq(t.libraryId, libraryId), NICHT_ENTFERNT))
       const texte = (werte: unknown[]) => werte.filter((w): w is string => typeof w === 'string' && w !== '')
-      return zeilen.map((z) => ({ queryId: z.queryId, kennungen: texte(z.kennungen), uebernommenVon: texte(z.uebernommenVon) }))
+      return zeilen.map((z) => ({ queryId: z.queryId, kennungen: texte(z.kennungen), uebernommenVon: texte(z.uebernommenVon), ...(z.chatId ? { chatId: z.chatId } : {}), zeit: z.zeit }))
     },
     async entfernenBisAufVerbrauch(libraryId, queryIds) {
       if (queryIds.length === 0) return 0

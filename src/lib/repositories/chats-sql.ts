@@ -6,12 +6,12 @@
  */
 
 import 'server-only'
-import { and, desc, eq, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, notInArray, type SQL } from 'drizzle-orm'
 import type { ProfilPerspektiveDto } from '@ks/contracts'
 import type { Datenbank } from '@/lib/db/postgres'
 import { chats, userStoryPerspektiven } from '@/lib/db/schema'
 import type { Chat } from '@/types/chat'
-import type { ChatBesitz, ChatsSpeicher, PerspektivenSpeicher } from './chats-speicher'
+import { TITEL_ENTFERNT, TITEL_OHNE_INHALT, type ChatBesitz, type ChatsSpeicher, type PerspektivenSpeicher } from './chats-speicher'
 
 type Zeile = typeof chats.$inferSelect
 
@@ -24,6 +24,9 @@ function alsChat(z: Zeile): Chat {
 function gehoert(besitz: ChatBesitz): SQL {
   return 'userEmail' in besitz ? eq(chats.userEmail, besitz.userEmail) : eq(chats.sessionId, besitz.sessionId)
 }
+
+const mitTitel = (libraryId: string, chatIds: string[]) =>
+  and(eq(chats.libraryId, libraryId), inArray(chats.chatId, chatIds), notInArray(chats.title, TITEL_OHNE_INHALT))
 
 export function sqlChats(db: Datenbank): ChatsSpeicher {
   return {
@@ -45,6 +48,10 @@ export function sqlChats(db: Datenbank): ChatsSpeicher {
     async loeschen(chatId, besitz) {
       const weg = await db.delete(chats).where(and(eq(chats.chatId, chatId), gehoert(besitz))).returning({ chatId: chats.chatId })
       return weg.length > 0
+    },
+    anzahlMitTitel: async (libraryId, chatIds) => db.$count(chats, mitTitel(libraryId, chatIds)),
+    async titelEntfernen(libraryId, chatIds) {
+      return (await db.update(chats).set({ title: TITEL_ENTFERNT }).where(mitTitel(libraryId, chatIds)).returning({ chatId: chats.chatId })).length
     },
   }
 }
