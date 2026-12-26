@@ -4,10 +4,11 @@
  */
 
 import 'server-only'
-import { and, asc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, lt, ne, notInArray, or, sql } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { externalJobs as j } from '@/lib/db/schema'
-import { planeInhaltEntfernen, type InhaltErgebnis } from './external-jobs-inhalt'
+import { INHALT_FELDER, planeInhaltEntfernen, type InhaltErgebnis } from './external-jobs-inhalt'
+import { jeQuelle } from './external-jobs-quellen'
 import type { JobWartungSpeicher, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'
 import { aendern, dekodiere, type JobDoc } from './external-jobs-sql-zeile'
 
@@ -60,6 +61,13 @@ export function sqlJobWartung(db: Datenbank): JobWartungSpeicher {
       const zeilen = await db.select({ jobId: j.jobId, status: j.status, sourceId: j.sourceItemId, name: j.sourceName }).from(j)
         .where(and(eq(j.libraryId, libraryId), inArray(j.sourceItemId, sourceIds)))
       return zeilen.map(({ jobId, status, sourceId, name }) => ({ jobId, status, sourceId: String(sourceId), ...(name ? { name } : {}) }))
+    },
+    async quellenMitInhalt(libraryId) {
+      const zeilen = await db.select({ sourceId: j.sourceItemId, name: j.sourceName, zuletzt: j.updatedAt }).from(j).where(and(
+        eq(j.libraryId, libraryId), notInArray(j.status, ['queued', 'running']), isNotNull(j.sourceItemId),
+        or(...INHALT_FELDER.map((feld) => sql`jsonb_exists(${j.daten}, ${feld})`)),
+      ))
+      return jeQuelle(zeilen)
     },
     async inhaltEntfernen(jobId) {
       let ergebnis: InhaltErgebnis = 'nichts-da'

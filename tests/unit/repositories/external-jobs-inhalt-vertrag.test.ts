@@ -9,7 +9,7 @@ vi.mock('@/lib/mongodb-service', async () => (await import('../db/mongo-attrappe
 vi.mock('@/lib/db/postgres', async (original) => (await import('./pg-zustand')).postgresMitTestDatenbank(await original()))
 
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
-import { entferneAuftragsInhalt, findeAuftraegeZuQuellen } from '@/lib/repositories/external-jobs-wartung-repo'
+import { entferneAuftragsInhalt, findeAuftraegeZuQuellen, findeQuellenMitAuftragsInhalt } from '@/lib/repositories/external-jobs-wartung-repo'
 import type { ExternalJob } from '@/types/external-job'
 import { auftrag, ohneId, p4Treiber, traceVon, uhr, zeitlupe } from './external-jobs-fixtures'
 
@@ -73,6 +73,20 @@ describe.each(p4Treiber())('external_jobs (Inhalt entfernen): $name', (treiber) 
     expect(ohneId(await repo.get('j2'))).toEqual(andere)
     expect(await entferneAuftragsInhalt('j1')).toBe('nichts-da')
     expect(await entferneAuftragsInhalt('fehlt')).toBe('nichts-da')
+  })
+
+  it('nennt je Quelle einmal, wo beendete Auftraege noch Text halten; bereinigte und wartende nicht', async () => {
+    await mitInhalt('j1', 'q1')
+    await mitInhalt('j2', 'q1')
+    await mitInhalt('j3', 'q2')
+    await repo.create({ ...quelle('j4', 'q3'), payload: { extracted_text: GEHEIM } })
+    await repo.create(quelle('j5', 'q4', { status: 'completed' }))
+    const ids = async (lib = 'lib-a') => (await findeQuellenMitAuftragsInhalt(lib)).map((q) => q.sourceId).sort()
+    expect(await ids()).toEqual(['q1', 'q2'])
+    expect((await findeQuellenMitAuftragsInhalt('lib-a'))[0]).toMatchObject({ name: 'Gespräch.m4a', zuletzt: expect.any(Date) })
+    expect(await ids('lib-b')).toEqual([])
+    await entferneAuftragsInhalt('j3')
+    expect(await ids()).toEqual(['q1'])
   })
 
   it.each(['queued', 'running'] as const)('%s: bleibt unveraendert', async (status) => {

@@ -1313,6 +1313,23 @@
     "ohneName": "persona senza nome registrato",
     "ladefehler": "Impossibile caricare chi ha caricato il file."
   },
+  "reste": {
+    "titel": "Resti di file eliminati",
+    "erklaerung": "Questi file non sono più nell’archivio, ma KnowledgeScout ne conserva ancora del testo.",
+    "laedt": "L’archivio viene esaminato. Per le librerie grandi servono alcuni minuti.",
+    "leer": "Nessun resto trovato.",
+    "ladefehler": "Impossibile caricare l’elenco.",
+    "unsicher": "Non è certo quali file manchino, perciò qui non viene proposto nulla da eliminare.",
+    "nochmal": "Controlla di nuovo",
+    "loeschen": "Elimina definitivamente",
+    "ohneName": "File senza nome registrato",
+    "zuletzt": "Ultima elaborazione il",
+    "ohneDatum": "Data sconosciuta",
+    "verschoben": "Probabilmente solo spostati o rinominati",
+    "verschobenErklaerung": "Nell’archivio c’è ancora un file con lo stesso nome, contenuto o dimensione, perciò qui non viene proposto nulla da eliminare.",
+    "uebergeben": "Consegnati di proposito a un’altra libreria:",
+    "unklar": "Nessuna risposta chiara dall’archivio, perciò non proposti:"
+  },
   "neues": {
     "titel": "Che cosa c'è di nuovo?",
     "abWann": "La registrazione parte dall'introduzione di questo elenco; ciò che è più vecchio non compare.",

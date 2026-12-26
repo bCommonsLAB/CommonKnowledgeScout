@@ -283,6 +283,14 @@ Satz-Segmente, Index-Eintrag samt Vektoren, Medien (Ablage und Kopien unter
   dieser Kennung weg; einen Twin braucht es dafür nicht.
 - **Bleibt stehen:** Sammeldateien, die aus der Quelle gebildet wurden; die
   Antwort nennt sie unter `hinweise`, die Vorschau mit Ort.
+- **Reste gelöschter Dateien** (`reste.ts`, Route `quellen/reste`, Seite
+  `/library/reste`): Kennungen mit Text in Twin, Index oder beendeten Aufträgen,
+  deren Datei nachweislich fehlt. Nachweis heißt: ganzer Speicher ohne Fehler
+  gelesen, nicht leer, Datei nicht darin, direkte Nachfrage sagt „nicht
+  gefunden“. Sonst wird nichts angeboten und der Grund genannt. Liegt eine Datei
+  mit gleicher Quellkennung, gleichem Namen oder gleicher Größe noch da, gilt sie
+  als verschoben; mit Verweis-Datei als übergeben. Gelöscht wird je Zeile über
+  `loescheVerwaistenTwin`, das den Nachweis neu führt.
 - **Außerhalb:** Papierkorb und Versionen des Speichers, Zwischenspeicher des
   Secretary-Dienstes und frühere Sicherungen prüft KnowledgeScout nicht. Dialog und
   Brücke sagen das; „alles weg“ behauptet keine Meldung.

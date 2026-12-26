@@ -29,6 +29,18 @@ export async function sende<T>(libraryId: string, weg: string, body: unknown): P
   return json
 }
 
+async function versuche(libraryId: string, weg: string, body: unknown, name: string): Promise<LoeschAntwort> {
+  try {
+    return { ...(await sende<{ ergebnis: LoeschAntwort }>(libraryId, weg, body)).ergebnis, name }
+  } catch (error) {
+    const grund = error instanceof Error ? error.message : String(error)
+    const fehler = error instanceof OhneAntwort
+      ? `Zu „${name}“ kam keine Antwort (${grund}). Ob gelöscht wurde, ist nicht sicher; bitte die Liste ansehen.`
+      : `„${name}“ wurde nicht gelöscht: ${grund}`
+    return { name, fehler, uebrig: [], mitgeloescht: [], geblieben: [], nichtPruefbar: [], hinweise: [] }
+  }
+}
+
 /** Was gibt es zu diesen Dateien oder Ordnern? Liest nur. */
 export async function ladeSpurenVorschau(libraryId: string, itemIds: string[]): Promise<SpurenVorschau> {
   return (await sende<{ vorschau: SpurenVorschau }>(libraryId, 'spuren', { itemIds })).vorschau
@@ -44,18 +56,18 @@ export async function loescheEintraege(
 ): Promise<LoeschAntwort[]> {
   const antworten: LoeschAntwort[] = []
   for (const { id, name } of ziele) {
-    try {
-      antworten.push({ ...(await sende<{ ergebnis: LoeschAntwort }>(libraryId, 'loeschen', { itemId: id, mitloeschen })).ergebnis, name })
-    } catch (error) {
-      const grund = error instanceof Error ? error.message : String(error)
-      const fehler = error instanceof OhneAntwort
-        ? `Zu „${name}“ kam keine Antwort (${grund}). Ob gelöscht wurde, ist nicht sicher; bitte die Liste ansehen.`
-        : `„${name}“ wurde nicht gelöscht: ${grund}`
-      antworten.push({ name, fehler, uebrig: [], mitgeloescht: [], geblieben: [], nichtPruefbar: [], hinweise: [] })
-      if (zusammen && antworten.length === 1) break
-    }
+    antworten.push(await versuche(libraryId, 'loeschen', { itemId: id, mitloeschen }, name))
+    if (zusammen && antworten.length === 1 && antworten[0].fehler !== undefined) break
   }
   return antworten
+}
+
+/** Rest einer Datei, die im Speicher schon fehlt. */
+export async function ladeRestVorschau(libraryId: string, sourceId: string): Promise<SpurenVorschau> {
+  return (await sende<{ vorschau: SpurenVorschau }>(libraryId, 'reste', { sourceId, vorschau: true })).vorschau
+}
+export async function loescheRest(libraryId: string, sourceId: string, name: string, mitloeschen: SpurArt[]): Promise<LoeschAntwort[]> {
+  return [await versuche(libraryId, 'reste', { sourceId, mitloeschen }, name)]
 }
 
 /**

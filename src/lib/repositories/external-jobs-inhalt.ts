@@ -19,6 +19,9 @@ const BLEIBT: ReadonlySet<string> = new Set([
   'updatedAt', 'error', 'trace',
 ])
 
+/** Felder, an denen ein nicht bereinigter Auftrag erkennbar ist; keines davon steht in `BLEIBT`. */
+export const INHALT_FELDER = ['payload', 'logs', 'cumulativeMeta', 'metaHistory'] as const
+
 export const INHALT_ENTFERNT = 'Inhalt mit der Quelle gelöscht'
 const KURZNAME = /^[\w.:-]{1,80}$/
 

@@ -49,6 +49,7 @@ function bedingung(vorhanden: unknown[], soll: unknown): boolean {
     switch (op) {
       case '$exists': return (vorhanden.length > 0) === arg
       case '$ne': return !vorhanden.some((v) => gleich(v, arg))
+      case '$nin': return !vorhanden.some((v) => (arg as unknown[]).some((a) => gleich(v, a)))
       case '$in': return vorhanden.some((v) => (arg as unknown[]).some((a) => gleich(v, a)))
       case '$lt': return vorhanden.some((v) => v !== null && vergleich(v, arg) < 0)
       case '$gte': return vorhanden.some((v) => v !== null && vergleich(v, arg) >= 0)

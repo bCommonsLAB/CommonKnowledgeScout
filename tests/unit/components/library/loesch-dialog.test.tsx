@@ -68,7 +68,7 @@ describe('LoeschDialog', () => {
 describe('Meldung nach dem Loeschen', () => {
   it('Teilfehler stehen im Titel und einzeln', () => {
     const z = fasseZusammen([antwort({ uebrig: [{ was: 'medien', grund: 'Ablage weg' }], mitgeloescht: [{ art: 'sterne', anzahl: 1 }] }), antwort({ name: 'b.pdf', fehler: '„b.pdf“ wurde nicht gelöscht: gesperrt' })])
-    expect(z).toMatchObject({ titel: 'Gelöscht, aber nicht alles', vollstaendig: false, weg: ['„a.pdf“ mit allem, was dazu gehört', '1 Stern'] })
+    expect(z).toMatchObject({ titel: 'Gelöscht, aber nicht alles', vollstaendig: false, weg: ['„a.pdf“ (bis auf das oben Genannte)', '1 Stern'] })
     expect(z.fehler).toEqual(['„b.pdf“ wurde nicht gelöscht: gesperrt', 'Bilder und Medien zu „a.pdf“: Ablage weg'])
     expect(fasseZusammen([antwort({ fehler: 'x' })]).titel).toBe('Nicht gelöscht')
   })

@@ -23,7 +23,7 @@ export function selbstverstaendliches({ dateien, selbstverstaendlich: s }: Spure
 export function ausserhalbSaetze(papierkorb: SpurenVorschau['papierkorb'], dateiSchonWeg: boolean): string[] {
   const korb = papierkorb === null ? 'Ob der Speicher einen Papierkorb hat, ist nicht bekannt.'
     : !papierkorb.vorhanden ? 'Dieser Speicher hat keinen Papierkorb: Die Datei ist sofort und endgültig weg.'
-      : `Die Datei liegt danach im Papierkorb des Speichers${papierkorb.tage ? ` (${papierkorb.tage} Tage)` : ''}. Endgültig weg ist sie erst, wenn er geleert ist.`
+      : `Gelöschtes kommt in den Papierkorb des Speichers${papierkorb.tage ? ` (${papierkorb.tage} Tage)` : ''}. Endgültig weg ist es erst, wenn er geleert ist.`
   return [
     dateiSchonWeg && papierkorb?.vorhanden !== false ? 'Die Datei kann noch im Papierkorb des Speichers liegen.' : dateiSchonWeg ? '' : korb,
     'Im Zwischenspeicher des Dienstes, der Dateien ausliest, kann der Text noch eine Weile liegen. Das ist von hier aus nicht prüfbar.',
@@ -48,11 +48,12 @@ export function fasseZusammen(antworten: readonly LoeschAntwort[]): Zusammenfass
     ...antworten.flatMap((a) => a.uebrig.map((u) => `${REST_WORTE[u.was] ?? u.was} zu „${u.name ?? a.name}“: ${u.grund}`)),
   ]
   const ungeprueft = new Map(antworten.flatMap((a) => a.nichtPruefbar.map((n) => [n.art, n.grund] as const)))
+  const umfang = weg.some((a) => a.uebrig.length > 0) ? '(bis auf das oben Genannte)' : 'mit allem, was dazu gehört'
   return {
     titel: weg.length === 0 ? 'Nicht gelöscht' : fehler.length > 0 ? 'Gelöscht, aber nicht alles' : 'Gelöscht',
     vollstaendig: fehler.length === 0,
     weg: [
-      ...(weg.length === 1 ? [`„${weg[0].name}“ mit allem, was dazu gehört`] : weg.length > 1 ? [`${weg.length} Einträge mit allem, was dazu gehört`] : []),
+      ...(weg.length === 1 ? [`„${weg[0].name}“ ${umfang}`] : weg.length > 1 ? [`${weg.length} Einträge ${umfang}`] : []),
       ...(mit.length > 0 ? [spurenListe(mit)] : []),
     ],
     geblieben: bleibt.map((z) => `${antworten.length > 1 ? 'Mindestens ' : ''}${spurenListe([z])}: nicht ausgewählt`),

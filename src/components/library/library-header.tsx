@@ -1,7 +1,7 @@
 import * as React from "react"
 import { UILogger } from "@/lib/debug/logger"
 import { Button, Alert, AlertDescription } from '@ks/ui'
-import { Upload, AlertTriangle, ArrowLeft, FileStack, Sidebar, LayoutList, Plus, History } from "lucide-react"
+import { Upload, AlertTriangle, ArrowLeft, FileStack, Sidebar, LayoutList, Plus, FileX2, History } from "lucide-react"
 import { UploadDialog } from "./upload-dialog"
 import { StorageProvider } from "@/lib/storage/types"
 import { useCallback } from "react"
@@ -156,6 +156,18 @@ export function LibraryHeader({
               aria-label={t('neues.titel')}
             >
               <History className="h-4 w-4" />
+            </Button>
+          )}
+
+          {isMember && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => router.push('/library/reste')}
+              title={t('reste.titel')}
+              aria-label={t('reste.titel')}
+            >
+              <FileX2 className="h-4 w-4" />
             </Button>
           )}
 

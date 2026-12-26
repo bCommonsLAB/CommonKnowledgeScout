@@ -1313,6 +1313,23 @@
     "ohneName": "person without a stored name",
     "ladefehler": "Could not load who uploaded this file."
   },
+  "reste": {
+    "titel": "Leftovers of deleted files",
+    "erklaerung": "These files are no longer in the storage, but KnowledgeScout still holds text from them.",
+    "laedt": "Going through the storage. For large libraries this takes a few minutes.",
+    "leer": "No leftovers found.",
+    "ladefehler": "The list could not be loaded.",
+    "unsicher": "It is not certain which files are missing, so nothing is offered for deletion here.",
+    "nochmal": "Check again",
+    "loeschen": "Delete permanently",
+    "ohneName": "File without a recorded name",
+    "zuletzt": "Last processed on",
+    "ohneDatum": "Date unknown",
+    "verschoben": "Probably just moved or renamed",
+    "verschobenErklaerung": "A file with the same name, content or size is still in the storage, so nothing is offered for deletion here.",
+    "uebergeben": "Deliberately handed over to another library:",
+    "unklar": "No clear answer from the storage, therefore not offered:"
+  },
   "neues": {
     "titel": "What's new?",
     "abWann": "Recording started when this list was introduced; anything older is not shown.",

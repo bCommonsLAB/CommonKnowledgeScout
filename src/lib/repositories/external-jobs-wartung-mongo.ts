@@ -7,8 +7,9 @@ import 'server-only'
 import type { UpdateFilter } from 'mongodb'
 import { workerPoolMongoMatch } from '@/lib/env'
 import type { ExternalJob } from '@/types/external-job'
-import { planeInhaltEntfernen } from './external-jobs-inhalt'
+import { INHALT_FELDER, planeInhaltEntfernen } from './external-jobs-inhalt'
 import { jobsSammlung } from './external-jobs-mongo-sammlung'
+import { jeQuelle } from './external-jobs-quellen'
 import type { JobWartungSpeicher, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'
 
 function verwaistFilter(s: VerwaistSchluessel) {
@@ -53,6 +54,15 @@ export function mongoJobWartung(): JobWartungSpeicher {
         const { itemId, name } = job.correlation.source ?? {}
         return { jobId: job.jobId, status: job.status, sourceId: String(itemId), ...(name ? { name } : {}) }
       })
+    },
+    async quellenMitInhalt(libraryId) {
+      const jobs = await (await jobsSammlung())
+        .find(
+          { libraryId, status: { $nin: ['queued', 'running'] }, 'correlation.source.itemId': { $exists: true }, $or: INHALT_FELDER.map((feld) => ({ [feld]: { $exists: true } })) },
+          { projection: { updatedAt: 1, 'correlation.source.itemId': 1, 'correlation.source.name': 1, _id: 0 } },
+        )
+        .toArray()
+      return jeQuelle(jobs.map((job) => ({ sourceId: job.correlation.source?.itemId ?? null, name: job.correlation.source?.name ?? null, zuletzt: job.updatedAt })))
     },
     async inhaltEntfernen(jobId) {
       const col = await jobsSammlung()

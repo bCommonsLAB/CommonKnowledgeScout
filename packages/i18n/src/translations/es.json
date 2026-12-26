@@ -1313,6 +1313,23 @@
     "ohneName": "persona sin nombre registrado",
     "ladefehler": "No se pudo cargar quién subió el archivo."
   },
+  "reste": {
+    "titel": "Restos de archivos eliminados",
+    "erklaerung": "Estos archivos ya no están en el almacenamiento, pero KnowledgeScout aún conserva texto de ellos.",
+    "laedt": "Se está revisando el almacenamiento. En bibliotecas grandes tarda unos minutos.",
+    "leer": "No se encontraron restos.",
+    "ladefehler": "No se pudo cargar la lista.",
+    "unsicher": "No es seguro qué archivos faltan, por eso aquí no se ofrece nada para eliminar.",
+    "nochmal": "Comprobar de nuevo",
+    "loeschen": "Eliminar definitivamente",
+    "ohneName": "Archivo sin nombre registrado",
+    "zuletzt": "Procesado por última vez el",
+    "ohneDatum": "Fecha desconocida",
+    "verschoben": "Probablemente solo movidos o renombrados",
+    "verschobenErklaerung": "En el almacenamiento sigue habiendo un archivo con el mismo nombre, contenido o tamaño, por eso aquí no se ofrece nada para eliminar.",
+    "uebergeben": "Entregados a propósito a otra biblioteca:",
+    "unklar": "Sin respuesta clara del almacenamiento, por eso no se ofrecen:"
+  },
   "neues": {
     "titel": "¿Qué hay de nuevo?",
     "abWann": "El registro empezó con esta lista; lo anterior no aparece.",
