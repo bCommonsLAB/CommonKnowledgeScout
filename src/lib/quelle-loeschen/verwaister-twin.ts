@@ -20,17 +20,12 @@ import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { meldeGeloescht } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { verlangeKeineAktivenAuftraege } from './auftraege-bereinigen'
+import { istNichtGefunden } from './nicht-gefunden'
+import type { SpurArt, SpurenZahl } from './spuren-arten'
 import { entferneSpuren, grundAus, type SpurenErgebnis } from './spuren-entfernen'
+import { ermittleWeitereSpuren, nachher, type GefundeneSpuren, type WeitereNachher } from './weitere-spuren'
 
-const NICHT_DA = new Set(['NOT_FOUND', 'FILE_NOT_FOUND', 'ENOENT'])
-
-/** Nur die eindeutigen Antworten der Provider; Meldungstexte zaehlen nicht. */
-export function istNichtGefunden(error: unknown): boolean {
-  const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown }
-  return status === 404 || (typeof code === 'string' && NICHT_DA.has(code))
-}
-
-async function verlangeFehlendeQuelle(provider: StorageProvider, sourceId: string): Promise<void> {
+export async function verlangeFehlendeQuelle(provider: StorageProvider, sourceId: string): Promise<void> {
   // Ein falsch eingestellter oder nicht verbundener Speicher meldet sonst JEDE Quelle als fehlend.
   const wurzel = await provider.listItemsById('root')
   if (wurzel.length === 0) throw new Error('Der Speicher der Library ist leer oder nicht richtig verbunden. Nichts gelöscht.')
@@ -59,8 +54,8 @@ async function findeTwinOrdner(provider: StorageProvider, twin: ShadowTwinDocume
 }
 
 export type VerwaistErgebnis =
-  | { vorschau: true; sourceName: string | null; transkript: boolean; vorlagen: string[]; imIndex: boolean; twinOrdner: boolean; auftraege: number }
-  | ({ vorschau: false; twinOrdnerGeloescht: boolean } & SpurenErgebnis)
+  | { vorschau: true; sourceName: string | null; transkript: boolean; vorlagen: string[]; imIndex: boolean; twinOrdner: boolean; auftraege: number; weitere: SpurenZahl[]; nichtPruefbar: GefundeneSpuren['nichtPruefbar']; hinweise: string[] }
+  | ({ vorschau: false; twinOrdnerGeloescht: boolean } & SpurenErgebnis & WeitereNachher)
 
 export async function loescheVerwaistenTwin(args: {
   library: Library
@@ -68,6 +63,8 @@ export async function loescheVerwaistenTwin(args: {
   provider: StorageProvider
   sourceId: string
   nurVorschau: boolean
+  /** Weitere Spuren, die mit weg sollen; alles andere bleibt und wird genannt. */
+  mitloeschen?: readonly SpurArt[]
 }): Promise<VerwaistErgebnis> {
   const { library, provider, sourceId } = args
   await verlangeFehlendeQuelle(provider, sourceId)
@@ -75,17 +72,22 @@ export async function loescheVerwaistenTwin(args: {
   const twin = (await getShadowTwinsBySourceIds({ libraryId: library.id, sourceIds: [sourceId] })).get(sourceId)
   const imIndex = (await getByFileIds(indexOrtFuer(library), [sourceId])).has(sourceId)
   const auftraege = await findeAuftraegeZuQuellen(library.id, [sourceId])
-  if (!twin && !imIndex && auftraege.length === 0 && !(await getTranscriptSegments({ libraryId: library.id, sourceId }))) {
-    throw new Error('Zu dieser sourceId gibt es in der Library weder Twin noch Index-Eintrag noch Aufträge. Nichts gelöscht.')
+  const name = twin?.sourceName ?? auftraege[0]?.name ?? null
+  const mitloeschen = args.mitloeschen ?? []
+  const weitere = await ermittleWeitereSpuren({ library, userEmail: args.userEmail, sourceIds: [sourceId], namen: name ? [name] : [] })
+  if (!twin && !imIndex && auftraege.length === 0 && weitere.weitere.length === 0 && !(await getTranscriptSegments({ libraryId: library.id, sourceId }))) {
+    throw new Error('Zu dieser sourceId gibt es in der Library weder Twin noch Index-Eintrag noch Aufträge noch weitere Spuren. Nichts gelöscht.')
   }
   const ordner = twin ? await findeTwinOrdner(provider, twin) : null
   if (args.nurVorschau) {
     return {
-      vorschau: true, sourceName: twin?.sourceName ?? auftraege[0]?.name ?? null, transkript: Boolean(twin?.artifacts?.transcript),
+      vorschau: true, sourceName: name, transkript: Boolean(twin?.artifacts?.transcript),
       vorlagen: Object.keys(twin?.artifacts?.transformation ?? {}), imIndex, twinOrdner: ordner !== null, auftraege: auftraege.length,
+      weitere: weitere.weitere, nichtPruefbar: weitere.nichtPruefbar, hinweise: weitere.hinweise,
     }
   }
   await verlangeKeineAktivenAuftraege(library.id, [sourceId])
+  const mitgeloescht = await weitere.entferne(mitloeschen)
   const uebrig: SpurenErgebnis['uebrig'] = []
   if (ordner) {
     try {
@@ -95,6 +97,6 @@ export async function loescheVerwaistenTwin(args: {
     }
   }
   const spuren = await entferneSpuren({ library, userEmail: args.userEmail, provider, sourceIds: [sourceId], alle: true })
-  await meldeGeloescht({ libraryId: library.id, userEmail: args.userEmail }, { id: sourceId, name: twin?.sourceName ?? auftraege[0]?.name ?? null, typ: 'datei' })
-  return { vorschau: false, twinOrdnerGeloescht: ordner !== null && uebrig.length === 0, ...spuren, uebrig: [...uebrig, ...spuren.uebrig] }
+  await meldeGeloescht({ libraryId: library.id, userEmail: args.userEmail }, { id: sourceId, name, typ: 'datei' })
+  return { vorschau: false, twinOrdnerGeloescht: ordner !== null && uebrig.length === 0, ...spuren, uebrig: [...uebrig, ...spuren.uebrig], ...nachher(weitere, mitgeloescht, mitloeschen, spuren.hinweise) }
 }

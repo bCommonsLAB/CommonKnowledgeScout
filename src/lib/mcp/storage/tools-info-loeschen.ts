@@ -19,11 +19,13 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { loescheQuelle } from '@/lib/quelle-loeschen/quelle-loeschen'
+import { ermittleVorschau } from '@/lib/quelle-loeschen/vorschau'
 import { supportsCapabilities, supportsVersioning } from '@/lib/storage/types'
 import { BEGRUENDUNG, mitProtokoll } from '../protokoll'
 import { TOOLSET_VERSION } from '../tools-info'
 import { LIBRARY_ID, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from '../tool-shared'
 import { storageFehler } from './fehler'
+import { AUSSERHALB, MITLOESCHEN, weitereFelder } from '../mitloeschen'
 import { ADRESSE_ID, ADRESSE_PFAD, loeseAdresse } from './adressierung'
 import { MAX_LISTINGS } from './listen'
 import { geschuetzteMuster, pruefeSchreibschutz } from './schreibschutz'
@@ -92,8 +94,10 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
         'gehoert quelle_verwerfen hin, das nach "zu klaeren/" verschiebt. Mit der Quelle (auch ' +
         'jeder Quelle in einem Ordner) verschwinden ihr Twin, ihr Index-Eintrag samt Vektoren und ihre ' +
         'Medien, immer endgueltig, und der Text in ihren frueheren Auftraegen (die Auftraege bleiben). Wartet ' +
-        'oder laeuft noch ein Auftrag dazu, wird nichts geloescht. entfernt zaehlt, uebrig nennt, was stehen blieb. Nur nach ' +
-        'Bestaetigung durch den Menschen.',
+        'oder laeuft noch ein Auftrag dazu, wird nichts geloescht. entfernt zaehlt, uebrig nennt, was stehen blieb. ' +
+        'WEITERE SPUREN (gespeicherte Antworten, Beziehungen, Auswertungen, Einreichungen, Kommentare, Sterne, ' +
+        'Protokoll-Texte) bleiben ohne mitloeschen stehen. Erst nurVorschau: true, dem Menschen die Zahlen ' +
+        'zeigen und je Art fragen, dann nach Bestaetigung loeschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         pfad: ADRESSE_PFAD,
@@ -101,13 +105,15 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
         inPapierkorb: z.boolean().optional().describe('Vorgabe true'),
         endgueltig: z.boolean().optional()
           .describe('Muss true sein, um ohne Papierkorb zu loeschen. Nicht widerrufbar.'),
+        nurVorschau: z.boolean().optional().describe('true = nur zeigen, was es zu der Quelle gibt; loescht nichts'),
+        mitloeschen: MITLOESCHEN,
         begruendung: BEGRUENDUNG,
       },
     },
-    async ({ libraryId, pfad, id, inPapierkorb, endgueltig, begruendung }) => {
+    async ({ libraryId, pfad, id, inPapierkorb, endgueltig, nurVorschau, mitloeschen, begruendung }) => {
       try {
         return await mitProtokoll(
-          { werkzeug: 'loeschen', libraryId, akteur: mcpUserEmail(), begruendung, pfad },
+          { werkzeug: 'loeschen', libraryId, akteur: mcpUserEmail(), begruendung, pfad, ...(nurVorschau ? { modus: 'vorschau' as const } : {}) },
           async () => {
             const userEmail = mcpUserEmail()
             const library = await requireLibrary(userEmail, libraryId)
@@ -120,6 +126,11 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
               adresse = await loeseAdresse({ provider, pfad, id, erwartet: 'folder' })
             }
             pruefeSchreibschutz(adresse.pfad, 'loeschen')
+            if (nurVorschau) {
+              return jsonResult({
+                pfad: adresse.pfad, id: adresse.id, vorschau: await ermittleVorschau({ library, userEmail, provider, itemIds: [adresse.id] }), ausserhalb: AUSSERHALB,
+              })
+            }
 
             if (!supportsCapabilities(provider)) {
               throw new Error(
@@ -144,7 +155,7 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
               )
             }
 
-            const spuren = await loescheQuelle({ library, userEmail, provider, itemId: adresse.id })
+            const spuren = await loescheQuelle({ library, userEmail, provider, itemId: adresse.id, mitloeschen })
             return jsonResult({
               pfad: adresse.pfad, id: adresse.id, typ: adresse.typ === 'folder' ? 'ordner' : 'datei',
               imPapierkorb: papierkorbVorhanden && inPapierkorb !== false,
@@ -156,6 +167,7 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
               entfernt: { twins: spuren.twins, indexEintraege: spuren.indexEintraege, medien: spuren.medien, auftraege: spuren.auftraege },
               vollstaendig: spuren.uebrig.length === 0,
               uebrig: spuren.uebrig,
+              ...weitereFelder(spuren),
               hinweise: spuren.hinweise,
             })
           },

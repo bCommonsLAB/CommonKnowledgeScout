@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
 }))
 const auswahl = (m: Map<string, unknown>, ids: string[]) => new Map(ids.filter((i) => m.has(i)).map((i) => [i, m.get(i)]))
 
+vi.mock('@/lib/mongodb-service', async () => (await import('../db/mongo-attrappe')).mongoServiceAttrappe())
 vi.mock('@/lib/repositories/shadow-twin-repo', () => ({
   getShadowTwinsBySourceIds: async (a: { sourceIds: string[] }) => auswahl(h.twins, a.sourceIds),
   deleteShadowTwinBySourceId: async (_l: string, id: string) => { h.twins.delete(id) },
@@ -59,6 +60,7 @@ vi.mock('@/lib/media/create-media-store', () => ({
   createMediaStore: () => medienablage(h.blobs),
 }))
 
+import '../db/mongo-attrappe-p3'
 import { loescheQuelle } from '@/lib/quelle-loeschen/quelle-loeschen'
 import { loescheVerwaistenTwin } from '@/lib/quelle-loeschen/verwaister-twin'
 

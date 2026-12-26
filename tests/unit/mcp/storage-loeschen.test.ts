@@ -20,11 +20,17 @@ vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({
   protokolliereAktion: vi.fn().mockResolvedValue(undefined),
   MAX_BEGRUENDUNG: 500,
 }))
+vi.mock('@/lib/mongodb-service', async () => (await import('../db/mongo-attrappe')).mongoServiceAttrappe())
+vi.mock('@/lib/chat/loader', () => ({ loadLibraryChatContext: async () => null }))
+vi.mock('@/lib/repositories/index-ort', () => ({ indexOrtFuer: () => ({}) }))
+vi.mock('@/lib/repositories/external-jobs-wartung-repo', () => ({ findeAuftraegeZuQuellen: async () => [] }))
+vi.mock('@/lib/repositories/vector-repo', () => ({ getByFileIds: async () => new Map() }))
 vi.mock('@/lib/quelle-loeschen/auftraege-bereinigen', () => ({ verlangeKeineAktivenAuftraege: vi.fn(async () => undefined) }))
 vi.mock('@/lib/quelle-loeschen/spuren-entfernen', () => ({
   entferneSpuren: h.spuren,
   grundAus: (e: unknown) => (e instanceof Error ? e.message : String(e)),
 }))
+vi.stubEnv('KS_DB_MODE', 'mongodb')
 vi.mock('@/lib/mcp/tool-shared', async () => {
   const { z } = await import('zod')
   return {
@@ -36,6 +42,8 @@ vi.mock('@/lib/mcp/tool-shared', async () => {
   }
 })
 
+import '../db/mongo-attrappe-p3'
+import { attrappe } from '../db/mongo-attrappe'
 import { registerStorageInfoLoeschenTools } from '@/lib/mcp/storage/tools-info-loeschen'
 
 const server = {
@@ -104,6 +112,20 @@ describe('loeschen', () => {
     h.spuren.mockResolvedValue({ twins: 1, indexEintraege: 0, medien: 0, auftraege: 0, uebrig: rest, hinweise: [] })
     const e = await ruf('loeschen', { libraryId: 'lib', pfad: 'Notiz.md', begruendung: 'weg' }) as { wert: Record<string, unknown> }
     expect(e.wert).toMatchObject({ vollstaendig: false, uebrig: rest })
+  })
+
+  it('weitere Spuren: Vorschau aendert nichts, ohne Parameter bleiben sie, mit Parameter gehen sie', async () => {
+    const p = provider(MIT_PAPIERKORB)
+    h.requireProvider.mockResolvedValue(p)
+    await attrappe.sammlung('source_comments').insertOne({ libraryId: 'lib', fileId: 'd1', body: 'x' })
+    const los = async (mehr: object) => (await ruf('loeschen', { libraryId: 'lib', pfad: 'Notiz.md', begruendung: 'weg', ...mehr }) as { wert: Record<string, unknown> }).wert
+    const zeile = [{ art: 'kommentare', anzahl: 1 }]
+
+    expect(await los({ nurVorschau: true })).toMatchObject({ vorschau: { weitere: zeile }, ausserhalb: expect.stringMatching(/Secretary/) })
+    expect(p.deleteItem).not.toHaveBeenCalled()
+    expect(await los({})).toMatchObject({ mitgeloescht: [], geblieben: zeile })
+    expect(await los({ mitloeschen: ['kommentare'] })).toMatchObject({ mitgeloescht: zeile, geblieben: [] })
+    expect(attrappe.sammlung('source_comments').docs).toEqual([])
   })
 
   it('LOESCHT NICHT, wenn der Speicher keinen Papierkorb hat', async () => {

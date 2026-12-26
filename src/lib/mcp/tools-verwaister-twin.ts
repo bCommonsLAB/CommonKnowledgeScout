@@ -11,6 +11,7 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { loescheVerwaistenTwin } from '@/lib/quelle-loeschen/verwaister-twin'
+import { AUSSERHALB, MITLOESCHEN } from './mitloeschen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 
@@ -25,15 +26,17 @@ export function registerVerwaisterTwinTool(server: McpServer): void {
         'Twin-Ordner und den Text in frueheren Auftraegen (die Auftraege bleiben). Geht auch ohne Twin, wenn nur noch ' +
         'Auftraege da sind, z. B. unter der alten Kennung vor einem Umzug (job_status). Nicht umkehrbar. Lehnt ab, solange die Quelle noch im Speicher liegt (dafuer: loeschen) oder der ' +
         'Speicher nicht eindeutig antwortet. Erst nurVorschau: true, dem Menschen zeigen, dann nach Bestaetigung loeschen. ' +
-        'uebrig nennt, was nicht entfernt werden konnte; ein zweiter Aufruf versucht es erneut.',
+        'uebrig nennt, was nicht entfernt werden konnte; ein zweiter Aufruf versucht es erneut. Weitere Spuren (weitere in der ' +
+        'Vorschau, z. B. gespeicherte Antworten) bleiben ohne mitloeschen stehen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         sourceId: z.string().min(1).describe('sourceId des Twins (targetId aus dem Befund quelle_verschwunden)'),
         nurVorschau: z.boolean().optional().describe('true = nur zeigen, was geloescht wuerde (Vorgabe false)'),
+        mitloeschen: MITLOESCHEN,
         begruendung: BEGRUENDUNG,
       },
     },
-    async ({ libraryId, sourceId, nurVorschau, begruendung }) => {
+    async ({ libraryId, sourceId, nurVorschau, mitloeschen, begruendung }) => {
       try {
         const kopf = {
           werkzeug: 'verwaisten_twin_loeschen', libraryId, akteur: mcpUserEmail(), begruendung, sourceId,
@@ -43,8 +46,8 @@ export function registerVerwaisterTwinTool(server: McpServer): void {
           const userEmail = mcpUserEmail()
           const library = await requireLibrary(userEmail, libraryId)
           const provider = await requireProvider(userEmail, libraryId)
-          const ergebnis = await loescheVerwaistenTwin({ library, userEmail, provider, sourceId, nurVorschau: nurVorschau === true })
-          return jsonResult({ sourceId, ...(ergebnis.vorschau ? {} : { vollstaendig: ergebnis.uebrig.length === 0 }), ...ergebnis })
+          const ergebnis = await loescheVerwaistenTwin({ library, userEmail, provider, sourceId, nurVorschau: nurVorschau === true, mitloeschen })
+          return jsonResult({ sourceId, ...(ergebnis.vorschau ? {} : { vollstaendig: ergebnis.uebrig.length === 0 }), ...ergebnis, ausserhalb: AUSSERHALB })
         })
       } catch (error) {
         return errorResult(error)
