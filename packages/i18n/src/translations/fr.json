@@ -1441,5 +1441,196 @@
       "text": "Le lien dans l'e-mail ne fonctionnera plus. Tu pourras inviter à nouveau plus tard.",
       "knopf": "Retirer"
     }
+  },
+  "zugriff": {
+    "link": "Qui a accès ?",
+    "titel": "Qui a accès ?",
+    "zurueck": "Retour à l’espace « {raum} »",
+    "einleitung": "Tu vois ici qui participe à l’espace « {raum} » et qui peut aussi ouvrir les fichiers directement dans le dossier.",
+    "laedt": "Chargement …",
+    "ladefehler": "La page n’a pas pu être chargée.",
+    "nichtGefunden": "Cet espace n’existe pas, ou tu n’y participes pas.",
+    "ohneRaum": "Choisis d’abord un espace.",
+    "pruefen": "Vérifier à nouveau",
+    "prueft": "Vérification …",
+    "zuletzt": "Dernière vérification : {wann}",
+    "nieGeprueft": "Pas encore vérifié",
+    "pruefFehler": "La vérification n’a pas fonctionné.",
+    "wann": {
+      "heute": "aujourd’hui à {zeit}",
+      "gestern": "hier à {zeit}",
+      "am": "le {datum} à {zeit}"
+    },
+    "gruppe": "Groupe « {name} »",
+    "gruppeOhneNamen": "Groupe sans nom",
+    "ordnerName": "dossier « {name} »",
+    "ganzerSpeicher": "tous les fichiers",
+    "speicher": {
+      "nextcloud": {
+        "name": "Nextcloud",
+        "im": "dans Nextcloud",
+        "Im": "Dans Nextcloud",
+        "der": "Nextcloud",
+        "von": "de Nextcloud",
+        "den": "Nextcloud"
+      },
+      "onedrive": {
+        "name": "OneDrive",
+        "im": "dans OneDrive",
+        "Im": "Dans OneDrive",
+        "der": "OneDrive",
+        "von": "de OneDrive",
+        "den": "OneDrive"
+      },
+      "rechner": {
+        "name": "Ordinateur",
+        "im": "sur l’ordinateur",
+        "Im": "Sur l’ordinateur",
+        "der": "L’ordinateur",
+        "von": "de l’ordinateur",
+        "den": "l’ordinateur"
+      },
+      "unbekannt": {
+        "name": "Stockage",
+        "im": "dans le stockage",
+        "Im": "Dans le stockage",
+        "der": "Le stockage",
+        "von": "du stockage",
+        "den": "le stockage"
+      }
+    },
+    "hinweis": {
+      "fremde": {
+        "eine": {
+          "aendern": "{namen} peut modifier des fichiers, mais n’a pas d’invitation ici",
+          "lesen": "{namen} peut lire des fichiers, mais n’a pas d’invitation ici"
+        },
+        "eineUnklar": {
+          "aendern": "{namen} peut modifier des fichiers, mais nous ne savons pas si cette personne a une invitation ici",
+          "lesen": "{namen} peut lire des fichiers, mais nous ne savons pas si cette personne a une invitation ici"
+        },
+        "mehrere": {
+          "aendern": "{namen} peuvent modifier des fichiers, mais n’ont pas d’invitation ici",
+          "lesen": "{namen} peuvent lire des fichiers, mais n’ont pas d’invitation ici",
+          "beides": "{namen} peuvent ouvrir des fichiers, mais n’ont pas d’invitation ici"
+        },
+        "mehrereUnklar": {
+          "aendern": "{namen} peuvent modifier des fichiers, mais nous ne savons pas si toutes ces personnes ont une invitation ici",
+          "lesen": "{namen} peuvent lire des fichiers, mais nous ne savons pas si toutes ces personnes ont une invitation ici",
+          "beides": "{namen} peuvent ouvrir des fichiers, mais nous ne savons pas si toutes ces personnes ont une invitation ici"
+        },
+        "textEine": "Le dossier est partagé avec {namen} {im}. Invite {namen} ou arrête le partage {im}.",
+        "textMehrere": "Le dossier est partagé avec ces personnes {im}. Invite-les ou arrête le partage {im}.",
+        "textUnklar": "Nous ne voyons pas toutes les adresses e-mail {im}. Regarde qui participe déjà. Invite les autres ou arrête le partage {im}.",
+        "jemand": "Quelqu’un sans nom",
+        "weitere": "{anzahl} autres",
+        "einladenName": "Inviter {name}",
+        "einladen": "Inviter",
+        "oeffnen": "Ouvrir le partage {im}"
+      },
+      "andere": {
+        "titel": "D’autres peuvent aussi ouvrir le dossier",
+        "personEine": "Une personne",
+        "personen": "{anzahl} personnes",
+        "gruppeEine": "Un groupe",
+        "undGruppeEine": "un groupe",
+        "gruppen": "{anzahl} groupes",
+        "eine": "{wer} n’a pas d’invitation ici.",
+        "mehrere": "{wer} n’ont pas d’invitation ici.",
+        "eineUnklar": "{wer} peut l’ouvrir. Nous ne savons pas si cette personne a une invitation ici.",
+        "mehrereUnklar": "{wer} peuvent l’ouvrir. Nous ne savons pas si toutes ces personnes ont une invitation ici."
+      },
+      "frag": "Demande à {name} si tu veux en savoir plus.",
+      "fragKurz": "Demande à {name}.",
+      "passt": {
+        "titel": "Toutes les personnes du dossier ont aussi une invitation ici",
+        "text": "Cela vaut pour toutes les personnes que nous pouvons voir."
+      },
+      "fehler": {
+        "titel": "Nous n’avons pas pu vérifier le dossier",
+        "nicht_erreichbar": "{der} ne répond pas pour le moment.",
+        "abgelehnt": "Nous ne pouvons pas regarder {im} pour le moment. {name} doit peut-être reconnecter le dossier.",
+        "ordner_fehlt": "Nous ne trouvons pas le dossier {im}.",
+        "unerwartete_antwort": "Nous n’avons pas compris la réponse.",
+        "alterStand": "Tu vois ce que nous savions {wann}.",
+        "keinStand": "Il n’y a pas encore de résultat précédent. Nous ne savons donc pas qui peut ouvrir le dossier."
+      },
+      "unvollstaendig": {
+        "titel": "Cette liste n’est peut-être pas complète",
+        "fremder_ordner": "Le dossier appartient à {name}. Seul le compte {wessen} peut voir avec qui il est partagé.",
+        "fremder_ordner_ohne": "Le dossier appartient à une autre personne. Elle seule peut voir avec qui il est partagé.",
+        "besitz_unbekannt": "Nous ne savons pas à qui appartient le dossier. D’autres peuvent peut-être l’ouvrir.",
+        "gruppe_oder_link": "Un groupe ou des personnes avec un lien peuvent aussi ouvrir le dossier. Nous ne voyons pas qui c’est.",
+        "unbekannte_art": "Le dossier est partagé d’une façon que nous ne comprenons pas. Quelqu’un d’autre peut peut-être l’ouvrir."
+      },
+      "nie_geprueft": {
+        "titel": "Le dossier n’a pas encore été vérifié",
+        "text": "Nous ne savons pas encore qui peut l’ouvrir directement."
+      },
+      "nicht_moeglich": {
+        "titel": "Ici, nous ne pouvons rien vérifier",
+        "rechner": "Les personnes qui utilisent l’ordinateur peuvent peut-être aussi ouvrir les fichiers.",
+        "keine_auskunft": "{der} ne nous dit pas avec qui le dossier est partagé."
+      }
+    },
+    "dateien": {
+      "titel": "Où sont les fichiers ?",
+      "ort": "{speicher} {wessen}",
+      "gehoert": "Le dossier appartient à {name}. {name} peut mettre fin à l’accès à tout moment.",
+      "gehoertAnderen": "Le dossier appartient à une autre personne. Elle peut mettre fin à l’accès à tout moment.",
+      "besitzUnbekannt": "Nous ne savons pas à qui appartient le dossier.",
+      "rechner": "Les fichiers sont sur l’ordinateur où cet espace a été créé.",
+      "einfach": "{Im} {wessen}. Les personnes qui collaborent ici enregistrent avec l’accès {wessen}."
+    },
+    "speichern": {
+      "titel": "Sous quel nom enregistre-t-on ?",
+      "speichert": "{name} enregistre",
+      "imOrdner": "Le dossier affiche « {konto} »",
+      "text": "Les personnes qui collaborent ici enregistrent avec l’accès {wessen}. KnowledgeScout indique à côté du fichier qui c’était vraiment.",
+      "rechnerOrdner": "Le dossier n’affiche aucun nom",
+      "rechnerText": "KnowledgeScout indique à côté du fichier qui c’était vraiment."
+    },
+    "personen": {
+      "titel": "Toutes les personnes",
+      "person": "Personne",
+      "raum": "Ici dans l’espace",
+      "ordner": "Directement dans le dossier",
+      "mitgliederUnsichtbar": "Membres non visibles",
+      "dabeiEine": "1 personne participe",
+      "dabei": "{anzahl} personnes participent",
+      "raumUndOrdner": "L’espace et le dossier appartiennent à {name}"
+    },
+    "raum": {
+      "owner": "L’espace appartient à {name}",
+      "co-creator": "collabore",
+      "moderator": "modère",
+      "contributor": "contribue",
+      "reader": "lit",
+      "offen": "invitation pas encore acceptée",
+      "nicht_eingeladen": "sans invitation",
+      "nicht_zugeordnet": "non attribué"
+    },
+    "ordner": {
+      "gehoert": "Le dossier appartient à {name}",
+      "aendern": "peut modifier",
+      "lesen": "peut lire",
+      "nur_raum": "seulement par cet espace",
+      "kein_zugriff": "aucun accès",
+      "unbekannt": "nous ne savons pas"
+    },
+    "unsichtbar": {
+      "titel": "Ce que nous ne pouvons pas voir",
+      "gruppe": "Qui fait partie du {gruppe}",
+      "gruppeOhne": "Qui fait partie d’un groupe",
+      "gruppeText": "Seule l’administration {von} peut te le dire.",
+      "link": "Qui connaît le lien partagé",
+      "linkLesen": "Il existe un lien vers le dossier. Toute personne qui l’a peut lire les fichiers.",
+      "linkAendern": "Il existe un lien vers le dossier. Toute personne qui l’a peut modifier les fichiers.",
+      "unbekannte_art": "Un partage que nous ne comprenons pas",
+      "unbekannteText": "Regarde {im} pour qui il vaut.",
+      "technik": "Qui s’occupe de la technique",
+      "technikText": "Les personnes qui administrent {den} ou KnowledgeScout peuvent toujours accéder aux fichiers."
+    },
+    "entfernen": "{name} pourra encore ouvrir les fichiers directement dans le dossier. Pour l’éviter, arrête aussi le partage {im}."
   }
 }

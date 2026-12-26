@@ -1488,5 +1488,196 @@
       "text": "Der Link in der E-Mail funktioniert dann nicht mehr. Du kannst später neu einladen.",
       "knopf": "Zurückziehen"
     }
+  },
+  "zugriff": {
+    "link": "Wer hat Zugriff?",
+    "titel": "Wer hat Zugriff?",
+    "zurueck": "Zurück zum Raum „{raum}“",
+    "einleitung": "Hier siehst du, wer im Raum „{raum}“ dabei ist und wer die Dateien auch direkt im Ordner öffnen kann.",
+    "laedt": "Wird geladen …",
+    "ladefehler": "Die Seite konnte nicht geladen werden.",
+    "nichtGefunden": "Diesen Raum gibt es nicht, oder du bist hier nicht dabei.",
+    "ohneRaum": "Bitte wähle zuerst einen Raum aus.",
+    "pruefen": "Jetzt neu prüfen",
+    "prueft": "Wird geprüft …",
+    "zuletzt": "Zuletzt geprüft: {wann}",
+    "nieGeprueft": "Noch nicht geprüft",
+    "pruefFehler": "Das Prüfen hat nicht geklappt.",
+    "wann": {
+      "heute": "heute um {zeit} Uhr",
+      "gestern": "gestern um {zeit} Uhr",
+      "am": "am {datum} um {zeit} Uhr"
+    },
+    "gruppe": "Gruppe „{name}“",
+    "gruppeOhneNamen": "Gruppe ohne Namen",
+    "ordnerName": "Ordner „{name}“",
+    "ganzerSpeicher": "alle Dateien",
+    "speicher": {
+      "nextcloud": {
+        "name": "Nextcloud",
+        "im": "in der Nextcloud",
+        "Im": "In der Nextcloud",
+        "der": "Die Nextcloud",
+        "von": "der Nextcloud",
+        "den": "die Nextcloud"
+      },
+      "onedrive": {
+        "name": "OneDrive",
+        "im": "in OneDrive",
+        "Im": "In OneDrive",
+        "der": "OneDrive",
+        "von": "von OneDrive",
+        "den": "OneDrive"
+      },
+      "rechner": {
+        "name": "Rechner",
+        "im": "auf dem Rechner",
+        "Im": "Auf dem Rechner",
+        "der": "Der Rechner",
+        "von": "des Rechners",
+        "den": "den Rechner"
+      },
+      "unbekannt": {
+        "name": "Speicher",
+        "im": "im Speicher",
+        "Im": "Im Speicher",
+        "der": "Der Speicher",
+        "von": "des Speichers",
+        "den": "den Speicher"
+      }
+    },
+    "hinweis": {
+      "fremde": {
+        "eine": {
+          "aendern": "{namen} kann Dateien ändern, ist hier aber nicht eingeladen",
+          "lesen": "{namen} kann Dateien lesen, ist hier aber nicht eingeladen"
+        },
+        "eineUnklar": {
+          "aendern": "{namen} kann Dateien ändern, aber wir wissen nicht, ob {namen} hier eingeladen ist",
+          "lesen": "{namen} kann Dateien lesen, aber wir wissen nicht, ob {namen} hier eingeladen ist"
+        },
+        "mehrere": {
+          "aendern": "{namen} können Dateien ändern, sind hier aber nicht eingeladen",
+          "lesen": "{namen} können Dateien lesen, sind hier aber nicht eingeladen",
+          "beides": "{namen} können Dateien öffnen, sind hier aber nicht eingeladen"
+        },
+        "mehrereUnklar": {
+          "aendern": "{namen} können Dateien ändern, aber wir wissen nicht, ob alle hier eingeladen sind",
+          "lesen": "{namen} können Dateien lesen, aber wir wissen nicht, ob alle hier eingeladen sind",
+          "beides": "{namen} können Dateien öffnen, aber wir wissen nicht, ob alle hier eingeladen sind"
+        },
+        "textEine": "Der Ordner ist {im} für {namen} freigegeben. Lade {namen} ein oder beende die Freigabe {im}.",
+        "textMehrere": "Der Ordner ist {im} für sie freigegeben. Lade sie ein oder beende die Freigaben {im}.",
+        "textUnklar": "Wir sehen {im} nicht jede E-Mail-Adresse. Schau nach, wer schon dabei ist. Lade die anderen ein oder beende die Freigabe {im}.",
+        "jemand": "Jemand ohne Namen",
+        "weitere": "{anzahl} weitere",
+        "einladenName": "{name} einladen",
+        "einladen": "Einladen",
+        "oeffnen": "Freigabe {im} öffnen"
+      },
+      "andere": {
+        "titel": "Auch andere können den Ordner öffnen",
+        "personEine": "Eine Person",
+        "personen": "{anzahl} Personen",
+        "gruppeEine": "Eine Gruppe",
+        "undGruppeEine": "eine Gruppe",
+        "gruppen": "{anzahl} Gruppen",
+        "eine": "{wer} ist hier nicht eingeladen.",
+        "mehrere": "{wer} sind hier nicht eingeladen.",
+        "eineUnklar": "{wer} kann ihn öffnen. Wir wissen nicht, ob diese Person hier eingeladen ist.",
+        "mehrereUnklar": "{wer} können ihn öffnen. Wir wissen nicht, ob alle hier eingeladen sind."
+      },
+      "frag": "Frag {name}, wenn du mehr wissen möchtest.",
+      "fragKurz": "Frag {name}.",
+      "passt": {
+        "titel": "Alle im Ordner sind auch hier eingeladen",
+        "text": "Das gilt für alle Personen, die wir sehen können."
+      },
+      "fehler": {
+        "titel": "Wir konnten den Ordner nicht prüfen",
+        "nicht_erreichbar": "{der} antwortet gerade nicht.",
+        "abgelehnt": "Wir dürfen {im} gerade nicht nachsehen. Vielleicht muss {name} den Ordner neu verbinden.",
+        "ordner_fehlt": "Wir finden den Ordner {im} nicht.",
+        "unerwartete_antwort": "Wir haben die Antwort nicht verstanden.",
+        "alterStand": "Du siehst den Stand von {wann}.",
+        "keinStand": "Es gibt noch keinen früheren Stand. Wir wissen also nicht, wer den Ordner öffnen kann."
+      },
+      "unvollstaendig": {
+        "titel": "Diese Liste ist vielleicht nicht vollständig",
+        "fremder_ordner": "Der Ordner gehört {name}. Nur {name} kann sehen, für wen er freigegeben ist.",
+        "fremder_ordner_ohne": "Der Ordner gehört einer anderen Person. Nur sie kann sehen, für wen er freigegeben ist.",
+        "besitz_unbekannt": "Wir wissen nicht, wem der Ordner gehört. Vielleicht können ihn noch andere öffnen.",
+        "gruppe_oder_link": "Den Ordner können auch eine Gruppe oder Personen mit einem Link öffnen. Wer das ist, sehen wir nicht.",
+        "unbekannte_art": "Es gibt eine Freigabe, die wir nicht verstehen. Vielleicht kann noch jemand den Ordner öffnen."
+      },
+      "nie_geprueft": {
+        "titel": "Der Ordner wurde noch nicht geprüft",
+        "text": "Wir wissen noch nicht, wer ihn direkt öffnen kann."
+      },
+      "nicht_moeglich": {
+        "titel": "Hier können wir nichts prüfen",
+        "rechner": "Wer den Rechner benutzt, kann vielleicht auch die Dateien öffnen.",
+        "keine_auskunft": "{der} sagt uns nicht, für wen der Ordner freigegeben ist."
+      }
+    },
+    "dateien": {
+      "titel": "Wo liegen die Dateien?",
+      "ort": "{speicher} von {name}",
+      "gehoert": "Der Ordner gehört {name}. {name} kann den Zugang jederzeit beenden.",
+      "gehoertAnderen": "Der Ordner gehört einer anderen Person. Sie kann den Zugang jederzeit beenden.",
+      "besitzUnbekannt": "Wem der Ordner gehört, wissen wir nicht.",
+      "rechner": "Die Dateien liegen auf dem Rechner, auf dem dieser Raum eingerichtet wurde.",
+      "einfach": "{Im} von {name}. Wer hier mitarbeitet, speichert mit {wessen} Zugang."
+    },
+    "speichern": {
+      "titel": "Unter welchem Namen wird gespeichert?",
+      "speichert": "{name} speichert",
+      "imOrdner": "Im Ordner steht „{konto}“",
+      "text": "Wer hier mitarbeitet, speichert mit {wessen} Zugang. Wer es wirklich war, steht in KnowledgeScout bei der Datei.",
+      "rechnerOrdner": "Im Ordner steht kein Name",
+      "rechnerText": "Wer es wirklich war, steht in KnowledgeScout bei der Datei."
+    },
+    "personen": {
+      "titel": "Alle Personen",
+      "person": "Person",
+      "raum": "Hier im Raum",
+      "ordner": "Direkt im Ordner",
+      "mitgliederUnsichtbar": "Mitglieder nicht sichtbar",
+      "dabeiEine": "1 Person ist dabei",
+      "dabei": "{anzahl} Personen sind dabei",
+      "raumUndOrdner": "Raum und Ordner gehören {name}"
+    },
+    "raum": {
+      "owner": "Raum gehört {name}",
+      "co-creator": "arbeitet mit",
+      "moderator": "moderiert",
+      "contributor": "trägt bei",
+      "reader": "liest mit",
+      "offen": "eingeladen, noch nicht angenommen",
+      "nicht_eingeladen": "nicht eingeladen",
+      "nicht_zugeordnet": "nicht zugeordnet"
+    },
+    "ordner": {
+      "gehoert": "Ordner gehört {name}",
+      "aendern": "kann ändern",
+      "lesen": "kann lesen",
+      "nur_raum": "nur über diesen Raum",
+      "kein_zugriff": "kein Zugriff",
+      "unbekannt": "wissen wir nicht"
+    },
+    "unsichtbar": {
+      "titel": "Was wir nicht sehen können",
+      "gruppe": "Wer zur {gruppe} gehört",
+      "gruppeOhne": "Wer zu einer Gruppe gehört",
+      "gruppeText": "Das kann dir nur die Verwaltung {von} sagen.",
+      "link": "Wer den geteilten Link kennt",
+      "linkLesen": "Für den Ordner gibt es einen Link. Wer ihn hat, kann die Dateien lesen.",
+      "linkAendern": "Für den Ordner gibt es einen Link. Wer ihn hat, kann die Dateien ändern.",
+      "unbekannte_art": "Eine Freigabe, die wir nicht verstehen",
+      "unbekannteText": "Schau {im} nach, für wen sie gilt.",
+      "technik": "Wer die Technik betreut",
+      "technikText": "Wer {den} oder KnowledgeScout verwaltet, kann immer an die Dateien."
+    },
+    "entfernen": "{name} kann die Dateien danach weiter direkt im Ordner öffnen. Beende dafür auch die Freigabe {im}."
   }
 }

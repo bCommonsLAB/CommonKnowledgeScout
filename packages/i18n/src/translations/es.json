@@ -1441,5 +1441,196 @@
       "text": "El enlace del correo dejará de funcionar. Podrás volver a invitar más tarde.",
       "knopf": "Retirar"
     }
+  },
+  "zugriff": {
+    "link": "¿Quién tiene acceso?",
+    "titel": "¿Quién tiene acceso?",
+    "zurueck": "Volver al espacio «{raum}»",
+    "einleitung": "Aquí ves quién participa en el espacio «{raum}» y quién puede abrir los archivos también directamente en la carpeta.",
+    "laedt": "Cargando …",
+    "ladefehler": "No se ha podido cargar la página.",
+    "nichtGefunden": "Este espacio no existe o no participas en él.",
+    "ohneRaum": "Elige primero un espacio.",
+    "pruefen": "Comprobar de nuevo",
+    "prueft": "Comprobando …",
+    "zuletzt": "Última comprobación: {wann}",
+    "nieGeprueft": "Aún sin comprobar",
+    "pruefFehler": "La comprobación no ha funcionado.",
+    "wann": {
+      "heute": "hoy a las {zeit}",
+      "gestern": "ayer a las {zeit}",
+      "am": "el {datum} a las {zeit}"
+    },
+    "gruppe": "Grupo «{name}»",
+    "gruppeOhneNamen": "Grupo sin nombre",
+    "ordnerName": "carpeta «{name}»",
+    "ganzerSpeicher": "todos los archivos",
+    "speicher": {
+      "nextcloud": {
+        "name": "Nextcloud",
+        "im": "en Nextcloud",
+        "Im": "En Nextcloud",
+        "der": "Nextcloud",
+        "von": "de Nextcloud",
+        "den": "Nextcloud"
+      },
+      "onedrive": {
+        "name": "OneDrive",
+        "im": "en OneDrive",
+        "Im": "En OneDrive",
+        "der": "OneDrive",
+        "von": "de OneDrive",
+        "den": "OneDrive"
+      },
+      "rechner": {
+        "name": "Ordenador",
+        "im": "en el ordenador",
+        "Im": "En el ordenador",
+        "der": "El ordenador",
+        "von": "del ordenador",
+        "den": "el ordenador"
+      },
+      "unbekannt": {
+        "name": "Almacenamiento",
+        "im": "en el almacenamiento",
+        "Im": "En el almacenamiento",
+        "der": "El almacenamiento",
+        "von": "del almacenamiento",
+        "den": "el almacenamiento"
+      }
+    },
+    "hinweis": {
+      "fremde": {
+        "eine": {
+          "aendern": "{namen} puede cambiar archivos, pero no tiene invitación aquí",
+          "lesen": "{namen} puede leer archivos, pero no tiene invitación aquí"
+        },
+        "eineUnklar": {
+          "aendern": "{namen} puede cambiar archivos, pero no sabemos si tiene invitación aquí",
+          "lesen": "{namen} puede leer archivos, pero no sabemos si tiene invitación aquí"
+        },
+        "mehrere": {
+          "aendern": "{namen} pueden cambiar archivos, pero no tienen invitación aquí",
+          "lesen": "{namen} pueden leer archivos, pero no tienen invitación aquí",
+          "beides": "{namen} pueden abrir archivos, pero no tienen invitación aquí"
+        },
+        "mehrereUnklar": {
+          "aendern": "{namen} pueden cambiar archivos, pero no sabemos si todas esas personas tienen invitación aquí",
+          "lesen": "{namen} pueden leer archivos, pero no sabemos si todas esas personas tienen invitación aquí",
+          "beides": "{namen} pueden abrir archivos, pero no sabemos si todas esas personas tienen invitación aquí"
+        },
+        "textEine": "La carpeta está compartida con {namen} {im}. Invita a {namen} o deja de compartirla {im}.",
+        "textMehrere": "La carpeta está compartida con estas personas {im}. Invítalas o deja de compartirla {im}.",
+        "textUnklar": "No vemos todas las direcciones de correo {im}. Mira quién participa ya. Invita a las demás personas o deja de compartir la carpeta {im}.",
+        "jemand": "Alguien sin nombre",
+        "weitere": "{anzahl} más",
+        "einladenName": "Invitar a {name}",
+        "einladen": "Invitar",
+        "oeffnen": "Abrir lo compartido {im}"
+      },
+      "andere": {
+        "titel": "Otras personas también pueden abrir la carpeta",
+        "personEine": "Una persona",
+        "personen": "{anzahl} personas",
+        "gruppeEine": "Un grupo",
+        "undGruppeEine": "un grupo",
+        "gruppen": "{anzahl} grupos",
+        "eine": "{wer} no tiene invitación aquí.",
+        "mehrere": "{wer} no tienen invitación aquí.",
+        "eineUnklar": "{wer} puede abrirla. No sabemos si tiene invitación aquí.",
+        "mehrereUnklar": "{wer} pueden abrirla. No sabemos si todas esas personas tienen invitación aquí."
+      },
+      "frag": "Pregunta a {name} si quieres saber más.",
+      "fragKurz": "Pregunta a {name}.",
+      "passt": {
+        "titel": "Todas las personas de la carpeta también tienen invitación aquí",
+        "text": "Esto vale para todas las personas que podemos ver."
+      },
+      "fehler": {
+        "titel": "No hemos podido comprobar la carpeta",
+        "nicht_erreichbar": "{der} no responde en este momento.",
+        "abgelehnt": "Ahora mismo no podemos mirar {im}. Quizá {name} tenga que volver a conectar la carpeta.",
+        "ordner_fehlt": "No encontramos la carpeta {im}.",
+        "unerwartete_antwort": "No hemos entendido la respuesta.",
+        "alterStand": "Ves lo que sabíamos {wann}.",
+        "keinStand": "Todavía no hay un resultado anterior. Por eso no sabemos quién puede abrir la carpeta."
+      },
+      "unvollstaendig": {
+        "titel": "Puede que esta lista no esté completa",
+        "fremder_ordner": "La carpeta pertenece a {name}. Solo {name} puede ver con quién está compartida.",
+        "fremder_ordner_ohne": "La carpeta pertenece a otra persona. Solo esa persona puede ver con quién está compartida.",
+        "besitz_unbekannt": "No sabemos a quién pertenece la carpeta. Quizá otras personas puedan abrirla.",
+        "gruppe_oder_link": "También pueden abrir la carpeta un grupo o personas con un enlace. No vemos quiénes son.",
+        "unbekannte_art": "La carpeta está compartida de una forma que no entendemos. Quizá alguien más pueda abrirla."
+      },
+      "nie_geprueft": {
+        "titel": "La carpeta aún no se ha comprobado",
+        "text": "Todavía no sabemos quién puede abrirla directamente."
+      },
+      "nicht_moeglich": {
+        "titel": "Aquí no podemos comprobar nada",
+        "rechner": "Quien usa el ordenador quizá también pueda abrir los archivos.",
+        "keine_auskunft": "{der} no nos dice con quién está compartida la carpeta."
+      }
+    },
+    "dateien": {
+      "titel": "¿Dónde están los archivos?",
+      "ort": "{speicher} {wessen}",
+      "gehoert": "La carpeta pertenece a {name}. {name} puede terminar el acceso en cualquier momento.",
+      "gehoertAnderen": "La carpeta pertenece a otra persona. Esa persona puede terminar el acceso en cualquier momento.",
+      "besitzUnbekannt": "No sabemos a quién pertenece la carpeta.",
+      "rechner": "Los archivos están en el ordenador donde se creó este espacio.",
+      "einfach": "{Im} {wessen}. Quien colabora aquí guarda con el acceso {wessen}."
+    },
+    "speichern": {
+      "titel": "¿Con qué nombre se guarda?",
+      "speichert": "{name} guarda",
+      "imOrdner": "En la carpeta aparece «{konto}»",
+      "text": "Quien colabora aquí guarda con el acceso {wessen}. KnowledgeScout muestra junto al archivo quién fue de verdad.",
+      "rechnerOrdner": "En la carpeta no aparece ningún nombre",
+      "rechnerText": "KnowledgeScout muestra junto al archivo quién fue de verdad."
+    },
+    "personen": {
+      "titel": "Todas las personas",
+      "person": "Persona",
+      "raum": "Aquí en el espacio",
+      "ordner": "Directamente en la carpeta",
+      "mitgliederUnsichtbar": "Miembros no visibles",
+      "dabeiEine": "Participa 1 persona",
+      "dabei": "Participan {anzahl} personas",
+      "raumUndOrdner": "El espacio y la carpeta pertenecen a {name}"
+    },
+    "raum": {
+      "owner": "El espacio pertenece a {name}",
+      "co-creator": "colabora",
+      "moderator": "modera",
+      "contributor": "aporta",
+      "reader": "lee",
+      "offen": "con invitación, aún sin aceptar",
+      "nicht_eingeladen": "sin invitación",
+      "nicht_zugeordnet": "sin asignar"
+    },
+    "ordner": {
+      "gehoert": "La carpeta pertenece a {name}",
+      "aendern": "puede cambiar",
+      "lesen": "puede leer",
+      "nur_raum": "solo a través de este espacio",
+      "kein_zugriff": "sin acceso",
+      "unbekannt": "no lo sabemos"
+    },
+    "unsichtbar": {
+      "titel": "Lo que no podemos ver",
+      "gruppe": "Quién pertenece al {gruppe}",
+      "gruppeOhne": "Quién pertenece a un grupo",
+      "gruppeText": "Eso solo te lo puede decir la administración {von}.",
+      "link": "Quién conoce el enlace compartido",
+      "linkLesen": "Hay un enlace a la carpeta. Quien lo tiene puede leer los archivos.",
+      "linkAendern": "Hay un enlace a la carpeta. Quien lo tiene puede cambiar los archivos.",
+      "unbekannte_art": "Una forma de compartir que no entendemos",
+      "unbekannteText": "Mira {im} para quién vale.",
+      "technik": "Quién se ocupa de la técnica",
+      "technikText": "Quien administra {den} o KnowledgeScout siempre puede llegar a los archivos."
+    },
+    "entfernen": "{name} podrá seguir abriendo los archivos directamente en la carpeta. Para evitarlo, deja también de compartirla {im}."
   }
 }
