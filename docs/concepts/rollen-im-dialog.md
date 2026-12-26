@@ -16,7 +16,7 @@ festhält. In einem Gespräch gibt es vier Arten, dabei zu sein:
 | Im Gespräch | Was man dort tut | In der Library |
 |---|---|---|
 | **Zuhören** | zuhören, nachfragen | lesen, im Chat fragen, sehen, nach welchen Regeln die Library arbeitet und was sie kostet |
-| **Mitreden** | eigene Gedanken einbringen, ergänzen, das Gesagte festhalten und berichtigen | Dokumente aufnehmen, korrigieren, ordnen, veröffentlichen, übersetzen, entfernen |
+| **Mitreden** | eigene Gedanken einbringen, ergänzen, das Gesagte festhalten und berichtigen, andere dazuholen | Dokumente aufnehmen, korrigieren, ordnen, veröffentlichen, übersetzen, entfernen; Co-Creators und Gäste einladen |
 | **Das Gespräch begleiten** | den Rahmen halten: Themen ordnen, Gesprächsregeln vereinbaren, eine Vorlage fürs Protokoll | Facetten und Suchfilter, Regeln für den Chat, Vorlagen, Suchindex neu aufbauen |
 | **Gastgeben** | den Raum stellen, den Schlüssel haben, einladen | Speicherplatz, Zugangsdaten, Adresse der Library, öffentlich schalten |
 
@@ -41,7 +41,8 @@ Prozessbegleitung ist **keine eigene Rolle**, sondern ein Zusatz an einer
 Co-Creator-Mitgliedschaft (Owner-Entscheid 20.12.2026, Weg a). Moderation
 (Tür und Ablauf eines Treffens: Zugriffsanfragen, Einladungen, QR-Code)
 bleibt davon getrennt und hält den Rahmen nicht. Über Zugriffsanfragen
-entscheiden seit dem 25.12.2026 auch Co-Creators (§4).
+entscheiden seit dem 25.12.2026 auch Co-Creators, und seit dem 26.12.2026
+laden sie selbst ein (§4).
 
 ### Wie man die Prozessbegleitung vergibt
 
@@ -57,8 +58,8 @@ Person nimmt den Zusatz wieder weg.
 
 Den Zusatz setzen und entfernen **Owner und Prozessbegleitung** (Owner-Entscheid
 21.12.2026), immer nur an aktiven Co-Creators. Unter **Personen** sieht die
-Begleitung deshalb die Liste mit diesem Schalter — und nur ihn: Einladen,
-Rollen ändern und Entfernen bleiben bei Owner bzw. Moderation. Welche Ansicht
+Begleitung deshalb die Liste mit diesem Schalter — und nur ihn: Rollen ändern
+und Entfernen bleiben beim Owner, eingeladen wird unter „Wer ist dabei?“ (§4). Welche Ansicht
 erscheint, sagt der Server. Die Begleitung sieht dort **nur Namen, keine
 E-Mail-Adressen** (Owner-Entscheid 21.12.2026): den Namen aus dem Konto der
 Person, sonst eine neutrale Bezeichnung wie „Mitglied 3“. Der Schalter nennt
@@ -115,8 +116,8 @@ sehen an derselben Adresse die ganze Seite.
   bestehende Adresse ändert nur der Owner, ebenso, ob die Library ganz
   öffentlich ist.
 - **An der Tür öffnen** Owner, Moderation und jeder Co-Creator, allein. Wer
-  hereinkommt, hört zu (Leserin), nie mehr. Einladen und wieder hinausbitten
-  bleiben bei Owner und Moderation.
+  hereinkommt, hört zu (Leserin), nie mehr. Wieder hinausbitten bleibt bei
+  Owner und Moderation.
 - **Der Owner erfährt es**, er muss nicht zustimmen: eine Mail, wenn Fremde
   etwas Neues sehen, und eine, wenn jemand anderes über einen Zugang
   entschieden hat. Wir suchen nur Widerstände. Er kann beides rückgängig machen.
@@ -124,6 +125,19 @@ sehen an derselben Adresse die ganze Seite.
 Das Schaufenster gibt es nur an der Adresse der Hauptplattform, nicht unter
 einer eigenen Domain (vorerst). Anleitung für Co-Creators:
 [So baue ich eine Seite, die auch Fremde sehen](../guides/seite-fuer-fremde-bauen.md).
+
+### Wer andere dazuholt (26.12.2026)
+
+Wer mitredet, lädt selbst ein: Co-Creators und Gäste, nie mehr, als man selbst
+darf. Moderation, Mitwirkende und Prozessbegleitung ernennt der Owner. Der Kreis
+(Owner, Co-Creators, Moderation) wird informiert und kann Einwände äußern;
+gewartet wird nicht. **Vor dem Absenden** steht im Dialog, wer davon erfährt. So
+lassen sich Konflikte vorher ahnen und lösen. Ein Einwand geht an die einladende
+Person und den Owner und sperrt nichts.
+
+Oben in jeder Library steht „5 dabei“: Namen und Rollen für alle, die dabei
+sind, auch Gäste. Wer nur vorbeischaut, sieht weder Namen noch Anzahl. Anleitung:
+[So lade ich andere ein](../guides/andere-einladen.md).
 
 ## 5. Was das in der Anwendung heißt
 
@@ -159,9 +173,9 @@ nennt je Library die Rolle und die Stufen, die die Person dort hat.
 - In der **Oberfläche** prüfen die Routen seit der Sicherheitswelle vom
   20.12.2026 dieselben Stufen: Publizieren, Entfernen, Übersetzungen,
   Fragen-Log und Entwürfe sehen sind Mitreden (Owner, Co-Creators);
-  Einladungen und die Moderation einer Veranstaltung (Testimonials, QR-Code)
-  bleiben bei Owner und Moderation; Zugriffsanfragen entscheiden seit dem
-  25.12.2026 auch Co-Creators. Seit der Welle
+  die Moderation einer Veranstaltung (Testimonials, QR-Code) bleibt bei Owner
+  und Moderation; Zugriffsanfragen entscheiden (25.12.2026) und Einladen
+  (26.12.2026) können auch Co-Creators. Seit der Welle
   „Rollen-Rest“ (20.12.2026) zeigt die Galerie Publizieren, Entfernen und die
   Sammelaktionen nur Owner und Co-Creators (Rolle vom Server), und Vorlagen
   sind auch in der App Begleiten: anlegen, ändern, löschen, Import und Export

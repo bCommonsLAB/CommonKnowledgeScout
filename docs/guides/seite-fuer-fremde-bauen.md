@@ -59,6 +59,8 @@ antwortet, entscheidet. Zugesagt heißt: Die Person kann lesen und Fragen
 stellen, nicht mitgestalten. Der Owner erfährt, wer wen hereingelassen hat, und
 kann den Zugang wieder entziehen.
 
+Selbst jemanden dazuholen: [So lade ich andere ein](andere-einladen.md).
+
 ## Gut zu wissen
 
 - Bilder aus geschützten Abschnitten werden Fremden nicht gezeigt. Wer die

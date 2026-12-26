@@ -118,3 +118,35 @@ Owner“ (Punkt 3 und Nachtrag vom 20.12.2026).
   informiert: gesammelt, wenn Fremde an der Website etwas anderes sehen, und
   bei jeder Entscheidung, die er nicht selbst trifft. Er kann die Website
   abschalten und Zugänge entziehen.
+
+## Nachtrag 26.12.2026: Co-Creators laden selbst ein
+
+Owner-Entscheid; ersetzt „Einladen bleibt bei Owner und Moderation“ (Nachtrag
+25.12.2026). Niemand vergibt mehr Rechte, als er selbst hat.
+
+| Wer lädt ein | Co-Creator | Gast | Mitwirkende | Moderation |
+|---|:-:|:-:|:-:|:-:|
+| Owner | ✓ | ✓ | ✓ | ✓ |
+| Co-Creator, auch mit Prozessbegleitung | ✓ | ✓ | | |
+| Moderation | | ✓ | | |
+| Mitwirkende, Gast, Fremde | | | | |
+
+- **Vorher wissen, wer es erfährt:** Der Dialog zeigt vor dem Absenden Namen und
+  Rollen aller, die informiert werden: Owner, aktive Co-Creators, Moderation,
+  ohne die einladende Person. Liste und Empfänger kommen aus derselben Funktion
+  (`einladung/kreis.ts`). Lässt sie sich nicht laden, geht nichts hinaus; ändert
+  sie sich, wird sie neu gezeigt.
+- **Einwand statt Zustimmung:** Die Einladung geht sofort hinaus. Informierte
+  äußern einen Einwand (nur angemeldet, einmal je Person); er geht an
+  einladende Person und Owner, bleibt an der Einladung bzw. Mitgliedschaft
+  stehen und sperrt nichts.
+- **Zurücknehmen:** der Owner alles, die Moderation Gäste, die einladende Person
+  ihre eigene Einladung, solange sie offen ist. Rolle ändern, Mitglieder
+  entfernen und Prozessbegleitung bleiben, wo sie waren.
+- **Wer ist dabei?** Alle mit Zugang, auch Gäste, sehen Namen und Rollen, nie
+  Adressen. Ohne Zugang gibt es weder Namen noch Anzahl, auch bei öffentlichen
+  Libraries. Offene Einladungen sieht nur, wer einladen darf.
+- **Adresse der eingeladenen Person:** steht in der Mail an die Informierten.
+  Ohne sie wäre oft nicht zu erkennen, um wen es geht.
+
+Code: `src/lib/library-access/einladung/**`, `src/lib/library-access/dabei.ts`.
