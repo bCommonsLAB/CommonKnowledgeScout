@@ -57,6 +57,20 @@ describe('inbox-path: Segmente + Kinder', () => {
   });
 });
 
+describe('inbox-path: Zugang endet an der Inbox', () => {
+  it.each(['../../andere/x', 'alice/../../x', 'alice/%2e%2e/%2e%2e/x'])('weist %s ab, Meldung ohne Pfad', (rest) => {
+    for (const lauf of [
+      () => P.toBlobName(ROOT, `${ROOT}${rest}`), () => P.toPrefix(ROOT, `${ROOT}${rest}/`),
+      () => P.relativePath(ROOT, `${ROOT}${rest}`), () => P.pathItems(ROOT, `${ROOT}${rest}`),
+    ]) expect(lauf).toThrow(expect.objectContaining({ code: 'OUTSIDE_LIBRARY', message: expect.not.stringContaining(ROOT) }));
+  });
+
+  it('weist Namen mit Trennern ab, auch verschluesselt', () => {
+    expect(() => P.childBlobName(ROOT, '..%2fx')).toThrow();
+    expect(P.childBlobName(ROOT, 'Teil..2.pdf')).toBe(`${ROOT}Teil..2.pdf`);
+  });
+});
+
 describe('inbox-path: parentIdOf / relativePath', () => {
   it('parentIdOf bildet die Wurzel auf "root" ab', () => {
     expect(P.parentIdOf(ROOT, `${ROOT}alice/page.png`)).toBe(`${ROOT}alice/`);

@@ -29,9 +29,12 @@ import { ClientLibrary } from '@/types/library';
 import { FileLogger } from '@/lib/debug/logger';
 import { meldeImBrowser } from '@/lib/urheberschaft/melde-im-browser';
 import * as process from 'process';
+import { relativerPfad } from './onedrive/relativer-pfad';
 import { extractGraphEndpoint, parseRetryAfter } from './onedrive/errors';
 import type { OneDriveTokenStore } from './onedrive/token-store';
 import { oneDriveTokenStorageKey, resolveOneDriveTokenScope } from './onedrive/browser-token-key';
+import { OneDriveGrenze, pruefeOneDriveKennung, type OneDriveBasis, type OneDriveOrt } from './onedrive/grenze';
+import { pruefeEintragsname, pruefeRelativenPfad } from './library-grenze';
 
 interface OneDriveFile {
   id: string;
@@ -54,9 +57,12 @@ interface OneDriveFile {
   file?: { mimeType: string };
   folder?: { childCount: number };
   parentReference?: {
-    id: string;
+    id?: string;
+    driveId?: string;
     path?: string;
   };
+  /** Verknuepfung auf einen geteilten Ordner in einem anderen Laufwerk. */
+  remoteItem?: OneDriveOrt['remoteItem'];
 }
 
 interface OneDriveItemResponse {
@@ -105,6 +111,8 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
   private userEmail: string | null = null;
   private baseFolderId: string | null = null;
   private basePath: string = '';
+  /** Der Zugang endet am Library-Ordner: jede Methode prueft hierueber (Contract §11). */
+  private readonly grenze: OneDriveGrenze;
   private accessToken: string | null = null;
   private refreshToken: string | null = null;
   private tokenExpiry: number = 0;
@@ -158,6 +166,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
     this.library = library;
     // Im Server-Kontext kann baseUrl übergeben werden, sonst relative URL verwenden
     this.baseUrl = baseUrl || '';
+    this.grenze = new OneDriveGrenze(library.id, () => this.ladeBasis(), (id) => this.ladeOrt(id));
     // loadTokens ist jetzt async, aber wir können nicht await im Constructor verwenden
     // Daher wird es beim ersten ensureAccessToken aufgerufen
     this.loadOAuthDefaults(); // Lade OAuth-Standardwerte
@@ -228,7 +237,55 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
   private normalizeBasePath(input: string | undefined): string {
     if (!input) return '';
     const trimmed = input.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
-    return trimmed ? `/${trimmed}` : '';
+    return trimmed ? `/${pruefeRelativenPfad(trimmed, this.id)}` : '';
+  }
+
+  /** Ort eines Elements laut Graph (Grundlage der Grenzpruefung). */
+  private async ladeOrt(id: string): Promise<OneDriveOrt> {
+    const accessToken = await this.ensureAccessToken();
+    const url = `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(id)}?$select=id,parentReference,remoteItem`;
+    const response = await this.fetchWithRetry(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (response.ok) return await response.json() as OneDriveOrt;
+    if (response.status === 404) throw new StorageError('Datei oder Ordner nicht gefunden', 'NOT_FOUND', this.id);
+    const errorData = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+    throw new StorageError(
+      `Zugehoerigkeit zur Library nicht pruefbar: ${errorData?.error?.message || response.statusText}`,
+      response.status === 401 ? 'AUTH_ERROR' : 'API_ERROR',
+      this.id,
+    );
+  }
+
+  /** Kennung und Laufwerk des Library-Ordners. */
+  private async ladeBasis(): Promise<OneDriveBasis> {
+    await this.ensureBaseFolderResolved();
+    const ganzesLaufwerk = this.baseFolderId === null || this.baseFolderId === 'root';
+    const ort = ganzesLaufwerk ? await this.ladeLaufwerkswurzel() : await this.ladeOrt(this.baseFolderId as string);
+    // Ist der Library-Ordner ein geteilter Ordner aus einem anderen Laufwerk, zaehlt der Ort dort.
+    const id = ort.remoteItem ? ort.remoteItem.id : ort.id;
+    const driveId = (ort.remoteItem ?? ort).parentReference?.driveId;
+    if (!id || !driveId) throw new StorageError('Das Laufwerk des Library-Ordners ist nicht feststellbar', 'API_ERROR', this.id);
+    return { id, driveId, ganzesLaufwerk };
+  }
+
+  private async ladeLaufwerkswurzel(): Promise<OneDriveOrt> {
+    const accessToken = await this.ensureAccessToken();
+    const response = await this.fetchWithRetry('https://graph.microsoft.com/v1.0/me/drive/root?$select=id,parentReference', {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (!response.ok) throw new StorageError(`Laufwerk nicht lesbar: ${response.statusText}`, 'API_ERROR', this.id);
+    return await response.json() as OneDriveOrt;
+  }
+
+  /** Geprueftes Ziel fuer neue Eintraege: Graph-Adresse des Elternordners. */
+  private async ordnerAdresse(parentId: string): Promise<string> {
+    await this.ensureBaseFolderResolved();
+    if (parentId !== 'root') {
+      await this.grenze.pruefe(parentId);
+      return `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(parentId)}`;
+    }
+    return this.baseFolderId && this.baseFolderId !== 'root'
+      ? `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(this.baseFolderId)}`
+      : 'https://graph.microsoft.com/v1.0/me/drive/root';
   }
 
   private async ensureBaseFolderResolved(): Promise<void> {
@@ -245,7 +302,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
     const accessToken = await this.ensureAccessToken();
     // Try to resolve the configured path to an item id
     const tryResolve = async (): Promise<string | null> => {
-      const url = `https://graph.microsoft.com/v1.0/me/drive/root:${encodeURI(configured)}`;
+      const url = `https://graph.microsoft.com/v1.0/me/drive/root:${configured.split('/').map(encodeURIComponent).join('/')}`;
       const res = await this.fetchWithRetry(url, { headers: { Authorization: `Bearer ${accessToken}` } });
       if (res.ok) {
         const data = await res.json() as { id?: string };
@@ -271,7 +328,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       let childId: string | null = null;
       const listUrl = parentId === 'root'
         ? 'https://graph.microsoft.com/v1.0/me/drive/root/children'
-        : `https://graph.microsoft.com/v1.0/me/drive/items/${parentId}/children`;
+        : `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(parentId)}/children`;
       const listRes = await this.fetchWithRetry(listUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
       if (listRes.ok) {
         const data = await listRes.json() as { value?: Array<{ id: string; name: string; folder?: unknown }> };
@@ -281,7 +338,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       if (!childId) {
         const createUrl = parentId === 'root'
           ? 'https://graph.microsoft.com/v1.0/me/drive/root/children'
-          : `https://graph.microsoft.com/v1.0/me/drive/items/${parentId}/children`;
+          : `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(parentId)}/children`;
         const createRes = await this.fetchWithRetry(createUrl, {
           method: 'POST',
           headers: {
@@ -1269,13 +1326,8 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       
       // URL für den API-Aufruf mit $select für optimierte Payload-Größe
       // Nur benötigte Felder abrufen: id, name, size, lastModifiedDateTime, file, folder, parentReference
-      const selectFields = 'id,name,size,lastModifiedDateTime,createdDateTime,eTag,file,folder,parentReference';
-      let url = `https://graph.microsoft.com/v1.0/me/drive/root/children?$select=${selectFields}`;
-      if (folderId === 'root' && this.baseFolderId && this.baseFolderId !== 'root') {
-        url = `https://graph.microsoft.com/v1.0/me/drive/items/${this.baseFolderId}/children?$select=${selectFields}`;
-      } else if (folderId && folderId !== 'root') {
-        url = `https://graph.microsoft.com/v1.0/me/drive/items/${folderId}/children?$select=${selectFields}`;
-      }
+      const selectFields = 'id,name,size,lastModifiedDateTime,createdDateTime,eTag,file,folder,parentReference,remoteItem';
+      const url = `${await this.ordnerAdresse(folderId)}/children?$select=${selectFields}`;
 
       // Sammle alle Items über alle Seiten hinweg
       const allItems: StorageItem[] = [];
@@ -1298,7 +1350,8 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
         }
 
         const data = await response.json() as OneDriveItemResponse;
-        const items = data.value.map(file => this.mapOneDriveFileToStorageItem(file));
+        const eigene = await this.grenze.merkeInhalt(data.value);
+        const items = eigene.map(file => this.mapOneDriveFileToStorageItem(file));
         allItems.push(...items);
 
         // Prüfe auf nächste Seite
@@ -1349,13 +1402,15 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       const accessToken = await this.ensureAccessToken();
       
       // URL für den API-Aufruf mit $select für optimierte Payload-Größe
-      const selectFields = 'id,name,size,lastModifiedDateTime,createdDateTime,eTag,file,folder,parentReference';
-      let url = `https://graph.microsoft.com/v1.0/me/drive/root?$select=${selectFields}`;
-      if (itemId && itemId !== 'root') {
-        // URL-Encoding für itemId (falls es Sonderzeichen enthält)
-        const encodedItemId = encodeURIComponent(itemId);
-        url = `https://graph.microsoft.com/v1.0/me/drive/items/${encodedItemId}?$select=${selectFields}`;
-      }
+      const selectFields = 'id,name,size,lastModifiedDateTime,createdDateTime,eTag,file,folder,parentReference,remoteItem';
+      // 'root' ist der Library-Ordner, nicht die Laufwerkswurzel. Die Form der
+      // Kennung prueft die Grenze, bevor sie in die Adresse kommt.
+      await this.ensureBaseFolderResolved();
+      if (itemId !== 'root') pruefeOneDriveKennung(itemId, this.id);
+      const zielId = itemId === 'root' ? this.baseFolderId ?? 'root' : itemId;
+      const url = zielId === 'root'
+        ? `https://graph.microsoft.com/v1.0/me/drive/root?$select=${selectFields}`
+        : `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(zielId)}?$select=${selectFields}`;
 
       console.log('[OneDriveProvider] getItemById:', { itemId, url: url.replace(accessToken, '[TOKEN]') });
 
@@ -1419,7 +1474,10 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       }
 
       const file = await response.json() as OneDriveFile;
-      return this.mapOneDriveFileToStorageItem(file);
+      if (itemId !== 'root') await this.grenze.pruefeGelesen(file);
+      const item = this.mapOneDriveFileToStorageItem(file);
+      // Der Elternordner des Library-Ordners geht niemanden etwas an; Aufstiege enden hier.
+      return itemId === 'root' || await this.grenze.istBasis(file.id) ? { ...item, parentId: '' } : item;
     } catch (error) {
       console.error('[OneDriveProvider] getItemById Fehler:', error);
       if (error instanceof StorageError) {
@@ -1438,16 +1496,8 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       const accessToken = await this.ensureAccessToken();
       await this.ensureBaseFolderResolved();
       
-      let url;
-      if (parentId === 'root') {
-        if (this.baseFolderId && this.baseFolderId !== 'root') {
-          url = `https://graph.microsoft.com/v1.0/me/drive/items/${this.baseFolderId}/children`;
-        } else {
-          url = 'https://graph.microsoft.com/v1.0/me/drive/root/children';
-        }
-      } else {
-        url = `https://graph.microsoft.com/v1.0/me/drive/items/${parentId}/children`;
-      }
+      pruefeEintragsname(name, this.id);
+      const url = `${await this.ordnerAdresse(parentId)}/children`;
 
       const response = await this.fetchWithRetry(url, {
         method: 'POST',
@@ -1472,6 +1522,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       }
 
       const folder = await response.json() as OneDriveFile;
+      await this.grenze.merkeInhalt([folder]);
       return this.mapOneDriveFileToStorageItem(folder);
     } catch (error) {
       console.error('[OneDriveProvider] createFolder Fehler:', error);
@@ -1516,9 +1567,10 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
         );
       }
 
+      await this.grenze.pruefeVeraenderung(itemId);
       // Welle Z1: Name und Ordner sind nur VOR dem Loeschen lesbar (fuer „Was ist neu?“).
       const vorher = await this.fuerMeldung(itemId);
-      const url = `https://graph.microsoft.com/v1.0/me/drive/items/${itemId}`;
+      const url = `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}`;
       const response = await fetch(url, {
         method: 'DELETE',
         headers: {
@@ -1535,6 +1587,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
           this.id
         );
       }
+      this.grenze.vergiss(itemId);
       this.melde('geloescht', { id: itemId, ...vorher });
     } catch (error) {
       console.error('[OneDriveProvider] deleteItem Fehler:', error);
@@ -1561,27 +1614,11 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
         );
       }
 
-      // Zuerst die Informationen des Items abrufen, um den Namen zu erhalten
-      const itemResponse = await this.fetchWithRetry(`https://graph.microsoft.com/v1.0/me/drive/items/${itemId}`, {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`
-        }
-      });
-
-      if (!itemResponse.ok) {
-        const errorData = await itemResponse.json();
-        throw new StorageError(
-          `Fehler beim Abrufen der Item-Informationen: ${errorData.error?.message || itemResponse.statusText}`,
-          "API_ERROR",
-          this.id
-        );
-      }
-
-      // Verschieben des Items
-      const url = `https://graph.microsoft.com/v1.0/me/drive/items/${itemId}`;
-      const parentReference = newParentId === 'root' 
-        ? { id: 'root' } 
-        : { id: newParentId };
+      // Quelle UND Ziel frisch pruefen; 'root' ist der Library-Ordner, nicht die Laufwerkswurzel.
+      await this.grenze.pruefeVeraenderung(itemId);
+      await this.grenze.pruefe(newParentId, { frisch: true });
+      const url = `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}`;
+      const parentReference = { id: newParentId === 'root' ? (await this.grenze.holeBasis()).id : newParentId };
 
       const response = await this.fetchWithRetry(url, {
         method: 'PATCH',
@@ -1627,8 +1664,10 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
         );
       }
 
+      pruefeEintragsname(newName, this.id);
+      await this.grenze.pruefeVeraenderung(itemId);
       // Umbenennen des Items über die Microsoft Graph API
-      const url = `https://graph.microsoft.com/v1.0/me/drive/items/${itemId}`;
+      const url = `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}`;
       
       const response = await this.fetchWithRetry(url, {
         method: 'PATCH',
@@ -1674,11 +1713,13 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
    * fileIds laufen nicht ins Leere.
    */
   async updateFile(itemId: string, content: Blob, options: StorageUpdateOptions): Promise<StorageUpdateResult> {
+    if (itemId === 'root') throw new StorageError('Der Library-Ordner ist keine Datei', 'INVALID_OPERATION', this.id);
     const accessToken = await this.ensureAccessToken();
+    await this.grenze.pruefe(itemId);
     const arrayBuffer = await content.arrayBuffer();
 
     const response = await this.fetchWithRetry(
-      `https://graph.microsoft.com/v1.0/me/drive/items/${itemId}/content`,
+      `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}/content`,
       {
         method: 'PUT',
         headers: {
@@ -1773,16 +1814,8 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       const accessToken = await this.ensureAccessToken();
       await this.ensureBaseFolderResolved();
       
-      let url;
-      if (parentId === 'root') {
-        if (this.baseFolderId && this.baseFolderId !== 'root') {
-          url = `https://graph.microsoft.com/v1.0/me/drive/items/${this.baseFolderId}:/${file.name}:/content`;
-        } else {
-          url = `https://graph.microsoft.com/v1.0/me/drive/root:/${file.name}:/content`;
-        }
-      } else {
-        url = `https://graph.microsoft.com/v1.0/me/drive/items/${parentId}:/${file.name}:/content`;
-      }
+      const name = pruefeEintragsname(file.name, this.id);
+      const url = `${await this.ordnerAdresse(parentId)}:/${encodeURIComponent(name)}:/content`;
 
       // Datei als ArrayBuffer lesen
       const arrayBuffer = await file.arrayBuffer();
@@ -1808,6 +1841,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       }
 
       const uploadedFile = await response.json() as OneDriveFile;
+      await this.grenze.merkeInhalt([uploadedFile]);
       const item = this.mapOneDriveFileToStorageItem(uploadedFile);
       // Graph: 201 = neu angelegt, 200 = vorhandene Datei ersetzt.
       this.melde(response.status === 201 ? 'hochgeladen' : 'ersetzt', { id: item.id, name: item.metadata.name, ordnerId: item.parentId });
@@ -1913,7 +1947,8 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
           );
         }
         
-        // Pfad relativ zum baseFolder auflösen
+        // Pfad relativ zum baseFolder auflösen; er darf nicht aus ihm hinausführen
+        pruefeRelativenPfad(normalized, this.id)
         const fullPath = this.basePath 
           ? `${this.basePath.replace(/^\/+|\/+$/g, '')}/${normalized}`.replace(/^\/+|\/+$/g, '')
           : normalized
@@ -1951,7 +1986,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
             error: fetchError instanceof Error ? fetchError.message : 'Unknown error'
           })
           throw new StorageError(
-            `Netzwerkfehler beim Abrufen des Pfads "${fullPath}": ${fetchError instanceof Error ? fetchError.message : 'Failed to fetch'}`,
+            `Netzwerkfehler beim Abrufen des Pfads "${normalized}": ${fetchError instanceof Error ? fetchError.message : 'Failed to fetch'}`,
             "NETWORK_ERROR",
             this.id
           );
@@ -1974,7 +2009,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
             error: errorData,
           })
           throw new StorageError(
-            `Fehler beim Auflösen des Pfads "${fullPath}": ${errorData.error?.message || pathItemResponse.statusText}`,
+            `Fehler beim Auflösen des Pfads "${normalized}": ${errorData.error?.message || pathItemResponse.statusText}`,
             "API_ERROR",
             this.id
           )
@@ -1982,9 +2017,10 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       }
 
       // Dateiinformationen abrufen, um den MIME-Typ zu erhalten
+      pruefeOneDriveKennung(itemId, this.id)
       let itemResponse: Response;
       try {
-        itemResponse = await this.fetchWithRetry(`https://graph.microsoft.com/v1.0/me/drive/items/${itemId}`, {
+        itemResponse = await this.fetchWithRetry(`https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}`, {
         headers: {
           'Authorization': `Bearer ${accessToken}`
         }
@@ -2008,6 +2044,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       }
 
       const fileInfo = await itemResponse.json() as OneDriveFile;
+      await this.grenze.pruefeGelesen(fileInfo);
       const itemInfoDuration = Date.now() - getBinaryStartTime
       
       FileLogger.info('OneDriveProvider', 'getBinary: Dateiinformationen abgerufen', {
@@ -2036,7 +2073,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       
       let contentResponse: Response;
       try {
-        contentResponse = await this.fetchWithRetry(`https://graph.microsoft.com/v1.0/me/drive/items/${itemId}/content`, {
+        contentResponse = await this.fetchWithRetry(`https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}/content`, {
         headers: {
           'Authorization': `Bearer ${accessToken}`
         }
@@ -2127,8 +2164,9 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
 
       // Item-Informationen abrufen mit $select für optimierte Payload-Größe
       // Nur benötigte Felder: name und parentReference für Pfad-Aufbau
-      const selectFields = 'name,parentReference';
-      const response = await this.fetchWithRetry(`https://graph.microsoft.com/v1.0/me/drive/items/${itemId}?$select=${selectFields}`, {
+      const selectFields = 'id,name,parentReference,remoteItem';
+      pruefeOneDriveKennung(itemId, this.id);
+      const response = await this.fetchWithRetry(`https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}?$select=${selectFields}`, {
         headers: {
           'Authorization': `Bearer ${accessToken}`
         }
@@ -2144,27 +2182,12 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       }
 
       const item = await response.json() as OneDriveFile;
+      await this.grenze.pruefeGelesen(item);
+      if (await this.grenze.istBasis(item.id)) return '/';
 
-      // Pfad aus parentReference extrahieren
-      if (item.parentReference?.path) {
-        // Entfernen von "/drive/root:" vom Pfad
-        let path = item.parentReference.path.replace('/drive/root:', '');
-        
-        // Füge Dateinamen hinzu
-        path = `${path}/${item.name}`;
-        
-        // Formatiere den Pfad
-        path = path.replace(/^\/+|\/+$/g, ''); // Entferne führende/nachfolgende Slashes
-        // Basispfad entfernen, wenn konfiguriert
-        if (this.basePath && path.startsWith(this.basePath.replace(/^\/+/, ''))) {
-          let rel = path.substring(this.basePath.replace(/^\/+/, '').length);
-          rel = rel.replace(/^\/+/, '');
-          return rel ? `/${rel}` : '/';
-        }
-        return path ? `/${path}` : '/';
-      }
-      
-      return item.name;
+      const elternPfad = item.parentReference?.path;
+      if (elternPfad === undefined) return item.name;
+      return relativerPfad(elternPfad, item.name, this.basePath) ?? await this.pfadUeberNamen(item);
     } catch (error) {
       console.error('[OneDriveProvider] getPathById Fehler:', error);
       if (error instanceof StorageError) {
@@ -2178,12 +2201,29 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
     }
   }
 
+  /**
+   * Pfad ueber die Namen der Elternordner. Noetig, wenn der gemeldete Pfad nicht
+   * mit dem eingetragenen Library-Ordner beginnt (Ordner inzwischen umbenannt
+   * oder verschoben) — der fremde Teil des Pfads wird nie herausgegeben.
+   */
+  private async pfadUeberNamen(item: OneDriveFile): Promise<string> {
+    const namen = [item.name];
+    let elternId = item.parentReference?.id;
+    while (elternId && !(await this.grenze.istBasis(elternId))) {
+      const ordner = await this.getItemById(elternId);
+      namen.unshift(ordner.metadata.name);
+      elternId = ordner.parentId;
+    }
+    return `/${namen.join('/')}`;
+  }
+
   async getDownloadUrl(itemId: string): Promise<string> {
     try {
       const accessToken = await this.ensureAccessToken();
+      await this.grenze.pruefe(itemId);
       
       const response = await this.fetchWithRetry(
-        `https://graph.microsoft.com/v1.0/me/drive/items/${itemId}?select=@microsoft.graph.downloadUrl`,
+        `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}?select=@microsoft.graph.downloadUrl`,
         {
           headers: {
             'Authorization': `Bearer ${accessToken}`,
@@ -2204,6 +2244,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
       return data['@microsoft.graph.downloadUrl'];
     } catch (error) {
       console.error('[OneDriveProvider] getDownloadUrl Fehler:', error);
+      if (error instanceof StorageError) throw error;
       throw new StorageError('Fehler beim Abrufen der Download-URL: ' + (error instanceof Error ? error.message : String(error)));
     }
   }
@@ -2220,6 +2261,10 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
     // Hinweis: Die direkte URL wäre schneller, aber für PDFs in iframes funktioniert sie nicht.
     // Falls Performance kritisch ist und keine inline-Anzeige benötigt wird, kann man
     // getDownloadUrl() verwenden, die weiterhin die direkte Microsoft-URL zurückgibt.
+    //
+    // Die Adresse führt nur auf unsere eigene Route; ob die Datei zur Library gehört,
+    // prüft `getBinary` dort beim Abruf. Hier eine Abfrage je Bild würde Galerien ausbremsen.
+    if (itemId !== 'root') pruefeOneDriveKennung(itemId, this.id);
     const libraryId = this.library?.id;
     if (!libraryId) {
       throw new StorageError('Library-ID fehlt für Streaming-URL');

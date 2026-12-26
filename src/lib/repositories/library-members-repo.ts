@@ -327,11 +327,8 @@ export async function removeMember(
   const col = await getMembersCollection();
   const normalizedUserEmail = normalizeEmail(userEmail);
 
-  // Erst versuchen wir den normalisierten Key, dann Fallback case-insensitiv.
-  const res = await col.deleteOne({ libraryId, userEmail: normalizedUserEmail });
-  if (res.deletedCount === 0) {
-    await col.deleteOne({ libraryId, userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizedUserEmail) } });
-  }
+  // Alle Schreibweisen der Adresse: Ein uebrig gebliebener Altbestand waere weiter ein Zugang.
+  await col.deleteMany({ libraryId, userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizedUserEmail) } });
 }
 
 /**

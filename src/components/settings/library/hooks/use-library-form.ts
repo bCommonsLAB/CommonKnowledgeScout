@@ -199,7 +199,9 @@ export function useLibraryForm(createNew: boolean) {
         });
 
         if (!response.ok) {
-          throw new Error(`Fehler beim Speichern: ${response.statusText}`);
+          // Der Server nennt den Grund, z. B. warum ein Ordner nicht eingetragen werden darf.
+          const antwort = (await response.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(antwort?.error ?? `Fehler beim Speichern (Status ${response.status})`);
         }
 
         if (isNew) {

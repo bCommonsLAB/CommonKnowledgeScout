@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LibraryService } from '@/lib/services/library-service';
+import { speicherStatus } from '@/lib/library-access/speicherort-fehler';
 import { formatiereChatKonfigurationFehler, mergeChatKonfiguration, validiereChatKonfiguration } from '@/lib/services/chat-config-validation';
 import { auth, currentUser } from '@/lib/auth/server';
 import { ClientLibrary, Library } from '@/types/library';
@@ -236,7 +237,7 @@ export async function PUT(
     console.error(`[API] Fehler beim Aktualisieren der Bibliothek ${libraryId}:`, error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },
-      { status: 500 }
+      { status: speicherStatus(error) }
     );
   }
 }
@@ -442,7 +443,7 @@ export async function PATCH(
     console.log(`[API-PATCH] === PATCH END (ERROR) ===\n`);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },
-      { status: 500 }
+      { status: speicherStatus(error) }
     );
   }
 } 

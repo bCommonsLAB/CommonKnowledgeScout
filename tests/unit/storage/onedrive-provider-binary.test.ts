@@ -16,6 +16,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OneDriveProvider } from '@/lib/storage/onedrive-provider'
 import { StorageError } from '@/lib/storage/types'
+import type { OneDriveBasis } from '@/lib/storage/onedrive/grenze'
 import type { ClientLibrary } from '@/types/library'
 
 interface ProviderInternals {
@@ -25,6 +26,7 @@ interface ProviderInternals {
   authenticated: boolean
   baseFolderId: string | null
   basePath: string
+  grenze: { basis: Promise<OneDriveBasis> }
 }
 
 function makeLibrary(overrides: Partial<ClientLibrary> = {}): ClientLibrary {
@@ -47,6 +49,8 @@ function authenticate(provider: OneDriveProvider): void {
   internals.authenticated = true
   internals.baseFolderId = 'root'
   internals.basePath = ''
+  // Laufwerk schon bekannt; die Grenzpruefung selbst prueft onedrive-provider-grenze.test.ts
+  internals.grenze.basis = Promise.resolve({ id: 'root', driveId: 'laufwerk', ganzesLaufwerk: true })
 }
 
 function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
@@ -88,7 +92,7 @@ describe('OneDriveProvider.getBinary', () => {
           size: 1024,
           lastModifiedDateTime: '2026-04-26T10:00:00Z',
           file: { mimeType: 'application/pdf' },
-          parentReference: { id: 'root' },
+          parentReference: { id: 'root', driveId: 'laufwerk' },
         }),
       )
       .mockResolvedValueOnce(blobResponse('PDF-CONTENT', 'application/pdf'))
@@ -132,7 +136,7 @@ describe('OneDriveProvider.getBinary', () => {
         size: 0,
         lastModifiedDateTime: '2026-04-26T10:00:00Z',
         folder: { childCount: 1 },
-        parentReference: { id: 'root' },
+        parentReference: { id: 'root', driveId: 'laufwerk' },
       }),
     )
 
@@ -163,7 +167,7 @@ describe('OneDriveProvider.getBinary', () => {
           size: 10,
           lastModifiedDateTime: '2026-04-26T10:00:00Z',
           file: { mimeType: 'application/pdf' },
-          parentReference: { id: 'root' },
+          parentReference: { id: 'root', driveId: 'laufwerk' },
         }),
       )
       .mockResolvedValueOnce(
@@ -173,7 +177,7 @@ describe('OneDriveProvider.getBinary', () => {
           size: 10,
           lastModifiedDateTime: '2026-04-26T10:00:00Z',
           file: { mimeType: 'application/pdf' },
-          parentReference: { id: 'root' },
+          parentReference: { id: 'root', driveId: 'laufwerk' },
         }),
       )
       .mockResolvedValueOnce(blobResponse('PDF', 'application/pdf'))

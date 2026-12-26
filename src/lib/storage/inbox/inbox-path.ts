@@ -13,6 +13,7 @@
  */
 
 import type { StorageItem } from '../types';
+import { ausserhalbDerLibrary, pruefeEintragsname, pruefeRelativenPfad } from '../library-grenze';
 // Der Provider ist seit Welle II-A die einzige Pfad-Autoritaet der Inbox; die
 // Capture-Route laedt ueber ihn (uploadInboxBinary) und uebernimmt damit dieselbe
 // Sanitisierung — Provider- und Capture-Pfad konvergieren ohne zweiten Helfer.
@@ -42,18 +43,15 @@ export function isFolderId(id: string): boolean {
 }
 
 function assertWithinRoot(rootPrefix: string, id: string): void {
-  if (!id.startsWith(rootPrefix)) {
-    throw new Error(`inbox-path: ID "${id}" liegt ausserhalb der Inbox-Wurzel "${rootPrefix}"`);
-  }
+  if (!id.startsWith(rootPrefix)) throw ausserhalbDerLibrary('inbox');
+  // Der Rest darf nicht wieder aus der Inbox hinausfuehren (Contract §11).
+  pruefeRelativenPfad(id.slice(rootPrefix.length).replace(/\/$/, ''), 'inbox');
 }
 
 /** Validiert ein einzelnes Pfad-Segment (Ordner-/Dateiname). */
 export function validateSegment(name: string): string {
   const trimmed = name.trim();
-  if (!trimmed || trimmed.includes('/') || trimmed === '.' || trimmed === '..') {
-    throw new Error(`inbox-path: ungueltiger Name "${name}"`);
-  }
-  return trimmed;
+  return pruefeEintragsname(trimmed, 'inbox');
 }
 
 /** Ordner-ID/'root' -> Blob-Prefix (zum Listen/Hochladen/Anlegen). */

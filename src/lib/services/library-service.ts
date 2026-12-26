@@ -46,6 +46,8 @@ import {
 } from '@/lib/repositories/libraries-suche-repo';
 import { geteilterZugang } from '@/lib/repositories/library-geteilter-zugang';
 import { WebInstanzFehler } from '@/lib/verbindung/fern-lesen';
+import { SpeicherortFehler } from '@/lib/library-access/speicherort-fehler';
+import { pruefeSpeicherort } from '@/lib/library/speicherort-pruefen';
 import { FremdeLibraryFehler } from '@/lib/library-access/fremde-library-fehler';
 
 export type { UserLibraries } from '@/lib/repositories/libraries-repo';
@@ -297,7 +299,8 @@ export class LibraryService {
 
   /**
    * Einzelne Bibliothek aktualisieren oder neu anlegen.
-   * Wirft `FremdeLibraryFehler`, wenn die Kennung schon einem anderen Konto gehört.
+   * Wirft `FremdeLibraryFehler`, wenn die Kennung schon einem anderen Konto gehört,
+   * und `SpeicherortFehler`, wenn das Konto den Speicherort nicht setzen darf.
    * @param email E-Mail-Adresse des Benutzers
    * @param updatedLibrary Aktualisierte Bibliothek
    */
@@ -322,6 +325,9 @@ export class LibraryService {
         if (besitzer && normalizeEmail(besitzer) !== normalizeEmail(email)) {
           throw new FremdeLibraryFehler(updatedLibrary.id);
         }
+      }
+      await pruefeSpeicherort(email, sanitizedLibrary, existing);
+      if (index === -1) {
         libraries.push(sanitizedLibrary);
       } else {
         // Sonst aktualisieren
@@ -346,7 +352,7 @@ export class LibraryService {
       
       return result;
     } catch (error) {
-      if (error instanceof FremdeLibraryFehler) throw error;
+      if (error instanceof FremdeLibraryFehler || error instanceof SpeicherortFehler) throw error;
       console.error('Fehler beim Aktualisieren der Bibliothek:', error);
       return false;
     }

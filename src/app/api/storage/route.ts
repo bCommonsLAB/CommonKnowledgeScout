@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
+import { grenzStatus } from '@/lib/storage/library-grenze'
 import { getServerProvider } from '@/lib/storage/server-provider';
 import type { StorageProvider } from '@/lib/storage/types';
 import { LibraryService } from '@/lib/services/library-service';
@@ -78,7 +79,7 @@ export async function GET(request: NextRequest) {
             error: error instanceof Error ? error.message : 'Fehler beim Laden des Items',
             fileId,
             libraryId
-          }, { status: 500 });
+          }, { status: grenzStatus(error) ?? 500 });
         }
       }
 
@@ -126,7 +127,7 @@ export async function GET(request: NextRequest) {
     console.error('[Storage API] Error:', error);
     return NextResponse.json({ 
       error: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 500 });
+    }, { status: grenzStatus(error) ?? 500 });
   }
 }
 
@@ -182,7 +183,7 @@ export async function POST(request: NextRequest) {
     console.error('[Storage API] Error:', error);
     return NextResponse.json({ 
       error: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 500 });
+    }, { status: grenzStatus(error) ?? 500 });
   }
 }
 
@@ -257,7 +258,7 @@ export async function DELETE(request: NextRequest) {
     console.error('[Storage API] Error:', error);
     return NextResponse.json({ 
       error: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 500 });
+    }, { status: grenzStatus(error) ?? 500 });
   }
 }
 
@@ -293,6 +294,6 @@ export async function PATCH(request: NextRequest) {
     console.error('[Storage API] Error:', error);
     return NextResponse.json({ 
       error: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 500 });
+    }, { status: grenzStatus(error) ?? 500 });
   }
 } 

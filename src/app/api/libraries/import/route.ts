@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
+import { speicherStatus } from '@/lib/library-access/speicherort-fehler'
 import { prepareImportedLibraryConfig } from '@/lib/library/config-export'
 import { v4 as uuidv4 } from 'uuid'
 import type { Library, StorageConfig } from '@/types/library'
@@ -87,7 +88,7 @@ export async function POST(request: NextRequest) {
     console.error('[API][Libraries][Import] Fehler:', error)
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },
-      { status: 500 }
+      { status: speicherStatus(error) }
     )
   }
 }

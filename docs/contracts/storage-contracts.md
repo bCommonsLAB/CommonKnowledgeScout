@@ -255,3 +255,48 @@ je Rechner anders eingebunden).
   bieten den Typ nur mit der Faehigkeit `multipleUsers`; `PATCH
   /api/libraries/[id]` lehnt unbekannte Typen, `inbox` und `helfer` ohne
   mehrere Nutzer ab (`grundGegenSpeichertyp`).
+
+## §11 Der Zugang endet am Library-Ordner
+
+Kein Zugriff ueber eine Library verlaesst ihren Ordner — fuer keine Rolle, auch nicht fuer
+Owner. Die Sperre sitzt im Provider, nicht in einzelnen Routen, und gilt fuer JEDE Methode:
+auflisten, lesen, binaer, Pfad, Download- und Streaming-Adresse, anlegen, hochladen,
+schreiben, verschieben (Quelle UND Ziel), umbenennen, loeschen.
+
+**Gemeinsame Helfer** (`src/lib/storage/library-grenze.ts`; keine eigene Fassung schreiben):
+
+| Helfer | Zweck |
+|---|---|
+| `pfadAusKennung`, `pruefeRelativenPfad` | Pfad-Kennung bzw. Pfad aufloesen, nach oben fuehrende Teile in jeder Schreibweise abweisen |
+| `pruefeEintragsname` | Datei- und Ordnernamen als Eingabe |
+| `pruefeNichtWurzel` | der Library-Ordner selbst wird nie geloescht, verschoben, umbenannt |
+| `grenzStatus` | HTTP-Status in Routen (400/403) |
+| `lokale-grenze.ts` | lokaler Ordner: zusaetzlich symbolische Verknuepfungen |
+| `onedrive/grenze.ts` | OneDrive: Zugehoerigkeit ueber die Kennungen der Elternordner |
+
+Regeln:
+
+- Laut abweisen (`LibraryGrenzeFehler`), nie umdeuten oder auf die Wurzel ausweichen. Laesst
+  sich die Zugehoerigkeit nicht klaeren: ablehnen.
+- Meldungen nennen keine Pfade ausserhalb der Library und keine absoluten Pfade.
+- `'root'` ist in jeder Methode der Library-Ordner, nie die Wurzel des Kontos oder Laufwerks.
+- Bestaetigungen duerfen kurz und begrenzt gemerkt werden. Loeschen, Verschieben und
+  Umbenennen pruefen immer frisch.
+- Listen lassen Eintraege aus, die aus dem Ordner hinausfuehren, und vermerken das im Protokoll.
+- Umlaute, Prozentzeichen, mehrere Punkte („Teil..2.pdf“) und tiefe Pfade bleiben erlaubt.
+
+**Speicherort setzen** (`src/lib/library/speicherort-pruefen.ts`, aufgerufen in
+`LibraryService.updateLibrary`): Auf einer Web-Instanz traegt nur der Betreiber
+(`KS_ADMIN_EMAIL`) einen lokalen Ordner ein oder aendert ihn; das Geraet bleibt frei. Eine
+Speicher-Verbindung muss dem Konto der Library gehoeren. Neue Wege, die Typ, Pfad oder
+Verbindung setzen, speichern ueber `updateLibrary`.
+
+**Checkliste fuer neue Provider und Lesewege:**
+
+- [ ] Jede Methode prueft Kennung bzw. Ziel, bevor sie den Speicher anspricht
+- [ ] Namen laufen durch `pruefeEintragsname`; Kennungen und Namen sind in Adressen kodiert
+- [ ] Verschieben prueft Quelle und Ziel; der Library-Ordner ist geschuetzt
+- [ ] Verknuepfungen, geteilte Ordner und umbenannte Ordner bedacht
+- [ ] Fehler der Grenze werden nicht in allgemeine Fehler umgewandelt
+- [ ] Test je Methode: Zugriff nach aussen abgewiesen, nichts veraendert, normale Faelle gehen
+      (Vorbild `tests/unit/storage/*-provider-grenze.test.ts`)
