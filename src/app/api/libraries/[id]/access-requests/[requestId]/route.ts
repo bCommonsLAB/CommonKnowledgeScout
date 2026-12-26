@@ -175,8 +175,10 @@ export async function DELETE(
     }
 
     // Genehmigt = Zugang entziehen: der Eintrag bleibt mit Zeitpunkt und Person stehen.
-    // Offen oder abgelehnt = der Eintrag wird geloescht.
-    const success = accessRequest.status === 'approved'
+    // Ebenso eine offene Einladung, damit kein zweiter Eintrag oder alter Link gueltig bleibt.
+    // Offene Anfrage oder abgelehnt = der Eintrag wird geloescht.
+    const beenden = accessRequest.status === 'approved' || (accessRequest.status === 'pending' && accessRequest.source === 'moderatorInvite');
+    const success = beenden
       ? (await entzieheZugriffsanfragen(libraryId, accessRequest.userEmail, userEmail)) > 0
       : await deleteAccessRequest(requestId);
     if (!success) {

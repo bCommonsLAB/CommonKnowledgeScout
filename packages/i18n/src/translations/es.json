@@ -1433,7 +1433,7 @@
     },
     "entfernen": {
       "titel": "¿Quitar a {name}?",
-      "text": "La persona ya no puede colaborar ni leer. Si antes ya tenía acceso como invitada, lo conserva.",
+      "text": "Esta persona pierde todo el acceso de inmediato, también como invitada. Puedes volver a invitarla más tarde.",
       "knopf": "Quitar"
     },
     "zurueckziehen": {

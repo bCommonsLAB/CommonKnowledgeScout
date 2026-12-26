@@ -180,7 +180,7 @@ export function MembersList({ libraryId }: MembersListProps) {
                         : `Mitglied ${member.userEmail} entfernen?`}
                       description={member.status === 'pending'
                         ? 'Der Einladungslink wird ungültig; Sie können die Person später erneut einladen.'
-                        : 'Die Person arbeitet ab sofort nicht mehr mit. Hatte sie vorher schon als Gast Zugriff, bleibt dieser bestehen, bis Sie ihn unter „Leser“ entziehen.'}
+                        : 'Die Person hat ab sofort keinen Zugang mehr, auch nicht als Gast. Sie kann neu eingeladen werden oder selbst anfragen.'}
                       confirmLabel={member.status === 'pending' ? 'Zurückziehen' : 'Entfernen'}
                       destructive
                       onConfirm={() => void handleRemoveMember(member.userEmail, member.status)}

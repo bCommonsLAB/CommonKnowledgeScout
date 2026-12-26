@@ -1433,7 +1433,7 @@
     },
     "entfernen": {
       "titel": "Rimuovere {name}?",
-      "text": "La persona non può più collaborare né leggere. Se prima aveva già accesso come ospite, resta ospite.",
+      "text": "Questa persona perde subito ogni accesso, anche come ospite. Potrai invitarla di nuovo più tardi.",
       "knopf": "Rimuovi"
     },
     "zurueckziehen": {

@@ -171,19 +171,15 @@ export async function vermerkeInformiert(satz: EinladungsSatz, informiert: Infor
 export const fuegeEinwandHinzu = (satz: EinladungsSatz, einwand: Einwand): Promise<boolean> =>
   aendere(satz, (vor) => ({ nur: { [`${vor}einwaende.von`]: { $ne: einwand.von } }, tue: { $push: { [`${vor}einwaende`]: einwand } } }))
 
-/** Loescht die Einladung bzw. Mitgliedschaft genau in dem Stand, der gelesen wurde; bei `wechsel` nur das Angebot. */
-export async function loescheEinladung(satz: EinladungsSatz): Promise<boolean> {
+/**
+ * Loescht eine offene Mitglieds-Einladung bzw. das Angebot einer neuen Rolle; `false`:
+ * inzwischen beantwortet. Gast-Eintraege beendet `entzieheZugriffsanfragen`.
+ */
+export async function loescheOffene(satz: EinladungsSatz): Promise<boolean> {
   const { libraryId, id } = satz
+  const col = await getMembersCollection()
   if (satz.art === 'wechsel') {
-    const res = await (await getMembersCollection()).updateOne({ libraryId, 'rollenwechsel.id': id } as Filter<LibraryMember>, { $unset: { rollenwechsel: '' } })
-    return res.modifiedCount === 1
+    return (await col.updateOne({ libraryId, 'rollenwechsel.id': id } as Filter<LibraryMember>, { $unset: { rollenwechsel: '' } })).modifiedCount === 1
   }
-  const res = satz.art === 'mitglied'
-    ? await (await getMembersCollection()).deleteOne({
-        libraryId, einladungId: id, status: satz.status === 'offen' ? 'pending' : satz.status === 'aktiv' ? 'active' : 'declined',
-      })
-    : await (await getAccessRequestsCollection()).deleteOne({
-        libraryId, id, status: satz.status === 'offen' ? 'pending' : satz.status === 'aktiv' ? 'approved' : 'rejected',
-      })
-  return res.deletedCount === 1
+  return (await col.deleteOne({ libraryId, einladungId: id, status: 'pending' })).deletedCount === 1
 }

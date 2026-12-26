@@ -158,6 +158,10 @@ Owner-Entscheid; ersetzt „Einladen bleibt bei Owner und Moderation“ (Nachtra
   Angebot steht im Feld `rollenwechsel` neben Rolle und Status
   (`library-rollenwechsel.ts`); Ablehnen oder Zurückziehen ändert an der
   Mitarbeit nichts.
+- **Entfernen und Zurückziehen** beenden bei Gästen alle Einträge der Person; wer nur
+  eingeladen hat, beendet nur die eigenen offenen. Der Eintrag bleibt mit Zeitpunkt
+  und Person stehen. Ein Mitglied entfernen beendet jeden Zugang, auch als Gast.
+  Alte Links genehmigen nichts mehr.
 - **Zurücknehmen:** der Owner alles, die Moderation Gäste, die einladende Person
   ihre eigene Einladung, solange sie offen ist. Rolle ändern, Mitglieder
   entfernen und Prozessbegleitung bleiben, wo sie waren.

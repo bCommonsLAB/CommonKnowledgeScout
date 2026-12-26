@@ -160,7 +160,11 @@ export async function beantworteGastEinladung(
   const col = await getAccessRequestsCollection();
   const result = await col.updateOne(
     { id: einladung.id, status: 'pending' },
-    { $set: { status, reviewedAt: new Date(), reviewedBy: einladung.invitedBy || 'system', userEmail: normalizeEmail(einladung.userEmail) } }
+    {
+      $set: { status, reviewedAt: new Date(), reviewedBy: einladung.invitedBy || 'system', userEmail: normalizeEmail(einladung.userEmail) },
+      // Abgelehnt: Der Link gilt nicht mehr.
+      ...(status === 'rejected' ? { $unset: { inviteToken: '' as const } } : {}),
+    }
   );
   return result.modifiedCount === 1;
 }
@@ -238,11 +242,16 @@ export async function getApprovedAccessRequestsByEmail(
  * hat (genehmigt oder offen, jede Schreibweise der Adresse). Die Eintraege
  * bleiben mit Zeitpunkt und handelnder Person stehen; alte Einladungslinks
  * gelten nicht mehr. Antwort: Zahl der beendeten Eintraege.
+ *
+ * `nurOffeneVon`: nur noch offene Einladungen dieser Person. Wer eingeladen hat,
+ * darf die eigene Einladung zurueckziehen, aber niemandem den Zugang nehmen.
  */
-export async function entzieheZugriffsanfragen(libraryId: string, userEmail: string, entzogenVon: string): Promise<number> {
+export async function entzieheZugriffsanfragen(libraryId: string, userEmail: string, entzogenVon: string, nurOffeneVon?: string): Promise<number> {
   const col = await getAccessRequestsCollection();
   const result = await col.updateMany(
-    { libraryId, userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizeEmail(userEmail)) }, status: { $in: ['approved', 'pending'] } },
+    { libraryId, userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizeEmail(userEmail)) }, ...(nurOffeneVon === undefined
+        ? { status: { $in: ['approved', 'pending'] } }
+        : { status: 'pending', source: 'moderatorInvite', invitedBy: { $regex: buildCaseInsensitiveEmailRegex(normalizeEmail(nurOffeneVon)) } }) },
     { $set: { status: 'rejected', withdrawn: true, reviewedAt: new Date(), reviewedBy: entzogenVon }, $unset: { inviteToken: '' } },
   );
   return result.modifiedCount;

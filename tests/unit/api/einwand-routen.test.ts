@@ -115,7 +115,9 @@ describe('Zurückziehen und Entfernen', () => {
   ]
   it.each(FAELLE)('%s bei %s: offen %s, angenommen %s', async (wer, rolle, offen, angenommen) => {
     expect((await nimmZurueck(wer, await eingeladen(CO, rolle))).status).toBe(offen)
-    expect(einladung() === undefined).toBe(offen === 200)
+    // Gast-Eintraege bleiben als entzogen stehen, Mitglieds-Einladungen verschwinden.
+    expect(einladung()?.status === 'pending').toBe(offen !== 200)
+    if (offen === 200 && rolle === 'reader') expect(einladung()).toMatchObject({ status: 'rejected', withdrawn: true, reviewedBy: wer })
     await einrichten()
     const id = await eingeladen(CO, rolle)
     expect((await link(rolle)).status).toBe(200)

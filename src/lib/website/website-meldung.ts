@@ -19,6 +19,7 @@ import { merkeSammelmeldung, type Sammelmeldung } from '@/lib/repositories/samme
 import { sendeFaellige } from '@/lib/sammelmeldungen/versand'
 import { LibraryService } from '@/lib/services/library-service'
 import { appAdresse, sendeLibraryMail } from '@/lib/services/library-mails'
+import { uebernimmAlteWebsiteMeldungen } from './alte-meldungen'
 import { oeffentlicherTeil } from './besucher-seite'
 import { istWebsiteSeite, websiteFuerFremdeOffen } from './link-sicht'
 
@@ -104,5 +105,7 @@ async function sende(meldung: Sammelmeldung<Eintrag>): Promise<boolean> {
 }
 
 /** Schickt alles Faellige; Wiederholung und Aufgeben regelt die gemeinsame Sammelstelle. */
-export const sendeFaelligeWebsiteMeldungen = (jetzt: Date = new Date()): Promise<number> =>
-  sendeFaellige<Eintrag>('website', async (m) => ((await sende(m)) ? 'gesendet' : 'gescheitert'), jetzt)
+export async function sendeFaelligeWebsiteMeldungen(jetzt: Date = new Date()): Promise<number> {
+  await uebernimmAlteWebsiteMeldungen()
+  return sendeFaellige<Eintrag>('website', async (m) => ((await sende(m)) ? 'gesendet' : 'gescheitert'), jetzt)
+}

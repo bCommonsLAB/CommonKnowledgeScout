@@ -1480,7 +1480,7 @@
     },
     "entfernen": {
       "titel": "{name} entfernen?",
-      "text": "Die Person arbeitet ab sofort nicht mehr mit bzw. liest nicht mehr. Hatte sie vorher schon als Gast Zugang, bleibt sie Gast.",
+      "text": "Die Person hat ab sofort keinen Zugang mehr, auch nicht als Gast. Du kannst sie später neu einladen.",
       "knopf": "Entfernen"
     },
     "zurueckziehen": {

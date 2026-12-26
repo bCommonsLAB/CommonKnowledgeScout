@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { getAccessRequestByInviteToken } from '@/lib/repositories/library-access-repo';
 import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
-import { beantworteEinladung } from '@/lib/library-access/einladung/annehmen';
+import { beantworteEinladung, NICHT_MEHR } from '@/lib/library-access/einladung/annehmen';
 import { EinladungFehler } from '@/lib/library-access/einladung/fehler';
 import { LibraryService } from '@/lib/services/library-service';
 import { MailjetService } from '@/lib/services/mailjet-service';
@@ -75,6 +75,12 @@ export async function POST(
         message: 'Einladung wurde bereits angenommen',
         libraryId: accessRequest.libraryId,
       });
+    }
+
+    // Abgelehnt, zurueckgezogen oder entzogen: Ein alter Link oeffnet nichts mehr,
+    // auch nicht eine andere, inzwischen offene Einladung.
+    if (accessRequest.status !== 'pending') {
+      return NextResponse.json({ error: NICHT_MEHR }, { status: 409 });
     }
 
     await beantworteEinladung({ libraryId: accessRequest.libraryId, art: 'access-request', email: userEmail, annehmen: true });

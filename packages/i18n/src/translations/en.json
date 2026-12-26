@@ -1433,7 +1433,7 @@
     },
     "entfernen": {
       "titel": "Remove {name}?",
-      "text": "The person can no longer work on or read this library. If they already had guest access before, they stay a guest.",
+      "text": "This person loses all access right away, including as a guest. You can invite them again later.",
       "knopf": "Remove"
     },
     "zurueckziehen": {

@@ -91,7 +91,7 @@ async function pruefeBestand(libraryId: string, email: string, rolle: EinladeRol
   }
   const abgelehnt = [
     status === 'declined' ? mitglied?.declinedAt : mitglied?.rollenwechselAbgelehntAm,
-    ...gast.filter((g) => g.source === 'moderatorInvite' && g.status === 'rejected').map((g) => g.reviewedAt),
+    ...gast.filter((g) => g.source === 'moderatorInvite' && g.status === 'rejected' && !g.withdrawn).map((g) => g.reviewedAt),
   ].some((zeit) => zeit !== undefined && jetzt - new Date(zeit).getTime() < NACH_ABLEHNUNG_MS)
   if (abgelehnt) throw new EinladungFehler('Diese Person hat die Einladung gerade abgelehnt. Bitte frühestens morgen neu einladen.', 429)
   return { mitglied, vorigerGast: gast[0]?.id ?? null }

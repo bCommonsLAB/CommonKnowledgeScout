@@ -133,6 +133,20 @@ describe('Mail an den Owner', () => {
     expect(attrappe.sammlung('sammelmeldungen').docs).toHaveLength(1)
   })
 
+  it('übernimmt offene Einträge der alten Sammlung genau einmal, auch bei zwei Prozessen', async () => {
+    await offenerRaum()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    const alt = attrappe.sammlung('website_meldungen')
+    const am = new Date().toISOString()
+    await alt.insertOne({ _id: `${LIB}|${CO}`, libraryId: LIB, akteur: CO, faelligAb: am, versuche: 2, eintraege: [{ was: 'Seite „Alt“ geändert', am }] })
+    await Promise.all([spaeter(), spaeter()])
+    await spaeter()
+    expect(mails()).toHaveLength(1)
+    expect(mails()[0]).toMatchObject({ an: [OWNER], text: expect.stringContaining('Seite „Alt“ geändert') })
+    expect(mails()[0].text).toContain(CO)
+    expect([alt.docs, attrappe.sammlung('sammelmeldungen').docs]).toEqual([[], []])
+  })
+
   it('wiederholt einen gescheiterten Versand mit wachsendem Abstand und hebt Aufgegebenes auf', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const library = await offenerRaum()

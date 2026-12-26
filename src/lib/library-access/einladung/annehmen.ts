@@ -20,7 +20,7 @@ import { meldePersonenEreignis } from '@/lib/urheberschaft/personen-ereignis'
 import type { EinladeRolle } from '@/types/library-einladung'
 import { EinladungFehler } from './fehler'
 
-const NICHT_MEHR = 'Diese Einladung gibt es nicht mehr. Vielleicht wurde sie zurückgezogen.'
+export const NICHT_MEHR = 'Diese Einladung gibt es nicht mehr. Vielleicht wurde sie zurückgezogen.'
 
 /** Nach einer Annahme: sofort sichtbar und in „Was ist neu?“ festgehalten. */
 export async function nachAnnahme(libraryId: string, email: string, rolle: EinladeRolle): Promise<void> {

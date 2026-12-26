@@ -84,6 +84,15 @@ export async function nimmFaelligeSammelmeldung(art: SammelArt, jetzt: Date): Pr
   )
 }
 
+/** Legt eine fertige Meldung mit fester Kennung an; gibt es sie schon, geschieht nichts. */
+export async function uebernimmSammelmeldung(m: Sammelmeldung): Promise<void> {
+  try {
+    await (await sammlung()).insertOne(m)
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code !== 11000) throw error
+  }
+}
+
 const meine = (m: Sammelmeldung) => ({ _id: m._id, besitz: m.besitz })
 
 /** Haelt sofort fest, dass die Mail an diese Adresse hinaus ist. */

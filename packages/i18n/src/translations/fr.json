@@ -1433,7 +1433,7 @@
     },
     "entfernen": {
       "titel": "Retirer {name} ?",
-      "text": "La personne ne peut plus collaborer ni lire. Si elle avait déjà un accès en lecture, elle le garde.",
+      "text": "Cette personne perd immédiatement tout accès, même en tant qu’invitée. Tu pourras la réinviter plus tard.",
       "knopf": "Retirer"
     },
     "zurueckziehen": {
