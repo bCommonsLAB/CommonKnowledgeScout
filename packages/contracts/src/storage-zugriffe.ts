@@ -37,6 +37,8 @@ export interface ZugriffOrdner {
   besitz: 'verbindung' | 'andere' | 'unbekannt'
   /** Name im Speicher, wenn der Ordner einem anderen Konto gehoert. */
   besitzerName: string | null
+  /** Kennung dieses Kontos in derselben Form wie bei den Eintraegen; `null` = nicht bekannt oder das eigene Konto. */
+  besitzerKennung: string | null
   /** Was das verbundene Konto im Ordner darf; `null` = nicht feststellbar. */
   verbindungDarf: ZugriffRecht | null
 }

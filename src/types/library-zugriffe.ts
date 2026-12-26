@@ -15,11 +15,11 @@ export type OrdnerMarke = 'gehoert' | ZugriffRecht | 'nur_raum' | 'kein_zugriff'
 export type SpeicherWort = ZugriffSpeicher | 'unbekannt'
 export type OrdnerBesitz = 'owner' | 'andere' | 'unbekannt'
 
-/** Konto im Speicher ohne Adresse, das eine Person von Hand zuordnen kann. Verweise sind undurchsichtig. */
+/** Konto im Speicher, das man von Hand einer Person des Raums zuordnen kann. Verweise sind undurchsichtig. */
 export interface ZuKlaeren {
   konto: string
   name: string | null
-  /** Bisherige Antwort; `null` heisst „Niemand von hier“, ohne Feld ist noch nichts geklaert. */
+  /** Bisherige Antwort; `null` heisst „Niemand von hier“, ohne Feld hat noch niemand geantwortet. */
   gewaehlt?: string | null
 }
 
@@ -52,6 +52,7 @@ export type NichtSichtbar =
   | { art: 'gruppe'; /** Fehlt in der einfachen Sicht. */ name?: string | null }
   | { art: 'link'; aendern: boolean }
   | { art: 'unbekannte_art' }
+  | { art: 'teile' }
   | { art: 'technik' }
 
 interface Gemeinsam {

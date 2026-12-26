@@ -1,12 +1,13 @@
 /**
  * „Wer ist das?“: Owner und Co-Creators sagen von Hand, zu wem ein Konto im
- * Speicher gehoert, wenn der Speicher keine E-Mail nennt. Reine Anzeige: Eine
+ * Speicher gehoert, wenn die E-Mail es nicht von selbst verraet. Reine Anzeige: Eine
  * Zuordnung vergibt nie ein Recht, weder hier noch im Speicher, und wird
  * nirgends sonst als Nachweis gelesen. Vorschlaege nach Namen gibt es nicht.
  */
 
 import 'server-only'
 import { createHash } from 'crypto'
+import { normalizeEmail } from '@/lib/auth/user-email'
 import type { Eintrag } from '@/lib/library-access/dabei'
 import { EinladungFehler } from '@/lib/library-access/einladung/fehler'
 import { speichereZuordnung, type Zugriffsstand, type ZuordnungVonHand } from '@/lib/repositories/library-zugriffsstand-repo'
@@ -43,10 +44,13 @@ export function leseEingabe(body: unknown): KlaerenEingabe {
 export async function klaere(stand: Zugriffsstand | null, personen: Eintrag[], eingabe: KlaerenEingabe, von: string): Promise<void> {
   const geaendert = () => new EinladungFehler('An der Liste hat sich gerade etwas geändert. Bitte noch einmal ansehen.', 409)
   if (stand?.ergebnis?.art !== 'teilweise') throw geaendert()
-  // Nennt der Speicher eine Adresse, zaehlt nur sie.
-  const konto = stand.ergebnis.eintraege.find((e) => (e.art === 'person' || e.art === 'extern') && !e.email && verweis(stand, 'konto', e.kennung) === eingabe.person)
+  // Passt die Adresse zu jemandem von hier, gibt es nichts zu klaeren.
+  const adressen = new Set(personen.map((p) => p.email))
+  const { eintraege, ordner } = stand.ergebnis
+  const konten = eintraege.filter((e) => (e.art === 'person' || e.art === 'extern') && !(e.email && adressen.has(normalizeEmail(e.email)))).map((e) => e.kennung)
+  const kennung = [...konten, ordner.besitzerKennung].find((k) => k !== null && verweis(stand, 'konto', k) === eingabe.person)
   const mitglied = eingabe.mitglied === null ? null : personen.find((p) => verweis(stand, 'mitglied', p.email) === eingabe.mitglied)
-  if (!konto || mitglied === undefined) throw geaendert()
-  const gespeichert = await speichereZuordnung(stand._id, stand.ort, { kennung: konto.kennung, email: mitglied?.email ?? null, von, am: new Date() })
+  if (!kennung || mitglied === undefined) throw geaendert()
+  const gespeichert = await speichereZuordnung(stand._id, stand.ort, { kennung, email: mitglied?.email ?? null, von, am: new Date() })
   if (!gespeichert) throw geaendert()
 }

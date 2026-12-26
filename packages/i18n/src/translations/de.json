@@ -1674,7 +1674,9 @@
       "unbekannte_art": "Eine Freigabe, die wir nicht verstehen",
       "unbekannteText": "Schau {im} nach, für wen sie gilt.",
       "technik": "Wer die Technik betreut",
-      "technikText": "Wer {den} oder KnowledgeScout verwaltet, kann immer an die Dateien."
+      "technikText": "Wer {den} oder KnowledgeScout verwaltet, kann immer an die Dateien.",
+      "teile": "Freigaben einzelner Teile",
+      "teileText": "Ist nur ein Unterordner oder eine einzelne Datei freigegeben, siehst du das hier nicht."
     },
     "entfernen": "{name} kann die Dateien danach weiter direkt im Ordner öffnen. Beende dafür auch die Freigabe {im}.",
     "klaeren": {
@@ -1688,7 +1690,8 @@
       "geaendert": "An der Liste hat sich gerade etwas geändert. Bitte schließe das Fenster und prüfe den Ordner neu.",
       "fehler": "Das Speichern hat nicht geklappt. Bitte versuche es noch einmal.",
       "abbrechen": "Abbrechen",
-      "speichern": "Speichern"
+      "speichern": "Speichern",
+      "vonHier": "Das ist jemand von hier"
     }
   }
 }

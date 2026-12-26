@@ -8,6 +8,7 @@ import { grundAusStatus, ZugriffeLesefehler } from '../zugriffe-fehler'
 export interface NextcloudOrdner {
   besitz: ZugriffOrdner['besitz']
   besitzerName: string | null
+  besitzerKonto: string | null
   darf: ZugriffRecht | null
   dateiId: string | null
 }
@@ -32,6 +33,7 @@ export async function liesOrdner(frage: (init: RequestInit) => Promise<Response>
   return {
     besitz: besitz(wert('owner-id'), wert('mount-type'), konto, anmeldename),
     besitzerName: wert('owner-display-name'),
+    besitzerKonto: wert('owner-id'),
     darf: darf(wert('permissions')),
     dateiId: id && /^\d+$/.test(id) ? id : null,
   }

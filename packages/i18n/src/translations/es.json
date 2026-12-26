@@ -1627,7 +1627,9 @@
       "unbekannte_art": "Una forma de compartir que no entendemos",
       "unbekannteText": "Mira {im} para quién vale.",
       "technik": "Quién se ocupa de la técnica",
-      "technikText": "Quien administra {den} o KnowledgeScout siempre puede llegar a los archivos."
+      "technikText": "Quien administra {den} o KnowledgeScout siempre puede llegar a los archivos.",
+      "teile": "Partes compartidas por separado",
+      "teileText": "Si solo se comparte una subcarpeta o un archivo, aquí no lo verás."
     },
     "entfernen": "{name} podrá seguir abriendo los archivos directamente en la carpeta. Para evitarlo, deja también de compartirla {im}.",
     "klaeren": {
@@ -1641,7 +1643,8 @@
       "geaendert": "La lista acaba de cambiar. Cierra esta ventana y vuelve a comprobar la carpeta.",
       "fehler": "No se ha podido guardar. Inténtalo de nuevo.",
       "abbrechen": "Cancelar",
-      "speichern": "Guardar"
+      "speichern": "Guardar",
+      "vonHier": "Es alguien de aquí"
     }
   }
 }

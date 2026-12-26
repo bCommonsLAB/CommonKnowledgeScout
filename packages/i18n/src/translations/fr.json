@@ -1627,7 +1627,9 @@
       "unbekannte_art": "Un partage que nous ne comprenons pas",
       "unbekannteText": "Regarde {im} pour qui il vaut.",
       "technik": "Qui s’occupe de la technique",
-      "technikText": "Les personnes qui administrent {den} ou KnowledgeScout peuvent toujours accéder aux fichiers."
+      "technikText": "Les personnes qui administrent {den} ou KnowledgeScout peuvent toujours accéder aux fichiers.",
+      "teile": "Éléments partagés séparément",
+      "teileText": "Si seul un sous-dossier ou un fichier est partagé, tu ne le vois pas ici."
     },
     "entfernen": "{name} pourra encore ouvrir les fichiers directement dans le dossier. Pour l’éviter, arrête aussi le partage {im}.",
     "klaeren": {
@@ -1641,7 +1643,8 @@
       "geaendert": "La liste vient de changer. Ferme cette fenêtre et vérifie de nouveau le dossier.",
       "fehler": "L’enregistrement n’a pas fonctionné. Réessaie.",
       "abbrechen": "Annuler",
-      "speichern": "Enregistrer"
+      "speichern": "Enregistrer",
+      "vonHier": "C’est quelqu’un d’ici"
     }
   }
 }

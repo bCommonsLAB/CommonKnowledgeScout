@@ -2,12 +2,12 @@
 
 /** „Was wir nicht sehen können“; die Zeile zur Technik steht immer da. */
 
-import { HelpCircle, Link2, Settings, Users, type LucideIcon } from 'lucide-react'
+import { Files, HelpCircle, Link2, Settings, Users, type LucideIcon } from 'lucide-react'
 import type { NichtSichtbar, ZugriffeAnsicht } from '@/types/library-zugriffe'
 import { Karte } from './karte'
 import type { Worte } from './worte'
 
-const SYMBOL: Readonly<Record<NichtSichtbar['art'], LucideIcon>> = { gruppe: Users, link: Link2, unbekannte_art: HelpCircle, technik: Settings }
+const SYMBOL: Readonly<Record<NichtSichtbar['art'], LucideIcon>> = { gruppe: Users, link: Link2, unbekannte_art: HelpCircle, teile: Files, technik: Settings }
 
 export function NichtSichtbarKarte({ a, w }: { a: ZugriffeAnsicht; w: Worte }) {
   const { t } = w
@@ -18,6 +18,7 @@ export function NichtSichtbarKarte({ a, w }: { a: ZugriffeAnsicht; w: Worte }) {
       case 'gruppe': return [n.name ? u('gruppe', { gruppe: t('zugriff.gruppe', { name: n.name }) }) : u('gruppeOhne'), u('gruppeText')]
       case 'link': return [u('link'), u(n.aendern ? 'linkAendern' : 'linkLesen')]
       case 'unbekannte_art': return [u('unbekannte_art'), u('unbekannteText')]
+      case 'teile': return [u('teile'), u('teileText')]
       case 'technik': return [u('technik'), u('technikText')]
       default: {
         const unbekannt: never = n

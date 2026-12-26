@@ -1,7 +1,7 @@
 /**
  * Eintraege aus dem Speicher den Personen der Library zuordnen: nur bei genau
- * gleicher E-Mail-Adresse, nie nach Namen. Ohne Adresse gilt, was jemand von
- * Hand zugeordnet hat; sonst ist die Person „noch nicht geklaert“.
+ * gleicher E-Mail-Adresse, nie nach Namen. Sonst gilt, was jemand von Hand
+ * zugeordnet hat. Ohne Adresse und ohne Antwort: „noch nicht geklaert“.
  */
 
 import { normalizeEmail } from '@/lib/auth/user-email'
@@ -16,6 +16,8 @@ export interface Fremd {
   kennung: string
   /** Weder Adresse noch Zuordnung: Wir wissen nicht, ob die Person hier eingeladen ist. */
   ungeklaert: boolean
+  /** „Niemand von hier“ wurde gesagt. */
+  niemand: boolean
 }
 
 export interface Zuordnung {
@@ -34,6 +36,13 @@ const staerker = (a: ZugriffRecht | undefined, b: ZugriffRecht): ZugriffRecht =>
 export function ordneZu(eintraege: ZugriffEintrag[], adressen: ReadonlySet<string>, zuordnungen: ZuordnungVonHand[]): Zuordnung {
   const z: Zuordnung = { bekannt: new Map(), fremde: [], vonHand: [], gruppen: [], links: [] }
   const antworten = new Map(zuordnungen.map((a) => [a.kennung, a.email]))
+  // Mehrere Freigaben an dieselbe Adresse sind eine Person: eine Antwort genuegt.
+  const antwortJeAdresse = new Map<string, string | null>()
+  for (const e of eintraege) {
+    const antwort = antworten.get(e.kennung)
+    if (e.email && antwort !== undefined && !antwortJeAdresse.has(normalizeEmail(e.email))) antwortJeAdresse.set(normalizeEmail(e.email), antwort)
+  }
+  const zugeordneteAdressen = new Set<string>()
   const fremdeJeAdresse = new Map<string, Zuordnung['fremde'][number]>()
   for (const e of eintraege) {
     switch (e.art) {
@@ -48,15 +57,16 @@ export function ordneZu(eintraege: ZugriffEintrag[], adressen: ReadonlySet<strin
       case 'extern': {
         const email = e.email ? normalizeEmail(e.email) : null
         if (email && adressen.has(email)) { z.bekannt.set(email, staerker(z.bekannt.get(email), e.recht)); break }
-        const antwort = email ? undefined : antworten.get(e.kennung)
+        const antwort = email ? antwortJeAdresse.get(email) : antworten.get(e.kennung)
         if (antwort && adressen.has(antwort)) {
           z.bekannt.set(antwort, staerker(z.bekannt.get(antwort), e.recht))
-          z.vonHand.push({ email: antwort, name: e.name, kennung: e.kennung })
+          if (!email || !zugeordneteAdressen.has(email)) z.vonHand.push({ email: antwort, name: e.name ?? e.email, kennung: e.kennung })
+          if (email) zugeordneteAdressen.add(email)
           break
         }
         const schon = email ? fremdeJeAdresse.get(email) : undefined
         if (schon) { schon.recht = staerker(schon.recht, e.recht); schon.name ??= e.name; break }
-        const neu: Fremd = { name: e.name, email, recht: e.recht, kennung: e.kennung, ungeklaert: !email && antwort !== null }
+        const neu: Fremd = { name: e.name, email, recht: e.recht, kennung: e.kennung, ungeklaert: !email && antwort !== null, niemand: antwort === null }
         z.fremde.push(neu)
         if (email) fremdeJeAdresse.set(email, neu)
         break

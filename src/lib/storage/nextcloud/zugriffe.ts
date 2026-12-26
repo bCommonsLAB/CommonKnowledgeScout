@@ -107,7 +107,12 @@ export async function liesNextcloudZugriffe(zugang: NextcloudZugang): Promise<Zu
     const { eintraege, luecken } = await sammle(ort, ordner, zugang)
     return {
       art: 'teilweise', speicher: 'nextcloud', eintraege, luecken,
-      ordner: { name: ort.pfad.split('/').pop() || null, besitz: ordner.besitz, besitzerName: ordner.besitz === 'andere' ? ordner.besitzerName : null, verbindungDarf: ordner.darf },
+      ordner: {
+        name: ort.pfad.split('/').pop() || null, besitz: ordner.besitz, verbindungDarf: ordner.darf,
+        besitzerName: ordner.besitz === 'andere' ? ordner.besitzerName : null,
+        // Wie bei Freigaben an Personen (Art 0).
+        besitzerKennung: ordner.besitz === 'andere' && ordner.besitzerKonto ? `0:${ordner.besitzerKonto}` : null,
+      },
       kontoName: ordner.besitz === 'verbindung' ? ordner.besitzerName : null,
       adresse: { url: ordner.dateiId ? `${ort.server}/index.php/f/${ordner.dateiId}` : `${ort.server}/index.php/apps/files`, nurOwner: false },
     }

@@ -1627,7 +1627,9 @@
       "unbekannte_art": "A kind of sharing we don’t understand",
       "unbekannteText": "Check {im} who it applies to.",
       "technik": "Who looks after the technology",
-      "technikText": "Anyone who manages {den} or KnowledgeScout can always get to the files."
+      "technikText": "Anyone who manages {den} or KnowledgeScout can always get to the files.",
+      "teile": "Sharing of single parts",
+      "teileText": "If only a subfolder or a single file is shared, you will not see that here."
     },
     "entfernen": "{name} can still open the files directly in the folder afterwards. To stop that, also end the sharing {im}.",
     "klaeren": {
@@ -1641,7 +1643,8 @@
       "geaendert": "The list has just changed. Please close this window and check the folder again.",
       "fehler": "Saving did not work. Please try again.",
       "abbrechen": "Cancel",
-      "speichern": "Save"
+      "speichern": "Save",
+      "vonHier": "This is someone from here"
     }
   }
 }

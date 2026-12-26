@@ -1627,7 +1627,9 @@
       "unbekannte_art": "Una condivisione che non capiamo",
       "unbekannteText": "Guarda {im} per chi vale.",
       "technik": "Chi si occupa della tecnica",
-      "technikText": "Chi amministra {den} o KnowledgeScout può sempre arrivare ai file."
+      "technikText": "Chi amministra {den} o KnowledgeScout può sempre arrivare ai file.",
+      "teile": "Parti condivise singolarmente",
+      "teileText": "Se è condivisa solo una sottocartella o un singolo file, qui non lo vedi."
     },
     "entfernen": "{name} potrà ancora aprire i file direttamente nella cartella. Per evitarlo, termina anche la condivisione {im}.",
     "klaeren": {
@@ -1641,7 +1643,8 @@
       "geaendert": "L’elenco è appena cambiato. Chiudi questa finestra e controlla di nuovo la cartella.",
       "fehler": "Il salvataggio non è riuscito. Riprova.",
       "abbrechen": "Annulla",
-      "speichern": "Salva"
+      "speichern": "Salva",
+      "vonHier": "È qualcuno di qui"
     }
   }
 }

@@ -31,7 +31,7 @@ export function SichtVoll({ libraryId, a, w, prueft, onPruefen, onEingeladen, on
   const { t } = w
   const [einladen, setEinladen] = useState(false)
   const [klaeren, setKlaeren] = useState<ZuKlaeren | null>(null)
-  const offene = a.zeilen.flatMap((z) => z.klaeren).filter((k) => k.gewaehlt === undefined)
+  const offene = a.zeilen.filter((z) => z.raum === 'ungeklaert').flatMap((z) => z.klaeren)
   const fremde = a.hinweis.art === 'fremde' ? a.hinweis.personen : []
   const einzelner = fremde.length === 1 ? fremde[0].name : null
   const dreht = prueft ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : <RefreshCw className="h-4 w-4 shrink-0" aria-hidden />

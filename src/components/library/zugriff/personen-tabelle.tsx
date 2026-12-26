@@ -59,7 +59,7 @@ function Zeile({ z, w, speicher, onKlaeren }: { z: ZugriffZeile; w: Worte; speic
             <div key={k.konto} className="break-words text-muted-foreground">
               {k.gewaehlt ? `${t('zugriff.klaeren.konto', { ...speicher, name: k.name ?? t('einladung.ohneNamen') })} ` : null}
               <Button variant="link" className="h-auto min-h-8 whitespace-normal p-0 text-left text-[15px] text-foreground underline" onClick={() => onKlaeren(k)}>
-                {t(k.gewaehlt === undefined ? 'zugriff.klaeren.frage' : 'zugriff.klaeren.aendern')}<span className="sr-only"> ({k.name ?? t('einladung.ohneNamen')})</span>
+                {t(`zugriff.klaeren.${k.gewaehlt ? 'aendern' : z.raum === 'nicht_eingeladen' ? 'vonHier' : 'frage'}`)}<span className="sr-only"> ({k.name ?? t('einladung.ohneNamen')})</span>
               </Button>
             </div>
           ))}

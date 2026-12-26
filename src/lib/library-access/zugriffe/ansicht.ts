@@ -4,9 +4,10 @@
  */
 
 import type { Eintrag } from '@/lib/library-access/dabei'
-import type { Zugriffsstand } from '@/lib/repositories/library-zugriffsstand-repo'
+import type { Zugriffsstand, ZuordnungVonHand } from '@/lib/repositories/library-zugriffsstand-repo'
 import type { NichtSichtbar, OrdnerBesitz, OrdnerMarke, ZugriffeAnsicht, ZugriffeVoll, ZugriffZeile } from '@/types/library-zugriffe'
 import type { DabeiRolle } from '@/types/library-dabei'
+import type { ZugriffeTeilweise } from '@/lib/storage/types'
 import { hinweisEinfach, hinweisVoll, sichtbarerName } from './hinweis'
 import { gueltigeZuordnungen, verweis } from './klaeren'
 import { ordneZu, type Zuordnung } from './zuordnung'
@@ -31,7 +32,9 @@ export interface AnsichtEingabe {
 
 export function baueAnsicht(e: AnsichtEingabe): ZugriffeAnsicht {
   const ergebnis = e.stand?.ergebnis?.art === 'teilweise' ? e.stand.ergebnis : null
-  const z = ordneZu(ergebnis?.eintraege ?? [], new Set(e.eintraege.map((p) => p.email)), gueltigeZuordnungen(e.stand?.zuordnungen ?? [], e.eintraege))
+  const zuordnungen = gueltigeZuordnungen(e.stand?.zuordnungen ?? [], e.eintraege)
+  const z = ordneZu(ergebnis?.eintraege ?? [], new Set(e.eintraege.map((p) => p.email)), zuordnungen)
+  const besitzer = fremderBesitzer(ergebnis, zuordnungen)
   const besitz: OrdnerBesitz = ergebnis?.ordner.besitz === 'verbindung' ? 'owner' : ergebnis?.ordner.besitz ?? 'unbekannt'
   const gemeinsam = {
     raum: e.raum,
@@ -44,24 +47,34 @@ export function baueAnsicht(e: AnsichtEingabe): ZugriffeAnsicht {
     return {
       ...gemeinsam, sicht: 'einfach', ordner: { besitz }, hinweis: hinweisEinfach(e.stand, z),
       personen: e.eintraege.filter((p) => !p.offen).map((p) => ({ name: e.name(p.email), ich: p.email === e.ich, rolle: p.rolle })),
-      nichtSichtbar: nichtSichtbar(z, ergebnis?.luecken.length ?? 0, () => ({})),
+      nichtSichtbar: nichtSichtbar(z, ergebnis?.luecken.length ?? 0, e.pruefbar, () => ({})),
     }
   }
   const mitwirkend = e.eintraege.filter((p) => p.rolle === 'co-creator' && !p.offen)
   const speichernd = mitwirkend.find((p) => p.email === e.ich)?.email ?? mitwirkend[0]?.email ?? e.owner
   const adresse = ergebnis?.adresse
+  const alle = zeilen(e, z, besitz, besitzer, mitAdressen)
   return {
     ...gemeinsam, sicht: 'voll',
     hinweis: hinweisVoll(e.stand, z, mitAdressen),
-    ordner: { name: ergebnis?.ordner.name ?? null, besitz, besitzerName: besitz === 'andere' ? sichtbarerName(ergebnis?.ordner.besitzerName ?? null, mitAdressen) : null },
+    ordner: { name: ergebnis?.ordner.name ?? null, besitz, besitzerName: besitzer ? (besitzer.email ? e.name(besitzer.email) : null) ?? sichtbarerName(besitzer.name, mitAdressen) : null },
     speichern: { person: { name: e.name(speichernd), ich: speichernd === e.ich }, konto: sichtbarerName(ergebnis?.kontoName ?? null, mitAdressen) ?? e.name(e.owner) },
-    zeilen: zeilen(e, z, besitz, mitAdressen),
-    auswahl: auswahl(e, z),
-    nichtSichtbar: nichtSichtbar(z, ergebnis?.luecken.length ?? 0, (name) => ({ name: sichtbarerName(name, mitAdressen) })),
+    zeilen: alle,
+    auswahl: alle.some((p) => p.klaeren.length > 0) ? auswahl(e) : [],
+    nichtSichtbar: nichtSichtbar(z, ergebnis?.luecken.length ?? 0, e.pruefbar, (name) => ({ name: sichtbarerName(name, mitAdressen) })),
     freigabeAdresse: adresse && (mitAdressen || !adresse.nurOwner) ? adresse.url : null,
     pruefbar: e.pruefbar,
     pruefungFaellig: e.pruefbar && faellig(e.stand, e.jetzt ?? new Date()),
   }
+}
+
+/** Gehoert der Ordner einem anderen Konto: wem, und wer das hier ist (`undefined` = noch nicht geklaert). */
+interface Besitzer { name: string | null; kennung: string | null; email: string | null | undefined }
+
+function fremderBesitzer(ergebnis: ZugriffeTeilweise | null, zuordnungen: ZuordnungVonHand[]): Besitzer | null {
+  if (ergebnis?.ordner.besitz !== 'andere') return null
+  const { besitzerName: name, besitzerKennung: kennung } = ergebnis.ordner
+  return { name, kennung, email: kennung ? zuordnungen.find((a) => a.kennung === kennung)?.email : undefined }
 }
 
 function faellig(stand: Zugriffsstand | null, jetzt: Date): boolean {
@@ -69,7 +82,7 @@ function faellig(stand: Zugriffsstand | null, jetzt: Date): boolean {
   return !stand?.geprueftAm || jetzt.getTime() - new Date(stand.geprueftAm).getTime() > TAG_MS
 }
 
-function nichtSichtbar(z: Zuordnung, luecken: number, gruppe: (name: string | null) => { name?: string | null }): NichtSichtbar[] {
+function nichtSichtbar(z: Zuordnung, luecken: number, pruefbar: boolean, gruppe: (name: string | null) => { name?: string | null }): NichtSichtbar[] {
   const liste: NichtSichtbar[] = z.gruppen.map((g) => ({ art: 'gruppe', ...gruppe(g.name) }))
   // Ohne Namen sind mehrere Gruppen derselbe Satz: einmal genuegt.
   const gruppen = liste.filter((g, i) => liste.findIndex((h) => JSON.stringify(h) === JSON.stringify(g)) === i)
@@ -77,16 +90,19 @@ function nichtSichtbar(z: Zuordnung, luecken: number, gruppe: (name: string | nu
     ...gruppen,
     ...(z.links.length > 0 ? [{ art: 'link' as const, aendern: z.links.includes('aendern') }] : []),
     ...(luecken > 0 ? [{ art: 'unbekannte_art' as const }] : []),
+    // Geprueft wird der ganze Ordner, nicht jeder Teil darin.
+    ...(pruefbar ? [{ art: 'teile' as const }] : []),
     { art: 'technik' },
   ]
 }
 
-function zeilen(e: AnsichtEingabe, z: Zuordnung, besitz: OrdnerBesitz, mitAdressen: boolean): ZugriffZeile[] {
+function zeilen(e: AnsichtEingabe, z: Zuordnung, besitz: OrdnerBesitz, besitzer: Besitzer | null, mitAdressen: boolean): ZugriffZeile[] {
   const teil = e.stand?.ergebnis?.art === 'teilweise' ? e.stand.ergebnis : null
   /** Ohne Eintrag nur dann eine Aussage, wenn die Liste im eigenen Ordner gelesen ist und niemand unzugeordnet blieb. */
   const ohneEintrag = (rolle: DabeiRolle, offen: boolean): OrdnerMarke =>
     !teil || besitz !== 'owner' || teil.luecken.length > 0 || z.fremde.some((f) => f.ungeklaert) ? 'unbekannt' : rolle === 'co-creator' && !offen ? 'nur_raum' : 'kein_zugriff'
   const ordnerVon = (p: Eintrag): OrdnerMarke => {
+    if (besitzer?.email === p.email) return 'gehoert'
     if (p.rolle === 'owner') return besitz === 'owner' ? 'gehoert' : teil?.ordner.verbindungDarf ?? 'unbekannt'
     return z.bekannt.get(p.email) ?? ohneEintrag(p.rolle, p.offen)
   }
@@ -101,21 +117,24 @@ function zeilen(e: AnsichtEingabe, z: Zuordnung, besitz: OrdnerBesitz, mitAdress
     ...e.eintraege.map((p): ZugriffZeile => ({
       art: 'person', name: e.name(p.email) ?? p.eingeladenAls ?? null, ich: p.email === e.ich,
       raum: p.offen ? 'offen' : p.rolle, ordner: ordnerVon(p), eingeladenVon: p.von ? { name: e.name(p.von) } : null,
-      klaeren: z.vonHand.filter((k) => k.email === p.email).map((k) => klaeren(k, ref('mitglied', p.email))),
+      klaeren: [...z.vonHand, ...(besitzer?.kennung ? [{ ...besitzer, kennung: besitzer.kennung }] : [])].filter((k) => k.email === p.email).map((k) => klaeren(k, ref('mitglied', p.email))),
     })),
-    ...(besitz === 'andere' ? [{ ...fremd, name: sichtbarerName(teil?.ordner.besitzerName ?? null, mitAdressen), raum: 'ungeklaert' as const, ordner: 'gehoert' as const }] : []),
+    ...(besitzer && !besitzer.email ? [{
+      ...fremd, name: sichtbarerName(besitzer.name, mitAdressen), raum: besitzer.email === null ? 'nicht_eingeladen' as const : 'ungeklaert' as const, ordner: 'gehoert' as const,
+      klaeren: besitzer.kennung ? [klaeren({ name: besitzer.name, kennung: besitzer.kennung }, besitzer.email)] : [],
+    }] : []),
     ...z.fremde.map((f): ZugriffZeile => ({
       ...fremd, name: sichtbarerName(f.name, mitAdressen), raum: f.ungeklaert ? 'ungeklaert' : 'nicht_eingeladen', ordner: f.recht,
       ...(mitAdressen && f.email ? { adresse: f.email } : {}),
-      klaeren: f.email ? [] : [klaeren(f, f.ungeklaert ? undefined : null)],
+      klaeren: [klaeren(f, f.niemand ? null : undefined)],
     })),
     ...z.gruppen.map((g): ZugriffZeile => ({ ...fremd, art: 'gruppe', name: sichtbarerName(g.name, mitAdressen), raum: 'nicht_eingeladen', ordner: g.recht })),
   ]
 }
 
-/** Auswahl fuer „Wer ist das?“: alle, die dabei oder eingeladen sind; nur, wenn es etwas zu klaeren gibt. */
-function auswahl(e: AnsichtEingabe, z: Zuordnung): ZugriffeVoll['auswahl'] {
+/** Auswahl fuer „Wer ist das?“: alle, die dabei oder eingeladen sind. */
+function auswahl(e: AnsichtEingabe): ZugriffeVoll['auswahl'] {
   const { stand } = e
-  if (!stand || (z.vonHand.length === 0 && z.fremde.every((f) => f.email))) return []
+  if (!stand) return []
   return e.eintraege.map((p) => ({ mitglied: verweis(stand, 'mitglied', p.email), name: e.name(p.email) ?? p.eingeladenAls ?? null, ich: p.email === e.ich, raum: p.offen ? 'offen' : p.rolle }))
 }

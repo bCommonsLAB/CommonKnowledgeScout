@@ -19,7 +19,7 @@ const MAX_SEITEN = 50
 
 type Hole = (url: string) => Promise<Response>
 interface Laufwerk { id?: string; owner?: { user?: { id?: string; displayName?: string } } }
-interface Element { id?: string; name?: string; webUrl?: string; remoteItem?: unknown; parentReference?: { driveId?: string } }
+interface Element { id?: string; name?: string; webUrl?: string; remoteItem?: { parentReference?: { driveId?: string } }; parentReference?: { driveId?: string } }
 
 async function lies<T>(hole: Hole, url: string, was: string, fehlt404 = false): Promise<T> {
   let res: Response
@@ -70,7 +70,8 @@ export async function liesOneDriveZugriffe(basisPfad: string, hole: Hole): Promi
       || (!!laufwerk.id && !!ordner.parentReference?.driveId && ordner.parentReference.driveId.toLowerCase() !== laufwerk.id.toLowerCase())
     if (fremd) {
       // Ein Ordner aus einem anderen Laufwerk: Freigaben sieht nur, wem er gehoert.
-      return { art: 'teilweise', speicher: 'onedrive', eintraege: [], luecken: [], ordner: { name, besitz: 'andere', besitzerName: null, verbindungDarf: null }, kontoName: null, adresse }
+      const fremdesLaufwerk = ordner.remoteItem ? ordner.remoteItem.parentReference?.driveId : ordner.parentReference?.driveId
+      return { art: 'teilweise', speicher: 'onedrive', eintraege: [], luecken: [], ordner: { name, besitz: 'andere', besitzerName: null, besitzerKennung: fremdesLaufwerk ? `laufwerk:${fremdesLaufwerk.toLowerCase()}` : null, verbindungDarf: null }, kontoName: null, adresse }
     }
 
     const eintraege: ZugriffEintrag[] = []
@@ -86,7 +87,7 @@ export async function liesOneDriveZugriffe(basisPfad: string, hole: Hole): Promi
     return {
       art: 'teilweise', speicher: 'onedrive', luecken: [...luecken],
       eintraege: zusammengefasst([...eintraege.filter((e) => !konto?.id || e.kennung !== `person:${konto.id}`), ...ohneKonto(besitzer, konto?.id)]),
-      ordner: { name, besitz: 'verbindung', besitzerName: null, verbindungDarf: 'aendern' },
+      ordner: { name, besitz: 'verbindung', besitzerName: null, besitzerKennung: null, verbindungDarf: 'aendern' },
       kontoName: konto?.displayName ?? null, adresse,
     }
   } catch (error) {

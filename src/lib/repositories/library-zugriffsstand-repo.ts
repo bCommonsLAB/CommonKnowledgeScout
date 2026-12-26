@@ -59,7 +59,7 @@ export async function ersetzeZugriffsstand(libraryId: string, ort: string, ergeb
   const neu = { ergebnis, geprueftAm: new Date(), fehler: null }
   // Zuordnungen von Hand bleiben, solange die Freigabe besteht. In EINEM Schritt, damit
   // eine Zuordnung waehrend der Pruefung nicht verloren geht.
-  const kennungen = ergebnis.art === 'teilweise' ? ergebnis.eintraege.map((e) => e.kennung) : []
+  const kennungen = ergebnis.art === 'teilweise' ? [...ergebnis.eintraege.map((e) => e.kennung), ergebnis.ordner.besitzerKennung].filter((k) => k !== null) : []
   const col = await sammlung()
   const { matchedCount } = await col.updateOne({ _id: libraryId, ort }, { $set: neu, $pull: { zuordnungen: { kennung: { $nin: kennungen } } } })
   if (matchedCount === 0) await col.updateOne({ _id: libraryId }, { $set: { ...neu, ...frisch(ort) } }, { upsert: true })
@@ -73,7 +73,10 @@ export async function speichereZuordnung(libraryId: string, ort: string, zuordnu
   const { kennung } = zuordnung
   const col = await sammlung()
   await col.updateOne({ _id: libraryId, ort }, { $pull: { zuordnungen: { kennung } } })
-  const { matchedCount } = await col.updateOne({ _id: libraryId, ort, 'ergebnis.eintraege.kennung': kennung, 'zuordnungen.kennung': { $ne: kennung } }, { $push: { zuordnungen: zuordnung } })
+  const { matchedCount } = await col.updateOne({
+    _id: libraryId, ort, 'zuordnungen.kennung': { $ne: kennung },
+    $or: [{ 'ergebnis.eintraege.kennung': kennung }, { 'ergebnis.ordner.besitzerKennung': kennung }],
+  }, { $push: { zuordnungen: zuordnung } })
   return matchedCount > 0
 }
 
