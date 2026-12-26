@@ -3,13 +3,14 @@
  * 
  * @description
  * API endpoint for setting user roles (Creator vs Guest).
- * Only accessible by admins or through Clerk's admin interface.
+ * Setzen darf nur der Betreiber (`KS_ADMIN_EMAIL`), wie bei den uebrigen Admin-Routen.
  * 
  * @module api/admin
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser, clerkClient } from '@/lib/auth/server';
+import { pruefeKsAdmin } from '@/lib/admin/require-ks-admin';
 
 /**
  * PUT /api/admin/user-role
@@ -21,19 +22,10 @@ import { auth, currentUser, clerkClient } from '@/lib/auth/server';
  */
 export async function PUT(request: NextRequest) {
   try {
+    const admin = await pruefeKsAdmin();
+    if (!admin.ok) return admin.antwort;
     const { userId: currentUserId } = await auth();
-    
-    if (!currentUserId) {
-      return NextResponse.json(
-        { error: 'Nicht authentifiziert' },
-        { status: 401 }
-      );
-    }
-    
-    // Prüfe, ob aktueller Benutzer Admin ist (kann über Public Metadata erweitert werden)
-    // Für jetzt: Jeder authentifizierte Benutzer kann seine eigene Rolle setzen
-    // TODO: Admin-Check implementieren, wenn Admin-Rolle definiert ist
-    
+
     const body = await request.json();
     const { userId, role } = body;
 

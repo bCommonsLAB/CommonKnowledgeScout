@@ -155,6 +155,14 @@ describe('source-comments POST', () => {
     expect((await ruf(laden, body)).status).toBe(status)
     expect(h.kommentar).toHaveBeenCalledTimes(status === 201 ? 1 : 0)
   })
+  it.each([['Zugangsfreigabe', { requiresAuth: true }], ['Besucher-Passwort', { passwordProtected: true, passwordHash: 'x' }]])('oeffentlich mit %s: nur mit Lesezugang', async (_name, schutz) => {
+    await rollenAnlegen({}, { publicPublishing: { isPublic: true, slugName: 'lib-a', publicName: 'Lib A', ...schutz } })
+    h.email = FREMD
+    expect((await ruf(laden, body)).status).toBe(404)
+    expect(h.kommentar).not.toHaveBeenCalled()
+    h.email = LESERIN
+    expect((await ruf(laden, body)).status).toBe(201)
+  })
   it('oeffentlich: jede angemeldete Person', async () => {
     await rollenAnlegen({}, { publicPublishing: { isPublic: true, slugName: 'lib-a', publicName: 'Lib A' } })
     h.email = FREMD
