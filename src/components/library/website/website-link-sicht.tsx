@@ -1,38 +1,61 @@
 "use client"
 
 /**
- * Link-Sicht eines Wir-Raums in der App (Welle BR8): was die Website-Huelle
- * braucht, wenn die Library ueber den Link geladen wurde (`nurWebsite`).
- *
- * Das Paket zeigt dann nur die Seiten (`WebsiteLanding` mit `nurSeiten`); die
- * App reicht den Anmelde-Knopf fuer den Hinweis an Fragen- und Themen-Sektion
- * herein (Slot `anmelden`). Anonym: „Anmelden". Angemeldet ohne Teilnahme:
- * „Zugriff anfragen" bzw. „Anfrage gestellt" (Owner-Entscheid 22.12.2026).
- * Nach der Anmeldung laedt der Explorer neu und zeigt Teilnehmenden alles.
+ * Sicht der Fremden auf die Website in der App (BR8, Tuerschild 25.12.2026):
+ * - `nurSeiten`: Wir-Raum ohne Teilnahme — kein Weg in Galerie oder Story.
+ * - `tuerschildKnopf`: „Zugang anfragen“ auf dem Tuerschild. Anonym oeffnet er
+ *   die Anmeldung und kommt auf die Seite zurueck; angemeldet stellt er die
+ *   Anfrage. Er sitzt nur auf Tuerschildern, und die liefert der Server nur an
+ *   Personen ohne Lesezugang.
+ * - `?ansicht=fremde`: Vorschau fuer alle, die an der Seite bauen. Der Server
+ *   antwortet dabei wie einer Person ohne Zugang.
  */
 
 import * as React from "react"
+import { parseAsStringLiteral, useQueryState } from "nuqs"
 import { SignInButton, useUser } from "@/lib/auth/client"
 import { Button } from "@ks/ui"
 import { useTranslation } from "@ks/i18n/react"
 import { ZugriffAnfragenKnopf } from "./zugriff-anfragen-knopf"
 
-export function useLinkSichtSeiten(
-  nurWebsite: boolean,
-  rueckkehr: string | null,
-  libraryId: string,
-): { anmelden?: React.ReactNode } | undefined {
+export interface FremdeSicht {
+  nurSeiten: boolean
+  ansichtFremde: boolean
+  tuerschildKnopf: React.ReactNode
+  /** Streifen ueber der Vorschau mit dem Weg zurueck; sonst `null`. */
+  hinweis: React.ReactNode
+}
+
+function TuerschildKnopf({ libraryId }: { libraryId: string }) {
   const { t } = useTranslation()
   const { isSignedIn } = useUser()
-  return React.useMemo(() => {
-    if (!nurWebsite) return undefined
-    if (isSignedIn === true) return { anmelden: <ZugriffAnfragenKnopf libraryId={libraryId} /> }
-    return {
-      anmelden: (
-        <SignInButton mode="modal" fallbackRedirectUrl={rueckkehr ?? undefined}>
-          <Button size="sm">{t("explore.anmelden")}</Button>
-        </SignInButton>
-      ),
-    }
-  }, [nurWebsite, isSignedIn, rueckkehr, libraryId, t])
+  if (isSignedIn === true) return <ZugriffAnfragenKnopf libraryId={libraryId} />
+  // Zurueck auf genau diese Seite, samt `?site=`
+  const rueckkehr = typeof window === "undefined" ? undefined : `${window.location.pathname}${window.location.search}`
+  return (
+    <SignInButton mode="modal" fallbackRedirectUrl={rueckkehr}>
+      <Button size="sm">{t("explore.zugriffAnfragen")}</Button>
+    </SignInButton>
+  )
+}
+
+export function useFremdeSicht(args: { nurWebsite: boolean; isPublic: boolean; libraryId: string }): FremdeSicht {
+  const { nurWebsite, isPublic, libraryId } = args
+  const { t } = useTranslation()
+  const [ansicht, setAnsicht] = useQueryState("ansicht", parseAsStringLiteral(["fremde"] as const))
+  const vorschau = ansicht === "fremde"
+  return {
+    nurSeiten: nurWebsite || (vorschau && !isPublic),
+    ansichtFremde: vorschau,
+    // In der Vorschau nur zum Ansehen: Wer sie oeffnet, hat den Zugang schon.
+    tuerschildKnopf: vorschau
+      ? <Button size="sm" disabled>{t("explore.zugriffAnfragen")}</Button>
+      : <TuerschildKnopf libraryId={libraryId} />,
+    hinweis: vorschau ? (
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-950" role="status">
+        <span>{t("explore.ansichtFremde")}</span>
+        <Button size="sm" variant="outline" onClick={() => void setAnsicht(null)}>{t("explore.ansichtFremdeZurueck")}</Button>
+      </div>
+    ) : null,
+  }
 }

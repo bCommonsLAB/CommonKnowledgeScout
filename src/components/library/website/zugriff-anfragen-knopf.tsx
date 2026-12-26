@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Knopf „Zugriff anfragen" im Hinweis der Link-Sicht (BR8, Owner-Entscheid
+ * Knopf „Zugang anfragen" auf dem Tuerschild (BR8, Owner-Entscheid
  * 22.12.2026, Punkt 6): fuer angemeldete Personen, die nicht teilnehmen.
  *
  * Nutzt den bestehenden Ablauf (`access-check`, `access-request` ueber

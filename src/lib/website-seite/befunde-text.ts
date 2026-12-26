@@ -17,13 +17,17 @@ export interface BefundZeile {
 }
 
 /** Zeilen der Pruefung: Fehler zuerst, dann Warnungen, Bilder, publizierter Stand. */
-export function befundeAlsZeilen(p: Pick<SeitenPruefung, 'fehler' | 'warnungen' | 'bilder' | 'publiziert'>): BefundZeile[] {
+export function befundeAlsZeilen(p: Pick<SeitenPruefung, 'fehler' | 'warnungen' | 'bilder' | 'publiziert' | 'fremde'>): BefundZeile[] {
   const zeilen: BefundZeile[] = []
   for (const t of p.fehler) zeilen.push({ art: 'fehler', text: t })
   for (const t of p.warnungen) zeilen.push({ art: 'warnung', text: t })
   for (const b of p.bilder) {
     if (b.stand === 'im-blob') zeilen.push({ art: 'ok', text: `Bild „${b.name}“ ist veröffentlicht.` })
     else if (b.imStorage) zeilen.push({ art: 'hinweis', text: `Bild „${b.name}“ ist noch nicht veröffentlicht; beim Veröffentlichen der Seite wird es aus web/images/ mitveröffentlicht.` })
+  }
+  if (p.fremde && p.fremde.ausgeblendet.length > 0) {
+    zeilen.push({ art: 'hinweis', text: p.fremde.offen.length > 0 ? `Fremde sehen: ${p.fremde.offen.join(', ')}.` : 'Fremde sehen nur den Kopf der Seite.' })
+    for (const t of p.fremde.ausgeblendet) zeilen.push({ art: 'hinweis', text: t })
   }
   if (p.publiziert) {
     const s = p.publiziert.seite

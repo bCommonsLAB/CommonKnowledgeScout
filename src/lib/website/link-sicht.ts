@@ -55,7 +55,7 @@ export const LINK_SICHT_NUR_SEITEN = 'Über den Link sind nur die Seiten der Web
 export function linkSichtText(wirkung: LinkSichtWirkung): string {
   switch (wirkung) {
     case 'wirksam':
-      return 'Wer den Link kennt, sieht die Seiten der Website, auch ohne Konto (nicht gelistet, noindex). Galerie, Dokumente und Fragen bleiben den Teilnehmenden.'
+      return 'Wer den Link kennt, sieht die Seiten der Website, auch ohne Konto (nicht gelistet, noindex). Anstelle von Fragen, Themen, Dokumentenliste und Abschnitten mit sichtbar=teilnehmende steht für sie ein Türschild mit „Zugang anfragen“.'
     case 'aus':
       return 'Die Website ist nur für Teilnehmende sichtbar.'
     case 'oeffentlich':

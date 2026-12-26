@@ -23,7 +23,8 @@ export function SiteLinkVisibleField<T extends FieldValues & { siteLinkVisible: 
           <div className="space-y-0.5">
             <FormLabel className="text-base">Website über den Link sichtbar</FormLabel>
             <FormDescription>
-              Wer den Link <code className="text-xs">/explore/{slugName}</code> kennt, sieht die Seiten der Website auch ohne Konto — nirgends verzeichnet, nicht in Suchmaschinen. Galerie, Dokumente und Detailansichten bleiben verborgen; Fragen stellen nur die Teilnehmenden dieses Raums.
+              Wer den Link <code className="text-xs">/explore/{slugName}</code> kennt, sieht die Seiten der Website auch ohne Konto — nirgends verzeichnet, nicht in Suchmaschinen. An der Stelle von Fragen, Themen, Dokumentenliste und geschützten Abschnitten steht ein Türschild mit „Zugang anfragen“.{' '}
+              <a className="underline" href={`/explore/${encodeURIComponent(slugName)}?ansicht=fremde`} target="_blank" rel="noopener noreferrer">So sehen es Fremde</a>
             </FormDescription>
           </div>
           <FormControl>

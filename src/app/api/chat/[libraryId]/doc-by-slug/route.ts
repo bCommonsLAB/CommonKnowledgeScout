@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ohnePersonen } from '@/lib/urheberschaft/besucher-sicht'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { canReadLibrary, isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { publicationStatusAus } from '@/lib/repositories/chunk-publication-status'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
@@ -9,6 +9,7 @@ import { countMetaDocs, findMetaDocBySlug, listMetaDocsForSlugScan } from '@/lib
 import { canSeeDrafts } from '@/lib/chat/publication-filter'
 import { explorerGate } from '@ks/module-explorer'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { seiteFuerFremde } from '@/lib/website/besucher-seite'
 
 /**
  * GET /api/chat/[libraryId]/doc-by-slug
@@ -153,10 +154,14 @@ export async function GET(
       delete sicht.testimonialWriteKey
     }
 
+    // Tuerschild (25.12.2026): wie `doc-meta`. Einen Wir-Raum laedt der Kontext nur mit Lesezugang.
+    const fremdeFassung = ctx.library.config?.publicPublishing?.isPublic ? seiteFuerFremde(docMetaJson, false, String(doc.fileId)) : null
+    const eingeladen = !fremdeFassung || Boolean(userEmail && (await canReadLibrary(libraryId, userEmail)))
+
     return NextResponse.json({
       fileId: doc.fileId,
       fileName: typeof doc.fileName === 'string' ? doc.fileName : undefined,
-      docMetaJson: sicht,
+      docMetaJson: eingeladen || !fremdeFassung ? sicht : ohnePersonen(fremdeFassung),
     })
   } catch (error) {
     console.error('[doc-by-slug] ERROR:', error)

@@ -51,7 +51,7 @@ function Anzeige({ stand, onTrotzdem }: { stand: SeiteStand; onTrotzdem: () => v
       <p className="font-medium text-green-700">Die Seite ist veröffentlicht.</p>
       {e.bilderVeroeffentlicht.length > 0 ? <p>Mitveröffentlichte Bilder: {e.bilderVeroeffentlicht.join(', ')}.</p> : null}
       {e.adresse ? (
-        <p><a className="text-primary underline" href={e.adresse} target="_blank" rel="noopener noreferrer">Seite ansehen ({e.adresse})</a></p>
+        <p><a className="mr-4 text-primary underline" href={e.adresse} target="_blank" rel="noopener noreferrer">Seite ansehen ({e.adresse})</a><a className="text-primary underline" href={`${e.adresse}?ansicht=fremde`} target="_blank" rel="noopener noreferrer">So sehen es Fremde</a></p>
       ) : null}
       {e.hinweis ? <p className="text-muted-foreground">{e.hinweis}</p> : null}
     </div>
