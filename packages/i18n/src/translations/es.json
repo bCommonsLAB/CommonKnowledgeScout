@@ -1395,5 +1395,34 @@
       "titelListe": "Objeción de {von}"
     },
     "ohneNamen": "Persona sin nombre"
+  },
+  "dabei": {
+    "titel": "¿Quién participa?",
+    "anzahl": "{anzahl} personas",
+    "einladen": "Invitar",
+    "du": "tú",
+    "offen": "Invitaciones aún sin aceptar",
+    "eingeladenVon": "por invitación de {name}",
+    "begleitet": "acompaña el diálogo",
+    "ladefehler": "No se pudo cargar la lista.",
+    "zurueckgezogen": "Invitación retirada",
+    "entfernt": "Persona eliminada",
+    "rollen": {
+      "owner": "dirige esta library",
+      "co-creator": "colabora",
+      "moderator": "modera",
+      "contributor": "contribuye",
+      "reader": "lee (invitado)"
+    },
+    "entfernen": {
+      "titel": "¿Quitar a {name}?",
+      "text": "La persona ya no puede colaborar ni leer. Si antes ya tenía acceso como invitada, lo conserva.",
+      "knopf": "Quitar"
+    },
+    "zurueckziehen": {
+      "titel": "¿Retirar la invitación a {name}?",
+      "text": "El enlace del correo dejará de funcionar. Podrás volver a invitar más tarde.",
+      "knopf": "Retirar"
+    }
   }
 }

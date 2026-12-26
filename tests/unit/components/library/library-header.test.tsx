@@ -29,6 +29,8 @@ vi.mock('next/navigation', () => ({
 const rolle = vi.hoisted(() => ({ isMember: false }))
 vi.mock('@ks/module-explorer/react', () => ({ useLibraryRole: () => rolle }))
 
+vi.mock('@/components/library/dabei/wer-ist-dabei', () => ({ WerIstDabei: () => <div data-testid="dabei-mock" /> }))
+
 vi.mock('@/hooks/use-folder-navigation', () => ({
   useFolderNavigation: () => vi.fn().mockResolvedValue(undefined),
 }))

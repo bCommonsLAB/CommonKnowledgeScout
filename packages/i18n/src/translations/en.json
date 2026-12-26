@@ -1395,5 +1395,34 @@
       "titelListe": "Objection from {von}"
     },
     "ohneNamen": "Person without a name"
+  },
+  "dabei": {
+    "titel": "Who is here?",
+    "anzahl": "{anzahl} people",
+    "einladen": "Invite",
+    "du": "you",
+    "offen": "Invited, not accepted yet",
+    "eingeladenVon": "invited by {name}",
+    "begleitet": "guides the conversation",
+    "ladefehler": "The list could not be loaded.",
+    "zurueckgezogen": "Invitation withdrawn",
+    "entfernt": "Person removed",
+    "rollen": {
+      "owner": "runs this library",
+      "co-creator": "works on it",
+      "moderator": "moderates",
+      "contributor": "contributes",
+      "reader": "reads along (guest)"
+    },
+    "entfernen": {
+      "titel": "Remove {name}?",
+      "text": "The person can no longer work on or read this library. If they already had guest access before, they stay a guest.",
+      "knopf": "Remove"
+    },
+    "zurueckziehen": {
+      "titel": "Withdraw the invitation to {name}?",
+      "text": "The link in the email will stop working. You can invite again later.",
+      "knopf": "Withdraw"
+    }
   }
 }

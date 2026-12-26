@@ -1395,5 +1395,34 @@
       "titelListe": "Objection de {von}"
     },
     "ohneNamen": "Personne sans nom"
+  },
+  "dabei": {
+    "titel": "Qui participe ?",
+    "anzahl": "{anzahl} personnes",
+    "einladen": "Inviter",
+    "du": "toi",
+    "offen": "Invitations pas encore acceptées",
+    "eingeladenVon": "sur invitation de {name}",
+    "begleitet": "accompagne le dialogue",
+    "ladefehler": "La liste n'a pas pu être chargée.",
+    "zurueckgezogen": "Invitation retirée",
+    "entfernt": "Personne retirée",
+    "rollen": {
+      "owner": "dirige cette library",
+      "co-creator": "collabore",
+      "moderator": "modère",
+      "contributor": "contribue",
+      "reader": "lit (invité)"
+    },
+    "entfernen": {
+      "titel": "Retirer {name} ?",
+      "text": "La personne ne peut plus collaborer ni lire. Si elle avait déjà un accès en lecture, elle le garde.",
+      "knopf": "Retirer"
+    },
+    "zurueckziehen": {
+      "titel": "Retirer l'invitation à {name} ?",
+      "text": "Le lien dans l'e-mail ne fonctionnera plus. Tu pourras inviter à nouveau plus tard.",
+      "knopf": "Retirer"
+    }
   }
 }

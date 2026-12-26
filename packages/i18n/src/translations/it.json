@@ -1395,5 +1395,34 @@
       "titelListe": "Obiezione di {von}"
     },
     "ohneNamen": "Persona senza nome"
+  },
+  "dabei": {
+    "titel": "Chi partecipa?",
+    "anzahl": "{anzahl} persone",
+    "einladen": "Invita",
+    "du": "tu",
+    "offen": "Invitati, non hanno ancora accettato",
+    "eingeladenVon": "su invito di {name}",
+    "begleitet": "accompagna il dialogo",
+    "ladefehler": "Non è stato possibile caricare l'elenco.",
+    "zurueckgezogen": "Invito ritirato",
+    "entfernt": "Persona rimossa",
+    "rollen": {
+      "owner": "guida questa library",
+      "co-creator": "collabora",
+      "moderator": "modera",
+      "contributor": "contribuisce",
+      "reader": "legge (ospite)"
+    },
+    "entfernen": {
+      "titel": "Rimuovere {name}?",
+      "text": "La persona non può più collaborare né leggere. Se prima aveva già accesso come ospite, resta ospite.",
+      "knopf": "Rimuovi"
+    },
+    "zurueckziehen": {
+      "titel": "Ritirare l'invito a {name}?",
+      "text": "Il link nell'e-mail non funzionerà più. Potrai invitare di nuovo più tardi.",
+      "knopf": "Ritira"
+    }
   }
 }

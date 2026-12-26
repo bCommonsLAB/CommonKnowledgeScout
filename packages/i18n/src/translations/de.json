@@ -1442,5 +1442,34 @@
       "titelListe": "Einwand von {von}"
     },
     "ohneNamen": "Person ohne Namen"
+  },
+  "dabei": {
+    "titel": "Wer ist dabei?",
+    "anzahl": "{anzahl} dabei",
+    "einladen": "Einladen",
+    "du": "du",
+    "offen": "Eingeladen, noch nicht angenommen",
+    "eingeladenVon": "eingeladen von {name}",
+    "begleitet": "begleitet das Gespräch",
+    "ladefehler": "Die Liste konnte nicht geladen werden.",
+    "zurueckgezogen": "Einladung zurückgezogen",
+    "entfernt": "Person entfernt",
+    "rollen": {
+      "owner": "leitet diese Library",
+      "co-creator": "arbeitet mit",
+      "moderator": "moderiert",
+      "contributor": "trägt bei",
+      "reader": "liest mit (Gast)"
+    },
+    "entfernen": {
+      "titel": "{name} entfernen?",
+      "text": "Die Person arbeitet ab sofort nicht mehr mit bzw. liest nicht mehr. Hatte sie vorher schon als Gast Zugang, bleibt sie Gast.",
+      "knopf": "Entfernen"
+    },
+    "zurueckziehen": {
+      "titel": "Einladung an {name} zurückziehen?",
+      "text": "Der Link in der E-Mail funktioniert dann nicht mehr. Du kannst später neu einladen.",
+      "knopf": "Zurückziehen"
+    }
   }
 }
