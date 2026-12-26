@@ -26,17 +26,20 @@ export interface AnfrageZiel {
   art: AnfrageZielArt
   /** Muss angefragt werden? Oeffentlich nur mit `requiresAuth`; ueber den Link immer. */
   anfrageNoetig: boolean
+  /**
+   * Darf angefragt werden? Auch bei oeffentlicher Library mit Website: Dort
+   * koennen Abschnitte den Teilnehmenden vorbehalten sein (Tuerschild, 25.12.2026).
+   */
+  anfrageMoeglich: boolean
 }
 
 export async function ladeAnfrageZiel(libraryId: string, host: string | null): Promise<AnfrageZiel | null> {
   const service = LibraryService.getInstance()
   const oeffentlich = await service.getPublicLibraryById(libraryId)
   if (oeffentlich) {
-    return {
-      library: oeffentlich,
-      art: 'oeffentlich',
-      anfrageNoetig: oeffentlich.config?.publicPublishing?.requiresAuth === true,
-    }
+    const pub = oeffentlich.config?.publicPublishing
+    const anfrageNoetig = pub?.requiresAuth === true
+    return { library: oeffentlich, art: 'oeffentlich', anfrageNoetig, anfrageMoeglich: anfrageNoetig || pub?.siteEnabled === true }
   }
   const library = await service.getLibraryById(libraryId)
   if (
@@ -44,7 +47,7 @@ export async function ladeAnfrageZiel(libraryId: string, host: string | null): P
     websiteUeberLinkSichtbar(library.config?.publicPublishing) &&
     pruefeLinkSichtHost(host, 'zugriffsanfrage', libraryId)
   ) {
-    return { library, art: 'link', anfrageNoetig: true }
+    return { library, art: 'link', anfrageNoetig: true, anfrageMoeglich: true }
   }
   return null
 }

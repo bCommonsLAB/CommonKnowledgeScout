@@ -26,6 +26,8 @@ interface UseAccessRequestsActionsOptions {
 interface UseAccessRequestsActionsReturn {
   /** Geladene Zugriffsanfragen */
   requests: LibraryAccessRequest[]
+  /** Einladen und Entfernen: Owner und Moderation; Co-Creators nur entscheiden (vom Server). */
+  darfVerwalten: boolean
   /** Lade-Zustand */
   loading: boolean
   /** Fehler beim Laden, oder null */
@@ -56,6 +58,7 @@ export function useAccessRequestsActions({
 }: UseAccessRequestsActionsOptions): UseAccessRequestsActionsReturn {
   const { toast } = useToast()
   const [requests, setRequests] = useState<LibraryAccessRequest[]>([])
+  const [darfVerwalten, setDarfVerwalten] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -78,6 +81,7 @@ export function useAccessRequestsActions({
 
       const data = await response.json()
       setRequests(data.requests ?? [])
+      setDarfVerwalten(data.darfVerwalten === true)
     } catch (err) {
       console.error('[useAccessRequestsActions] Zugriffsanfragen konnten nicht geladen werden:', err)
       setError(err instanceof Error ? err.message : 'Unbekannter Fehler')
@@ -211,6 +215,7 @@ export function useAccessRequestsActions({
 
   return {
     requests,
+    darfVerwalten,
     loading,
     error,
     statusFilter,

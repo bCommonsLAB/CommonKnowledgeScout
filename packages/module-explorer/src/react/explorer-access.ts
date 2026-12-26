@@ -17,10 +17,13 @@ import type { ExplorerAccessStatus } from './types'
  * Gibt den Ablehnungsgrund als Ergebnis zurueck statt zu werfen — die
  * Ablehnung IST hier die Antwort, kein Fehlerfall. Nur ein Netzwerkabbruch
  * ist einer, und auch der wird benannt statt verschluckt.
+ *
+ * `fuer: 'tuerschild'` fragt nach den geschuetzten Abschnitten einer Website:
+ * Dort reicht es nicht, dass die Library oeffentlich ist.
  */
-export async function fetchAccessStatus(libraryId: string, instanz: InstanceApi): Promise<ExplorerAccessStatus> {
+export async function fetchAccessStatus(libraryId: string, instanz: InstanceApi, fuer?: 'tuerschild'): Promise<ExplorerAccessStatus> {
   try {
-    const response = await instanz.fetch(`/api/libraries/${libraryId}/access-check`, {
+    const response = await instanz.fetch(`/api/libraries/${libraryId}/access-check${fuer ? `?fuer=${fuer}` : ''}`, {
       cache: 'no-store',
     })
 

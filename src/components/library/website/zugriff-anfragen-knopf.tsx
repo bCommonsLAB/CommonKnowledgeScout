@@ -40,7 +40,7 @@ export function ZugriffAnfragenKnopf({ libraryId }: { libraryId: string }) {
 
   React.useEffect(() => {
     let abgebrochen = false
-    void fetchAccessStatus(libraryId, SAME_ORIGIN_API).then((status) => {
+    void fetchAccessStatus(libraryId, SAME_ORIGIN_API, "tuerschild").then((status) => {
       if (!abgebrochen) setZustand(zustandAusStatus(status))
     })
     return () => {

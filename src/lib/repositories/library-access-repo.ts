@@ -12,6 +12,7 @@
  * - getAccessRequestByUserAndLibrary: Gets access request for user and library
  * - getAccessRequestById: Gets access request by ID
  * - listAccessRequestsForLibrary: Lists all access requests for a library
+ * - stelleZugriffsanfrage / entscheideZugriffsanfrage: einmal stellen, einmal entscheiden (25.12.2026)
  * - updateAccessRequestStatus: Updates access request status
  * - getAccessRequestByInviteToken: Gets access request by invite token
  * - hasUserAccess: Checks if user has access to library
@@ -84,8 +85,56 @@ export async function getAccessRequestByUserAndLibrary(
   libraryId: string,
   userEmail: string
 ): Promise<LibraryAccessRequest | null> {
+  const alle = await anfragenVon(libraryId, userEmail);
+  return alle.find((a) => a.status === 'approved') ?? alle.find((a) => a.status === 'pending') ?? alle[0] ?? null;
+}
+
+/** Alle Anfragen einer Person an eine Library, neueste zuerst. */
+async function anfragenVon(libraryId: string, userEmail: string): Promise<LibraryAccessRequest[]> {
   const col = await getAccessRequestsCollection();
-  return await col.findOne({ libraryId, userEmail });
+  return await col.find({ libraryId, userEmail }).sort({ requestedAt: -1 }).toArray();
+}
+
+/** Nach einer Ablehnung darf fruehestens nach dieser Zeit neu angefragt werden (keine Mailflut). */
+export const NEU_ANFRAGEN_NACH_MS = 24 * 60 * 60_000;
+
+export type AnfrageErgebnis =
+  | { art: 'neu'; requestId: string }
+  | { art: 'approved' | 'pending' | 'zu_frueh' };
+
+/**
+ * Stellt eine Anfrage hoechstens einmal: Die Kennung folgt aus Library, Person
+ * und voriger Anfrage, der eindeutige Index auf `id` laesst von gleichzeitigen
+ * Versuchen genau einen durch. Nur `neu` darf Mails ausloesen.
+ */
+export async function stelleZugriffsanfrage(
+  wer: { libraryId: string; userEmail: string; userName: string }, jetzt: Date = new Date(),
+): Promise<AnfrageErgebnis> {
+  const alle = await anfragenVon(wer.libraryId, wer.userEmail);
+  if (alle.some((a) => a.status === 'approved')) return { art: 'approved' };
+  if (alle.some((a) => a.status === 'pending')) return { art: 'pending' };
+  const vorige = alle[0];
+  if (vorige?.reviewedAt && jetzt.getTime() - new Date(vorige.reviewedAt).getTime() < NEU_ANFRAGEN_NACH_MS) return { art: 'zu_frueh' };
+  const requestId = crypto.createHash('sha256').update(JSON.stringify([wer.libraryId, wer.userEmail, vorige?.id ?? null])).digest('hex');
+  try {
+    await (await getAccessRequestsCollection()).insertOne({ ...wer, id: requestId, status: 'pending', source: 'self', requestedAt: jetzt });
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code === 11000) return { art: 'pending' };
+    throw error;
+  }
+  return { art: 'neu', requestId };
+}
+
+/**
+ * Entscheidet eine OFFENE Anfrage und haelt fest, wer das war. `false`: schon
+ * entschieden — wer zuerst kommt, gilt; die zweite Person loest keine Mail aus.
+ */
+export async function entscheideZugriffsanfrage(
+  id: string, status: 'approved' | 'rejected', reviewedBy: string,
+): Promise<boolean> {
+  const col = await getAccessRequestsCollection();
+  const result = await col.updateOne({ id, status: 'pending' }, { $set: { status, reviewedAt: new Date(), reviewedBy } });
+  return result.modifiedCount === 1;
 }
 
 /**

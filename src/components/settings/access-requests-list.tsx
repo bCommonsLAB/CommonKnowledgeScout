@@ -54,6 +54,7 @@ function getSourceLabel(source: LibraryAccessRequest['source']): string {
 export function AccessRequestsList({ libraryId }: AccessRequestsListProps) {
   const {
     requests,
+    darfVerwalten,
     loading,
     error,
     statusFilter,
@@ -86,7 +87,7 @@ export function AccessRequestsList({ libraryId }: AccessRequestsListProps) {
       {/* Einladungs-Button und Filter */}
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
-          <InviteUserDialog libraryId={libraryId} onInviteSent={loadRequests} />
+          {darfVerwalten && <InviteUserDialog libraryId={libraryId} onInviteSent={loadRequests} />}
           <Button
             variant="outline"
             onClick={loadRequests}
@@ -155,6 +156,7 @@ export function AccessRequestsList({ libraryId }: AccessRequestsListProps) {
               <TableHead>Status</TableHead>
               <TableHead>Angefragt am</TableHead>
               <TableHead>Eingeladen von</TableHead>
+              <TableHead>Entschieden von</TableHead>
               <TableHead className="text-right">Aktionen</TableHead>
             </TableRow>
           </TableHeader>
@@ -185,6 +187,10 @@ export function AccessRequestsList({ libraryId }: AccessRequestsListProps) {
                   ) : (
                     <span className="text-sm text-muted-foreground">-</span>
                   )}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {request.reviewedBy ?? '-'}
+                  {request.reviewedAt ? <><br />{new Date(request.reviewedAt).toLocaleDateString('de-DE')}</> : null}
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
@@ -240,7 +246,7 @@ export function AccessRequestsList({ libraryId }: AccessRequestsListProps) {
                         )}
                       </Button>
                     )}
-                    <ConfirmActionDialog
+                    {darfVerwalten && <ConfirmActionDialog
                       title="Zugriffsanfrage endgültig entfernen?"
                       description={request.status === 'approved'
                         ? 'Diese Anfrage wurde genehmigt — durch das Entfernen kann die Person den Lesezugriff auf die Bibliothek verlieren.'
@@ -264,7 +270,7 @@ export function AccessRequestsList({ libraryId }: AccessRequestsListProps) {
                           )}
                         </Button>
                       }
-                    />
+                    />}
                   </div>
                 </TableCell>
               </TableRow>
