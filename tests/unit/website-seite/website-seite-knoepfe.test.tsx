@@ -37,8 +37,9 @@ describe('WebsiteSeiteKnoepfe', () => {
       : antwort({ stand: 'veroeffentlicht', zeile: {}, bilderVeroeffentlicht: ['hero.jpg'], adresse: '/explore/klima', hinweis: null })))
     render(<WebsiteSeiteKnoepfe libraryId="lib-1" sourceId="q1" />)
     await userEvent.click(await screen.findByText('Seite veröffentlichen'))
-    const link = await screen.findByRole('link')
+    const link = await screen.findByRole('link', { name: /Seite ansehen/ })
     expect(link.getAttribute('href')).toBe('/explore/klima')
+    expect(screen.getByText('So sehen es Fremde').getAttribute('href')).toBe('/explore/klima?ansicht=fremde')
     expect(screen.getByText(/hero\.jpg/)).toBeTruthy()
   })
 

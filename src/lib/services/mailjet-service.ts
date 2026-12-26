@@ -59,10 +59,11 @@ export class MailjetService {
     adminName: string,
     userEmail: string,
     userName: string,
-    libraryName: string
+    libraryName: string,
+    libraryId: string
   ): Promise<boolean> {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
-    const accessRequestsUrl = `${appUrl}/settings/public/access-requests`;
+    const accessRequestsUrl = `${appUrl}/settings/public/access-requests?library=${encodeURIComponent(libraryId)}`;
 
     return dispatchMail(
       'access-request-admin-notification',

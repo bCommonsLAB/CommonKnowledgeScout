@@ -2,7 +2,7 @@
 
 import { Separator } from '@ks/ui'
 import { SidebarNav, flattenNavItems, type SidebarNavGroup } from "@/components/settings/sidebar-nav"
-import { begleitungGroup, gruppenFuer, moderatorGroup, overviewItems, seiteFuerBegleitung } from "@/components/settings/settings-nav-gruppen"
+import { begleitungGroup, gruppenFuer, mitgestaltenGroup, moderatorGroup, overviewItems, seiteFuerBegleitung } from "@/components/settings/settings-nav-gruppen"
 import { GeteiltHinweis, OwnerSeiteGesperrt } from "@/components/settings/begleitung-hinweis"
 import { useActiveLibraryId, useLibraries } from '@ks/shell/react'
 import { useMemo } from "react"
@@ -32,9 +32,11 @@ export default function Layout({ children }: LayoutProps) {
   // Sidebar zeigt NUR den Raum, fuer den sich der User entschieden hat —
   // auf der Uebersicht (/settings) uebernehmen die Karten die Navigation.
   // Co-Creators sehen keine Settings-Tabs (Einstellungen liegen beim Owner),
-  // ausser mit Zusatz Prozessbegleitung (BR6): dann die Begleiten-Seiten.
+  // ausser „Website freigeben“ und „Zugriffsanfragen“ (25.12.2026) und mit
+  // Zusatz Prozessbegleitung (BR6) die Begleiten-Seiten.
   const activeGroup = useMemo(() => {
     if (begleitet && pathname && pathname !== "/settings") return begleitungGroup
+    if (isCoCreator && mitgestaltenGroup.items.some(i => i.href === pathname)) return mitgestaltenGroup
     if (isCoCreator || !pathname || pathname === "/settings") return undefined
     // Moderatoren haben genau einen Verwaltungsbereich (E7)
     if (isModerator) return moderatorGroup

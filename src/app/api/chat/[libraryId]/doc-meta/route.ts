@@ -4,13 +4,14 @@ import { publicationStatusAus } from '@/lib/repositories/chunk-publication-statu
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getByFileIds } from '@/lib/repositories/vector-repo'
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
+import { canReadLibrary, isModeratorOrOwner } from '@/lib/repositories/library-members-repo'
 import { canSeeDrafts } from '@/lib/chat/publication-filter'
 import { explorerGate } from '@ks/module-explorer'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { ladeLinkWebsiteKontext } from '@/lib/chat/link-website-kontext'
 import { getRequestHost } from '@ks/shell'
 import { istWebsiteSeite } from '@/lib/website/link-sicht'
+import { seiteFuerFremde } from '@/lib/website/besucher-seite'
 
 /**
  * GET /api/chat/[libraryId]/doc-meta
@@ -18,6 +19,7 @@ import { istWebsiteSeite } from '@/lib/website/link-sicht'
  * 
  * Query-Parameter:
  * - fileId: Die ID der Datei (erforderlich)
+ * - ansicht=fremde: Vorschau — Antwort wie fuer eine Person ohne Lesezugang
  * 
  * Response:
  * {
@@ -74,6 +76,12 @@ export async function GET(
       return NextResponse.json({ error: 'fileId erforderlich' }, { status: 400 })
     }
 
+    const ansicht = url.searchParams.get('ansicht')
+    if (ansicht !== null && ansicht !== 'fremde') {
+      return NextResponse.json({ error: `Unbekannte ansicht "${ansicht}" (erlaubt: fremde)` }, { status: 400 })
+    }
+    const alsFremde = ansicht === 'fremde'
+
     // Verwende Collection-Name aus Config (deterministisch, keine Owner-Email-Ermittlung mehr)
     const ort = indexOrtFuer(ctx.library)
 
@@ -115,12 +123,19 @@ export async function GET(
       return NextResponse.json({ exists: false })
     }
 
+    // Tuerschild (25.12.2026): Geschuetzte Abschnitte einer Website-Seite verlassen den Server nur
+    // mit Lesezugang. Einen Wir-Raum laedt `loadLibraryChatContext` schon nur mit Lesezugang.
+    const wirRaum = !ctx.library.config?.publicPublishing?.isPublic
+    const fremdeFassung = docMetaJsonRaw ? seiteFuerFremde(docMetaJsonRaw, wirRaum, fileId) : null
+    const eingeladen = !fremdeFassung || (!alsFremde && !nurWebsite && (wirRaum || (angemeldet && await canReadLibrary(libraryId, userEmail))))
+
     const docMetaJson = (() => {
+      if (!eingeladen && fremdeFassung) return ohnePersonen(fremdeFassung)
       if (!docMetaJsonRaw) return undefined
       // Avoid mutating cached objects from Mongo driver
       // Welle Z1: Personen (E-Mail-Adressen) sieht nur, wer mitgestaltet.
-      const cloned: Record<string, unknown> = darfEntwuerfe ? { ...docMetaJsonRaw } : ohnePersonen(docMetaJsonRaw)
-      if (!canSeeSecrets) {
+      const cloned: Record<string, unknown> = darfEntwuerfe && !alsFremde ? { ...docMetaJsonRaw } : ohnePersonen(docMetaJsonRaw)
+      if (!canSeeSecrets || alsFremde) {
         delete cloned.testimonialWriteKey
       }
       return cloned
@@ -133,7 +148,7 @@ export async function GET(
       // Komplettes docMetaJson-Objekt
       docMetaJson,
       // Top-Level chapters Feld (falls vorhanden)
-      chapters: Array.isArray(docMeta.chapters) ? docMeta.chapters : undefined,
+      chapters: eingeladen && Array.isArray(docMeta.chapters) ? docMeta.chapters : undefined,
       // Technische Felder
       chunkCount: typeof docMeta.chunkCount === 'number' ? docMeta.chunkCount : undefined,
       chaptersCount: typeof docMeta.chaptersCount === 'number' ? docMeta.chaptersCount : undefined,

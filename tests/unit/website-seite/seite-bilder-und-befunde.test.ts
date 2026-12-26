@@ -27,7 +27,7 @@ describe('bilderStand', () => {
 })
 
 describe('befundeAlsZeilen', () => {
-  const leer = { fehler: [], warnungen: [], bilder: [], publiziert: null }
+  const leer = { fehler: [], warnungen: [], bilder: [], publiziert: null, fremde: null }
   it('sauber und unveroeffentlicht: Freigabe-Zeile zuerst, dann Hinweis', () => {
     const z = befundeAlsZeilen(leer)
     expect(z[0].art).toBe('ok')

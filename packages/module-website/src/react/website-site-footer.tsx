@@ -15,6 +15,7 @@
 import * as React from "react"
 import {
   parseWebsiteSections,
+  istTuerschild,
   getSiteParamForDoc,
   OLDIES_THEME,
   type SiteThemeResolved,
@@ -25,6 +26,7 @@ import {
 } from ".."
 import { SectionBlock } from "./website-landing-blocks"
 import { useWebsiteDetail } from "./use-website-landing-data"
+import { WebsiteTuerschild } from "./website-tuerschild"
 import { WegLink } from "./weg-link"
 import type { InstanceApi } from "@ks/api-client"
 import type { DocCardMeta } from "@ks/contracts"
@@ -43,6 +45,9 @@ interface WebsiteSiteFooterProps {
   navigation: WebsiteNavigation
   /** Welle S2: Profil fuer Sektionen und Link-Zeile (Flaeche `dark-green`). */
   theme?: SiteThemeResolved
+  /** Wie an der Seite: Knopf des Tuerschilds und Vorschau „So sehen es Fremde“. */
+  tuerschildKnopf?: React.ReactNode
+  ansichtFremde?: boolean
 }
 
 export function WebsiteSiteFooter({
@@ -54,6 +59,8 @@ export function WebsiteSiteFooter({
   fallbackLocale,
   navigation,
   theme = OLDIES_THEME,
+  tuerschildKnopf,
+  ansichtFremde = false,
 }: WebsiteSiteFooterProps): React.ReactElement | null {
   const { detail, detailError } = useWebsiteDetail(
     instanz,
@@ -61,6 +68,7 @@ export function WebsiteSiteFooter({
     footerDoc?.fileId ?? null,
     locale,
     fallbackLocale,
+    ansichtFremde,
   )
 
   React.useEffect(() => {
@@ -80,9 +88,9 @@ export function WebsiteSiteFooter({
 
   return (
     <footer>
-      {sections.map((s, i) => (
-        <SectionBlock key={i} section={s} theme={theme} navigation={navigation} />
-      ))}
+      {sections.map((s, i) => istTuerschild(s)
+        ? <WebsiteTuerschild key={i} section={s} theme={theme} knopf={tuerschildKnopf} />
+        : <SectionBlock key={i} section={s} theme={theme} navigation={navigation} />)}
       {footerLinkDocs.length > 0 && (
         <nav className={cn("px-6 py-4 text-sm", linkZeile.className)} style={linkZeile.style}>
           <div className={cn(SECTION_WIDTH, "flex flex-wrap items-center gap-x-6 gap-y-2 text-[color:var(--site-paragraph)]")}>

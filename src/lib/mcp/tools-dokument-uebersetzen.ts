@@ -12,6 +12,7 @@
  */
 
 import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
+import { meldeSeitenAenderung } from '@/lib/website/website-meldung'
 import { publicationStatusAus } from '@/lib/repositories/chunk-publication-status'
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -89,6 +90,7 @@ export function registerDokumentUebersetzenTool(server: McpServer): void {
                 // Uebersetzen gibt einen Entwurf frei; ein schon sichtbarer Eintrag ist nicht neu.
                 if (publicationStatusAus(docMetaJson) === 'draft') {
                   await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'app' }, 'veroeffentlicht', { id: fileId, name: titel })
+                  await meldeSeitenAenderung({ library, akteur: userEmail, name: titel ?? fileId, vorher: docMetaJson, nachher: { ...docMetaJson, publication: { status: 'published' } } })
                 }
                 const jobs = await enqueueTranslationJobsForLocales(
                   {

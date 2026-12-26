@@ -145,3 +145,12 @@ export function buildLocaleState(docMetaJson: Record<string, unknown>, viewType:
   for (const r of rows) state.counts[r.status] += 1
   return state
 }
+
+/** Fassung fuer Personen, die nur lesen: wann korrigiert wurde, nicht von wem. */
+export function ohneKorrekturPersonen(state: LocaleState): LocaleState {
+  return {
+    ...state,
+    rows: state.rows.map((row) => (row.manual ? { ...row, manual: { at: row.manual.at } } : row)),
+    orphans: state.orphans.map(({ index, value, at }) => ({ index, value, at })),
+  }
+}

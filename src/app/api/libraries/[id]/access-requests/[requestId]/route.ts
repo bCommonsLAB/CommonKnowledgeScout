@@ -3,19 +3,19 @@
  * 
  * @description
  * API endpoint for updating access request status (approve/reject).
- * Only accessible by library owners and moderators.
+ * Deciding: owners, moderators and co-creators; deleting: owners and moderators.
  * 
  * @module api
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { getAccessRequestById, updateAccessRequestStatus, deleteAccessRequest } from '@/lib/repositories/library-access-repo';
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
+import { getAccessRequestById, entscheideZugriffsanfrage, deleteAccessRequest } from '@/lib/repositories/library-access-repo';
+import { isCoCreatorOrOwner, isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 import { invalidateAccessCheckCache } from '@/lib/library-access/access-check-cache';
 import { LibraryService } from '@/lib/services/library-service';
-import { MailjetService } from '@/lib/services/mailjet-service';
-import type { AccessRequestStatus } from '@/types/library-access';
+import { invalidateLibraryContextCache } from '@/lib/chat/loader';
+import { meldeEntscheidung } from '@/lib/library-access/anfrage-mails';
 
 /**
  * PUT /api/libraries/[id]/access-requests/[requestId]
@@ -47,9 +47,9 @@ export async function PUT(
 
     const userEmail = user.emailAddresses[0].emailAddress;
 
-    // Prüfe ob Benutzer Owner oder Moderator ist
-    const hasPermission = await isModeratorOrOwner(libraryId, userEmail);
-    if (!hasPermission) {
+    // Owner, Moderation und jeder Co-Creator entscheiden allein (Owner 25.12.2026)
+    const darfVerwalten = await isModeratorOrOwner(libraryId, userEmail);
+    if (!darfVerwalten && !(await isCoCreatorOrOwner(libraryId, userEmail))) {
       return NextResponse.json(
         { error: 'Keine Berechtigung' },
         { status: 403 }
@@ -85,46 +85,25 @@ export async function PUT(
       );
     }
 
-    // Status aktualisieren
-    const success = await updateAccessRequestStatus(
-      requestId,
-      status as AccessRequestStatus,
-      userEmail
-    );
-
-    if (!success) {
-      return NextResponse.json(
-        { error: 'Fehler beim Aktualisieren des Status' },
-        { status: 500 }
-      );
+    // Einladungen verwalten Owner und Moderation
+    if (!darfVerwalten && accessRequest.source !== 'self') {
+      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 });
     }
 
-    // D4-Fix: Access-Check-Cache des Betroffenen sofort invalidieren,
+    // Nur eine offene Anfrage; haelt fest, wer entschieden hat
+    if (!(await entscheideZugriffsanfrage(requestId, status, userEmail))) {
+      return NextResponse.json({ error: 'Über diese Anfrage wurde schon entschieden' }, { status: 409 });
+    }
+
+    // D4-Fix: Caches des Betroffenen sofort invalidieren,
     // damit Genehmigen/Ablehnen ohne Cache-Nachlauf wirkt.
     invalidateAccessCheckCache(libraryId, accessRequest.userEmail);
+    invalidateLibraryContextCache(libraryId);
 
-    // Library-Informationen für E-Mail laden
-    const libraryService = LibraryService.getInstance();
-    const publicLibraries = await libraryService.getAllPublicLibraries();
-    const library = publicLibraries.find(lib => lib.id === libraryId);
-    const libraryName = library?.config?.publicPublishing?.publicName || library?.label || 'Library';
-    const librarySlug = library?.config?.publicPublishing?.slugName || '';
-
-    // E-Mail an Benutzer senden
-    if (status === 'approved') {
-      await MailjetService.sendAccessApprovedEmail(
-        accessRequest.userEmail,
-        accessRequest.userName,
-        libraryName,
-        librarySlug
-      );
-    } else if (status === 'rejected') {
-      await MailjetService.sendAccessRejectedEmail(
-        accessRequest.userEmail,
-        accessRequest.userName,
-        libraryName
-      );
-    }
+    // Auch nicht oeffentliche Libraries: Name und Adresse kommen aus der Library selbst
+    const library = await LibraryService.getInstance().getLibraryById(libraryId);
+    if (!library) throw new Error(`Library ${libraryId} nicht gefunden — entschieden, aber keine Mail verschickt`);
+    await meldeEntscheidung(library, accessRequest, status, userEmail);
 
     return NextResponse.json({
       success: true,
@@ -207,6 +186,7 @@ export async function DELETE(
     // D4-Fix: Bei geloeschter (ggf. genehmigter) Anfrage verliert der
     // Betroffene den Zugriff sofort — nicht erst nach Cache-Ablauf.
     invalidateAccessCheckCache(libraryId, accessRequest.userEmail);
+    invalidateLibraryContextCache(libraryId);
 
     return NextResponse.json({
       success: true,

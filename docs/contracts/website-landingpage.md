@@ -453,8 +453,7 @@ importiert kein `@commonux/*`.
 Eine **nicht öffentliche** Library (Wir-Raum) kann ihre Website über den Link
 zeigen: Wer `/explore/<slug>` kennt, sieht die Seiten auch ohne Konto — wie eine
 nicht gelistete Seite. Schalter `publicPublishing.siteLinkVisible`, **Vorgabe
-aus**, Stufe **owner** (Gastgeben: bestimmt, wer zuschaut; Formular
-„Öffentlich“ bei eingeschalteter Website, Brücke `veroeffentlichung_setzen`).
+aus**, seit 25.12.2026 von **Owner und Co-Creators** gesetzt (siehe „Freigeben“).
 Er wirkt nur mit `siteEnabled` und ohne `isPublic` (`linkSichtWirkung` in
 `src/lib/website/link-sicht.ts`: `wirksam | aus | oeffentlich | ohne_website`).
 
@@ -476,21 +475,40 @@ Er wirkt nur mit `siteEnabled` und ohne `isPublic` (`linkSichtWirkung` in
   **das Embed bleibt bei ausschließlich öffentlichen Inhalten** (ADR 0008,
   Nachtrag a). Angemeldete Teilnehmende (Owner, Co-Creators, Leserinnen,
   `canReadLibrary`) laden über `explore-by-slug` die volle Sicht.
-- **Sektionen** (`linkSichtSektion`, `@ks/module-website`): Text, Bild, Video,
-  Kontakt zeigen (Kontakt-Formular deaktiviert, die API kennt nur öffentliche
-  Libraries); `story` und `topics` werden zum Hinweis „Fragen stellen können die
-  Teilnehmenden dieses Raums“ mit einem Knopf (`WebsiteFragenNurTeilnehmende`;
-  keine Beispielfragen, kein Teppich, keine Facettenwerte); `banner` und das
-  angehängte Raster entfallen; unbekannte Typen werden nicht gerendert und
-  laut geloggt. Wege in Galerie, Dokument und Story-Modus haben keine Adresse
-  (`nurSeitenNavigation`).
-- **Knopf im Hinweis** (Owner-Entscheid 22.12.2026): Anonyme sehen
-  „Anmelden“; angemeldete Nicht-Mitglieder „Zugriff anfragen“, bei offener
-  Anfrage „Anfrage gestellt“ (`zugriff-anfragen-knopf.tsx`). Der Knopf nutzt den
-  bestehenden Ablauf `access-check`/`access-request`; beide nehmen neben
-  öffentlichen Libraries mit `requiresAuth` jetzt auch Wir-Räume mit wirksamer
-  Link-Sicht an (`src/lib/library-access/anfrage-ziel.ts`), sonst 404. Wer schon
-  Lesezugang hat, bekommt 400. Das Kontaktformular bleibt in der Link-Sicht aus.
+- **Sichtbarkeit je Abschnitt** (Owner 25.12.2026, ersetzt `linkSichtSektion`):
+  `<!-- section layout=… sichtbar=teilnehmende -->` schützt einen Abschnitt; jeder
+  andere Wert wirft. Im Wir-Raum sind `story`, `topics`, `banner` und das
+  angehängte Raster immer geschützt, in öffentlichen Libraries nur Markiertes.
+  `besucherSicht` (`@ks/module-website`, rein) ersetzt geschützte Abschnitte
+  durch ein Türschild. **Der Server wendet das an**, nicht der Client:
+  `seiteFuerFremde` (`src/lib/website/besucher-seite.ts`) liefert ohne
+  Lesezugang eine Erlaubnisliste von Feldern, auch für Übersetzungen. Ein neues
+  Feld am Dokument ist damit zu, bis es dort steht. Unlesbare Marker: der ganze
+  Text bleibt zurück, laut geloggt. **Jede neue Route, die Website-Seiten an
+  Fremde gibt, geht durch `seiteFuerFremde`** (heute `doc-meta`, `doc-by-slug`;
+  `doc-translations` verlangt Lesezugang).
+- **Vorschau:** `?ansicht=fremde` an `/explore/<slug>`; der Server antwortet wie
+  einer Person ohne Zugang.
+- **Freigeben** (`src/lib/library-access/website-freigabe.ts`): EIN Schreibweg
+  für App (`PUT /api/libraries/[id]/website-freigabe`, Seite
+  `/settings/website`) und Brücke. Owner und Co-Creators setzen `siteEnabled`,
+  `siteLinkVisible` und `slugName`, solange er leer ist; jedes andere Feld 403,
+  nichts gespeichert. `PUT …/public` bleibt für diese Felder Owner-Sache.
+- **Mail an den Owner** (`src/lib/website/website-meldung.ts`): wenn jemand
+  anderes die Website für Fremde öffnet oder sich `oeffentlicherTeil` einer
+  Seite ändert. Gesammelt zehn Minuten je Person und Library
+  (`website_meldungen`), nie bei Änderungen nur an geschützten Abschnitten.
+  Wer einen neuen Weg baut, der `docMetaJson` einer Seite ändert, ruft
+  `meldeSeitenAenderung`.
+- **Zugang anfragen** (`zugriff-anfragen-knopf.tsx`): Anonyme melden sich an und
+  kommen zurück; Angemeldete stellen die Anfrage über `access-request`
+  (`anfrage-ziel.ts`: öffentlich mit `requiresAuth` oder Website, Wir-Raum mit
+  wirksamer Link-Sicht; sonst 404/400). `access-check?fuer=tuerschild` fragt nach
+  dem Lesezugang statt danach, ob die Library öffentlich ist. Mails an Owner,
+  Moderation und aktive Co-Creators, je Person eine; über Anfragen entscheiden
+  sie alle, die erste Entscheidung gilt (409 danach). Doppelte Klicks ergeben
+  eine Anfrage, nach einer Ablehnung ist ein Tag Pause (429). Das
+  Kontaktformular bleibt in der Link-Sicht aus.
 - **Keine eigene Domain** (Owner-Entscheid 22.12.2026, vorerst): Die
   Link-Sicht gibt es nur auf der Hauptplattform. `/` einer gemappten Domain war
   schon zu (`root-landing.ts` verlangt `isPublic`), `/explore/<eigener-slug>`
@@ -505,12 +523,17 @@ Er wirkt nur mit `siteEnabled` und ohne `isPublic` (`linkSichtWirkung` in
   nicht öffentliche Library `noindex, nofollow`.
 - **Brücke (2.144.0):** `veroeffentlichung_lesen`/`konfiguration_lesen` nennen
   `siteLinkVisible` und `siteLinkSicht`; `seite_pruefen` nennt unter
-  `linkSicht.ausblendungen` je Seite, was Besucher ohne Teilnahme nicht sehen.
+  `linkSicht.ausblendungen` je Seite, was Besucher ohne Teilnahme nicht sehen
+  (`was`) und was offen bleibt (`offen`, 2.150.0, auch vor dem Einschalten).
 - Tests: `tests/unit/api/wir-website-link-sicht.test.ts`,
   `tests/unit/packages/module-explorer/explorer-link-sicht.test.tsx`,
   `tests/unit/packages/module-website/link-sicht.test.tsx`,
   `tests/unit/api/wir-website-zugriff-anfragen.test.ts`,
-  `tests/unit/library/website/zugriff-anfragen-knopf.test.tsx`.
+  `tests/unit/library/website/zugriff-anfragen-knopf.test.tsx`,
+  `tests/unit/api/tuerschild-ausgaenge.test.ts`,
+  `tests/unit/api/website-freigabe.test.ts`,
+  `tests/unit/api/zugang-anfragen.test.ts`,
+  `tests/unit/packages/module-website/besucher-sicht.test.ts`.
 
 ## 2. Entferntes Legacy — NICHT wiedereinfuehren
 

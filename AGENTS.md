@@ -265,6 +265,10 @@ Detail (warum, Symptome, Ausnahmen):
   hoechstens zeigen, was jeder mit dem Link sieht. Die Sperre gegen das Embed
   liegt bewusst im Client, eine serverseitige Unterscheidung kommt spaeter.
   Keine eigene Domain fuer einen Wir-Raum (vorerst, serverseitig gesperrt)
+  **Nachtrag 2026-12-25 (bindend)**: Eine Website je Raum; Abschnitte mit
+  `sichtbar=teilnehmende` ersetzt der SERVER fuer Fremde durch ein Tuerschild
+  („Zugang anfragen“). `siteEnabled`, `siteLinkVisible` und eine leere Adresse
+  setzen Owner und Co-Creators; der Owner bekommt eine Mail
 - Vorgeschlagen (geplant, M8): `docs/adr/0009-library-foederation.md` — mehrere Libraries
   pro Site (primary + federated); Frage- und Inhalts-Bruecken auf Basis des
   Perspektiven-Bruecken-Zielbilds; Inhalts-Bruecken vorberechnet
@@ -277,7 +281,10 @@ Detail (warum, Symptome, Ausnahmen):
   Register); Voreinstellungen Lesen/Eigenes/Mitgestalten, eine Prüfstelle auf
   dem Server; Commons-Libraries mit unveränderlichen Originalen. Löst die
   Richtung von ADR 0005 als Normalfall ab; Plan
-  `docs/plans/geplant/zusammenarbeit-in-stufen.plan.md`
+  `docs/plans/geplant/zusammenarbeit-in-stufen.plan.md`.
+  **Nachtrag 2026-12-25 (bindend)**: Co-Creators geben die Website frei und
+  entscheiden allein ueber Zugriffsanfragen (nur Lesen); der Owner wird
+  informiert, stimmt nicht zu, kann abschalten und entziehen
 - Akzeptiert (2026-10-16, Welle F1 gebaut 18.10.): `docs/adr/0012-sterne-zahl-oeffentlich-namen-privat.md` —
   Fokus aus Sternen: Library-Schalter `publicPublishing.starCountsPublic`
   macht die ZAHL der Sterne anonym lesbar (nie die Namen), `sort=stars` und

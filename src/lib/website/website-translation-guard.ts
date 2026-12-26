@@ -71,11 +71,11 @@ export function checkWebsiteMarkdownTranslation(
       // Story-Sektion (10.11.2026): Karten-Darstellung, Regelsatz, Facettenfilter und
       // Zitatmarken sind Schalter, kein Text. Ein uebersetzter Regelsatz-Name
       // (`rules=einladung` → `rules=invitation`) liesse den Chat der Seite mit 400 scheitern.
-      const schalter = (x: WebsiteSection) => JSON.stringify([x.cards ?? null, x.rules ?? null, x.filter ?? null, x.citationsVisible ?? null])
+      const schalter = (x: WebsiteSection) => JSON.stringify([x.cards ?? null, x.rules ?? null, x.filter ?? null, x.citationsVisible ?? null, x.nurTeilnehmende ?? null])
       if (schalter(s) !== schalter(d)) {
         violations.push({
           type: 'section-attrs',
-          message: `Sektion ${i + 1}: cards/rules/filter/citations veraendert (${schalter(s)} -> ${schalter(d)})`,
+          message: `Sektion ${i + 1}: cards/rules/filter/citations/sichtbar veraendert (${schalter(s)} -> ${schalter(d)})`,
         })
       }
       if ((s.videoUrl ?? null) !== (d.videoUrl ?? null)) {

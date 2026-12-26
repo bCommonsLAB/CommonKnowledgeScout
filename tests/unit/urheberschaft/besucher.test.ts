@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/repositories/vector-repo', () => ({
-  getByFileIds: h.getByFileIds, findDocs: h.findDocs, findDocsGrouped: h.findDocsGrouped, getCollectionNameForLibrary: () => 'x', distinctViewTypes: async () => [],
+  getMetaByFileId: async () => EINTRAG, getByFileIds: h.getByFileIds, findDocs: h.findDocs, findDocsGrouped: h.findDocsGrouped, getCollectionNameForLibrary: () => 'x', distinctViewTypes: async () => [],
 }))
 vi.mock('@/lib/repositories/index-meta-lesen', () => ({
   countMetaDocs: async () => 1, findMetaDocBySlug: h.findMetaDocBySlug, listMetaDocsForSlugScan: async () => [],
@@ -28,6 +28,7 @@ vi.mock('@/lib/storage/server-provider', () => ({ getServerProvider: async () =>
 import { GET as docs } from '@/app/api/chat/[libraryId]/docs/route'
 import { GET as docMeta } from '@/app/api/chat/[libraryId]/doc-meta/route'
 import { GET as docBySlug } from '@/app/api/chat/[libraryId]/doc-by-slug/route'
+import { GET as docTranslations } from '@/app/api/library/[libraryId]/doc-translations/route'
 import { GET as personen } from '@/app/api/library/[libraryId]/stueck-personen/route'
 import { POST as melden } from '@/app/api/library/[libraryId]/stueck-ereignisse/route'
 import { CO, LIB, NICHT_MITGESTALTEN, OWNER, rollenAnlegen } from '../api/rollen-routen.fixtures'
@@ -43,9 +44,12 @@ const EINTRAG = {
   fileId: 'datei-1', fileName: 'a.pdf', user: ANNA, erstellt_von: ANNA, im_namen_von: ANNA, quelle_erstellt_von: ANNA,
   docMetaJson: {
     title: 'T', slug: 'a', erstellt_von: ANNA, im_namen_von: ANNA, quelle_erstellt_von: ANNA, verified_by: `human:${ANNA}`,
+    translations: { detail: { en: { title: 'T EN' } } },
+    translationOverrides: { en: { fields: { title: { value: 'T EN', sourceHash: 'x', by: ANNA, at: 't' } }, sections: [{ index: 0, value: 'S', sourceHash: 'y', by: 'Anna Beispiel', at: 't' }] } },
     testimonialWriteKey: 'geheim', publication: { status: 'published', publishedBy: ANNA },
   },
 }
+const reiter = () => docTranslations(url(`library/${LIB}/doc-translations?fileId=datei-1`), params)
 function anmelden(email: string | null): void {
   h.auth.mockResolvedValue({ userId: email ? 'user-1' : null })
   h.currentUser.mockResolvedValue(email ? { emailAddresses: [{ emailAddress: email }], primaryEmailAddress: { emailAddress: email } } : null)
@@ -75,8 +79,19 @@ describe.each<{ email: string | null }>([null, FREMD, ...NICHT_MITGESTALTEN].map
       const text = await antwort.text()
       expect(text).toContain('"title":"T"')
       expect(text).toContain('"status":"published"')
+      expect(text).toContain('T EN')
       expect(text).not.toContain('@')
+      expect(text).not.toMatch(/Anna Beispiel|translationOverrides/)
     }
+  })
+
+  it('Uebersetzungs-Reiter: Gaeste sehen die Korrektur ohne Person, Fremde nichts', async () => {
+    anmelden(email)
+    const antwort = await reiter()
+    if (email === null || email === FREMD) return expect(antwort.status).toBe(email ? 403 : 401)
+    const text = await antwort.text()
+    expect(text).toContain('"manual":{"at":"t"}')
+    expect(text).not.toMatch(/@|Anna Beispiel/)
   })
 
   it('stueck-personen ist gesperrt', async () => {
@@ -84,6 +99,16 @@ describe.each<{ email: string | null }>([null, FREMD, ...NICHT_MITGESTALTEN].map
     expect((await personen(url(`library/${LIB}/stueck-personen?sourceId=datei-1`), params)).status).toBe(email ? 403 : 401)
     expect(h.twins).not.toHaveBeenCalled()
   })
+})
+
+it.each([OWNER, CO])('%s gestaltet mit und sieht, wer eine Uebersetzung korrigiert hat', async (email) => {
+  anmelden(email)
+  for (const antwort of [await docMeta(url(`chat/${LIB}/doc-meta?fileId=datei-1`), params), await docBySlug(url(`chat/${LIB}/doc-by-slug?slug=a`), params)]) {
+    expect((await antwort.json()).docMetaJson.translationOverrides.en.fields.title.by).toBe(ANNA)
+  }
+  expect(await (await reiter()).text()).toContain(ANNA)
+  // Vorschau „So sehen es Fremde“: wie fuer Besucher.
+  expect(await (await docMeta(url(`chat/${LIB}/doc-meta?fileId=datei-1&ansicht=fremde`), params)).text()).not.toContain('@')
 })
 
 it('doc-by-slug: das Moderations-Geheimnis einer oeffentlichen Library bleibt bei Owner und Moderation', async () => {

@@ -99,3 +99,22 @@ für Brücke, Werkzeuge und App-Routen; Feld-Einordnung der Einstellungs-Route i
 `src/lib/library-access/einrichten-felder.ts`. Erklärt in
 [`rollen-im-dialog`](../concepts/rollen-im-dialog.md).
 
+
+## Nachtrag 25.12.2026: Website freigeben und Zugang geben als Co-Creator
+
+Owner-Entscheid; ersetzt für diese Punkte „Website und Zugänge bleiben beim
+Owner“ (Punkt 3 und Nachtrag vom 20.12.2026).
+
+- **Website:** Owner und Co-Creators setzen `siteEnabled`, `siteLinkVisible` und
+  `slugName`, solange er leer ist. Eine bestehende Adresse, `isPublic`,
+  `showOnHomepage`, `requiresAuth`, Passwort und alles Übrige bleiben beim
+  Owner. Ein Schreibweg für App und Brücke, je Feld geprüft:
+  `src/lib/library-access/website-freigabe.ts`.
+- **Zugriffsanfragen:** Jeder aktive Co-Creator bekommt sie per Mail und
+  entscheidet allein, wie Owner und Moderation. Zugesagt heißt Lesen, nie mehr.
+  Die Anfrage hält fest, wer entschieden hat; die erste Entscheidung gilt.
+  Einladen und Zugang entziehen bleiben bei Owner und Moderation.
+- **Widerstand statt Zustimmung:** Der Owner stimmt nicht zu, er wird
+  informiert: gesammelt, wenn Fremde an der Website etwas anderes sehen, und
+  bei jeder Entscheidung, die er nicht selbst trifft. Er kann die Website
+  abschalten und Zugänge entziehen.

@@ -75,8 +75,12 @@ export interface WebsiteLandingProps {
   eigenerScroll: boolean
   /** N1: was an der Stelle einer `story`- bzw. `topics`-Sektion steht; fehlt = Rahmen der Vorschau. */
   storySlot?: (section: WebsiteSection, kontext: WebsiteSlotKontext) => React.ReactNode
-  /** BR8, Link-Sicht (ohne Teilnahme): nur Seiten, kein Banner, kein Weg in den Bestand, Fragen als Hinweis. */
-  nurSeiten?: { anmelden?: React.ReactNode }
+  /** BR8, Wir-Raum ohne Teilnahme: kein Weg in Galerie, Dokument oder Story-Modus. */
+  nurSeiten?: boolean
+  /** Knopf auf dem Tuerschild geschuetzter Abschnitte (App); fehlt = nur der Satz (Embed). */
+  tuerschildKnopf?: React.ReactNode
+  /** Vorschau „So sehen es Fremde“: Der Server antwortet wie einer Person ohne Zugang. */
+  ansichtFremde?: boolean
 }
 
 export function WebsiteLanding({
@@ -95,7 +99,9 @@ export function WebsiteLanding({
   sterneAnKarten,
   eigenerScroll,
   storySlot,
-  nurSeiten,
+  nurSeiten = false,
+  tuerschildKnopf,
+  ansichtFremde = false,
 }: WebsiteLandingProps): React.ReactElement {
   const { t, locale } = useTranslation()
   const wege = React.useMemo(() => (nurSeiten ? nurSeitenNavigation(navigation) : navigation), [nurSeiten, navigation])
@@ -115,7 +121,7 @@ export function WebsiteLanding({
   const footerLinkDocs = React.useMemo(() => selectFooterLinkDocs(allDocs), [allDocs])
   const footerDoc = React.useMemo(() => findFooterContentDoc(allDocs), [allDocs])
 
-  const { detail, detailError } = useWebsiteDetail(instanz, libraryId, selectedFileId, locale, fallbackLocale)
+  const { detail, detailError } = useWebsiteDetail(instanz, libraryId, selectedFileId, locale, fallbackLocale, ansichtFremde)
 
   // Seitenwechsel: nach oben scrollen (Footer-Links stehen ganz unten).
   const containerRef = React.useRef<HTMLDivElement | null>(null)
@@ -130,7 +136,7 @@ export function WebsiteLanding({
   const bannerInSektion = React.useMemo(() => hatBannerSektion(detail?.markdown), [detail?.markdown])
   // N4: `banner_hidden: true` nimmt das Galerie-Raster ganz von der Seite.
   const bannerHidden = detail?.bannerHidden ?? false
-  const banner = detail && !bannerHidden && !nurSeiten ? (
+  const banner = detail && !bannerHidden ? (
     <WebsiteBannerGrid
       instanz={instanz}
       libraryId={libraryId}
@@ -175,7 +181,7 @@ export function WebsiteLanding({
           contactApiSlug={contactApiSlug}
           bannerSlot={bannerInSektion && !bannerHidden ? banner : undefined}
           storySlot={detailStorySlot}
-          nurSeiten={nurSeiten}
+          tuerschildKnopf={tuerschildKnopf}
           navigation={wege}
           instanz={instanz}
           theme={theme}
@@ -192,6 +198,8 @@ export function WebsiteLanding({
         fallbackLocale={fallbackLocale}
         navigation={wege}
         theme={theme}
+        tuerschildKnopf={tuerschildKnopf}
+        ansichtFremde={ansichtFremde}
       />
     </div>
   )
