@@ -29,6 +29,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { isUtf8 } from 'buffer';
 import { promises as fs } from 'fs';
 import { Stats } from 'fs';
 import * as pathLib from 'path';
@@ -136,6 +137,9 @@ function fehlerAntwort(error: unknown): { error: string; status: number } {
 function isLikelyBase64Id(value: string): boolean {
   if (!value) return false
   if (value === 'root') return true
+  // Auch kurze Kennungen (Ordnername bis fünf Zeichen) sind Kennungen, keine Namen.
+  const klartext = Buffer.from(value, 'base64')
+  if (klartext.length > 0 && klartext.toString('base64') === value && isUtf8(klartext)) return true
   // Base64 alphabet (+ optional "=" padding). encodeURIComponent bleibt auf Client-Seite, daher hier normale Base64.
   if (!/^[A-Za-z0-9+/=]+$/.test(value)) return false
   if (value.length < 8) return false

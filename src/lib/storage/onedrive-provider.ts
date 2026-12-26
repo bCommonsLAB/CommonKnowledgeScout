@@ -111,7 +111,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
   private userEmail: string | null = null;
   private baseFolderId: string | null = null;
   private basePath: string = '';
-  /** Der Zugang endet am Library-Ordner: jede Methode prueft hierueber (Contract §10). */
+  /** Der Zugang endet am Library-Ordner: jede Methode prueft hierueber (Contract §11). */
   private readonly grenze: OneDriveGrenze;
   private accessToken: string | null = null;
   private refreshToken: string | null = null;

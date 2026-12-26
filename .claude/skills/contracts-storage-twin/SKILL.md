@@ -7,7 +7,7 @@ description: Harte Invarianten für Storage-Provider und Shadow-Twin-System (Pro
 
 Diese Regeln sind **nicht verhandelbar**. Details je Thema in `docs/contracts/`.
 
-## Die vier Invarianten auf einen Blick
+## Die fünf Invarianten auf einen Blick
 
 1. **Die UI kennt das Storage-Backend NICHT.** Zugriff ausschließlich über
    `useStorage()` / `useStorageProvider()` bzw. den Service-Layer — nie direkte
@@ -18,6 +18,9 @@ Diese Regeln sind **nicht verhandelbar**. Details je Thema in `docs/contracts/`.
    fehlenden Zustand kaschieren. Skip nur explizit und begründet.
 4. **Abhängigkeitsrichtung**: `src/lib/storage/` importiert keine UI; UI
    importiert keine Provider-Implementierungen.
+5. **Der Zugang endet am Library-Ordner** (storage-contracts §11): Jede
+   Provider-Methode prüft Kennung, Ziel und Name über `library-grenze.ts` und
+   weist laut ab. Neue Provider und Lesewege: Checkliste in §11.
 
 ## Zuständige Contract-Dateien
 

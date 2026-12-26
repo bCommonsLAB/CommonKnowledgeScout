@@ -11,7 +11,7 @@
  * Laeuft in Browser und Server. Verknuepfungen im Dateisystem prueft
  * zusaetzlich `lokale-grenze.ts` (nur Server).
  *
- * @see docs/contracts/storage-contracts.md §10
+ * @see docs/contracts/storage-contracts.md §11
  * @module storage
  */
 
