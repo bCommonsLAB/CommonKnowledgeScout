@@ -375,6 +375,9 @@ quelle_erstellt_von: "bert@example.org"  # Person, die die Quelldatei hochgelade
   ersten Aufbereiten nach `quelle_erstellt_von`.
 - **Am Index-Eintrag** stehen die Felder auf oberster Ebene, nie in
   `docMetaJson`: Das geht an Besucher.
+- **Im Fragen-Log** stehen keine Personen aus Treffern: `fragenSpeicher`
+  entfernt sie beim Speichern und beim Lesen. Personen-Felder sind auch nie
+  Facette (`istPersonenFeld`).
 - **Fehlt ein Feld, heißt das „nicht bekannt“.** Kein Rateversuch. Auf dem
   Desktop ohne Anmeldung ist der lokale Besitzer ein Platzhalter und wird
   nicht eingetragen; dort gibt es auch kein Protokoll.

@@ -39,6 +39,7 @@ import type { Library } from '@/types/library'
 import { countMetaDocs, countMetaDocsByFilter } from '@/lib/repositories/index-meta-lesen'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { logFuerLeser } from './query-log-zugriff'
+import { speicherOhnePersonen } from './queries-ohne-personen'
 import { waehleUmsetzung, type UmsetzungFuer } from './umsetzung'
 import { mongoFragen } from '@/lib/repositories/queries-mongo'
 import { sqlFragen } from '@/lib/repositories/queries-sql'
@@ -54,7 +55,8 @@ import type { IndexFilter } from '@/lib/repositories/index-filter'
  * Fragen-Stellen, das fuer eine verbundene Library schon beim Anlegen scheitert.
  */
 export async function fragenSpeicher(fuer?: UmsetzungFuer): Promise<FragenSpeicher> {
-  return waehleUmsetzung<FragenSpeicher>({ mongodb: mongoFragen, postgres: sqlFragen, webInstanz: webFragen }, fuer)
+  // Personen aus den Trefferdaten gehen weder hinein noch hinaus (queries-ohne-personen.ts).
+  return speicherOhnePersonen(await waehleUmsetzung<FragenSpeicher>({ mongodb: mongoFragen, postgres: sqlFragen, webInstanz: webFragen }, fuer))
 }
 
 function besitz(userEmail: string | undefined, sessionId: string | undefined): FragenBesitz | null {

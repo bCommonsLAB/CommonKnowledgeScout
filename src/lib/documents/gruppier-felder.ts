@@ -8,12 +8,11 @@
  * eine Library sie als Facette einstellt.
  */
 
-import { URHEBER_FELDER, URHEBER_NACHGETRAGEN } from '@/lib/urheberschaft/felder'
+import { istPersonenFeld } from '@/lib/urheberschaft/besucher-sicht'
 
 const IMMER = ['year', 'category', 'handlungsfeld']
-const NIE = new Set<string>(['user', ...URHEBER_FELDER, URHEBER_NACHGETRAGEN])
 
 export function darfGruppieren(feld: string, facetten: ReadonlyArray<{ metaKey: string }>, eingestellt: unknown): boolean {
-  if (NIE.has(feld)) return false
+  if (istPersonenFeld(feld)) return false
   return IMMER.includes(feld) || feld === eingestellt || facetten.some((f) => f.metaKey === feld)
 }
