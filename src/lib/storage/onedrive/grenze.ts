@@ -56,7 +56,7 @@ export function pruefeOneDriveKennung(id: string, provider: string): string {
  * Geschaeftskonten werden Zeichen fuer Zeichen verglichen.
  */
 function gleich(a: string | undefined, b: string): boolean {
-  const einheitlich = (k: string) => (/^[0-9a-f]+(![0-9a-z]+)?$/i.test(k) ? k.toLowerCase().replace(/^0+/, '') : k)
+  const einheitlich = (k: string) => (/^[0-9a-f]{8,}(![0-9a-z]+)?$/i.test(k) ? k.toLowerCase().replace(/^0+/, '') : k)
   return a !== undefined && einheitlich(a) === einheitlich(b)
 }
 
