@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { listAccessRequestsForLibrary } from '@/lib/repositories/library-access-repo';
+import { ordnerZugriff } from '@/lib/library-access/zugriffe/ordner-zugriff';
 import { normalizeEmail } from '@/lib/auth/user-email';
 import { isCoCreatorOrOwner, isLibraryOwner, isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 
@@ -65,9 +66,10 @@ export async function GET(
     // Liste der Zugriffsanfragen abrufen
     const alle = await listAccessRequestsForLibrary(libraryId, status);
     // Einladungs-Token nie an den Client; Einladungen gehen Co-Creators nichts an
+    const imOrdner = istOwner ? await ordnerZugriff(libraryId, alle.map((r) => normalizeEmail(r.userEmail))) : new Map<string, never>();
     const requests = (darfVerwalten ? alle : alle.filter((r) => r.source === 'self'))
       .map((r) => ({
-        ...r, inviteToken: undefined, informiert: undefined,
+        ...r, inviteToken: undefined, informiert: undefined, oeffnetOrdner: imOrdner.get(normalizeEmail(r.userEmail)),
         // Einwaende sehen nur der Owner und wer eingeladen hat (26.12.2026)
         einwaende: istOwner || r.invitedBy === normalizeEmail(userEmail) ? r.einwaende : undefined,
       }));

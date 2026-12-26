@@ -20,6 +20,7 @@ import { alsOffeneEinladung } from '@/lib/repositories/library-rollenwechsel';
 import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
 import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung';
 import { entzieheZugang } from '@/lib/library-access/zugang-entziehen';
+import { ordnerZugriff } from '@/lib/library-access/zugriffe/ordner-zugriff';
 import { mitgliederFuerBegleitung } from '@/lib/library-access/mitglieder-fuer-begleitung';
 
 /**
@@ -70,7 +71,8 @@ export async function GET(
     const members = await listMembers(libraryId);
 
     // Einladungs-Token sind Zugangsgeheimnisse und gehen nie an den Client.
-    if (ownerCheck) return NextResponse.json({ members: members.map((m) => ({ ...m, inviteToken: undefined, ...(m.rollenwechsel ? { rollenwechsel: { ...m.rollenwechsel, inviteToken: undefined } } : {}) })), verwaltung: 'voll' });
+    const imOrdner = ownerCheck ? await ordnerZugriff(libraryId, members.map((m) => normalizeEmail(m.userEmail))) : new Map<string, never>();
+    if (ownerCheck) return NextResponse.json({ members: members.map((m) => ({ ...m, oeffnetOrdner: imOrdner.get(normalizeEmail(m.userEmail)), inviteToken: undefined, ...(m.rollenwechsel ? { rollenwechsel: { ...m.rollenwechsel, inviteToken: undefined } } : {}) })), verwaltung: 'voll' });
     return NextResponse.json({ members: await mitgliederFuerBegleitung(members), verwaltung: 'nur-prozessbegleitung' });
   } catch (error) {
     console.error('[API] Fehler beim Laden der Mitglieder:', error);

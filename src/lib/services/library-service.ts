@@ -373,6 +373,9 @@ export class LibraryService {
         return false;
       }
       
+      // Zuerst der Stand der Freigaben: Er nennt Personen und darf die Library nicht ueberleben.
+      const { loescheZugriffsstand } = await import('@/lib/repositories/library-zugriffsstand-repo');
+      await loescheZugriffsstand(libraryId);
       return this.updateUserLibraries(email, filteredLibraries);
     } catch (error) {
       console.error('Fehler beim Löschen der Bibliothek:', error);
