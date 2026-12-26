@@ -4,7 +4,7 @@
  * (Attrappe) und PostgreSQL (PGlite, optional Server). Dazu die Faehigkeit
  * „geteilter Zugang“ und die Nein-Domaenen unter `postgres` (§11.2/§11.3).
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/mongodb-service', async () => (await import('../db/mongo-attrappe')).mongoServiceAttrappe())
 vi.mock('@/lib/db/postgres', async (original) => (await import('./pg-zustand')).postgresMitTestDatenbank(await original()))
@@ -23,7 +23,9 @@ const service = LibraryService.getInstance()
 describe.each(vertragsTreiber(TABELLEN))('LibraryService mit libraries: $name', (treiber) => {
   beforeAll(() => treiber.oeffnen(), 60_000)
   afterAll(() => treiber.schliessen())
-  beforeEach(() => treiber.leeren())
+  // Lokale Ordner legt auf der Web-Instanz nur der Betreiber an (speicherort-pruefen.ts).
+  beforeEach(() => { vi.stubEnv('KS_ADMIN_EMAIL', `${BESITZER},${ANDERE}`); return treiber.leeren() })
+  afterEach(() => vi.unstubAllEnvs())
 
   it('legt an, liest, aendert, listet und loescht eine Library', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
