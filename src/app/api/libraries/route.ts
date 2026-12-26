@@ -18,14 +18,14 @@
  * - src/contexts/storage-context.tsx: Storage context loads libraries from this API
  * 
  * @dependencies
- * - @/lib/auth/server: Authentication utilities
+ * - @/lib/auth/sitzungs-email: E-Mail der angemeldeten Person
  * - @/lib/services/library-service: Library service for CRUD operations
  * - @/types/library: Library type definitions
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { LibraryService } from '@/lib/services/library-service';
-import { auth, currentUser } from '@/lib/auth/server';
+import { sitzungsPerson } from '@/lib/auth/sitzungs-email';
 import { getAuthCapabilities } from '@/lib/auth/capabilities';
 import { Library } from '@/types/library';
 import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung';
@@ -49,44 +49,12 @@ async function verbundeneFuerListe() {
 }
 
 /**
- * Hilfsfunktion zum Abrufen der Benutzer-E-Mail-Adresse
- * Verwendet den Test-E-Mail-Parameter, falls vorhanden, sonst die authentifizierte E-Mail
- */
-async function getUserEmail(request: NextRequest): Promise<{ email: string | null; isAuthenticated: boolean }> {
-  // Prüfen, ob ein Test-E-Mail-Parameter verwendet wird
-  const searchParams = request.nextUrl.searchParams;
-  const testEmail = searchParams.get('email');
-  
-  if (testEmail) {
-    return { email: testEmail, isAuthenticated: true };
-  }
-  
-  // Benutzer-Authentifizierung prüfen
-  const { userId } = await auth();
-  if (!userId) {
-    return { email: null, isAuthenticated: false };
-  }
-  
-  // Benutzer-E-Mail abrufen
-  const user = await currentUser();
-  if (!user?.emailAddresses?.length) {
-    return { email: null, isAuthenticated: true };
-  }
-  
-  return { 
-    email: user.emailAddresses[0].emailAddress, 
-    isAuthenticated: true 
-  };
-}
-
-/**
  * GET /api/libraries
  * Ruft alle Bibliotheken für den aktuellen Benutzer ab
  */
-export async function GET(request: NextRequest) {
-  const { email, isAuthenticated } = await getUserEmail(request);
+export async function GET() {
+  const { email, isAuthenticated } = await sitzungsPerson();
   
-  // Authentifizierungsprüfung überspringen, wenn Test-E-Mail verwendet wird
   if (!email && !isAuthenticated) {
     return NextResponse.json({ 
       error: 'Nicht authentifiziert' 
@@ -174,7 +142,7 @@ export async function GET(request: NextRequest) {
  * Erstellt oder aktualisiert eine Bibliothek
  */
 export async function POST(request: NextRequest) {
-  const { email, isAuthenticated } = await getUserEmail(request);
+  const { email, isAuthenticated } = await sitzungsPerson();
   
   if (!email) {
     return NextResponse.json({ 
@@ -302,7 +270,7 @@ export async function DELETE(request: NextRequest) {
     }, { status: 400 });
   }
   
-  const { email, isAuthenticated } = await getUserEmail(request);
+  const { email, isAuthenticated } = await sitzungsPerson();
   
   if (!email) {
     return NextResponse.json({ 

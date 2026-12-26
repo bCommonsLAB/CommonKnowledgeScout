@@ -29,6 +29,7 @@ Bereich bereits getroffen sind (`docs/adr/`); Status **Aktiv** heißt bindend,
 | `src/lib/mcp/storage/**` | storage-abstraction, storage-contracts (§9) | `contracts-storage-twin` | — |
 | `src/lib/mcp/**` (Werkzeuge der Brücke außer `storage/`) | no-silent-fallbacks; Konzept [`docs/concepts/mcp-library-betrieb.md`](docs/concepts/mcp-library-betrieb.md); `TOOLSET_VERSION`, `TOOL_NAMES`, `NEU_IN_VERSION` in `tools-info.ts` bei jeder Werkzeug-/Schema-Änderung; neues Werkzeug ⇒ Eintrag mit Stufe und Annotationen in `WERKZEUG_RECHTE` (`werkzeug-rechte.ts`, Stufen erklärt in [`rollen-im-dialog`](docs/concepts/rollen-im-dialog.md)) | — | 0007, 0008 |
 | `src/lib/shadow-twin/**`, `src/hooks/use-shadow-twin*` | shadow-twin-architecture, shadow-twin-contracts | `contracts-storage-twin` | — |
+| `src/lib/quelle-loeschen/**`, `src/app/api/library/*/quellen/**` | shadow-twin-contracts (§10), no-silent-fallbacks | `contracts-storage-twin` | 0015 |
 | `src/lib/ingestion/**` | ingestion-contracts | `contracts-ingestion-chat` | — |
 | `src/lib/chat/**`, `src/app/api/chat/**` | chat-contracts, contracts-story-pipeline | `contracts-ingestion-chat` | 0010 |
 | `src/lib/pipeline/**` | contracts-story-pipeline | `contracts-pipeline` | 0010 |

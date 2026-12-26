@@ -11,6 +11,8 @@ const created: Array<Record<string, unknown>> = []
 let libraryConfig: Record<string, unknown> = {}
 let twins = new Map<string, Record<string, unknown>>()
 
+// Das Recht prueft gaeste-rechte-schreib-routen.test.ts.
+vi.mock('@/lib/library-access/mitgestalten-recht', () => ({ mitgestaltenRechtAntwort: async () => null }))
 vi.mock('@/lib/auth/server', () => ({
   getAuth: () => ({ userId: 'user-1' }),
   currentUser: async () => ({ emailAddresses: [{ emailAddress: 'user@example.com' }] }),

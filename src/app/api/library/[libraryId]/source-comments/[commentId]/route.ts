@@ -5,6 +5,7 @@
  * PATCH und DELETE fuer einzelne Kommentare.
  * - Edit: nur der Author seines eigenen Kommentars (Server prueft).
  * - Delete: Author seines eigenen oder Owner/Co-Creator (Moderation).
+ * - Der Kommentar muss zur Library aus der Adresse gehoeren, sonst 404.
  *
  * Loeschen ist Soft-Delete - das Dokument bleibt erhalten, damit der UI
  * "Kommentar geloescht von X" anzeigen kann.
@@ -55,9 +56,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   if (!email) {
     return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 });
   }
-  const { commentId } = await params;
-  if (!commentId) {
-    return NextResponse.json({ error: 'commentId fehlt' }, { status: 400 });
+  const { libraryId, commentId } = await params;
+  if (!libraryId || !commentId) {
+    return NextResponse.json({ error: 'libraryId/commentId fehlen' }, { status: 400 });
   }
 
   const payload = (await request.json().catch(() => ({}))) as { body?: string };
@@ -67,7 +68,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   }
 
   try {
-    const updated = await updateComment(commentId, email, body);
+    const updated = await updateComment(libraryId, commentId, email, body);
     return NextResponse.json({ comment: updated });
   } catch (err) {
     return errorResponse(err);
@@ -92,7 +93,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
   const isModerator = await isCoCreatorOrOwner(libraryId, email);
 
   try {
-    const deleted = await softDeleteComment(commentId, email, isModerator);
+    const deleted = await softDeleteComment(libraryId, commentId, email, isModerator);
     return NextResponse.json({ comment: deleted });
   } catch (err) {
     return errorResponse(err);

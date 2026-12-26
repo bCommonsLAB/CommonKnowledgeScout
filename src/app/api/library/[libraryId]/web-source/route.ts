@@ -18,6 +18,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import { readAudioContextOptions } from '@/lib/external-jobs/audio-context'
 import { webseiteErschliessen } from '@/lib/web-source/webseite-erschliessen'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 // Medien-Download (bis 500 MB) und Seitenabruf koennen dauern.
 export const maxDuration = 600
@@ -41,6 +42,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const user = await currentUser()
     const userEmail = user?.emailAddresses?.[0]?.emailAddress || ''
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Webseiten erschließen')
+    if (verweigert) return verweigert
 
     const body = (await request.json().catch(() => null)) as WebSourceRequest | null
     if (!body) return NextResponse.json({ error: 'JSON-Body erforderlich' }, { status: 400 })

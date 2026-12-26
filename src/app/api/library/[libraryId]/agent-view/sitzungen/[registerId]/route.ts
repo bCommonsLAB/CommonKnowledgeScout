@@ -22,6 +22,7 @@ import type { SitzungSetzenAntwort } from '@/lib/agent-view/sitzungen-register/r
 import { SitzungsEingabeError } from '@/lib/agent-view/sitzungen-register/schreib-plaene'
 import { leseSetzBody } from '@/lib/agent-view/sitzungen-register/setz-eingabe-lesen'
 import { SitzungsKennungVergebenError } from '@/lib/repositories/agent-view-sitzungen-repo'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 import { pruefeSitzungenZugriff } from '../sitzungen-zugriff'
 
 type RouteParams = { params: Promise<{ libraryId: string; registerId: string }> }
@@ -33,6 +34,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams): Prom
     const registerId = roh.includes('%') ? decodeURIComponent(roh) : roh
     const zugriff = await pruefeSitzungenZugriff(libraryId)
     if (zugriff.fehler) return zugriff.fehler
+    const verweigert = await mitgestaltenRechtAntwort(zugriff.userEmail, zugriff.libraryId, 'Sitzungen ändern')
+    if (verweigert) return verweigert
 
     const body: unknown = await request.json().catch(() => null)
     if (body === null) return NextResponse.json({ error: 'JSON-Body erforderlich' }, { status: 400 })

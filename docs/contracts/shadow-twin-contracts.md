@@ -224,3 +224,39 @@ Kleinbuchstaben), die Groesse in Bytes und der Zeitpunkt der Berechnung
   setzen nichts. `leseQuellkennung` wirft bei einem halben Satz
   (Hash ohne Groesse/Zeitpunkt) statt zu raten.
 - **`updatedAt`** setzt auch dieser Schreibweg (§8).
+
+## §10 Bewusstes Löschen einer Quelle (`src/lib/quelle-loeschen/`)
+
+Löscht eine Person eine Quelle oder einen Ordner in KnowledgeScout, geht auch
+alles weg, was KnowledgeScout dazu gespeichert hat: Twin-Dokument,
+Satz-Segmente, Index-Eintrag samt Vektoren, Medien (Ablage und Kopien unter
+`.knowledgescout/medien/`) und der Twin-Ordner.
+
+- **Ein Weg.** Dateiliste (`POST /api/library/[libraryId]/quellen/loeschen`)
+  und Brücke (`loeschen`) rufen `loescheQuelle`. Rechte: Mitgestalten.
+- **Nie in `StorageProvider.deleteItem`** und nicht in `/api/storage*`: Das
+  nutzen auch Verschieben, Ersetzen und Abgleich. Verschieben, Umbenennen und
+  Dateien, die außerhalb von KnowledgeScout verschwinden, löschen KEINEN Twin.
+- **Reihenfolge:** Quellen vollständig sammeln, dann im Speicher löschen, dann
+  die Spuren entfernen. Scheitert das Sammeln oder das Löschen im Speicher,
+  bleibt jeder Twin stehen.
+- **Rest wird gemeldet.** Jeder Schritt läuft für sich; was scheitert, steht
+  mit Grund in `uebrig`, in der App und in der Antwort der Brücke.
+- **Geteilter Medienordner:** Die Ablage kürzt die Quell-Kennung auf 63
+  Zeichen, mehrere Quellen eines tiefen Ordners können sich einen Medienordner
+  teilen. Gelöscht wird dann nur, was allein die gelöschte Quelle nennt.
+- **Verwaister Twin** (Quelle fehlt im Speicher): nur einzeln und bewusst über
+  `verwaisten_twin_loeschen` mit Begründung. Es lehnt ab, solange die Quelle da
+  ist oder der Speicher nicht eindeutig „nicht gefunden“ antwortet.
+- **Auftrags-Historie** (`external_jobs`): Der Auftrag bleibt mit Person,
+  Zeiten, Status, Schritten und Einstellungen; die Inhalte gehen
+  (`external-jobs-inhalt.ts`). Die Liste dort nennt, was BLEIBT: Ein neues Feld
+  am Auftrag fällt weg, bis es bewusst eingetragen ist. Begrenzt auf Library und
+  Quell-Kennung, für alle Personen.
+- **Wartet oder läuft ein Auftrag** zur Quelle, wird das Löschen abgelehnt,
+  bevor etwas weg ist; der Auftrag schriebe den Twin sonst neu.
+- **Alte Kennung:** Bei pfadbasierten Kennungen behalten Aufträge von vor einem
+  Umzug die alte sourceId. Ihr Text geht über `verwaisten_twin_loeschen` mit
+  dieser Kennung weg; einen Twin braucht es dafür nicht.
+- **Bleibt stehen:** Sammeldateien, die aus der Quelle gebildet wurden; die
+  Antwort nennt sie unter `hinweise`.

@@ -21,7 +21,7 @@
  * - src/lib/storage/filesystem-client.ts: Client calls this API
  * 
  * @dependencies
- * - @/lib/auth/server: Authentication utilities
+ * - @/lib/auth/sitzungs-email: E-Mail der angemeldeten Person
  * - @/lib/services/library-service: Library service for validation
  * - @/lib/storage/types: Storage types
  * - @/types/library: Library types
@@ -36,10 +36,11 @@ import mime from 'mime-types';
 import { StorageItem } from '@/lib/storage/types';
 import { Library as LibraryType } from '@/types/library';
 import { LibraryService } from '@/lib/services/library-service';
-import { auth, currentUser } from '@/lib/auth/server';
+import { sitzungsPerson } from '@/lib/auth/sitzungs-email';
 import { AuthLogger } from '@/lib/debug/logger';
 import { kennungAusRelativemPfad } from '@/lib/storage/pfad-kennung';
 import { helferOrdnerFuerZugriff } from '@/lib/verbindung/helfer-ordner';
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht';
 
 // Force dynamic rendering - verhindert Caching
 export const dynamic = 'force-dynamic';
@@ -65,67 +66,18 @@ function normalizeFileIdParam(value: string | null | undefined): string {
 }
 
 /**
- * Hilfsfunktion zum Abrufen der Benutzer-E-Mail-Adresse
- * Verwendet den Test-E-Mail-Parameter, falls vorhanden, sonst die authentifizierte E-Mail
+ * E-Mail der angemeldeten Person — nur aus der Sitzung. Im Modus `lokal` ist
+ * das der feste Besitzer. Server-Code ohne Sitzung ruft diese Route nicht auf,
+ * er nimmt `getServerProvider` (direkter Dateisystem-Provider).
  */
-async function getUserEmail(request: NextRequest): Promise<string | undefined> {
-  const searchParams = request.nextUrl.searchParams;
-  const emailParam = searchParams.get('email');
-  
-  // Cookie-Analyse entfernt - nicht mehr benötigt
-  
-  // Debug-Log entfernt - nicht mehr benötigt
-
-  // reduced noisy console logs
-  
-  // Wenn ein Email-Parameter übergeben wurde, diesen verwenden (für Tests)
-  if (emailParam) {
-    return emailParam;
-  }
-  
-  // Versuche, authentifizierten Benutzer zu erhalten
+async function getUserEmail(): Promise<string | undefined> {
   try {
-    const { userId } = await auth();
-    
-    if (userId) {
-      const user = await currentUser();
-      
-      const emailAddresses = user?.emailAddresses || [];
-      
-      if (user && emailAddresses.length > 0) {
-        const email = emailAddresses[0].emailAddress;
-        return email;
-      } else {
-        AuthLogger.warn('FileSystemAPI', 'User has no email addresses', {
-          hasUser: !!user,
-          emailAddressesCount: emailAddresses.length
-        });
-      }
-    } else {
-      AuthLogger.warn('FileSystemAPI', 'No userId returned from Clerk auth()');
-    }
+    const { email, isAuthenticated } = await sitzungsPerson();
+    if (email) return email;
+    AuthLogger.warn('FileSystemAPI', isAuthenticated ? 'User has no email addresses' : 'No session');
   } catch (error) {
-    AuthLogger.error('FileSystemAPI', 'Clerk authentication failed', error);
-    console.error('[API][getUserEmail] 💥 Fehler bei Clerk-Authentifizierung:', {
-      error: error instanceof Error ? {
-        message: error.message,
-        name: error.name,
-        stack: error.stack?.split('\n').slice(0, 3)
-      } : error,
-      timestamp: new Date().toISOString()
-    });
+    AuthLogger.error('FileSystemAPI', 'Authentication failed', error);
   }
-  
-  // Fallback: Versuche E-Mail aus Headers zu extrahieren
-  try {
-    // Platzhalter für mögliche Fallbacks (bewusst ungenutzt, um Linter ruhig zu halten)
-    void request.headers;
-  } catch (fallbackError) {
-    AuthLogger.error('FileSystemAPI', 'Header fallback failed', fallbackError);
-    console.error('[API][getUserEmail] 💥 Fallback-Fehler:', fallbackError);
-  }
-  
-  AuthLogger.error('FileSystemAPI', 'All authentication methods failed - no email found');
   return undefined;
 }
 
@@ -457,15 +409,14 @@ export async function GET(request: NextRequest) {
 
   // fileId ist absichtlich optional (root fallback), damit Requests wie fileId=undefined nicht 404/500 erzeugen.
 
-  // E-Mail aus Authentifizierung oder Parameter ermitteln
-  const userEmail = await getUserEmail(request);
+  const userEmail = await getUserEmail();
   if (!userEmail) {
     vWarn(`[API][filesystem] ❌ Keine E-Mail gefunden`);
     return NextResponse.json({ 
-      error: 'No user email found',
+      error: 'Nicht authentifiziert',
       errorCode: 'NO_USER_EMAIL',
       requestId 
-    }, { status: 400 });
+    }, { status: 401 });
   }
 
 
@@ -793,11 +744,10 @@ export async function POST(request: NextRequest) {
 
   vLog(`[API] POST ${action} fileId=${fileId}, libraryId=${libraryId}`);
 
-  // E-Mail aus Authentifizierung oder Parameter ermitteln
-  const userEmail = await getUserEmail(request);
+  const userEmail = await getUserEmail();
 
   if (!userEmail) {
-    return NextResponse.json({ error: 'No user email found' }, { status: 400 });
+    return NextResponse.json({ error: 'Nicht authentifiziert', errorCode: 'NO_USER_EMAIL' }, { status: 401 });
   }
 
   const library = await getLibrary(libraryId, userEmail);
@@ -805,6 +755,8 @@ export async function POST(request: NextRequest) {
   if (!library) {
     return handleLibraryNotFound(libraryId, userEmail);
   }
+  const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dateien ändern');
+  if (verweigert) return verweigert;
 
   try {
     switch (action) {
@@ -1017,11 +969,10 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Mongo-Shadow-Twin-IDs können nicht über den Filesystem-Provider gelöscht werden' }, { status: 400 });
   }
 
-  // E-Mail aus Authentifizierung oder Parameter ermitteln
-  const userEmail = await getUserEmail(request);
+  const userEmail = await getUserEmail();
 
   if (!userEmail) {
-    return NextResponse.json({ error: 'No user email found' }, { status: 400 });
+    return NextResponse.json({ error: 'Nicht authentifiziert', errorCode: 'NO_USER_EMAIL' }, { status: 401 });
   }
 
   const library = await getLibrary(libraryId, userEmail);
@@ -1029,6 +980,8 @@ export async function DELETE(request: NextRequest) {
   if (!library) {
     return handleLibraryNotFound(libraryId, userEmail);
   }
+  const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dateien ändern');
+  if (verweigert) return verweigert;
 
   try {
     const absolutePath = getPathFromId(library, fileId);
@@ -1106,11 +1059,10 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid file ID' }, { status: 400 });
   }
 
-  // E-Mail aus Authentifizierung oder Parameter ermitteln
-  const userEmail = await getUserEmail(request);
+  const userEmail = await getUserEmail();
 
   if (!userEmail) {
-    return NextResponse.json({ error: 'No user email found' }, { status: 400 });
+    return NextResponse.json({ error: 'Nicht authentifiziert', errorCode: 'NO_USER_EMAIL' }, { status: 401 });
   }
 
   const library = await getLibrary(libraryId, userEmail);
@@ -1118,6 +1070,8 @@ export async function PATCH(request: NextRequest) {
   if (!library) {
     return handleLibraryNotFound(libraryId, userEmail);
   }
+  const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dateien ändern');
+  if (verweigert) return verweigert;
 
   try {
     // Aktion: Umbenennen

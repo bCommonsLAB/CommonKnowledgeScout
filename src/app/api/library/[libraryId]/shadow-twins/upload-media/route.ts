@@ -14,6 +14,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import { FileLogger } from '@/lib/debug/logger'
 import { parseSecretaryMarkdownStrict } from '@/lib/secretary/response-parser'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export async function POST(
   request: NextRequest,
@@ -32,6 +33,8 @@ export async function POST(
     }
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Medien hochladen')
+    if (verweigert) return verweigert
 
     const formData = await request.formData()
     const file = formData.get('file') as File | null

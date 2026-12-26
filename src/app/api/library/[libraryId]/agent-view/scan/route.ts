@@ -21,6 +21,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { scanneUndSpeichere } from '@/lib/agent-view/scan-speichern'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 /** Grosszuegig: Library-weite Scans laufen ueber Engine-Check UND Archiv-Walk. */
 export const maxDuration = 600
@@ -51,6 +52,8 @@ export async function POST(
 
     const { libraryId } = await params
     if (!libraryId) return NextResponse.json({ error: 'Library-ID fehlt' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Die Abdeckung neu erfassen')
+    if (verweigert) return verweigert
 
     // Leerer Body ist erlaubt (ganze Library); kaputtes JSON ist ein Fehler.
     let body: unknown = null

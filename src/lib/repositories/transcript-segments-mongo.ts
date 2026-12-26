@@ -60,5 +60,8 @@ export function mongoTranscriptSegments(): TranscriptSegmentsSpeicher {
       )
       return res.modifiedCount
     },
+    async loesche(libraryId, sourceId) {
+      await (await getCol(libraryId)).deleteOne({ libraryId, sourceId })
+    },
   }
 }

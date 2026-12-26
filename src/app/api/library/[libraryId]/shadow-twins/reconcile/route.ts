@@ -20,6 +20,7 @@ import { runLibrarySync, type LibrarySyncScope } from '@/lib/shadow-twin/sync-en
 import type { SyncMode } from '@/lib/shadow-twin/sync-engine/report-types'
 import type { SyncPreset } from '@/lib/shadow-twin/sync-plan/allowed-ops'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 // Library-weite Laeufe (Scan + Inhalt-Vergleich) koennen lange dauern.
 export const maxDuration = 600
@@ -56,6 +57,11 @@ export async function POST(
     }
     if (body.preset !== undefined && !VALID_PRESETS.has(body.preset)) {
       return NextResponse.json({ error: `Ungueltiges preset: ${body.preset}` }, { status: 400 })
+    }
+    // Pruefen darf jede Person mit Lesezugang, reparieren nur Owner und Co-Creators.
+    if (body.mode === 'repair') {
+      const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Reparaturen starten')
+      if (verweigert) return verweigert
     }
     const scope: LibrarySyncScope = {
       sourceIds: Array.isArray(body.scope?.sourceIds) ? body.scope.sourceIds : undefined,

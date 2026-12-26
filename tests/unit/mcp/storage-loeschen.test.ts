@@ -12,12 +12,18 @@ import type { StorageCapabilityInfo } from '@/lib/storage/types'
 const h = vi.hoisted(() => ({
   requireLibrary: vi.fn(),
   requireProvider: vi.fn(),
+  spuren: vi.fn(),
   registriert: new Map<string, (args: never) => Promise<unknown>>(),
 }))
 
 vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({
   protokolliereAktion: vi.fn().mockResolvedValue(undefined),
   MAX_BEGRUENDUNG: 500,
+}))
+vi.mock('@/lib/quelle-loeschen/auftraege-bereinigen', () => ({ verlangeKeineAktivenAuftraege: vi.fn(async () => undefined) }))
+vi.mock('@/lib/quelle-loeschen/spuren-entfernen', () => ({
+  entferneSpuren: h.spuren,
+  grundAus: (e: unknown) => (e instanceof Error ? e.message : String(e)),
 }))
 vi.mock('@/lib/mcp/tool-shared', async () => {
   const { z } = await import('zod')
@@ -74,6 +80,7 @@ function provider(faehigkeiten: StorageCapabilityInfo | null) {
 beforeEach(() => {
   h.registriert.clear()
   h.requireLibrary.mockResolvedValue({ id: 'lib' })
+  h.spuren.mockReset().mockResolvedValue({ twins: 1, indexEintraege: 1, medien: 2, auftraege: 3, uebrig: [], hinweise: [] })
   registerStorageInfoLoeschenTools(server)
 })
 
@@ -87,6 +94,16 @@ describe('loeschen', () => {
     expect(e.wert.imPapierkorb).toBe(true)
     expect(e.wert.wiederherstellbarTage).toBe(93)
     expect(p.deleteItem).toHaveBeenCalledWith('d1')
+    expect(h.spuren).toHaveBeenCalledWith(expect.objectContaining({ sourceIds: ['d1'], userEmail: 'a@b.c' }))
+    expect(e.wert).toMatchObject({ entfernt: { twins: 1, indexEintraege: 1, medien: 2, auftraege: 3 }, vollstaendig: true, uebrig: [] })
+  })
+
+  it('nennt, was uebrig blieb', async () => {
+    h.requireProvider.mockResolvedValue(provider(MIT_PAPIERKORB))
+    const rest = [{ sourceId: 'd1', was: 'medien', grund: 'Ablage nicht erreichbar' }]
+    h.spuren.mockResolvedValue({ twins: 1, indexEintraege: 0, medien: 0, auftraege: 0, uebrig: rest, hinweise: [] })
+    const e = await ruf('loeschen', { libraryId: 'lib', pfad: 'Notiz.md', begruendung: 'weg' }) as { wert: Record<string, unknown> }
+    expect(e.wert).toMatchObject({ vollstaendig: false, uebrig: rest })
   })
 
   it('LOESCHT NICHT, wenn der Speicher keinen Papierkorb hat', async () => {
@@ -98,6 +115,7 @@ describe('loeschen', () => {
     expect(fehlerbild(e).meldung).toMatch(/KEINEN Papierkorb/)
     expect(fehlerbild(e).meldung).toMatch(/quelle_verwerfen/)
     expect(p.deleteItem).not.toHaveBeenCalled()
+    expect(h.spuren).not.toHaveBeenCalled()
   })
 
   it('loescht ohne Papierkorb nur mit ausdruecklichem endgueltig', async () => {

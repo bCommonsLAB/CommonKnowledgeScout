@@ -145,14 +145,17 @@ export default clerkMiddleware(async (auth, req) => {
     });
   }
 
-  // Harte Ausschlüsse: Statische Assets & Next-Interna niemals durch Middleware schützen
+  // Harte Ausschlüsse: Statische Assets & Next-Interna niemals durch Middleware schützen.
+  // Die Dateiendung zählt nur außerhalb von /api: Dort liegen keine statischen Dateien,
+  // öffentliche API-Pfade stehen einzeln in den Ausnahmen unten.
   const path = req.nextUrl.pathname;
+  const istApi = path === '/api' || path.startsWith('/api/');
   if (
     path.startsWith('/_next') ||
     path === '/favicon.ico' ||
     path.startsWith('/images/') || // Explizit /images/ Verzeichnis erlauben
     path.startsWith('/media/') || // Explizit /media/ Verzeichnis erlauben (Legacy-Support)
-    /\.(?:css|js|map|png|jpg|jpeg|gif|webp|ico|svg|txt|woff|woff2|ttf)$/i.test(path)
+    (!istApi && /\.(?:css|js|map|png|jpg|jpeg|gif|webp|ico|svg|txt|woff|woff2|ttf)$/i.test(path))
   ) {
     return;
   }
@@ -198,7 +201,7 @@ export default clerkMiddleware(async (auth, req) => {
   // Dynamische Ausnahme (Welle O2): GET /api/media/* liefert die lokale Medienablage aus.
   // Bilder oeffentlicher Libraries sind wie Azure-Blob-URLs ohne Anmeldung lesbar; die
   // Route prueft selbst (checkMediaAccess) und antwortet im Modus azure mit 404.
-  if (!isPublic && req.method === 'GET' && req.nextUrl.pathname.startsWith('/api/media/')) {
+  if (!isPublic && (req.method === 'GET' || req.method === 'HEAD') && req.nextUrl.pathname.startsWith('/api/media/')) {
     isPublic = true;
   }
 
@@ -237,12 +240,8 @@ export default clerkMiddleware(async (auth, req) => {
       isPublic = true;
     }
 
-    // Ausnahme: /api/storage/filesystem schuetzt sich selbst. Token- und
-    // Refresh-Route verlangen seit Teil A (Speicher-Verbindungen) immer eine
-    // Clerk-Session — keine X-Internal-Request-Umgehung mehr.
-    if (path === '/api/storage/filesystem') {
-      isPublic = true;
-    }
+    // Speicher-Routen (`/api/storage/**`) haben keine Ausnahme: Sie verlangen eine
+    // Sitzung. Server-Code ohne Sitzung nimmt `getServerProvider`.
 
     // Welle O4: Geraete verbinden. Diese drei Routen pruefen selbst — `info` ist
     // ein offenes Kennzeichen, `einloesen` verlangt Einmal-Code und Pruefwort,

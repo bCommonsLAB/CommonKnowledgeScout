@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { getPreferredUserEmail } from '@/lib/auth/user-email'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -50,6 +51,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ libr
     }
 
     const eventFolderId = eventItem.parentId || 'root'
+    // Lesen darf jede Person mit Zugang; den fehlenden Ordner legen nur Owner und Co-Creators an.
+    const vorhanden = (await provider.listItemsById(eventFolderId)).some((it) => it.type === 'folder' && it.metadata?.name === 'testimonials')
+    if (!vorhanden) {
+      const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Ordner anlegen')
+      if (verweigert) return verweigert
+    }
     const testimonialsFolderId = await ensureChildFolderId({ provider, parentId: eventFolderId, folderName: 'testimonials' })
 
     return NextResponse.json({ eventFolderId, testimonialsFolderId }, { status: 200 })

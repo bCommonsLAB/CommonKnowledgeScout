@@ -65,6 +65,18 @@ describe('StorageFactory.getProvider — Provider-Auswahl je library.type', () =
     expect(provider.isAuthenticated()).toBe(true)
   })
 
+  it('haengt keine E-Mail an Adressen: wer anfragt, sagt die Sitzung', async () => {
+    const factory = StorageFactory.getInstance()
+    factory.setUserEmail('person@example.org')
+    factory.setLibraries([makeLibrary('lib-local', 'local'), makeLibrary('lib-nc', 'nextcloud')])
+
+    for (const id of ['lib-local', 'lib-nc']) {
+      const url = await (await factory.getProvider(id)).getStreamingUrl('ZGF0ZWk=')
+      expect(url).toContain(`libraryId=${id}`)
+      expect(url).not.toContain('email')
+    }
+  })
+
   it('liefert OneDriveProvider fuer library.type="onedrive"', async () => {
     const factory = StorageFactory.getInstance()
     factory.setLibraries([makeLibrary('lib-onedrive', 'onedrive')])

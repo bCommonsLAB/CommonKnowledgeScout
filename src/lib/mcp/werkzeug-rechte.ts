@@ -139,6 +139,7 @@ export const WERKZEUG_RECHTE: ReadonlyMap<string, WerkzeugEintrag> = new Map<str
   ['verschieben', e('mitgestalten', S, OR)],
   ['kopieren', e('mitgestalten', S, OR)],
   ['loeschen', e('mitgestalten', UI, EN)],
+  ['verwaisten_twin_loeschen', e('mitgestalten', UI, EN)],
   ['quelle_erschliessen', e('mitgestalten', U, AU)],
   ['korrektur_melden', e('mitgestalten', SI, AU)],
   ['transkript_korrigieren', e('mitgestalten', U, AU)],

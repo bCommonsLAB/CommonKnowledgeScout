@@ -118,7 +118,7 @@ describe('src/middleware.ts im Modus lokal', () => {
   it('laesst geschuetzte Routen ohne Clerk durch: der Besitzer ist angemeldet', async () => {
     vi.stubEnv('KS_AUTH_MODE', 'lokal')
     const mod = (await import('@/middleware')) as unknown as { default: Middleware }
-    for (const [method, path] of [['POST', '/api/external/jobs/worker'], ['GET', '/library'], ['GET', '/api/libraries']]) {
+    for (const [method, path] of [['POST', '/api/external/jobs/worker'], ['GET', '/library'], ['GET', '/api/libraries'], ['GET', '/api/storage/filesystem']]) {
       const res = await mod.default(anfrage(method, path), event)
       expect(res?.headers.get('x-middleware-next'), `${method} ${path}`).toBe('1')
     }

@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
+import { pruefeKsAdmin } from '@/lib/admin/require-ks-admin';
 import { connectToDatabase } from '@/lib/mongodb-service';
 import { UserLibraries } from '@/lib/services/library-service';
 
+/** Uebersicht der Library-Eintraege, nur fuer den Betreiber (`KS_ADMIN_EMAIL`). */
 export async function GET() {
   try {
+    const admin = await pruefeKsAdmin();
+    if (!admin.ok) return admin.antwort;
     console.log('[DEBUG] Abfrage aller Library-Einträge');
     
     // Verbindung zur Datenbank herstellen

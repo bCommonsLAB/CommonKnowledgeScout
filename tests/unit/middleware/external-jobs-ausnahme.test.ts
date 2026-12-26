@@ -123,3 +123,17 @@ describe('Middleware: External Jobs mit und ohne Session', () => {
     expect(h.protect).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Middleware: Speicher-Routen brauchen eine Sitzung', () => {
+  beforeEach(() => {
+    h.auth.mockReset().mockResolvedValue({ userId: null })
+    h.protect.mockReset().mockRejectedValue(new Error('NEXT_HTTP_ERROR_FALLBACK;404'))
+  })
+
+  it('weist /api/storage/filesystem anonym in jeder Methode ab', async () => {
+    for (const method of ['GET', 'POST', 'PATCH', 'DELETE']) {
+      await expect(rufe(method, '/api/storage/filesystem?libraryId=x'), method).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+    }
+    expect(h.protect).toHaveBeenCalledTimes(4)
+  })
+})

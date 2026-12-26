@@ -10,6 +10,7 @@ vi.mock('@/lib/mongodb-service', async () => (await import('../db/mongo-attrappe
 vi.mock('@/lib/db/postgres', async (original) => (await import('./pg-zustand')).postgresMitTestDatenbank(await original()))
 
 import { LibraryService } from '@/lib/services/library-service'
+import { FremdeLibraryFehler } from '@/lib/library-access/fremde-library-fehler'
 import { geteilterZugang } from '@/lib/repositories/library-geteilter-zugang'
 import { listMembers } from '@/lib/repositories/library-members-repo'
 import { listAccessRequestsForLibrary } from '@/lib/repositories/library-access-repo'
@@ -42,6 +43,19 @@ describe.each(vertragsTreiber(TABELLEN))('LibraryService mit libraries: $name', 
     expect(await service.deleteLibrary(BESITZER, 'lib-a')).toBe(false)
     expect(await service.getUserLibraries(BESITZER)).toEqual([library('lib-b')])
     expect(await service.getLibrary(BESITZER, 'lib-a')).toBeNull()
+  })
+
+  it('schreibt eine Library nie in ein zweites Konto', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await service.updateUserLibraries(BESITZER, [library('lib-a')], 'Owner')
+    await expect(service.updateLibrary(ANDERE, library('lib-a', {}, { label: 'Kopie' }))).rejects.toThrow(FremdeLibraryFehler)
+    expect(await service.getUserLibraries(ANDERE)).toEqual([])
+    expect(await service.isOwner(ANDERE, 'lib-a')).toBe(false)
+    expect(await service.getUserLibraries(BESITZER)).toEqual([library('lib-a')])
+    // Neu anlegen und eigene in anderer Schreibweise der Adresse gehen weiter.
+    expect(await service.updateLibrary(ANDERE, library('lib-neu'))).toBe(true)
+    expect(await service.updateLibrary(BESITZER.toUpperCase(), library('lib-a', {}, { label: 'Neu' }))).toBe(true)
+    expect((await service.getUserLibraries(BESITZER)).map((l) => l.label)).toEqual(['Neu'])
   })
 
   it('speichert Favoriten einer Library', async () => {
