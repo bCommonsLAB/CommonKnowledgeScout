@@ -9,7 +9,8 @@
 import 'server-only'
 import { normalizeEmail } from '@/lib/auth/user-email'
 import { listAccessRequestsForLibrary } from '@/lib/repositories/library-access-repo'
-import { satzAusGast, satzAusMitglied, type EinladungsSatz } from '@/lib/repositories/library-einladungen-repo'
+import { satzAusGast, satzAusMitglied, satzAusWechsel, type EinladungsSatz } from '@/lib/repositories/library-einladungen-repo'
+import { alsOffeneEinladung } from '@/lib/repositories/library-rollenwechsel'
 import { canReadLibrary, listMembers } from '@/lib/repositories/library-members-repo'
 import { LibraryService } from '@/lib/services/library-service'
 import type { Dabei, DabeiPerson, DabeiRolle, OffeneEinladung } from '@/types/library-dabei'
@@ -37,13 +38,16 @@ const REIHENFOLGE: Readonly<Record<DabeiRolle, number>> = { owner: 0, 'co-creato
 async function eintraege(libraryId: string, owner: string): Promise<Eintrag[]> {
   const [mitglieder, gaeste] = await Promise.all([listMembers(libraryId), listAccessRequestsForLibrary(libraryId)])
   const alle: Eintrag[] = [{ email: owner, rolle: 'owner', begleitet: false, von: null, offen: false, seit: new Date(0), einwaende: [], satz: null }]
-  for (const m of mitglieder) {
+  // Eine angebotene neue Rolle steht zusaetzlich bei den offenen Einladungen; die alte gilt weiter.
+  const angebote = mitglieder.flatMap((m) => alsOffeneEinladung(m) ?? [])
+  const wechsel = new Map(mitglieder.map((m) => [m.rollenwechsel?.id, satzAusWechsel(m)]))
+  for (const m of [...mitglieder, ...angebote]) {
     const status = m.status ?? 'active'
     if (status === 'declined' || m.role === 'owner') continue
     alle.push({
       email: normalizeEmail(m.userEmail), rolle: m.role, begleitet: m.prozessbegleitung === true, // Sehr alte Eintraege tragen nicht, wer eingeladen hat.
       von: m.addedBy ? normalizeEmail(m.addedBy) : null,
-      offen: status === 'pending', seit: new Date(m.addedAt), eingeladenAls: m.eingeladenAls, einwaende: m.einwaende ?? [], satz: satzAusMitglied(m),
+      offen: status === 'pending', seit: new Date(m.addedAt), eingeladenAls: m.eingeladenAls, einwaende: m.einwaende ?? [], satz: (m.einladungId && wechsel.get(m.einladungId)) || satzAusMitglied(m),
     })
   }
   for (const g of gaeste) {
@@ -83,6 +87,8 @@ export async function werIstDabei(libraryId: string, anfragend: string): Promise
     .sort((a, b) => REIHENFOLGE[a.rolle] - REIHENFOLGE[b.rolle] || Number(a.name === null) - Number(b.name === null) || (a.name ?? '').localeCompare(b.name ?? ''))
   const offen: OffeneEinladung[] = alle.filter((e) => e.offen)
     .sort((a, b) => b.seit.getTime() - a.seit.getTime())
-    .map((e) => ({ ...gemeinsam(e), rolle: e.rolle as EinladeRolle, seit: e.seit.toISOString(), ...(e.von === ich ? { adresse: e.email } : {}) }))
+    .map((e) => ({ ...gemeinsam(e), rolle: e.rolle as EinladeRolle, seit: e.seit.toISOString(),
+      ...(e.satz && e.von !== ich && e.email !== ich && !e.einwaende.some((w) => normalizeEmail(w.von) === ich) ? { einwandId: e.satz.id } : {}),
+      ...(e.von === ich ? { adresse: e.email } : {}) }))
   return { personen, offen: recht ? offen : null, darfEinladen: recht !== null }
 }

@@ -24,6 +24,8 @@ export interface DabeiPerson {
 export interface OffeneEinladung extends Omit<DabeiPerson, 'ich' | 'rolle' | 'begleitet'> {
   rolle: EinladeRolle
   seit: string
+  /** Gegen diese Einladung kann die anfragende Person (noch) einen Einwand aeussern. */
+  einwandId?: string
   /** Nur an eigenen Einladungen: die Adresse, die man selbst eingegeben hat. */
   adresse?: string
 }

@@ -10,6 +10,7 @@
  * 
  * @exports
  * - Einladungen anlegen, zurueckziehen, Einwand: siehe `library-einladungen-repo.ts` (26.12.2026)
+ * - Neue Rolle fuer aktive Mitglieder: siehe `library-rollenwechsel.ts` (26.12.2026)
  * - removeMember: Removes a member from a library
  * - getMember: Gets a member by library and email
  * - getMemberByInviteToken: Gets a member by invite token
@@ -51,6 +52,7 @@ export async function getMembersCollection(): Promise<Collection<LibraryMember>>
       col.createIndex({ libraryId: 1, userEmail: 1 }, { unique: true, name: 'library_user_unique' }),
       col.createIndex({ libraryId: 1, role: 1 }, { name: 'library_role' }),
       col.createIndex({ inviteToken: 1 }, { unique: true, sparse: true, name: 'invite_token_unique' }),
+      col.createIndex({ 'rollenwechsel.inviteToken': 1 }, { sparse: true, name: 'rollenwechsel_token' }),
     ]);
   } catch {
     // Indizes existieren bereits oder Fehler beim Erstellen (ignorieren)

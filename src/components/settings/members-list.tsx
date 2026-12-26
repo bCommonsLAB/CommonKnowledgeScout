@@ -33,6 +33,8 @@ import { EinwaendeHinweis } from "@/components/einladung/einwaende-hinweis"
 import { useMembersActions } from "@/components/settings/hooks/use-members-actions"
 import { ProzessbegleitungSchalter } from "@/components/settings/prozessbegleitung-schalter"
 
+const ROLLEN_NAMEN = { 'co-creator': 'Co-Creator', contributor: 'Mitwirkender', moderator: 'Moderator' } as const
+
 interface MembersListProps {
   libraryId: string
 }
@@ -119,6 +121,11 @@ export function MembersList({ libraryId }: MembersListProps) {
                         Moderator
                       </Badge>
                     )}
+                    {member.rollenwechsel ? (
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        Neue Rolle angeboten: {ROLLEN_NAMEN[member.rollenwechsel.rolle]}. Bis zur Annahme gilt die bisherige.
+                      </div>
+                    ) : null}
                     {/* BR6: Zusatz an aktiven Co-Creators (Verwaltungsliste des Owners). */}
                     <ProzessbegleitungSchalter
                       libraryId={libraryId}
@@ -149,8 +156,8 @@ export function MembersList({ libraryId }: MembersListProps) {
                     })}
                   </TableCell>
                   <TableCell className="text-right space-x-2">
-                    {/* Erneut senden - nur fuer pending Mitglieder */}
-                    {member.status === 'pending' && (
+                    {/* Erneut senden - nur solange eine Antwort aussteht */}
+                    {(member.status === 'pending' || member.rollenwechsel) && (
                       <Button
                         size="sm"
                         variant="outline"

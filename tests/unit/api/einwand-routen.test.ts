@@ -10,22 +10,24 @@ vi.mock('@/lib/services/mail-dispatch', async () => ({ dispatchMail: (await impo
 
 import { DELETE as zurueckRoute } from '@/app/api/libraries/[id]/invites/[einladungId]/route'
 import { GET as einwandAnsehen, POST as einwandRoute } from '@/app/api/libraries/[id]/invites/[einladungId]/einwand/route'
+import { GET as dabeiRoute } from '@/app/api/libraries/[id]/members/dabei/route'
 import { GET as vorschauRoute, POST as einladenRoute } from '@/app/api/libraries/[id]/invites/route'
 import { POST as gastLink } from '@/app/api/libraries/invites/[token]/accept/route'
 import { POST as mitgliedLink } from '@/app/api/member-invites/[token]/accept/route'
 import { GET as popupLaden, POST as popupAntwort } from '@/app/api/user/accept-pending-invites/route'
 import { canReadLibrary, isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
+import type { Dabei } from '@/types/library-dabei'
 import type { EinladeRolle } from '@/types/library-einladung'
 import { attrappe } from '../db/mongo-attrappe'
 import { als, anfrage, einrichten, empfaenger, ersteAntwort, FREMD, h, idParams, mails, nachEinerStunde, NEU, personenEreignisse } from './einladung.fixtures'
 import { BEGLEITUNG, CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER } from './rollen-routen.fixtures'
 
-async function eingeladen(wer = CO, rolle: EinladeRolle = 'co-creator'): Promise<string> {
+async function eingeladen(wer = CO, rolle: EinladeRolle = 'co-creator', mitMail = true): Promise<string> {
   als(wer)
   const { stand } = await (await vorschauRoute(anfrage(), idParams)).json()
   const res = await einladenRoute(anfrage({ personen: [{ email: NEU, name: 'Ben Neu' }], rolle, stand, nachricht: 'Passt gut' }), idParams)
   expect(await ersteAntwort(res)).toMatchObject({ status: 200, ergebnis: 'eingeladen' })
-  await nachEinerStunde()
+  if (mitMail) await nachEinerStunde()
   h.mail.mockClear()
   const e = einladung()!
   return String(e.einladungId ?? e.id)
@@ -83,6 +85,22 @@ describe('Einwand', () => {
     expect(mails()).toHaveLength(2)
     expect((await wendeEin(OWNER, id, '  ')).status).toBe(400)
     expect((await wendeEin(OWNER, id, 'x'.repeat(1001))).status).toBe(400)
+  })
+})
+
+describe('Einwand schon vor der Mail', () => {
+  it('unter „Wer ist dabei?“ angeboten und möglich, bevor die gesammelte Mail hinausgeht; nicht für die einladende Person', async () => {
+    const id = await eingeladen(CO, 'co-creator', false)
+    const angebot = async (wer: string) => { als(wer); return ((await (await dabeiRoute(anfrage(), idParams)).json()) as Dabei).offen![0].einwandId }
+    expect(await angebot(CO)).toBeUndefined()
+    expect(await angebot(MODERATION)).toBe(id)
+    expect((await wendeEin(MODERATION, id)).status).toBe(200)
+    expect(await angebot(MODERATION)).toBeUndefined()
+    expect((await wendeEin(CO, id)).status).toBe(403)
+    // Die Mail kommt trotzdem; der Einwand bleibt.
+    await nachEinerStunde()
+    expect(empfaenger('library-einladung-info')).toContain(MODERATION)
+    expect(einladung()!.einwaende).toHaveLength(1)
   })
 })
 

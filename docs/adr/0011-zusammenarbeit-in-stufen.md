@@ -151,6 +151,13 @@ Owner-Entscheid; ersetzt „Einladen bleibt bei Owner und Moderation“ (Nachtra
   äußern einen Einwand (nur angemeldet, einmal je Person); er geht an
   einladende Person und Owner, bleibt an der Einladung bzw. Mitgliedschaft
   stehen und sperrt nichts.
+  Möglich ist er, sobald die Einladung unter „Wer ist dabei?“ steht, auch vor der
+  gesammelten Mail; nach der Annahme nur noch für Informierte.
+- **Andere Rolle für ein Mitglied:** Bietet der Owner jemandem, der schon
+  mitarbeitet, eine andere Rolle an, gilt die alte bis zur Annahme weiter. Das
+  Angebot steht im Feld `rollenwechsel` neben Rolle und Status
+  (`library-rollenwechsel.ts`); Ablehnen oder Zurückziehen ändert an der
+  Mitarbeit nichts.
 - **Zurücknehmen:** der Owner alles, die Moderation Gäste, die einladende Person
   ihre eigene Einladung, solange sie offen ist. Rolle ändern, Mitglieder
   entfernen und Prozessbegleitung bleiben, wo sie waren.

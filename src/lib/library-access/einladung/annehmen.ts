@@ -15,6 +15,7 @@ import { invalidateAccessCheckCache } from '@/lib/library-access/access-check-ca
 import { beantworteGastEinladung } from '@/lib/repositories/library-access-repo'
 import { gastEintraege } from '@/lib/repositories/library-einladungen-repo'
 import { acceptMemberByEmail, declineMemberByEmail, getMember } from '@/lib/repositories/library-members-repo'
+import { lehneRolleAb, nimmRolleAn } from '@/lib/repositories/library-rollenwechsel'
 import { meldePersonenEreignis } from '@/lib/urheberschaft/personen-ereignis'
 import type { EinladeRolle } from '@/types/library-einladung'
 import { EinladungFehler } from './fehler'
@@ -29,7 +30,10 @@ export async function nachAnnahme(libraryId: string, email: string, rolle: Einla
 }
 
 async function beantworteMitglied(libraryId: string, email: string, annehmen: boolean): Promise<void> {
-  const geaendert = annehmen ? await acceptMemberByEmail(libraryId, email) : await declineMemberByEmail(libraryId, email)
+  const vorher = await getMember(libraryId, email)
+  const geaendert = vorher?.rollenwechsel
+    ? await (annehmen ? nimmRolleAn : lehneRolleAb)(vorher)
+    : await (annehmen ? acceptMemberByEmail : declineMemberByEmail)(libraryId, email)
   const mitglied = await getMember(libraryId, email)
   if (geaendert) {
     if (annehmen && mitglied && mitglied.role !== 'owner') await nachAnnahme(libraryId, email, mitglied.role)
@@ -37,6 +41,7 @@ async function beantworteMitglied(libraryId: string, email: string, annehmen: bo
   }
   const status = mitglied ? mitglied.status ?? 'active' : null
   if (status === (annehmen ? 'active' : 'declined')) return
+  if (!annehmen && mitglied?.rollenwechselAbgelehntAm) return
   if (status === 'active') throw new EinladungFehler('Sie haben diese Einladung schon angenommen.', 409)
   throw new EinladungFehler(NICHT_MEHR, 404)
 }

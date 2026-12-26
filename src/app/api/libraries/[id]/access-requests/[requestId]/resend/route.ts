@@ -15,7 +15,7 @@ import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 import { LibraryService } from '@/lib/services/library-service';
 import { mailPersonAus } from '@/lib/library-access/einladung/einwand';
 import { sendeEinladung } from '@/lib/library-access/einladung/mails';
-import { erneuereToken } from '@/lib/repositories/library-einladungen-repo';
+import { erneuereToken } from '@/lib/repositories/library-einladung-token';
 import { normalizeEmail } from '@/lib/auth/user-email';
 
 /**

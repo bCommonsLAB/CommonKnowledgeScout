@@ -8,8 +8,10 @@ import 'server-only'
 import crypto from 'crypto'
 import { normalizeEmail } from '@/lib/auth/user-email'
 import { verlangeClerkNamen } from '@/lib/library-access/mitglieder-fuer-begleitung'
-import { ERNEUT_SENDEN_NACH_MS, gastEintraege, legeGastEinladungAn, legeMitgliedEinladungAn, neueEinladungsId } from '@/lib/repositories/library-einladungen-repo'
+import { ERNEUT_SENDEN_NACH_MS } from '@/lib/repositories/library-einladung-token'
+import { gastEintraege, legeGastEinladungAn, legeMitgliedEinladungAn, neueEinladungsId } from '@/lib/repositories/library-einladungen-repo'
 import { getMember } from '@/lib/repositories/library-members-repo'
+import { bieteRolleAn } from '@/lib/repositories/library-rollenwechsel'
 import { mailGesendetSeit } from '@/lib/repositories/mail-log-repo'
 import { LibraryService } from '@/lib/services/library-service'
 import { meldePersonenEreignis } from '@/lib/urheberschaft/personen-ereignis'
@@ -82,12 +84,13 @@ async function pruefeBestand(libraryId: string, email: string, rolle: EinladeRol
     throw new EinladungFehler('Diese Person ist schon eingeladen, die Einladung ist noch offen.', 409, undefined, 'schonEingeladen')
   }
   if (status === 'active' && (recht.als !== 'owner' || rolle === 'reader' || rolle === mitglied?.role)) throw new EinladungFehler('Diese Person ist schon dabei.', 409, undefined, 'schonDabei')
+  if (mitglied?.rollenwechsel) throw new EinladungFehler('Dieser Person ist schon eine neue Rolle angeboten. Sie hat noch nicht geantwortet.', 409, undefined, 'schonEingeladen')
   if (rolle === 'reader') {
     if (gast.some((g) => g.status === 'approved')) throw new EinladungFehler('Diese Person ist schon als Gast dabei.', 409, undefined, 'schonDabei')
     if (gast.some((g) => g.status === 'pending')) throw new EinladungFehler('Diese Person hat selbst um Zugang gebeten. Bitte unter „Zugriffsanfragen“ entscheiden.', 409)
   }
   const abgelehnt = [
-    status === 'declined' ? mitglied?.declinedAt : undefined,
+    status === 'declined' ? mitglied?.declinedAt : mitglied?.rollenwechselAbgelehntAm,
     ...gast.filter((g) => g.source === 'moderatorInvite' && g.status === 'rejected').map((g) => g.reviewedAt),
   ].some((zeit) => zeit !== undefined && jetzt - new Date(zeit).getTime() < NACH_ABLEHNUNG_MS)
   if (abgelehnt) throw new EinladungFehler('Diese Person hat die Einladung gerade abgelehnt. Bitte frühestens morgen neu einladen.', 429)
@@ -123,7 +126,10 @@ async function ladeEineEin(r: Rahmen, person: PersonEingabe): Promise<{ mailVers
   const neu = { id, libraryId, email, von: einladend.email, inviteToken, angaben }
   // Zuerst vormerken: Gelingt das nicht, gibt es auch keine Einladung, von der niemand erfaehrt.
   await merkeEinladungsInfo(libraryId, id, kreis.personen.map((p) => p.email), jetzt)
-  const satz = rolle === 'reader' ? await legeGastEinladungAn(neu, jetzt) : await legeMitgliedEinladungAn(neu, rolle, mitglied, jetzt)
+  // Wer schon mitarbeitet, behaelt die alte Rolle, bis die neue angenommen ist.
+  const satz = rolle === 'reader' ? await legeGastEinladungAn(neu, jetzt)
+    : mitglied && (mitglied.status ?? 'active') === 'active' ? await bieteRolleAn(neu, rolle, mitglied, jetzt)
+    : await legeMitgliedEinladungAn(neu, rolle, mitglied, jetzt)
   if (!satz) throw new EinladungFehler('Diese Person wurde gerade schon eingeladen.', 409, undefined, 'schonEingeladen')
   const mailVersendet = await sendeEinladung({ libraryId, libraryName: r.libraryName, einladend, eingeladen: { email, name }, rolle, nachricht }, inviteToken)
   await meldePersonenEreignis(libraryId, einladend.email, { aktion: 'eingeladen', email, rolle, ...(name ? { name } : {}) })
@@ -168,5 +174,7 @@ export async function ladeEin(args: { libraryId: string; einladend: MailPerson; 
       }
     }
   }
-  return { personen, werdenInformiert: personen.some((p) => p.ergebnis === 'eingeladen') ? kreis.personen.length : 0 }
+  const eingeladen = personen.filter((p) => p.ergebnis === 'eingeladen').map((p) => p.email)
+  // Ueber die eigene neue Rolle wird niemand zusaetzlich informiert.
+  return { personen, werdenInformiert: kreis.personen.filter((k) => eingeladen.some((email) => email !== k.email)).length }
 }

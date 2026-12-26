@@ -3,6 +3,7 @@
 /** Inhalt von „Wer ist dabei?“: Personen, darunter offene Einladungen (nur fuer Einladende). */
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
 import { Button } from '@ks/ui'
 import { useTranslation } from '@ks/i18n/react'
@@ -53,6 +54,11 @@ export function DabeiListe({ libraryId, dabei, onGeaendert }: Props) {
           </div>
           {adresse && p.name ? <div className="break-all text-xs text-muted-foreground">{adresse}</div> : null}
           <EinwaendeHinweis einwaende={p.einwaende} />
+          {offen && p.einwandId ? (
+            <Link className="text-xs underline underline-offset-2" href={`/einladung/einwand?library=${encodeURIComponent(libraryId)}&einladung=${encodeURIComponent(p.einwandId)}`}>
+              {t('einladung.einwand.titel')}
+            </Link>
+          ) : null}
         </div>
         {id ? (
           <ConfirmActionDialog

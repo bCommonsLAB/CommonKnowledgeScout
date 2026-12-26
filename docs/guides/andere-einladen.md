@@ -29,7 +29,7 @@ Einladungen selbst gehen sofort hinaus. Ahnst du einen Konflikt, sprich vorher m
 
 ## 4. Wenn jemand einen Einwand hat
 
-Informierte können über den Knopf bei der Person in ihrer Mail einen Einwand äußern. Du und der
+Informierte können unter „Wer ist dabei?“ oder über den Knopf in ihrer Mail einen Einwand äußern. Du und der
 Owner bekommen ihn, und er steht unter „Wer ist dabei?“ bei der Person. Er sperrt
 nichts: Redet miteinander.
 
@@ -42,4 +42,6 @@ nichts: Redet miteinander.
   Anwendung einen Hinweis. Beides führt zum selben Ergebnis.
 - Wer schon dabei oder schon eingeladen ist, wird nicht noch einmal
   angeschrieben. Nach einer Ablehnung geht es frühestens am nächsten Tag.
+- Bietet der Owner jemandem, der schon dabei ist, eine andere Rolle an, arbeitet
+  die Person bis zur Annahme wie bisher weiter.
 - Moderation, Mitwirkende und Prozessbegleitung ernennt der Owner.

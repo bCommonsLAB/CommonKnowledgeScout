@@ -20,6 +20,7 @@ import { beantworteEinladung } from '@/lib/library-access/einladung/annehmen';
 import { EinladungFehler } from '@/lib/library-access/einladung/fehler';
 import { clerkNamen } from '@/lib/library-access/mitglieder-fuer-begleitung';
 import { getPendingMembersByEmail } from '@/lib/repositories/library-members-repo';
+import { alsOffeneEinladung, angeboteAn } from '@/lib/repositories/library-rollenwechsel';
 import { LibraryService } from '@/lib/services/library-service';
 
 /** Einheitliches Format für ausstehende Einladungen (Client-seitig) */
@@ -57,7 +58,8 @@ export async function GET() {
     const invites: PendingInvite[] = [];
 
     // Member-Einladungen (Co-Creator / Moderator)
-    const pendingMembers = await getPendingMembersByEmail(userEmail);
+    const angebote = (await angeboteAn(userEmail)).flatMap((m) => alsOffeneEinladung(m) ?? []);
+    const pendingMembers = [...(await getPendingMembersByEmail(userEmail)), ...angebote];
     // Aeltere Mehrfach-Einladungen derselben Library: eine Zeile genuegt, beantwortet werden alle.
     const pendingAccess = (await getPendingInvitesByEmail(userEmail))
       .filter((a, i, alle) => alle.findIndex((b) => b.libraryId === a.libraryId) === i);

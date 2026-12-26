@@ -15,7 +15,8 @@ import { getMember, removeMember, listMembers } from '@/lib/repositories/library
 import { LibraryService } from '@/lib/services/library-service';
 import { mailPersonAus } from '@/lib/library-access/einladung/einwand';
 import { sendeEinladung } from '@/lib/library-access/einladung/mails';
-import { erneuereToken } from '@/lib/repositories/library-einladungen-repo';
+import { erneuereToken } from '@/lib/repositories/library-einladung-token';
+import { alsOffeneEinladung } from '@/lib/repositories/library-rollenwechsel';
 import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
 import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung';
 import { mitgliederFuerBegleitung } from '@/lib/library-access/mitglieder-fuer-begleitung';
@@ -68,7 +69,7 @@ export async function GET(
     const members = await listMembers(libraryId);
 
     // Einladungs-Token sind Zugangsgeheimnisse und gehen nie an den Client.
-    if (ownerCheck) return NextResponse.json({ members: members.map((m) => ({ ...m, inviteToken: undefined })), verwaltung: 'voll' });
+    if (ownerCheck) return NextResponse.json({ members: members.map((m) => ({ ...m, inviteToken: undefined, ...(m.rollenwechsel ? { rollenwechsel: { ...m.rollenwechsel, inviteToken: undefined } } : {}) })), verwaltung: 'voll' });
     return NextResponse.json({ members: await mitgliederFuerBegleitung(members), verwaltung: 'nur-prozessbegleitung' });
   } catch (error) {
     console.error('[API] Fehler beim Laden der Mitglieder:', error);
@@ -130,7 +131,9 @@ export async function PUT(
       );
     }
 
-    const member = await getMember(libraryId, memberEmail);
+    const mitglied = await getMember(libraryId, memberEmail);
+    const angebot = mitglied && alsOffeneEinladung(mitglied);
+    const member = angebot ?? mitglied;
     if (!member || member.status !== 'pending' || member.role === 'owner') {
       return NextResponse.json(
         { error: 'Keine ausstehende Einladung fuer diese E-Mail-Adresse gefunden.' },
@@ -138,7 +141,7 @@ export async function PUT(
       );
     }
     if (!library) throw new Error(`Library ${libraryId} nicht gefunden`);
-    const newToken = await erneuereToken({ art: 'mitglied', libraryId, userEmail: member.userEmail });
+    const newToken = await erneuereToken({ art: angebot ? 'wechsel' : 'mitglied', libraryId, userEmail: member.userEmail });
     if (!newToken) {
       return NextResponse.json({ error: 'Die Einladung ging gerade erst hinaus. Bitte in zehn Minuten noch einmal versuchen.' }, { status: 429 });
     }

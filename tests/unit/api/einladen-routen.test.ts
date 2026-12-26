@@ -156,7 +156,8 @@ describe('Keine Mailflut', () => {
     expect((await ersteAntwort(await lade(CO, 'co-creator', { email: MITWIRKEND }))).ergebnis).toBe('schonDabei')
     expect(mitglied(MITWIRKEND)[0]).toMatchObject({ role: 'contributor', status: 'active' })
     expect((await lade(OWNER, 'co-creator', { email: MITWIRKEND })).status).toBe(200)
-    expect(mitglied(MITWIRKEND)[0]).toMatchObject({ role: 'co-creator', status: 'pending' })
+    // Bis zur Annahme arbeitet die Person in der alten Rolle weiter.
+    expect(mitglied(MITWIRKEND)[0]).toMatchObject({ role: 'contributor', status: 'active', rollenwechsel: { rolle: 'co-creator', von: OWNER } })
   })
 
   it('erneut senden erst nach zehn Minuten', async () => {

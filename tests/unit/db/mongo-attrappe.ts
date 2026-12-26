@@ -130,7 +130,10 @@ export class AttrappenSammlung {
         if (op === '$set' && feld.includes('.')) setzePfad(neu, feld, wert, filter, passt)
         else if (op === '$set' || (op === '$setOnInsert' && eingefuegt)) neu[feld] = structuredClone(wert)
         else if (op === '$unset' && !feld.includes('.')) delete neu[feld]
-        else if (op === '$push') neu[feld] = [...((neu[feld] as unknown[]) ?? []), ...(wert !== null && typeof wert === 'object' && '$each' in wert ? structuredClone(wert.$each as unknown[]) : [structuredClone(wert)])]
+        else if (op === '$push' && feld.includes('.')) {
+          const alt = feld.split('.').reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], neu)
+          setzePfad(neu, feld, [...((alt as unknown[]) ?? []), structuredClone(wert)], filter, passt)
+        } else if (op === '$push') neu[feld] = [...((neu[feld] as unknown[]) ?? []), ...(wert !== null && typeof wert === 'object' && '$each' in wert ? structuredClone(wert.$each as unknown[]) : [structuredClone(wert)])]
         else if (op !== '$setOnInsert') throw new Error(`Attrappe kennt das Update ${op} nicht`)
       }
     }

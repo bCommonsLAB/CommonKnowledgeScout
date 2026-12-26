@@ -1,7 +1,8 @@
 /**
  * Einwand gegen eine Einladung (Owner 26.12.2026): eine kurze Begruendung an die
  * einladende Person und den Owner. Er sperrt nichts von selbst. Aeussern kann
- * ihn nur, wer informiert wurde und noch zum Kreis gehoert, und nur einmal.
+ * ihn nur, wer zum Kreis gehoert, und nur einmal: sobald die Einladung unter „Wer
+ * ist dabei?“ steht, nach der Annahme nur noch, wer informiert wurde.
  */
 
 import 'server-only'
@@ -21,7 +22,9 @@ async function ladeFuerEinwand(libraryId: string, einladungId: string, email: st
   await verlangeEinladeRecht(libraryId, email)
   const satz = await findeEinladung(libraryId, einladungId)
   if (!satz || satz.status === 'beendet') throw new EinladungFehler(NICHT_MEHR, 404)
-  if (!(satz.informiert ?? []).some((i) => i.email === normalizeEmail(email))) {
+  const ich = normalizeEmail(email)
+  if (satz.eingeladenVon === ich || satz.email === ich) throw new EinladungFehler('Gegen die eigene Einladung gibt es keinen Einwand.', 403)
+  if (satz.status !== 'offen' && !(satz.informiert ?? []).some((i) => i.email === ich)) {
     throw new EinladungFehler('Einen Einwand äußern kann nur, wer über diese Einladung informiert wurde.', 403)
   }
   const library = await LibraryService.getInstance().getLibraryById(libraryId)

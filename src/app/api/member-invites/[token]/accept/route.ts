@@ -14,6 +14,7 @@ import { auth, currentUser } from '@/lib/auth/server';
 import { getMemberByInviteToken, acceptMemberInvite } from '@/lib/repositories/library-members-repo';
 import { LibraryService } from '@/lib/services/library-service';
 import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
+import { alsOffeneEinladung, mitgliedMitAngebot, nimmRolleAn } from '@/lib/repositories/library-rollenwechsel';
 import { nachAnnahme } from '@/lib/library-access/einladung/annehmen';
 
 /**
@@ -46,7 +47,9 @@ export async function POST(
     }
 
     // Mitglied ueber Token finden
-    const member = await getMemberByInviteToken(token);
+    // Eine neue Rolle fuer jemanden, der schon mitarbeitet, steht als Angebot am Mitglied.
+    const mitAngebot = await mitgliedMitAngebot(token);
+    const member = mitAngebot ? alsOffeneEinladung(mitAngebot) : await getMemberByInviteToken(token);
     if (!member) {
       return NextResponse.json(
         { error: 'Einladung nicht gefunden oder bereits verwendet' },
@@ -71,7 +74,7 @@ export async function POST(
     // Einladung annehmen (status -> active). Schon aktiv (Link zweimal geoeffnet
     // oder im Popup angenommen) ist kein Fehler.
     if (member.status !== 'active') {
-      if (await acceptMemberInvite(token, userEmail)) {
+      if (await (mitAngebot ? nimmRolleAn(mitAngebot) : acceptMemberInvite(token, userEmail))) {
         if (member.role !== 'owner') await nachAnnahme(member.libraryId, userEmail, member.role);
       } else if ((await getMemberByInviteToken(token))?.status !== 'active') {
         return NextResponse.json(

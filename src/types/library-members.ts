@@ -8,7 +8,7 @@
  * @module library-members
  */
 
-import type { EinladungsAngaben } from './library-einladung';
+import type { EinladeRolle, EinladungsAngaben } from './library-einladung';
 
 /**
  * Library member role
@@ -24,6 +24,17 @@ export type LibraryRole = 'owner' | 'moderator' | 'co-creator' | 'contributor';
 
 /** Einladungsstatus eines Mitglieds */
 export type MemberStatus = 'pending' | 'active' | 'declined';
+
+/** Angebotene neue Rolle; die bisherige gilt bis zur Annahme weiter (26.12.2026). */
+export interface Rollenwechsel extends EinladungsAngaben {
+  /** Kennung dieser Einladung, wird bei Annahme zu `einladungId`. */
+  id: string;
+  rolle: Exclude<EinladeRolle, 'reader'>;
+  /** Nie an den Client. */
+  inviteToken: string;
+  von: string;
+  am: Date;
+}
 
 /**
  * Library member document
@@ -47,6 +58,9 @@ export interface LibraryMember extends EinladungsAngaben {
   inviteToken?: string;
   /** Kennung dieser Einladung fuer Einwand und Zurueckziehen; eine neue Einladung bekommt eine neue. */
   einladungId?: string;
+  /** Offenes Angebot einer anderen Rolle; siehe `library-rollenwechsel.ts`. */
+  rollenwechsel?: Rollenwechsel;
+  rollenwechselAbgelehntAm?: Date;
   /** Zeitpunkt der Ablehnung durch die eingeladene Person. */
   declinedAt?: Date;
   /** Zeitpunkt der Annahme der Einladung */

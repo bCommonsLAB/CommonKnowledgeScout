@@ -15,12 +15,14 @@ import type { Filter } from 'mongodb'
 import { buildCaseInsensitiveEmailRegex, normalizeEmail } from '@/lib/auth/user-email'
 import { getAccessRequestsCollection } from '@/lib/repositories/library-access-repo'
 import { getMembersCollection } from '@/lib/repositories/library-members-repo'
+import { alsOffeneEinladung } from '@/lib/repositories/library-rollenwechsel'
 import type { LibraryAccessRequest } from '@/types/library-access'
 import type { EinladeRolle, EinladungsAngaben, Einwand, InformiertePerson } from '@/types/library-einladung'
 import type { LibraryMember } from '@/types/library-members'
 
 export interface EinladungsSatz extends EinladungsAngaben {
-  art: 'mitglied' | 'gast'
+  /** `wechsel`: neue Rolle fuer jemanden, der schon mitarbeitet. */
+  art: 'mitglied' | 'gast' | 'wechsel'
   id: string
   libraryId: string
   email: string
@@ -55,6 +57,13 @@ export function satzAusMitglied(m: LibraryMember): EinladungsSatz | null {
   }
 }
 
+/** Offenes Angebot einer neuen Rolle; `null` ohne Angebot. */
+export function satzAusWechsel(m: LibraryMember): EinladungsSatz | null {
+  const angebot = alsOffeneEinladung(m)
+  const satz = angebot && satzAusMitglied(angebot)
+  return satz && { ...satz, art: 'wechsel' }
+}
+
 export function satzAusGast(a: LibraryAccessRequest): EinladungsSatz | null {
   if (a.source !== 'moderatorInvite' || !a.invitedBy) return null
   return {
@@ -74,8 +83,8 @@ export const neueEinladungsId = (rolle: EinladeRolle, libraryId: string, email: 
   rolle === 'reader' ? neueId('einladung', libraryId, normalizeEmail(email), vorigerGast) : crypto.randomUUID()
 
 /**
- * Legt eine Mitglieds-Einladung an oder ersetzt `bisher` (abgelehnt, oder der
- * Owner gibt eine andere Rolle). `null`: Jemand war schneller.
+ * Legt eine Mitglieds-Einladung an oder ersetzt `bisher` (abgelehnt). Wer schon
+ * mitarbeitet, bekommt ein Angebot (`bieteRolleAn`). `null`: Jemand war schneller.
  */
 export async function legeMitgliedEinladungAn(
   neu: NeueEinladung, rolle: Exclude<EinladeRolle, 'reader'>, bisher: LibraryMember | null, jetzt: Date = new Date(),
@@ -128,30 +137,47 @@ export async function legeGastEinladungAn(neu: NeueEinladung, jetzt: Date = new 
 export async function findeEinladung(libraryId: string, id: string): Promise<EinladungsSatz | null> {
   const mitglied = await (await getMembersCollection()).findOne({ libraryId, einladungId: id })
   if (mitglied) return satzAusMitglied(mitglied)
+  const wechsel = await (await getMembersCollection()).findOne({ libraryId, 'rollenwechsel.id': id } as Filter<LibraryMember>)
+  if (wechsel) return satzAusWechsel(wechsel)
   const gast = await (await getAccessRequestsCollection()).findOne({ libraryId, id })
   return gast ? satzAusGast(gast) : null
 }
 
+/**
+ * Aendert die Einladung dort, wo sie gerade steht: Ein Angebot kann zwischen Lesen
+ * und Schreiben angenommen sein, dann steht es an der Mitgliedschaft selbst.
+ */
+async function aendere(satz: EinladungsSatz, wie: (vor: string) => { nur?: object; tue: object }): Promise<boolean> {
+  const { libraryId, id } = satz
+  const direkt = wie('')
+  if (satz.art === 'gast') {
+    return (await (await getAccessRequestsCollection()).updateOne({ libraryId, id, ...direkt.nur }, direkt.tue)).modifiedCount === 1
+  }
+  const col = await getMembersCollection()
+  if (satz.art === 'wechsel') {
+    const angebot = wie('rollenwechsel.')
+    const res = await col.updateOne({ libraryId, 'rollenwechsel.id': id, ...angebot.nur } as Filter<LibraryMember>, angebot.tue)
+    if (res.matchedCount === 1) return res.modifiedCount === 1
+  }
+  return (await col.updateOne({ libraryId, einladungId: id, ...direkt.nur }, direkt.tue)).modifiedCount === 1
+}
+
 /** Haelt fest, bei wem der Mailversand geklappt hat. */
 export async function vermerkeInformiert(satz: EinladungsSatz, informiert: InformiertePerson[]): Promise<void> {
-  const { libraryId, id } = satz
-  if (satz.art === 'mitglied') await (await getMembersCollection()).updateOne({ libraryId, einladungId: id }, { $set: { informiert } })
-  else await (await getAccessRequestsCollection()).updateOne({ libraryId, id }, { $set: { informiert } })
+  await aendere(satz, (vor) => ({ tue: { $set: { [`${vor}informiert`]: informiert } } }))
 }
 
 /** `false`: Die Person hat ihren Einwand schon geaeussert oder die Einladung gibt es nicht mehr. */
-export async function fuegeEinwandHinzu(satz: EinladungsSatz, einwand: Einwand): Promise<boolean> {
-  const { libraryId, id } = satz
-  const einmal = { 'einwaende.von': { $ne: einwand.von } }
-  const res = satz.art === 'mitglied'
-    ? await (await getMembersCollection()).updateOne({ libraryId, einladungId: id, ...einmal } as Filter<LibraryMember>, { $push: { einwaende: einwand } })
-    : await (await getAccessRequestsCollection()).updateOne({ libraryId, id, ...einmal } as Filter<LibraryAccessRequest>, { $push: { einwaende: einwand } })
-  return res.modifiedCount === 1
-}
+export const fuegeEinwandHinzu = (satz: EinladungsSatz, einwand: Einwand): Promise<boolean> =>
+  aendere(satz, (vor) => ({ nur: { [`${vor}einwaende.von`]: { $ne: einwand.von } }, tue: { $push: { [`${vor}einwaende`]: einwand } } }))
 
-/** Loescht die Einladung bzw. Mitgliedschaft genau in dem Stand, der gelesen wurde. */
+/** Loescht die Einladung bzw. Mitgliedschaft genau in dem Stand, der gelesen wurde; bei `wechsel` nur das Angebot. */
 export async function loescheEinladung(satz: EinladungsSatz): Promise<boolean> {
   const { libraryId, id } = satz
+  if (satz.art === 'wechsel') {
+    const res = await (await getMembersCollection()).updateOne({ libraryId, 'rollenwechsel.id': id } as Filter<LibraryMember>, { $unset: { rollenwechsel: '' } })
+    return res.modifiedCount === 1
+  }
   const res = satz.art === 'mitglied'
     ? await (await getMembersCollection()).deleteOne({
         libraryId, einladungId: id, status: satz.status === 'offen' ? 'pending' : satz.status === 'aktiv' ? 'active' : 'declined',
@@ -160,23 +186,4 @@ export async function loescheEinladung(satz: EinladungsSatz): Promise<boolean> {
         libraryId, id, status: satz.status === 'offen' ? 'pending' : satz.status === 'aktiv' ? 'approved' : 'rejected',
       })
   return res.deletedCount === 1
-}
-
-/** So lange nach dem letzten Versand geht dieselbe Einladung nicht noch einmal hinaus. */
-export const ERNEUT_SENDEN_NACH_MS = 10 * 60_000
-
-/** Neuer Token fuers erneute Senden; `null`: gerade erst gesendet oder nicht mehr offen. */
-export async function erneuereToken(
-  ziel: { art: 'mitglied'; libraryId: string; userEmail: string } | { art: 'gast'; libraryId: string; id: string }, jetzt: Date = new Date(),
-): Promise<string | null> {
-  const inviteToken = crypto.randomBytes(32).toString('base64url')
-  const frei = {
-    libraryId: ziel.libraryId, status: 'pending',
-    $or: [{ zuletztGesendet: { $exists: false } }, { zuletztGesendet: { $lt: new Date(jetzt.getTime() - ERNEUT_SENDEN_NACH_MS) } }],
-  }
-  const setzen = { $set: { inviteToken, zuletztGesendet: jetzt } }
-  const res = ziel.art === 'mitglied'
-    ? await (await getMembersCollection()).updateOne({ ...frei, userEmail: ziel.userEmail } as Filter<LibraryMember>, setzen)
-    : await (await getAccessRequestsCollection()).updateOne({ ...frei, id: ziel.id } as Filter<LibraryAccessRequest>, setzen)
-  return res.modifiedCount === 1 ? inviteToken : null
 }
