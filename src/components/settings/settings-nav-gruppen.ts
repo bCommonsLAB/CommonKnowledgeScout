@@ -124,6 +124,17 @@ export const moderatorGroup: SidebarNavGroup = {
   ],
 }
 
+/** 25.12.2026: Was Co-Creators an der Tuer des Raums tun — ohne die uebrigen Owner-Einstellungen. */
+export const mitgestaltenGroup: SidebarNavGroup = {
+  id: "mitgestalten",
+  title: "Mitgestalten",
+  description: "Die Website freigeben und entscheiden, wer hereinkommt.",
+  items: [
+    { title: "Website freigeben", href: "/settings/website" },
+    { title: "Zugriffsanfragen", href: "/settings/public/access-requests" },
+  ],
+}
+
 /**
  * Vorhaben 5, BR6: Seiten fuer die Prozessbegleitung (Co-Creator mit Zusatz,
  * Rolle vom Server: `accessRole` + `prozessbegleitung` aus GET /api/libraries).
@@ -143,6 +154,7 @@ export const begleitungGroup: SidebarNavGroup = {
     { title: "Fragen & Antworten", href: "/settings/story/fragen" },
     // Owner-Entscheid 21.12.2026: nur der Schalter „begleitet das Gespräch“, keine Verwaltung.
     { title: "Personen", href: "/settings/public/members" },
+    ...mitgestaltenGroup.items,
     {
       title: "Erweitert",
       href: "/settings/advanced/suche-ki",

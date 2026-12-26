@@ -24,6 +24,7 @@ import { FASSUNGEN_SCHEMA } from '@/lib/services/public-publishing-fassungen'
 import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary } from './tool-shared'
 import { libraryDateiNachSpeichern } from '@/lib/library/library-datei-nachziehen'
+import { pruefeFreigabeEingabe, setzeWebsiteFreigabe } from '@/lib/library-access/website-freigabe'
 import { linkSichtText, linkSichtWirkung } from '@/lib/website/link-sicht'
 
 const TEXT = z.string().max(2000)
@@ -131,7 +132,9 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
         'sonst den Grundtext. Gelesen werden sie als localized der jeweiligen Gruppe. ' +
         'Ein Besucher-Passwort setzt oder entfernt nur das Formular Einstellungen → Veroeffentlichung, nie die Bruecke; ' +
         'solange es an ist, werden showOnHomepage: true und requiresAuth: true abgewiesen. ' +
-        'Nur Owner; kein API-Schluessel ueber die Bruecke. Nur nach Bestaetigung durch den Menschen.',
+        'Der Owner setzt alles; Co-Creators setzen siteEnabled, siteLinkVisible und slugName, solange er leer ist — jedes andere Feld wird ' +
+        'abgelehnt und nichts gespeichert. Wird die Website dadurch fuer Fremde sichtbar, bekommt der Owner eine Mail. ' +
+        'Kein API-Schluessel ueber die Bruecke. Nur nach Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
         isPublic: z.boolean().optional(),
@@ -170,7 +173,14 @@ export function registerWebsiteVeroeffentlichungTools(server: McpServer): void {
             const userEmail = mcpUserEmail()
             const service = LibraryService.getInstance()
             if (!(await service.isOwner(userEmail, libraryId))) {
-              throw new Error('Nur Owner koennen Veroeffentlichungs-Einstellungen aendern')
+              // Teil B (25.12.2026): Co-Creators geben die Website frei, mehr nicht — die Pruefung je Feld macht der Dienst.
+              const genannt = Object.fromEntries(Object.entries(eingabe).filter(([, wert]) => wert !== undefined))
+              const frei = await setzeWebsiteFreigabe({ userEmail, libraryId, eingabe: pruefeFreigabeEingabe(genannt) })
+              return jsonResult({
+                geaendert: frei.geaendert, libraryDatei: frei.libraryDatei,
+                veroeffentlichung: veroeffentlichungSicht(frei.publicPublishing),
+                hinweis: frei.geaendert.length === 0 ? 'Nichts geaendert' : `${frei.stand.wirkung} Wird etwas fuer Fremde sichtbar, bekommt der Owner eine Mail.`,
+              })
             }
             const library = await requireLibrary(userEmail, libraryId)
             const alt = library.config?.publicPublishing

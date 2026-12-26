@@ -4,7 +4,8 @@
  * Schalter „Website über den Link sichtbar" (Welle BR8, Owner-Entscheid
  * 21.12.2026) im Formular „Öffentlich". Nur bei NICHT oeffentlicher Library
  * mit eingeschalteter Website sinnvoll — das Formular zeigt ihn nur dann.
- * Gastgeben: Die Einstellungsseite und die Route sind Owner-Sache.
+ * Dieses Formular gehoert dem Owner; Co-Creators haben denselben Schalter unter
+ * „Website freigeben“ (`website-freigabe-form.tsx`, 25.12.2026).
  */
 
 import * as React from "react"

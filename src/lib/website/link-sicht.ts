@@ -40,6 +40,16 @@ export function websiteUeberLinkSichtbar(pub: LinkSichtEinstellungen | undefined
   return linkSichtWirkung(pub) === 'wirksam'
 }
 
+/**
+ * Koennen Fremde diese Website ueberhaupt lesen? Ueber den Link oder als
+ * oeffentliche Library mit Website — nicht hinter Passwort oder Anmeldepflicht.
+ */
+export function websiteFuerFremdeOffen(pub: (LinkSichtEinstellungen & { slugName?: string; requiresAuth?: boolean }) | undefined): boolean {
+  if (!pub?.slugName?.trim() || pub.siteEnabled !== true) return false
+  if (pub.isPublic === true) return pub.requiresAuth !== true && pub.passwordProtected !== true
+  return websiteUeberLinkSichtbar(pub)
+}
+
 /** Der einzige Dokumenttyp, den die Link-Sicht ausliefert. */
 export const LINK_SICHT_TYP = 'website'
 

@@ -130,7 +130,7 @@ export class AttrappenSammlung {
         if (op === '$set' && feld.includes('.')) setzePfad(neu, feld, wert, filter, passt)
         else if (op === '$set' || (op === '$setOnInsert' && eingefuegt)) neu[feld] = structuredClone(wert)
         else if (op === '$unset' && !feld.includes('.')) delete neu[feld]
-        else if (op === '$push') neu[feld] = [...((neu[feld] as unknown[]) ?? []), structuredClone(wert)]
+        else if (op === '$push') neu[feld] = [...((neu[feld] as unknown[]) ?? []), ...(wert !== null && typeof wert === 'object' && '$each' in wert ? structuredClone(wert.$each as unknown[]) : [structuredClone(wert)])]
         else if (op !== '$setOnInsert') throw new Error(`Attrappe kennt das Update ${op} nicht`)
       }
     }
@@ -155,6 +155,10 @@ export class AttrappenSammlung {
     if (index < 0) return null
     this.docs[index] = this.anwenden(this.docs[index], update, false)
     return structuredClone(this.docs[index])
+  }
+  async findOneAndDelete(filter: Filter) {
+    const index = this.docs.findIndex((d) => passt(d, filter))
+    return index < 0 ? null : this.docs.splice(index, 1)[0]
   }
   async bulkWrite(schritte: Array<{ updateOne: { filter: Filter; update: Doc } }>) {
     let matchedCount = 0

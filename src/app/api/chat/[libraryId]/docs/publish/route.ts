@@ -19,6 +19,7 @@
  */
 
 import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
+import { meldeSeitenAenderung } from '@/lib/website/website-meldung'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
@@ -129,6 +130,7 @@ export async function POST(
       return NextResponse.json({ error: 'Update fehlgeschlagen' }, { status: 500 })
     }
     await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'app' }, status === 'published' ? 'veroeffentlicht' : 'zurueckgezogen', { id: fileId, name: sourceName })
+    await meldeSeitenAenderung({ library: ctx.library, akteur: userEmail, name: sourceName ?? fileId, vorher: docMetaJson, nachher: { ...docMetaJson, publication: { status } } })
 
     // 7) Optional: External Jobs enqueuen.
     let enqueued: Record<string, string> = {}

@@ -9,6 +9,7 @@
  * @module doc-translations
  */
 
+import { meldeSeitenAenderung } from '@/lib/website/website-meldung'
 import { SUPPORTED_LOCALES } from '@ks/i18n'
 import type { Library } from '@/types/library'
 import { getMetaByFileId, setDocTranslationForLocale } from '@/lib/repositories/vector-repo'
@@ -114,6 +115,11 @@ export async function mutateDocTranslation(args: {
   for (const [path, hash] of Object.entries(mutation.sourceSet)) patch.set[`translationSource.${args.locale}.${path}`] = hash
   const written = await patchDocMetaJson(doc.ort, args.fileId, patch)
   if (!written) throw new Error('Galerie-Eintrag konnte nicht geschrieben werden')
+  // Teil B (25.12.2026): Auch eine korrigierte Uebersetzung lesen Fremde.
+  const nachher = (await loadDoc(args.library, args.fileId))?.docMetaJson
+  if (nachher) {
+    await meldeSeitenAenderung({ library: args.library, akteur: args.userEmail, name: doc.title ?? args.fileId, vorher: doc.docMetaJson, nachher, sprache: args.locale })
+  }
   // ADR 0015: Korrekturen sind Menschenarbeit — sie gehoeren in uebersetzungen.json. Wirft nicht; Abstand zeigt verzeichnis_pruefen.
   await zieheVerzeichnisNach({ library: args.library, userEmail: args.userEmail, fileIds: [args.fileId], anlass: 'uebersetzt' })
 }

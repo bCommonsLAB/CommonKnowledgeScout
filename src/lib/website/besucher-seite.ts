@@ -104,3 +104,20 @@ export function seiteFuerFremde(docMetaJson: Felder, wirRaum: boolean, wo: strin
     ...(docMetaJson.translations ? { translations: uebersetzungen(docMetaJson, original, erlaubt, wirRaum, wo) } : {}),
   }
 }
+
+/**
+ * Alles, was Fremde von der Seite sehen, als Vergleichswert: Aendert er sich,
+ * hat sich der oeffentliche Teil geaendert. Ohne `publication` (Zeitstempel).
+ * Uebersetzungen folgen dem Original von selbst und zaehlen nur, wenn `sprache`
+ * genannt ist (Hand-Korrektur dieser Fassung).
+ */
+export function oeffentlicherTeil(docMetaJson: Felder, wirRaum: boolean, sprache?: string): string {
+  const { translations, ...original } = docMetaJson
+  const fassung = seiteFuerFremde(sprache ? docMetaJson : original, wirRaum, 'Vergleich') ?? docMetaJson
+  const namen = [...KOPF_FELDER.filter((n) => n !== 'publication'), ...BANNER_FELDER, 'contact_email', 'markdown']
+  const teile = [fassung]
+  if (sprache && translations) {
+    for (const bereich of ['gallery', 'detail']) teile.push(alsFelder(alsFelder(alsFelder(fassung.translations)[bereich])[sprache]))
+  }
+  return JSON.stringify(teile.map((teil) => namen.map((n) => teil[n] ?? null)))
+}

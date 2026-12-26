@@ -23,6 +23,8 @@ import { BEGRUENDUNG, mitProtokoll } from './protokoll'
 import { LIBRARY_ID, errorResult, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from './tool-shared'
 import { ersetzeText, wendeFelderAn, type ErsetzungsErgebnis } from './website-felder'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { getMetaByFileId } from '@/lib/repositories/vector-repo'
+import { meldeSeitenAenderung } from '@/lib/website/website-meldung'
 
 const MAX_STAPEL = 30
 const SKALAR = z.union([z.string(), z.number(), z.boolean()])
@@ -115,7 +117,10 @@ export function registerWebsiteFelderTool(server: McpServer): void {
                   kind: 'transformation', targetLanguage: artefakt.targetLanguage,
                   templateName: artefakt.templateName, markdown: createMarkdownWithFrontmatter(text.body, text.meta),
                 })
+                const vorher = (await getMetaByFileId(ort, sourceId))?.docMetaJson
                 const publiziert = await patchMetaDokumentFelder(ort, sourceId, geaendert)
+                const nachher = publiziert ? (await getMetaByFileId(ort, sourceId))?.docMetaJson : undefined
+                if (nachher) await meldeSeitenAenderung({ library, akteur: userEmail, name: doc.sourceName, vorher, nachher })
                 // Welle C: Index folgt dem Twin — die Chunks tragen die Facettenwerte als Kopie.
                 const chunks = publiziert ? await patchChunkFelder(ort, sourceId, geaendert) : 0
                 zeilen.push({
