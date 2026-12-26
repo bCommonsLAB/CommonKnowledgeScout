@@ -97,8 +97,9 @@ function setCachedContext(userEmail: string, libraryId: string, context: Library
 export function invalidateLibraryContextCache(libraryId: string): void {
   // Lösche alle Cache-Einträge für diese Library-ID
   const keysToDelete: string[] = []
-  for (const [key] of contextCache) {
-    if (key.endsWith(`:${libraryId}`)) {
+  for (const [key, entry] of contextCache) {
+    // Der Schluessel traegt die Kennung der Adresse; das kann auch der Slug sein.
+    if (key.endsWith(`:${libraryId}`) || entry.context.library.id === libraryId) {
       keysToDelete.push(key)
     }
   }

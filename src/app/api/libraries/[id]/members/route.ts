@@ -11,11 +11,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { addMember, removeMember, listMembers, updateMemberInviteToken } from '@/lib/repositories/library-members-repo';
+import { addMember, listMembers, updateMemberInviteToken } from '@/lib/repositories/library-members-repo';
 import { LibraryService } from '@/lib/services/library-service';
 import { MailjetService } from '@/lib/services/mailjet-service';
 import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
 import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung';
+import { entzieheZugang } from '@/lib/library-access/zugang-entziehen';
 import { mitgliederFuerBegleitung } from '@/lib/library-access/mitglieder-fuer-begleitung';
 
 /**
@@ -338,7 +339,7 @@ export async function DELETE(
       );
     }
 
-    await removeMember(libraryId, normalizeEmail(memberEmail));
+    await entzieheZugang(libraryId, memberEmail, userEmail);
 
     return NextResponse.json({
       success: true,

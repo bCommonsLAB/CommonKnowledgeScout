@@ -27,6 +27,7 @@
 import 'server-only'
 import { getCollection } from '@/lib/mongodb-service';
 import { verlangeMongoDb } from '@/lib/db/umsetzung';
+import { buildCaseInsensitiveEmailRegex, normalizeEmail } from '@/lib/auth/user-email';
 import crypto from 'crypto';
 import type { Collection } from 'mongodb';
 import type { LibraryAccessRequest, AccessRequestStatus } from '@/types/library-access';
@@ -114,7 +115,8 @@ export async function stelleZugriffsanfrage(
   if (alle.some((a) => a.status === 'approved')) return { art: 'approved' };
   if (alle.some((a) => a.status === 'pending')) return { art: 'pending' };
   const vorige = alle[0];
-  if (vorige?.reviewedAt && jetzt.getTime() - new Date(vorige.reviewedAt).getTime() < NEU_ANFRAGEN_NACH_MS) return { art: 'zu_frueh' };
+  // Entzogen ist keine Ablehnung: Die Person darf sofort neu anfragen.
+  if (vorige?.reviewedAt && !vorige.withdrawn && jetzt.getTime() - new Date(vorige.reviewedAt).getTime() < NEU_ANFRAGEN_NACH_MS) return { art: 'zu_frueh' };
   const requestId = crypto.createHash('sha256').update(JSON.stringify([wer.libraryId, wer.userEmail, vorige?.id ?? null])).digest('hex');
   try {
     await (await getAccessRequestsCollection()).insertOne({ ...wer, id: requestId, status: 'pending', source: 'self', requestedAt: jetzt });
@@ -286,6 +288,21 @@ export async function getApprovedAccessRequestsByEmail(
     userEmail,
     status: 'approved',
   }).toArray();
+}
+
+/**
+ * Beendet jeden Zugang, den eine Person ueber Anfragen oder Gast-Einladungen
+ * hat (genehmigt oder offen, jede Schreibweise der Adresse). Die Eintraege
+ * bleiben mit Zeitpunkt und handelnder Person stehen; alte Einladungslinks
+ * gelten nicht mehr. Antwort: Zahl der beendeten Eintraege.
+ */
+export async function entzieheZugriffsanfragen(libraryId: string, userEmail: string, entzogenVon: string): Promise<number> {
+  const col = await getAccessRequestsCollection();
+  const result = await col.updateMany(
+    { libraryId, userEmail: { $regex: buildCaseInsensitiveEmailRegex(normalizeEmail(userEmail)) }, status: { $in: ['approved', 'pending'] } },
+    { $set: { status: 'rejected', withdrawn: true, reviewedAt: new Date(), reviewedBy: entzogenVon }, $unset: { inviteToken: '' } },
+  );
+  return result.modifiedCount;
 }
 
 /**
