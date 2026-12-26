@@ -23,6 +23,12 @@ export {
 
 export type { StorageCapabilityInfo, StorageCapabilities } from './storage-capabilities'
 export { supportsCapabilities } from './storage-capabilities'
+export type {
+  StorageZugriffe, ZugriffArt,
+  ZugriffeErgebnis, ZugriffeFehler, ZugriffeNichtMoeglich, ZugriffeTeilweise,
+  ZugriffEintrag, ZugriffFehlerGrund, ZugriffLuecke, ZugriffOrdner, ZugriffRecht, ZugriffSpeicher,
+} from './storage-zugriffe'
+export { supportsZugriffe } from './storage-zugriffe'
 
 export { waehleFragenModell, type LlmModelDto } from './llm-model'
 export { STORY_BELEG_ZEIGEN_EVENT, STORY_UEBERSICHT_ZEIGEN_EVENT, type StoryBelegZeigenDetail } from './story-events'

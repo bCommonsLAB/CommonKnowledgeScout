@@ -4,7 +4,7 @@
  * Bildet genau die Teile der Treiber-API nach, die die Mongo-Umsetzungen der
  * P1/P2-Domaenen nutzen: Filter mit Gleichheit (auch in Listen ueber Punkt-Pfade),
  * `$or`, `$exists`, `$ne`, `$in`, `$nin`, `$gte`, `$lt`, `$regex`; Updates mit
- * `$set` (auch Punkt-Pfade mit `$`), `$push`, `$setOnInsert` und Upsert;
+ * `$set` (auch Punkt-Pfade mit `$`), `$push`, `$pull`, `$setOnInsert` und Upsert;
  * eindeutige Indizes (Fehler mit `code: 11000`); Projektion, Sortierung, Limit;
  * Aggregation (`mongo-attrappe-stufen.ts`). Was sie nicht kennt, wirft — so
  * faellt eine neue Abfrage im Repo auf, statt still falsch zu laufen.
@@ -134,6 +134,7 @@ export class AttrappenSammlung {
           const alt = feld.split('.').reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], neu)
           setzePfad(neu, feld, [...((alt as unknown[]) ?? []), structuredClone(wert)], filter, passt)
         } else if (op === '$push') neu[feld] = [...((neu[feld] as unknown[]) ?? []), ...(wert !== null && typeof wert === 'object' && '$each' in wert ? structuredClone(wert.$each as unknown[]) : [structuredClone(wert)])]
+        else if (op === '$pull') neu[feld] = ((neu[feld] as Doc[] | undefined) ?? []).filter((e) => !passt(e, wert as Filter))
         else if (op !== '$setOnInsert') throw new Error(`Attrappe kennt das Update ${op} nicht`)
       }
     }

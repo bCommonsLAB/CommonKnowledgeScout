@@ -1458,5 +1458,210 @@
       "text": "The link in the email will stop working. You can invite again later.",
       "knopf": "Withdraw"
     }
+  },
+  "zugriff": {
+    "link": "Who has access?",
+    "titel": "Who has access?",
+    "zurueck": "Back to the space “{raum}”",
+    "einleitung": "Here you can see who is part of the space “{raum}” and who can also open the files directly in the folder.",
+    "laedt": "Loading …",
+    "ladefehler": "The page could not be loaded.",
+    "nichtGefunden": "This space does not exist, or you are not part of it.",
+    "ohneRaum": "Please choose a space first.",
+    "pruefen": "Check again now",
+    "prueft": "Checking …",
+    "zuletzt": "Last checked: {wann}",
+    "nieGeprueft": "Not checked yet",
+    "pruefFehler": "The check did not work.",
+    "wann": {
+      "heute": "today at {zeit}",
+      "gestern": "yesterday at {zeit}",
+      "am": "{datum} at {zeit}"
+    },
+    "gruppe": "Group “{name}”",
+    "gruppeOhneNamen": "Group without a name",
+    "ordnerName": "folder “{name}”",
+    "ganzerSpeicher": "all files",
+    "speicher": {
+      "nextcloud": {
+        "name": "Nextcloud",
+        "im": "in Nextcloud",
+        "Im": "In Nextcloud",
+        "der": "Nextcloud",
+        "von": "Nextcloud",
+        "den": "Nextcloud"
+      },
+      "onedrive": {
+        "name": "OneDrive",
+        "im": "in OneDrive",
+        "Im": "In OneDrive",
+        "der": "OneDrive",
+        "von": "OneDrive",
+        "den": "OneDrive"
+      },
+      "rechner": {
+        "name": "computer",
+        "im": "on the computer",
+        "Im": "On the computer",
+        "der": "The computer",
+        "von": "the computer",
+        "den": "the computer"
+      },
+      "unbekannt": {
+        "name": "storage",
+        "im": "in the storage",
+        "Im": "In the storage",
+        "der": "The storage",
+        "von": "the storage",
+        "den": "the storage"
+      }
+    },
+    "hinweis": {
+      "fremde": {
+        "eine": {
+          "aendern": "{namen} can change files but is not invited here",
+          "lesen": "{namen} can read files but is not invited here"
+        },
+        "mehrere": {
+          "aendern": "{namen} can change files but are not invited here",
+          "lesen": "{namen} can read files but are not invited here",
+          "beides": "{namen} can open files but are not invited here"
+        },
+        "textEine": "The folder is shared with {namen} {im}. Invite {namen} or stop sharing {im}.",
+        "textMehrere": "The folder is shared with them {im}. Invite them or stop sharing {im}.",
+        "jemand": "Someone without a name",
+        "weitere": "{anzahl} more",
+        "einladenName": "Invite {name}",
+        "einladen": "Invite",
+        "oeffnen": "Open sharing {im}"
+      },
+      "andere": {
+        "titel": "Others can open the folder too",
+        "personEine": "One person",
+        "personen": "{anzahl} people",
+        "gruppeEine": "One group",
+        "undGruppeEine": "one group",
+        "gruppen": "{anzahl} groups",
+        "eine": "{wer} is not invited here.",
+        "mehrere": "{wer} are not invited here.",
+        "eineUnklar": "{wer} can open it. We don’t know whether this person is invited here.",
+        "mehrereUnklar": "{wer} can open it. We don’t know whether they are all invited here."
+      },
+      "frag": "Ask {name} if you would like to know more.",
+      "fragKurz": "Ask {name}.",
+      "passt": {
+        "titel": "Everyone in the folder is also invited here",
+        "text": "This applies to all the people we can see."
+      },
+      "fehler": {
+        "titel": "We could not check the folder",
+        "nicht_erreichbar": "{der} is not responding right now.",
+        "abgelehnt": "We are not allowed to look {im} right now. {name} may need to reconnect the folder.",
+        "ordner_fehlt": "We cannot find the folder {im}.",
+        "unerwartete_antwort": "We did not understand the answer.",
+        "alterStand": "You are seeing what we knew {wann}.",
+        "keinStand": "There is no earlier result yet. So we don’t know who can open the folder."
+      },
+      "unvollstaendig": {
+        "titel": "This list may not be complete",
+        "fremder_ordner": "The folder belongs to {name}. Only {name} can see who it is shared with.",
+        "fremder_ordner_ohne": "The folder belongs to someone else. Only they can see who it is shared with.",
+        "besitz_unbekannt": "We don’t know who the folder belongs to. Others may be able to open it.",
+        "gruppe_oder_link": "A group or people with a link can also open the folder. We cannot see who they are.",
+        "unbekannte_art": "The folder is shared in a way we don’t understand. Someone else may be able to open it."
+      },
+      "nie_geprueft": {
+        "titel": "The folder has not been checked yet",
+        "text": "We don’t know yet who can open it directly."
+      },
+      "nicht_moeglich": {
+        "titel": "There is nothing we can check here",
+        "rechner": "Anyone who uses the computer may also be able to open the files.",
+        "keine_auskunft": "{der} does not tell us who the folder is shared with."
+      },
+      "ungeklaert": {
+        "eine": "We don’t know whether {namen} is invited here",
+        "eineText": "The folder is shared with {namen} {im}. We cannot see an email address there. Tell us who this is.",
+        "mehrere": "We don’t know whether {namen} are invited here",
+        "mehrereText": "The folder is shared with them {im}. We cannot see email addresses there. Tell us who they are.",
+        "weitereEine": "For one more person we don’t know whether they are invited.",
+        "weitere": "For {anzahl} more people we don’t know whether they are invited."
+      }
+    },
+    "dateien": {
+      "titel": "Where are the files?",
+      "ort": "{wessen} {speicher}",
+      "gehoert": "The folder belongs to {name}. {name} can end access at any time.",
+      "gehoertAnderen": "The folder belongs to someone else. They can end access at any time.",
+      "besitzUnbekannt": "We don’t know who the folder belongs to.",
+      "rechner": "The files are on the computer where this space was set up.",
+      "einfach": "In {wessen} {speicher}. Everyone who works here saves with {wessen} access."
+    },
+    "speichern": {
+      "titel": "Which name is used for saving?",
+      "speichert": "{name} saves",
+      "imOrdner": "The folder shows “{konto}”",
+      "text": "Everyone who works here saves with {wessen} access. KnowledgeScout shows next to the file who it really was.",
+      "rechnerOrdner": "The folder shows no name",
+      "rechnerText": "KnowledgeScout shows next to the file who it really was."
+    },
+    "personen": {
+      "titel": "All people",
+      "person": "Person",
+      "raum": "Here in the space",
+      "ordner": "Directly in the folder",
+      "mitgliederUnsichtbar": "Members not visible",
+      "dabeiEine": "1 person is here",
+      "dabei": "{anzahl} people are here",
+      "raumUndOrdner": "Space and folder belong to {name}"
+    },
+    "raum": {
+      "owner": "Space belongs to {name}",
+      "co-creator": "works here",
+      "moderator": "moderates",
+      "contributor": "contributes",
+      "reader": "reads",
+      "offen": "invited, not accepted yet",
+      "nicht_eingeladen": "not invited",
+      "ungeklaert": "not clear yet"
+    },
+    "ordner": {
+      "gehoert": "Folder belongs to {name}",
+      "aendern": "can change",
+      "lesen": "can read",
+      "nur_raum": "only through this space",
+      "kein_zugriff": "no access",
+      "unbekannt": "we don’t know"
+    },
+    "unsichtbar": {
+      "titel": "What we cannot see",
+      "gruppe": "Who belongs to the {gruppe}",
+      "gruppeOhne": "Who belongs to a group",
+      "gruppeText": "Only the people who manage {von} can tell you that.",
+      "link": "Who knows the shared link",
+      "linkLesen": "There is a link to the folder. Anyone who has it can read the files.",
+      "linkAendern": "There is a link to the folder. Anyone who has it can change the files.",
+      "unbekannte_art": "A kind of sharing we don’t understand",
+      "unbekannteText": "Check {im} who it applies to.",
+      "technik": "Who looks after the technology",
+      "technikText": "Anyone who manages {den} or KnowledgeScout can always get to the files.",
+      "teile": "Sharing of single parts",
+      "teileText": "If only a subfolder or a single file is shared, you will not see that here."
+    },
+    "entfernen": "{name} can still open the files directly in the folder afterwards. To stop that, also end the sharing {im}.",
+    "klaeren": {
+      "frage": "Who is this?",
+      "aendern": "Change who this is",
+      "konto": "{Im}: “{name}”",
+      "titel": "Who is “{name}”?",
+      "text": "This person can open the folder {im}. Who is it here in the space?",
+      "niemand": "Nobody from here",
+      "keinRecht": "This only affects what you see here. It changes no permissions, and nobody gets invited.",
+      "geaendert": "The list has just changed. Please close this window and check the folder again.",
+      "fehler": "Saving did not work. Please try again.",
+      "abbrechen": "Cancel",
+      "speichern": "Save",
+      "vonHier": "This is someone from here"
+    }
   }
 }

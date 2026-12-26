@@ -206,6 +206,13 @@ ins Pflicht-Interface.
 - Was der Provider kann, sagt der Provider; was die aufrufende SCHICHT daraus
   macht (`unterstuetzt.patch/delta/binaer`), sagt die Schicht.
 
+### `StorageZugriffe` (`packages/contracts/src/storage-zugriffe.ts`)
+
+- Optional: `liesZugriffe()` nennt, fuer wen der Library-Ordner im Speicher
+  freigegeben ist. Aufrufer pruefen `supportsZugriffe`. Liest nur Freigaben,
+  auch die der Elternordner, nie deren Inhalte. Regeln:
+  [`zugriffe-anzeigen.md`](zugriffe-anzeigen.md).
+
 ### Schreibschutz auf Pfadmustern
 
 Der generische Schreibweg darf die Fachwerkzeuge nicht umgehen. `_INDEX.md`

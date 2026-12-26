@@ -16,6 +16,7 @@ import { useAuthCapabilities } from '@/lib/auth/client'
 import { AnfrageFehler, rufe } from '@/components/einladung/anfrage'
 import { EinladenDialog } from '@/components/einladung/einladen-dialog'
 import type { Dabei } from '@/types/library-dabei'
+import { ZugriffLink } from '@/components/library/zugriff/zugriff-link'
 import { DabeiListe } from './dabei-liste'
 import { initialen } from './initialen'
 
@@ -74,6 +75,7 @@ function Kopf({ libraryId }: { libraryId: string }) {
             </div>
           ) : null}
           {data ? <DabeiListe libraryId={libraryId} dabei={data} onGeaendert={() => void refetch()} /> : null}
+          {data ? <div className="border-t px-4 py-3"><ZugriffLink libraryId={libraryId} onClick={() => setOffen(false)} /></div> : null}
         </PopoverContent>
       </Popover>
       {data?.darfEinladen ? <EinladenDialog libraryId={libraryId} open={einladen} onOpenChange={setEinladen} onGesendet={() => void refetch()} /> : null}

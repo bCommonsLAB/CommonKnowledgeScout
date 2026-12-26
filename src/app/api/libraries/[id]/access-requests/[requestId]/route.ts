@@ -11,6 +11,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { getAccessRequestById, entscheideZugriffsanfrage, entzieheZugriffsanfragen, deleteAccessRequest } from '@/lib/repositories/library-access-repo';
+import { normalizeEmail } from '@/lib/auth/user-email';
+import { loescheZuordnungen } from '@/lib/repositories/library-zugriffsstand-repo';
 import { isCoCreatorOrOwner, isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 import { invalidateAccessCheckCache } from '@/lib/library-access/access-check-cache';
 import { LibraryService } from '@/lib/services/library-service';
@@ -187,6 +189,8 @@ export async function DELETE(
         { status: 500 }
       );
     }
+
+    if (beenden) await loescheZuordnungen(libraryId, normalizeEmail(accessRequest.userEmail));
 
     // D4-Fix: Bei geloeschter (ggf. genehmigter) Anfrage verliert der
     // Betroffene den Zugriff sofort — nicht erst nach Cache-Ablauf.

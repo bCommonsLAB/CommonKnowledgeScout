@@ -29,6 +29,7 @@ import {
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
 import { Loader2, Trash2, Shield, Users, Mail, Clock, CheckCircle2 } from "lucide-react"
 import { EinladenKnopf } from "@/components/einladung/einladen-knopf"
+import { OrdnerHinweis } from "@/components/library/zugriff/ordner-hinweis"
 import { EinwaendeHinweis } from "@/components/einladung/einwaende-hinweis"
 import { useMembersActions } from "@/components/settings/hooks/use-members-actions"
 import { ProzessbegleitungSchalter } from "@/components/settings/prozessbegleitung-schalter"
@@ -178,9 +179,10 @@ export function MembersList({ libraryId }: MembersListProps) {
                       title={member.status === 'pending'
                         ? `Einladung für ${member.userEmail} zurückziehen?`
                         : `Mitglied ${member.userEmail} entfernen?`}
-                      description={member.status === 'pending'
+                      description={<>{member.status === 'pending'
                         ? 'Der Einladungslink wird ungültig; Sie können die Person später erneut einladen.'
                         : 'Die Person hat ab sofort keinen Zugang mehr, auch nicht als Gast. Sie kann neu eingeladen werden oder selbst anfragen.'}
+                        <OrdnerHinweis name={member.eingeladenAls ?? member.userEmail} speicher={member.oeffnetOrdner} /></>}
                       confirmLabel={member.status === 'pending' ? 'Zurückziehen' : 'Entfernen'}
                       destructive
                       onConfirm={() => void handleRemoveMember(member.userEmail, member.status)}

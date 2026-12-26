@@ -46,6 +46,13 @@ describe('WerIstDabei', () => {
     expect(screen.queryByRole('button', { name: 'Einladen' })).toBeNull()
   })
 
+  it('führt zu „Wer hat Zugriff?“ derselben Library', async () => {
+    antworte(200, { personen: [ona, gast], offen: null, darfEinladen: false })
+    zeige()
+    fireEvent.click(await screen.findByRole('button', { name: /2 dabei/ }))
+    expect((await screen.findByRole('link', { name: 'Wer hat Zugriff?' })).getAttribute('href')).toBe('/library/zugriff?library=l1')
+  })
+
   it('wer einladen darf, sieht offene Einladungen und zieht die eigene zurück', async () => {
     h.role = 'co-creator'
     antworte(200, { personen: [ona], offen: [offen], darfEinladen: true })

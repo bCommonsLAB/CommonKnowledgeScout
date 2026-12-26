@@ -26,15 +26,19 @@ import {
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
 import { Loader2, RefreshCw, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { OrdnerHinweis } from "@/components/library/zugriff/ordner-hinweis"
+import type { ZugriffSpeicher } from "@/lib/storage/types"
 import { EinwaendeHinweis } from "@/components/einladung/einwaende-hinweis"
 import type { LibraryAccessRequest } from "@/types/library-access"
+
+type Leser = LibraryAccessRequest & { oeffnetOrdner?: ZugriffSpeicher }
 
 interface ReadersListProps {
   libraryId: string
 }
 
 export function ReadersList({ libraryId }: ReadersListProps) {
-  const [readers, setReaders] = useState<LibraryAccessRequest[]>([])
+  const [readers, setReaders] = useState<Leser[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
@@ -152,7 +156,7 @@ export function ReadersList({ libraryId }: ReadersListProps) {
                   <TableCell className="text-right">
                     <ConfirmActionDialog
                       title={`Lesezugriff von ${reader.userEmail} entziehen?`}
-                      description="Die Person kann diese Bibliothek danach nicht mehr lesen. Sie kann jederzeit eine neue Zugriffsanfrage stellen."
+                      description={<>Die Person kann diese Bibliothek danach nicht mehr lesen. Sie kann jederzeit eine neue Zugriffsanfrage stellen.<OrdnerHinweis name={reader.userName || reader.userEmail} speicher={reader.oeffnetOrdner} /></>}
                       confirmLabel="Zugriff entziehen"
                       destructive
                       onConfirm={() => void revokeAccess(reader)}

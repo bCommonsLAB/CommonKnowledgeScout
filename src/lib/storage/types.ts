@@ -32,3 +32,11 @@ export {
 // Welle ST4: Selbstauskunft der Provider (`storage-capabilities.ts`).
 export type { StorageCapabilityInfo, StorageCapabilities } from '@ks/contracts'
 export { supportsCapabilities } from '@ks/contracts'
+
+// Wer den Library-Ordner direkt oeffnen kann (`storage-zugriffe.ts`).
+export type {
+  StorageZugriffe, ZugriffArt,
+  ZugriffeErgebnis, ZugriffeFehler, ZugriffeNichtMoeglich, ZugriffeTeilweise,
+  ZugriffEintrag, ZugriffFehlerGrund, ZugriffLuecke, ZugriffOrdner, ZugriffRecht, ZugriffSpeicher,
+} from '@ks/contracts'
+export { supportsZugriffe } from '@ks/contracts'

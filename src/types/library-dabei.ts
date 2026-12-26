@@ -4,6 +4,7 @@
  * Namen“, nie steht dort eine Adresse.
  */
 
+import type { ZugriffSpeicher } from '@/lib/storage/types'
 import type { EinladeRolle, EinwandAnzeige } from './library-einladung'
 
 export type DabeiRolle = 'owner' | EinladeRolle
@@ -17,6 +18,8 @@ export interface DabeiPerson {
   ich: boolean
   /** Nur, wenn die anfragende Person sie entfernen darf. */
   einladungId?: string
+  /** Kann den Ordner laut letztem Stand auch direkt oeffnen; nur, wenn man die Person entfernen darf. */
+  oeffnetOrdner?: ZugriffSpeicher
   /** Nur fuer den Owner und wer eingeladen hat. */
   einwaende?: EinwandAnzeige[]
 }
