@@ -104,10 +104,14 @@ export async function POST(
       if (!parsed) {
         return NextResponse.json({ error: 'Ungültige MongoDB Shadow-Twin ID' }, { status: 400 })
       }
+      // Zugang geprüft ist nur die Library aus der Adresse; die Kennung muss zu ihr gehören.
+      if (parsed.libraryId !== libraryId) {
+        return NextResponse.json({ error: 'Die Twin-Kennung gehört nicht zu dieser Library' }, { status: 400 })
+      }
       
       // Markdown aus MongoDB laden via getShadowTwinArtifact
       const artifact = await getShadowTwinArtifact({
-        libraryId: parsed.libraryId,
+        libraryId,
         sourceId: parsed.sourceId,
         artifactKey: {
           sourceId: parsed.sourceId,
