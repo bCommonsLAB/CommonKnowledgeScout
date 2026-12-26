@@ -153,6 +153,16 @@ export class AttrappenSammlung {
     this.einfuegen(this.anwenden(basis, update, true))
     return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 1 }
   }
+  async updateMany(filter: Filter, update: Doc) {
+    let modifiedCount = 0
+    this.docs = this.docs.map((doc) => {
+      if (!passt(doc, filter)) return doc
+      const neu = this.anwenden(doc, update, false, filter)
+      if (!gleich(neu, doc)) modifiedCount += 1
+      return neu
+    })
+    return { acknowledged: true, modifiedCount }
+  }
   async findOneAndUpdate(filter: Filter, update: Doc) {
     const index = this.docs.findIndex((d) => passt(d, filter))
     if (index < 0) return null

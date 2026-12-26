@@ -14,6 +14,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OneDriveProvider } from '@/lib/storage/onedrive-provider'
 import { StorageError } from '@/lib/storage/types'
+import type { OneDriveBasis, OneDriveGrenze } from '@/lib/storage/onedrive/grenze'
 import type { ClientLibrary } from '@/types/library'
 
 interface ProviderInternals {
@@ -23,6 +24,7 @@ interface ProviderInternals {
   authenticated: boolean
   baseFolderId: string | null
   basePath: string
+  grenze: { basis: Promise<OneDriveBasis> }
 }
 
 function makeLibrary(overrides: Partial<ClientLibrary> = {}): ClientLibrary {
@@ -45,6 +47,13 @@ function authenticate(provider: OneDriveProvider): void {
   internals.authenticated = true
   internals.baseFolderId = 'root'
   internals.basePath = ''
+  // Laufwerk schon bekannt; die Grenzpruefung selbst prueft onedrive-provider-grenze.test.ts
+  internals.grenze.basis = Promise.resolve({ id: 'root', driveId: 'laufwerk', ganzesLaufwerk: true })
+}
+
+/** Ordner, der eben in einer Liste der Library stand: ohne neue Abfrage bestaetigt. */
+async function alsGelistet(provider: OneDriveProvider, id: string): Promise<void> {
+  await (provider as unknown as { grenze: OneDriveGrenze }).grenze.merkeInhalt([{ id }])
 }
 
 function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
@@ -80,7 +89,7 @@ describe('OneDriveProvider.listItemsById', () => {
             size: 1024,
             lastModifiedDateTime: '2026-04-26T10:00:00Z',
             file: { mimeType: 'application/pdf' },
-            parentReference: { id: 'root' },
+            parentReference: { id: 'root', driveId: 'laufwerk' },
           },
           {
             id: 'folder-1',
@@ -88,7 +97,7 @@ describe('OneDriveProvider.listItemsById', () => {
             size: 0,
             lastModifiedDateTime: '2026-04-26T10:00:00Z',
             folder: { childCount: 3 },
-            parentReference: { id: 'root' },
+            parentReference: { id: 'root', driveId: 'laufwerk' },
           },
         ],
       }),
@@ -125,7 +134,7 @@ describe('OneDriveProvider.listItemsById', () => {
               size: 1,
               lastModifiedDateTime: '2026-04-26T10:00:00Z',
               file: { mimeType: 'text/plain' },
-              parentReference: { id: 'root' },
+              parentReference: { id: 'root', driveId: 'laufwerk' },
             },
           ],
           '@odata.nextLink': 'https://graph.microsoft.com/v1.0/page-2',
@@ -140,12 +149,13 @@ describe('OneDriveProvider.listItemsById', () => {
               size: 2,
               lastModifiedDateTime: '2026-04-26T10:00:00Z',
               file: { mimeType: 'text/plain' },
-              parentReference: { id: 'root' },
+              parentReference: { id: 'root', driveId: 'laufwerk' },
             },
           ],
         }),
       )
 
+    await alsGelistet(provider, 'folder-x')
     const items = await provider.listItemsById('folder-x')
 
     expect(items.map((i) => i.id)).toEqual(['file-1', 'file-2'])
@@ -170,6 +180,7 @@ describe('OneDriveProvider.listItemsById', () => {
     const provider = new OneDriveProvider(makeLibrary())
     authenticate(provider)
 
+    await alsGelistet(provider, 'folder-dup')
     let resolveFetch: (value: Response) => void = () => {}
     fetchMock.mockReturnValueOnce(
       new Promise<Response>((resolve) => {

@@ -35,6 +35,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { getRequestPublicOrigin } from '@/lib/http/request-public-origin'
+import { grenzStatus } from '@/lib/storage/library-grenze'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { findBinaryFragmentInLibraryByLookupName, getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import { matchBinaryFragmentByLookupName } from '@/lib/shadow-twin/binary-fragment-lookup'
@@ -168,7 +169,7 @@ export async function GET(request: NextRequest) {
     console.error('[streaming-url] Fehler:', error)
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },
-      { status: 500 }
+      { status: grenzStatus(error) ?? 500 }
     )
   }
 }

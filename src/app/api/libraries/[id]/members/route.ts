@@ -11,7 +11,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { getMember, removeMember, listMembers } from '@/lib/repositories/library-members-repo';
+import { getMember, listMembers } from '@/lib/repositories/library-members-repo';
 import { LibraryService } from '@/lib/services/library-service';
 import { mailPersonAus } from '@/lib/library-access/einladung/einwand';
 import { sendeEinladung } from '@/lib/library-access/einladung/mails';
@@ -19,6 +19,7 @@ import { erneuereToken } from '@/lib/repositories/library-einladung-token';
 import { alsOffeneEinladung } from '@/lib/repositories/library-rollenwechsel';
 import { getPreferredUserEmail, normalizeEmail } from '@/lib/auth/user-email';
 import { darfEinrichten } from '@/lib/repositories/library-prozessbegleitung';
+import { entzieheZugang } from '@/lib/library-access/zugang-entziehen';
 import { mitgliederFuerBegleitung } from '@/lib/library-access/mitglieder-fuer-begleitung';
 
 /**
@@ -221,7 +222,7 @@ export async function DELETE(
       );
     }
 
-    await removeMember(libraryId, normalizeEmail(memberEmail));
+    await entzieheZugang(libraryId, memberEmail, userEmail);
 
     return NextResponse.json({
       success: true,

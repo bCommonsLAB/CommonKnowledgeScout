@@ -48,6 +48,8 @@ export interface LibraryAccessRequest extends EinladungsAngaben {
   reviewedAt?: Date;
   /** Email of the reviewer (owner, moderator or co-creator) */
   reviewedBy?: string;
+  /** Access was withdrawn (status 'rejected'); the person may ask again right away. reviewedAt/reviewedBy say when and by whom. */
+  withdrawn?: true;
   /** Email of the moderator/owner who sent the invite (only for moderatorInvite) */
   invitedBy?: string;
   /** Unique token for invite acceptance (only for moderatorInvite) */

@@ -31,7 +31,9 @@ import * as fs from 'fs/promises';
 import { Stats } from 'fs';
 import * as path from 'path';
 import mime from 'mime-types';
-import { kennungAusRelativemPfad, relativerPfadAusKennung } from './pfad-kennung';
+import { ausserhalbDerLibrary, LibraryGrenzeFehler, pruefeNichtWurzel } from './library-grenze';
+import { liegtDarin, lokalerPfadAusKennung, lokalesZiel, pruefeBasisordner, pruefeLokalenOrt } from './lokale-grenze';
+import { kennungAusRelativemPfad } from './pfad-kennung';
 
 /**
  * FileSystemProvider implementiert das StorageProvider Interface für lokale Dateisysteme.
@@ -83,39 +85,29 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
    * Umbenennen und Verschieben aendern die Kennung, Inhaltsaenderungen nicht.
    */
   private generateFileId(absolutePath: string): string {
+    if (!liegtDarin(this.basePath, absolutePath)) throw ausserhalbDerLibrary(this.id);
     const relativ = path.relative(this.basePath, absolutePath).split(path.sep).join('/');
-    if (relativ.startsWith('..') || path.isAbsolute(relativ)) {
-      throw new StorageError(`Pfad liegt ausserhalb des Library-Ordners: ${absolutePath}`, 'INVALID_PATH', this.id);
-    }
     return kennungAusRelativemPfad(relativ);
   }
 
   /**
    * Absoluter Pfad aus einer Kennung. Nimmt nur `root` und Pfad-Kennungen an.
    * Andere Kennungen (alte Hash-Kennungen, Twin-Kennungen aus Mongo) werfen
-   * laut, statt irgendeine Datei zu treffen.
+   * laut, statt irgendeine Datei zu treffen. Der Ort liegt nachweislich im
+   * Library-Ordner, auch ueber Verknuepfungen (`lokale-grenze.ts`).
    *
    * @throws StorageError `INVALID_ID` fuer eine Kennung ohne Pfad,
+   *   `OUTSIDE_LIBRARY` ausserhalb des Library-Ordners,
    *   `FILE_NOT_FOUND`, wenn unter dem Pfad nichts liegt
    */
   private async findPathById(fileId: string): Promise<string> {
-    if (fileId === 'root') return this.basePath;
-
-    const relativ = relativerPfadAusKennung(fileId);
-    if (relativ === null) {
-      throw new StorageError(
-        `Kennung "${fileId.slice(0, 60)}" ist keine Pfad-Kennung des lokalen Speichers ` +
-          '(alte Hash-Kennung oder Kennung eines anderen Speichers). Datei im Archiv neu waehlen.',
-        'INVALID_ID',
-        this.id,
-      );
-    }
-    const absolut = path.join(this.basePath, ...relativ.split('/'));
+    const absolut = await lokalerPfadAusKennung(this.basePath, fileId);
+    if (fileId === 'root') return absolut;
     try {
       await fs.stat(absolut);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        throw new StorageError(`Datei nicht gefunden: ${relativ}`, 'FILE_NOT_FOUND', this.id);
+        throw new StorageError(`Datei nicht gefunden: ${path.basename(absolut)}`, 'FILE_NOT_FOUND', this.id);
       }
       throw error;
     }
@@ -159,24 +151,25 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
     console.log('[StorageProvider] validateConfiguration aufgerufen');
     
     try {
+      pruefeBasisordner(this.basePath);
       const stats = await fs.stat(this.basePath);
       if (!stats.isDirectory()) {
         return {
           isValid: false,
-          error: `Storage path ${this.basePath} exists but is not a directory`
+          error: 'Der Ordner dieser Library ist kein Verzeichnis.'
         };
       }
       return { isValid: true };
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        return {
-          isValid: false,
-          error: `Storage path ${this.basePath} does not exist. Please create the directory first.`
-        };
-      }
+      // Den Pfad nennt nur das Server-Log: Die Meldung geht auch an Mitgestaltende.
+      console.warn('[FileSystemProvider] Library-Ordner nicht zugaenglich', { basePath: this.basePath, error });
+      if (error instanceof StorageError) return { isValid: false, error: error.message };
+      const code = (error as NodeJS.ErrnoException).code;
       return {
         isValid: false,
-        error: `Cannot access storage path ${this.basePath}: ${(error as Error).message}`
+        error: code === 'ENOENT'
+          ? 'Der Ordner dieser Library wurde nicht gefunden. Bitte zuerst anlegen.'
+          : `Der Ordner dieser Library ist nicht zugaenglich (${code ?? 'unbekannt'}).`
       };
     }
   }
@@ -184,15 +177,19 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
   async listItemsById(folderId: string): Promise<StorageItem[]> {
     console.log(`[FileSystemProvider] listItemsById: folderId=${folderId}`);
     const absolutePath = await this.findPathById(folderId);
-    console.log(`[FileSystemProvider] Absoluter Pfad für folderId=${folderId}: ${absolutePath}`);
-    const items = await fs.readdir(absolutePath);
+    const eintraege = await fs.readdir(absolutePath, { withFileTypes: true });
     
-    const itemPromises = items.map(async (item) => {
-      const itemPath = path.join(absolutePath, item);
+    const itemPromises = eintraege.map(async (eintrag) => {
+      const itemPath = path.join(absolutePath, eintrag.name);
       try {
+        // Nur Verknuepfungen koennen hinausfuehren; der Ordner selbst ist geprueft.
+        if (eintrag.isSymbolicLink()) await pruefeLokalenOrt(this.basePath, itemPath);
         const stats = await fs.stat(itemPath);
         return this.statsToStorageItem(itemPath, stats);
-      } catch {
+      } catch (error) {
+        console.warn('[FileSystemProvider] Eintrag nicht aufgelistet', {
+          name: eintrag.name, code: (error as { code?: string }).code,
+        });
         return null;
       }
     });
@@ -209,7 +206,7 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
 
   async createFolder(parentId: string, name: string): Promise<StorageItem> {
     const parentPath = await this.findPathById(parentId);
-    const newFolderPath = path.join(parentPath, name);
+    const newFolderPath = await lokalesZiel(this.basePath, parentPath, name);
     
     await fs.mkdir(newFolderPath, { recursive: true });
     const stats = await fs.stat(newFolderPath);
@@ -217,6 +214,7 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
   }
 
   async deleteItem(itemId: string): Promise<void> {
+    pruefeNichtWurzel(itemId, this.id);
     const absolutePath = await this.findPathById(itemId);
     const stats = await fs.stat(absolutePath);
     
@@ -228,18 +226,20 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
   }
 
   async moveItem(itemId: string, newParentId: string): Promise<void> {
+    pruefeNichtWurzel(itemId, this.id);
     const sourcePath = await this.findPathById(itemId);
     const targetParentPath = await this.findPathById(newParentId);
     const fileName = path.basename(sourcePath);
-    const targetPath = path.join(targetParentPath, fileName);
+    const targetPath = await lokalesZiel(this.basePath, targetParentPath, fileName);
     
     await fs.rename(sourcePath, targetPath);
   }
 
   async renameItem(itemId: string, newName: string): Promise<StorageItem> {
+    pruefeNichtWurzel(itemId, this.id);
     const sourcePath = await this.findPathById(itemId);
     const parentPath = path.dirname(sourcePath);
-    const targetPath = path.join(parentPath, newName);
+    const targetPath = await lokalesZiel(this.basePath, parentPath, newName);
     
     // Prüfe ob Zieldatei bereits existiert
     try {
@@ -340,7 +340,7 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
 
   async uploadFile(parentId: string, file: File): Promise<StorageItem> {
     const parentPath = await this.findPathById(parentId);
-    const filePath = path.join(parentPath, file.name);
+    const filePath = await lokalesZiel(this.basePath, parentPath, file.name);
     const buffer = Buffer.from(await file.arrayBuffer());
     
     await fs.writeFile(filePath, buffer);
@@ -374,6 +374,7 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
       // Ersetze Backslashes durch Forward Slashes für konsistente Pfade
       return relativePath ? `/${relativePath.replace(/\\/g, '/')}` : '/';
     } catch (error) {
+      if (error instanceof LibraryGrenzeFehler) throw error;
       console.error('Fehler beim Auflösen des Pfads:', error);
       throw new StorageError(
         'Fehler beim Auflösen des Pfads',
@@ -384,13 +385,14 @@ export class FileSystemProvider implements StorageProvider, StorageVersioning, S
   }
 
   async getStreamingUrl(itemId: string): Promise<string> {
-    // Für lokale Dateien verwenden wir eine API-Route
+    // Für lokale Dateien verwenden wir eine API-Route; sie prüft die Kennung erneut
+    await lokalerPfadAusKennung(this.basePath, itemId);
     return `/api/storage/filesystem?action=binary&fileId=${encodeURIComponent(itemId)}`;
   }
 
   async getDownloadUrl(itemId: string): Promise<string> {
     // Für lokale Dateien verwenden wir die gleiche API-Route wie für Streaming
-    return `/api/storage/filesystem?action=binary&fileId=${encodeURIComponent(itemId)}`;
+    return this.getStreamingUrl(itemId);
   }
 
   async getPathItemsById(itemId: string): Promise<StorageItem[]> {

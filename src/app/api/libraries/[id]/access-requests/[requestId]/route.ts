@@ -10,7 +10,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { getAccessRequestById, entscheideZugriffsanfrage, deleteAccessRequest } from '@/lib/repositories/library-access-repo';
+import { getAccessRequestById, entscheideZugriffsanfrage, entzieheZugriffsanfragen, deleteAccessRequest } from '@/lib/repositories/library-access-repo';
 import { isCoCreatorOrOwner, isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 import { invalidateAccessCheckCache } from '@/lib/library-access/access-check-cache';
 import { LibraryService } from '@/lib/services/library-service';
@@ -174,8 +174,11 @@ export async function DELETE(
       );
     }
 
-    // Zugriffsanfrage löschen
-    const success = await deleteAccessRequest(requestId);
+    // Genehmigt = Zugang entziehen: der Eintrag bleibt mit Zeitpunkt und Person stehen.
+    // Offen oder abgelehnt = der Eintrag wird geloescht.
+    const success = accessRequest.status === 'approved'
+      ? (await entzieheZugriffsanfragen(libraryId, accessRequest.userEmail, userEmail)) > 0
+      : await deleteAccessRequest(requestId);
     if (!success) {
       return NextResponse.json(
         { error: 'Fehler beim Löschen der Zugriffsanfrage' },

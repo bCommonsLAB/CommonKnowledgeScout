@@ -25,7 +25,7 @@ Bereich bereits getroffen sind (`docs/adr/`); Status **Aktiv** heißt bindend,
 | Pfad-Muster | Contracts (`docs/contracts/`) | Skill | ADR |
 |---|---|---|---|
 | `src/lib/external-jobs/**`, `src/app/api/external/jobs/**`, `src/app/api/pipeline/**`, `src/lib/transform/**`, `src/lib/markdown/**` | contracts-story-pipeline, external-jobs-integration-tests, ingest-mongo-only, no-error-as-artifact, frontmatter-single-serializer | `contracts-pipeline` | 0001 |
-| `src/lib/storage/**`, `src/app/api/storage/**` | storage-abstraction, storage-contracts | `contracts-storage-twin` | 0005, 0011 |
+| `src/lib/storage/**`, `src/app/api/storage/**`, `src/lib/library/speicherort-pruefen.ts` | storage-abstraction, storage-contracts (§11 Zugang endet am Library-Ordner) | `contracts-storage-twin` | 0005, 0011 |
 | `src/lib/mcp/storage/**` | storage-abstraction, storage-contracts (§9) | `contracts-storage-twin` | — |
 | `src/lib/mcp/**` (Werkzeuge der Brücke außer `storage/`) | no-silent-fallbacks; Konzept [`docs/concepts/mcp-library-betrieb.md`](docs/concepts/mcp-library-betrieb.md); `TOOLSET_VERSION`, `TOOL_NAMES`, `NEU_IN_VERSION` in `tools-info.ts` bei jeder Werkzeug-/Schema-Änderung; neues Werkzeug ⇒ Eintrag mit Stufe und Annotationen in `WERKZEUG_RECHTE` (`werkzeug-rechte.ts`, Stufen erklärt in [`rollen-im-dialog`](docs/concepts/rollen-im-dialog.md)) | — | 0007, 0008 |
 | `src/lib/shadow-twin/**`, `src/hooks/use-shadow-twin*` | shadow-twin-architecture, shadow-twin-contracts | `contracts-storage-twin` | — |

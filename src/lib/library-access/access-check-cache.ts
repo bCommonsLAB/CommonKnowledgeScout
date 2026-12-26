@@ -43,5 +43,9 @@ export function setCachedResult(libraryId: string, userEmail: string, result: un
  * Zugriffsstatus eines Users aendert (Genehmigen/Ablehnen/Loeschen).
  */
 export function invalidateAccessCheckCache(libraryId: string, userEmail: string): void {
-  accessCheckCache.delete(getCacheKey(libraryId, userEmail));
+  // Die Adresse steht im Schluessel, wie die Sitzung sie nennt — Schreibweise kann abweichen.
+  const gesucht = getCacheKey(libraryId, userEmail).toLowerCase();
+  for (const key of accessCheckCache.keys()) {
+    if (key.toLowerCase() === gesucht) accessCheckCache.delete(key);
+  }
 }
