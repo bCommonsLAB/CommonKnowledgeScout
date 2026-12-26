@@ -237,12 +237,8 @@ export default clerkMiddleware(async (auth, req) => {
       isPublic = true;
     }
 
-    // Ausnahme: /api/storage/filesystem schuetzt sich selbst. Token- und
-    // Refresh-Route verlangen seit Teil A (Speicher-Verbindungen) immer eine
-    // Clerk-Session — keine X-Internal-Request-Umgehung mehr.
-    if (path === '/api/storage/filesystem') {
-      isPublic = true;
-    }
+    // Speicher-Routen (`/api/storage/**`) haben keine Ausnahme: Sie verlangen eine
+    // Sitzung. Server-Code ohne Sitzung nimmt `getServerProvider`.
 
     // Welle O4: Geraete verbinden. Diese drei Routen pruefen selbst — `info` ist
     // ein offenes Kennzeichen, `einloesen` verlangt Einmal-Code und Pruefwort,

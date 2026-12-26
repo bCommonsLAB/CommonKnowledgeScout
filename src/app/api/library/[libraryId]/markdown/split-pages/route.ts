@@ -11,6 +11,7 @@ import {
 } from '@/lib/markdown/markdown-page-splitter'
 import { isMongoShadowTwinId, parseMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { getShadowTwinArtifact } from '@/lib/repositories/shadow-twin-repo'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface SplitPagesRequestBody {
   sourceFileId: string
@@ -75,6 +76,8 @@ export async function POST(
     if (!userEmail) return NextResponse.json({ error: 'Keine Benutzer-E-Mail gefunden' }, { status: 401 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dokumente aufteilen')
+    if (verweigert) return verweigert
     const body = (await request.json().catch(() => ({}))) as Partial<SplitPagesRequestBody>
     const sourceFileId = typeof body.sourceFileId === 'string' ? body.sourceFileId : ''
     const originalFileId = typeof body.originalFileId === 'string' ? body.originalFileId : sourceFileId
@@ -104,10 +107,14 @@ export async function POST(
       if (!parsed) {
         return NextResponse.json({ error: 'Ungültige MongoDB Shadow-Twin ID' }, { status: 400 })
       }
+      // Zugang geprüft ist nur die Library aus der Adresse; die Kennung muss zu ihr gehören.
+      if (parsed.libraryId !== libraryId) {
+        return NextResponse.json({ error: 'Die Twin-Kennung gehört nicht zu dieser Library' }, { status: 400 })
+      }
       
       // Markdown aus MongoDB laden via getShadowTwinArtifact
       const artifact = await getShadowTwinArtifact({
-        libraryId: parsed.libraryId,
+        libraryId,
         sourceId: parsed.sourceId,
         artifactKey: {
           sourceId: parsed.sourceId,

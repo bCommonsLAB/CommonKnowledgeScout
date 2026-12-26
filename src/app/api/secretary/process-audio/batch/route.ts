@@ -3,6 +3,7 @@ import { getAuth, currentUser } from '@/lib/auth/server'
 import crypto from 'crypto'
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository'
 import { legacyToPolicies, type PhasePolicies } from '@/lib/processing/phase-policy'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface BatchItemInput {
   fileId: string
@@ -36,6 +37,8 @@ export async function POST(request: NextRequest) {
     const libraryId = typeof body.libraryId === 'string' ? body.libraryId : ''
     const items = Array.isArray(body.items) ? body.items : []
     if (!libraryId || items.length === 0) return NextResponse.json({ error: 'libraryId und items erforderlich' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Verarbeitungen starten')
+    if (verweigert) return verweigert
 
     const options = body.options || {}
     const batchId = crypto.randomUUID()

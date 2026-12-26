@@ -5,6 +5,7 @@ import { getSecretaryConfig } from '@/lib/env';
 import type { ProcessSessionSuccessData, ProcessSessionErrorData } from '@/lib/secretary/client';
 import { getAuth, currentUser } from '@/lib/auth/server';
 import { getServerProvider } from '@/lib/storage/server-provider';
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht';
 import { buildSessionPayload } from '@/lib/session/session-processor';
 
 const repository = new EventJobRepository();
@@ -73,6 +74,15 @@ export async function POST(
       requestBody = await request.json().catch(() => undefined);
     } catch {
       // Request-Body ist optional - wenn nicht vorhanden, nur im Job speichern
+    }
+
+    // Ergebnis in eine Library ablegen: Recht pruefen, bevor die Verarbeitung Kosten macht.
+    if (requestBody?.uploadToLibrary && requestBody.libraryId) {
+      const { userId } = getAuth(request);
+      const email = userId ? (await currentUser())?.emailAddresses?.[0]?.emailAddress : undefined;
+      if (!email) return NextResponse.json({ status: 'error', message: 'Nicht authentifiziert' }, { status: 401 });
+      const verweigert = await mitgestaltenRechtAntwort(email, requestBody.libraryId, 'Ergebnisse ablegen');
+      if (verweigert) return verweigert;
     }
 
     // Status auf PROCESSING setzen

@@ -22,6 +22,7 @@ import {
   repairBinaryFragmentVariants,
 } from '@/lib/image/thumbnail-repair-service'
 import { LibraryService } from '@/lib/services/library-service'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 import { FileLogger } from '@/lib/debug/logger'
 
 // Reparatur/Regenerierung laedt und konvertiert Bilder fuer die ganze Library
@@ -116,6 +117,9 @@ export async function POST(
     const regenerate = request.nextUrl.searchParams.get('regenerate') === 'true'
     const userEmail = user?.primaryEmailAddress?.emailAddress || userId
     
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Vorschaubilder reparieren')
+    if (verweigert) return verweigert
+
     // Variant-Reparatur: Synchron, kein SSE nötig (schnelle Bulk-Operation)
     if (repairType === 'variants') {
       FileLogger.info('repair-variants', 'Starte Variant-Reparatur via API', {

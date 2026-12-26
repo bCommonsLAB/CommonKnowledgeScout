@@ -1,11 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
-import { StorageFactory } from '@/lib/storage/storage-factory';
+import { getServerProvider } from '@/lib/storage/server-provider';
+import type { StorageProvider } from '@/lib/storage/types';
 import { LibraryService } from '@/lib/services/library-service';
-import { getSelfBaseUrl } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+
+/**
+ * Schreiben ueber diese Route: nur in eigenen Libraries. Der Provider ist der
+ * direkte Server-Provider, kein HTTP-Aufruf an die eigene Instanz — der haette
+ * keine Sitzung. (Lesen prueft `getServerProvider` selbst.)
+ */
+async function providerDerEigenenLibrary(userEmail: string, libraryId: string): Promise<StorageProvider> {
+  const eigene = await LibraryService.getInstance().getUserLibraries(userEmail);
+  if (!eigene.some((library) => library.id === libraryId)) {
+    throw new Error(`Bibliothek ${libraryId} nicht gefunden`);
+  }
+  return getServerProvider(userEmail, libraryId);
+}
 
 /**
  * Generische Storage API Route
@@ -40,23 +53,7 @@ export async function GET(request: NextRequest) {
     }
     const userEmail = user.emailAddresses[0].emailAddress;
 
-    // Bibliotheken des Benutzers laden
-    const libraryService = LibraryService.getInstance();
-    const libraries = await libraryService.getUserLibraries(userEmail);
-    const clientLibraries = libraryService.toClientLibraries(libraries);
-    
-    // Storage Factory initialisieren
-    const storageFactory = StorageFactory.getInstance();
-    storageFactory.setLibraries(clientLibraries);
-    
-    // Im Server-Kontext: Setze die Basis-URL für API-Aufrufe
-    // Verwende getSelfBaseUrl() für korrekte URL in Docker/Reverse-Proxy-Umgebungen
-    const baseUrl = getSelfBaseUrl();
-    storageFactory.setApiBaseUrl(baseUrl);
-    storageFactory.setUserEmail(userEmail);
-    
-    // Provider für die Bibliothek abrufen
-    const provider = await storageFactory.getProvider(libraryId);
+    const provider = await getServerProvider(userEmail, libraryId);
 
     switch (action) {
       case 'list': {
@@ -156,23 +153,7 @@ export async function POST(request: NextRequest) {
     }
     const userEmail = user.emailAddresses[0].emailAddress;
 
-    // Bibliotheken des Benutzers laden
-    const libraryService = LibraryService.getInstance();
-    const libraries = await libraryService.getUserLibraries(userEmail);
-    const clientLibraries = libraryService.toClientLibraries(libraries);
-    
-    // Storage Factory initialisieren
-    const storageFactory = StorageFactory.getInstance();
-    storageFactory.setLibraries(clientLibraries);
-    
-    // Im Server-Kontext: Setze die Basis-URL für API-Aufrufe
-    // Verwende getSelfBaseUrl() für korrekte URL in Docker/Reverse-Proxy-Umgebungen
-    const baseUrl = getSelfBaseUrl();
-    storageFactory.setApiBaseUrl(baseUrl);
-    storageFactory.setUserEmail(userEmail);
-    
-    // Provider für die Bibliothek abrufen
-    const provider = await storageFactory.getProvider(libraryId);
+    const provider = await providerDerEigenenLibrary(userEmail, libraryId);
 
     switch (action) {
       case 'createFolder': {
@@ -227,23 +208,7 @@ export async function DELETE(request: NextRequest) {
     }
     const userEmail = user.emailAddresses[0].emailAddress;
 
-    // Bibliotheken des Benutzers laden
-    const libraryService = LibraryService.getInstance();
-    const libraries = await libraryService.getUserLibraries(userEmail);
-    const clientLibraries = libraryService.toClientLibraries(libraries);
-    
-    // Storage Factory initialisieren
-    const storageFactory = StorageFactory.getInstance();
-    storageFactory.setLibraries(clientLibraries);
-    
-    // Im Server-Kontext: Setze die Basis-URL für API-Aufrufe
-    // Verwende getSelfBaseUrl() für korrekte URL in Docker/Reverse-Proxy-Umgebungen
-    const baseUrl = getSelfBaseUrl();
-    storageFactory.setApiBaseUrl(baseUrl);
-    storageFactory.setUserEmail(userEmail);
-    
-    // Provider für die Bibliothek abrufen
-    const provider = await storageFactory.getProvider(libraryId);
+    const provider = await providerDerEigenenLibrary(userEmail, libraryId);
 
     // Prüfe ob es sich um ein Buch handelt (PDF-Datei) und lösche Azure-Bilder
     try {
@@ -318,23 +283,7 @@ export async function PATCH(request: NextRequest) {
     }
     const userEmail = user.emailAddresses[0].emailAddress;
 
-    // Bibliotheken des Benutzers laden
-    const libraryService = LibraryService.getInstance();
-    const libraries = await libraryService.getUserLibraries(userEmail);
-    const clientLibraries = libraryService.toClientLibraries(libraries);
-    
-    // Storage Factory initialisieren
-    const storageFactory = StorageFactory.getInstance();
-    storageFactory.setLibraries(clientLibraries);
-    
-    // Im Server-Kontext: Setze die Basis-URL für API-Aufrufe
-    // Verwende getSelfBaseUrl() für korrekte URL in Docker/Reverse-Proxy-Umgebungen
-    const baseUrl = getSelfBaseUrl();
-    storageFactory.setApiBaseUrl(baseUrl);
-    storageFactory.setUserEmail(userEmail);
-    
-    // Provider für die Bibliothek abrufen
-    const provider = await storageFactory.getProvider(libraryId);
+    const provider = await providerDerEigenenLibrary(userEmail, libraryId);
 
     await provider.moveItem(fileId, newParentId);
     return NextResponse.json({ success: true });

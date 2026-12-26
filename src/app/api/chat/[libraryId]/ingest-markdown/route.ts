@@ -8,6 +8,7 @@ import { isMongoShadowTwinId, parseMongoShadowTwinId } from '@/lib/shadow-twin/m
 import { getShadowTwinArtifact, getShadowTwinsBySourceIds, toArtifactKey } from '@/lib/repositories/shadow-twin-repo'
 import { selectShadowTwinArtifact } from '@/lib/shadow-twin/shadow-twin-select'
 import { LibraryService } from '@/lib/services/library-service'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 const bodySchema = z.object({
   fileId: z.string().min(1),
@@ -29,6 +30,8 @@ export async function POST(
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dokumente in den Index aufnehmen')
+    if (verweigert) return verweigert
     const json = await request.json().catch(() => ({}))
     const parsed = bodySchema.safeParse(json)
     if (!parsed.success) {

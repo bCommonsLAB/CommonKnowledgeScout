@@ -17,6 +17,7 @@ import { buildVectorSearchIndexDefinition } from '@/lib/chat/vector-search-index
 import { verlangeMongoDb } from '@/lib/db/umsetzung'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { f } from '@/lib/repositories/index-filter'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 /**
  * GET /api/chat/[libraryId]/index-status-extended
@@ -49,6 +50,9 @@ export async function GET(
     if (!userId || !userEmail) {
       return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
     }
+
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Die erweiterte Index-Prüfung starten')
+    if (verweigert) return verweigert
 
     // Library-Kontext laden
     const ctx = await loadLibraryChatContext(userEmail, libraryId)

@@ -25,6 +25,8 @@ export async function jobsSammlung(): Promise<Collection<ExternalJob>> {
       col.createIndex({ status: 1 }, { name: 'status' }),
       // userEmail + libraryId + correlation.source.itemId (für findLatestBySourceItem)
       col.createIndex({ userEmail: 1, libraryId: 1, 'correlation.source.itemId': 1 }, { name: 'user_library_sourceItem' }),
+      // libraryId + correlation.source.itemId, alle Personen (bewusstes Loeschen einer Quelle)
+      col.createIndex({ libraryId: 1, 'correlation.source.itemId': 1 }, { name: 'library_sourceItem' }),
       // userEmail + libraryId + correlation.source.name (für findLatestBySourceName)
       col.createIndex({ userEmail: 1, libraryId: 1, 'correlation.source.name': 1 }, { name: 'user_library_sourceName' }),
       // userEmail + result.savedItemId (für findLatestByResultItem)

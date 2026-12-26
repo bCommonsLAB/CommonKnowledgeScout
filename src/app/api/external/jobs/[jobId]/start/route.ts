@@ -68,6 +68,7 @@ import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { withRequestStorageCache } from '@/lib/storage/provider-request-cache'
 import { FREIGABE_FELD } from '@/lib/freigabe/freigabe'
 import { freigabeAusAuftrag } from '@/lib/freigabe/freigabe-auftrag'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 /**
  * Ableitung des Extract-Gates aus einem bereits berechneten ShadowTwinState.
@@ -229,6 +230,9 @@ export async function POST(
     if (!job) return NextResponse.json({ error: 'Job nicht gefunden' }, { status: 404 })
     if (!internal.isInternal) {
       if (job.userEmail !== userEmail) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      // Das Recht kann seit dem Anlegen entzogen sein.
+      const verweigert = await mitgestaltenRechtAntwort(userEmail, job.libraryId, 'Verarbeitungen starten')
+      if (verweigert) return verweigert
     }
 
     // Start-Sperre: ein Job laeuft nur einmal (Befund 11.10.2026, Doppellauf nach Worker-Timeout).

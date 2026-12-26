@@ -28,6 +28,7 @@ import { FileLogger } from '@/lib/debug/logger'
 import { readAudioContextOptions } from '@/lib/external-jobs/audio-context'
 import { FreigabeFehler } from '@/lib/freigabe/freigabe'
 import { freigabenFuerStart } from '@/lib/freigabe/freigabe-start'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 // =============================================================================
 // HILFSFUNKTIONEN
@@ -65,6 +66,8 @@ export async function POST(request: NextRequest) {
     if (!libraryId) {
       return NextResponse.json({ error: 'libraryId erforderlich' }, { status: 400 })
     }
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Verarbeitungen starten')
+    if (verweigert) return verweigert
     
     if (!config) {
       return NextResponse.json({ error: 'config erforderlich' }, { status: 400 })

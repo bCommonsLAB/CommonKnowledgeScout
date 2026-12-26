@@ -280,7 +280,7 @@ export const StorageContextProvider = ({ children }: { children: React.ReactNode
       if (isCancelled) return; // Abbrechen wenn bereits gecancelt
       
       try {
-        const apiEndpoint = `/api/libraries?email=${encodeURIComponent(userEmail)}`;
+        const apiEndpoint = '/api/libraries';
         
         console.log('[StorageContext] 📡 API-Call gestartet:', {
           endpoint: apiEndpoint,
@@ -523,7 +523,7 @@ export const StorageContextProvider = ({ children }: { children: React.ReactNode
     if (!user?.primaryEmailAddress?.emailAddress) return;
     
     try {
-      const res = await fetch(`/api/libraries?email=${encodeURIComponent(user.primaryEmailAddress.emailAddress)}`);
+      const res = await fetch('/api/libraries');
       if (!res.ok) {
         // Versuche die Fehlermeldung aus dem Response-Body zu lesen
         let errorMessage = `HTTP-Fehler: ${res.status}`;

@@ -18,11 +18,11 @@
 
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { loescheQuelle } from '@/lib/quelle-loeschen/quelle-loeschen'
 import { supportsCapabilities, supportsVersioning } from '@/lib/storage/types'
 import { BEGRUENDUNG, mitProtokoll } from '../protokoll'
 import { TOOLSET_VERSION } from '../tools-info'
 import { LIBRARY_ID, jsonResult, mcpUserEmail, requireLibrary, requireProvider } from '../tool-shared'
-import { meldeEreignisse } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { storageFehler } from './fehler'
 import { ADRESSE_ID, ADRESSE_PFAD, loeseAdresse } from './adressierung'
 import { MAX_LISTINGS } from './listen'
@@ -89,7 +89,10 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
         'Speicher KEINEN Papierkorb (siehe speicher_info), bricht der Aufruf ab, statt eine ' +
         'Wiederherstellbarkeit zu behaupten, die es nicht gibt. Hartes Loeschen nur mit ' +
         'ausdruecklichem endgueltig: true. Fuer Archiv-Quellen gilt „Geloescht wird nie": dort ' +
-        'gehoert quelle_verwerfen hin, das nach "zu klaeren/" verschiebt. Nur nach ' +
+        'gehoert quelle_verwerfen hin, das nach "zu klaeren/" verschiebt. Mit der Quelle (auch ' +
+        'jeder Quelle in einem Ordner) verschwinden ihr Twin, ihr Index-Eintrag samt Vektoren und ihre ' +
+        'Medien, immer endgueltig, und der Text in ihren frueheren Auftraegen (die Auftraege bleiben). Wartet ' +
+        'oder laeuft noch ein Auftrag dazu, wird nichts geloescht. entfernt zaehlt, uebrig nennt, was stehen blieb. Nur nach ' +
         'Bestaetigung durch den Menschen.',
       inputSchema: {
         libraryId: LIBRARY_ID,
@@ -107,7 +110,7 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
           { werkzeug: 'loeschen', libraryId, akteur: mcpUserEmail(), begruendung, pfad },
           async () => {
             const userEmail = mcpUserEmail()
-            await requireLibrary(userEmail, libraryId)
+            const library = await requireLibrary(userEmail, libraryId)
             const provider = await requireProvider(userEmail, libraryId)
 
             let adresse
@@ -141,17 +144,19 @@ export function registerStorageInfoLoeschenTools(server: McpServer): void {
               )
             }
 
-            await provider.deleteItem(adresse.id)
-            await meldeEreignisse({ libraryId, userEmail, kanal: 'app' }, [
-              { aktion: 'geloescht', sourceId: adresse.id, name: adresse.pfad.split('/').pop(), typ: adresse.typ === 'folder' ? 'ordner' : 'datei' },
-            ])
+            const spuren = await loescheQuelle({ library, userEmail, provider, itemId: adresse.id })
             return jsonResult({
               pfad: adresse.pfad, id: adresse.id, typ: adresse.typ === 'folder' ? 'ordner' : 'datei',
               imPapierkorb: papierkorbVorhanden && inPapierkorb !== false,
               wiederherstellbarTage: papierkorbVorhanden ? aufbewahrungTage : null,
               hinweis: papierkorbVorhanden
-                ? 'Im Papierkorb des Speichers — ueber dessen Oberflaeche wiederherstellbar.'
+                ? 'Im Papierkorb des Speichers — ueber dessen Oberflaeche wiederherstellbar. Twin, Index-Eintrag ' +
+                  'und Medien kommen dabei nicht zurueck; die Quelle dann neu erschliessen.'
                 : 'Endgueltig geloescht. Nicht wiederherstellbar.',
+              entfernt: { twins: spuren.twins, indexEintraege: spuren.indexEintraege, medien: spuren.medien, auftraege: spuren.auftraege },
+              vollstaendig: spuren.uebrig.length === 0,
+              uebrig: spuren.uebrig,
+              hinweise: spuren.hinweise,
             })
           },
         )

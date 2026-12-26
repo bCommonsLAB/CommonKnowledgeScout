@@ -32,11 +32,20 @@ import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import { getJobEventBus } from '@/lib/events/job-event-bus';
 import type { ExternalJob } from '@/types/external-job';
 import { legacyToPolicies, type PhasePolicies } from '@/lib/processing/phase-policy';
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht';
 
 export async function POST(request: NextRequest) {
   try {
     const { userId } = getAuth(request);
     if (!userId) return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 });
+
+    const user = await currentUser();
+    const userEmail = user?.emailAddresses?.[0]?.emailAddress || '';
+    if (!userEmail) return NextResponse.json({ error: 'Benutzer-E-Mail nicht verfügbar' }, { status: 403 });
+    const libraryId = request.headers.get('x-library-id') || request.headers.get('X-Library-Id') || '';
+    if (!libraryId) return NextResponse.json({ error: 'X-Library-Id erforderlich' }, { status: 400 });
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Verarbeitungen starten');
+    if (verweigert) return verweigert;
 
     const formData = await request.formData();
 
@@ -85,10 +94,6 @@ export async function POST(request: NextRequest) {
     const jobId = crypto.randomUUID();
     const jobSecret = crypto.randomBytes(24).toString('base64url');
     const jobSecretHash = repo.hashSecret(jobSecret);
-
-    const user = await currentUser();
-    const userEmail = user?.emailAddresses?.[0]?.emailAddress || '';
-    const libraryId = request.headers.get('x-library-id') || request.headers.get('X-Library-Id') || '';
 
     const file = formData.get('file') as File | null;
     const originalItemId = (formData.get('originalItemId') as string) || undefined;

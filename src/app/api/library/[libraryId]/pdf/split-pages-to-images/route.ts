@@ -41,6 +41,7 @@ import { deriveSpeakingPageFilename } from '@/lib/pdf/page-filename-heuristic'
 //  /api/library/.../artifacts/resolve -> ShadowTwinService.getMarkdown).
 import { LibraryService } from '@/lib/services/library-service'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface SplitPagesToImagesRequestBody {
   /** Storage-ID des Original-PDFs. */
@@ -78,6 +79,8 @@ export async function POST(
 
     // 2) Input
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dokumente aufteilen')
+    if (verweigert) return verweigert
     const body = (await request.json().catch(() => ({}))) as Partial<SplitPagesToImagesRequestBody>
     const sourceFileId = typeof body.sourceFileId === 'string' ? body.sourceFileId : ''
     const outputFolderName = typeof body.outputFolderName === 'string' ? body.outputFolderName : ''

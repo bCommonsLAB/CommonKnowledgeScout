@@ -25,6 +25,7 @@ import { setzeThemen, ThemaUngueltigError } from '@/lib/agent-view/themen-schrei
 import { FileLogger } from '@/lib/debug/logger'
 import { LibraryService } from '@/lib/services/library-service'
 import { getServerProvider } from '@/lib/storage/server-provider'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 /** Body-Form pruefen — unbrauchbare Requests scheitern benannt mit 400. */
 function parseBody(body: unknown): { folderId: string; themen: string[] } {
@@ -51,6 +52,8 @@ export async function POST(
 
     const { libraryId } = await params
     if (!libraryId) return NextResponse.json({ error: 'Library-ID fehlt' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Themen setzen')
+    if (verweigert) return verweigert
 
     const { folderId, themen } = parseBody(await request.json().catch(() => null))
 

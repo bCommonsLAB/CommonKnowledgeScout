@@ -22,6 +22,7 @@ import {
   mergeArchiveItemProperties,
 } from '@/lib/repositories/archive-item-properties-repo'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 type AccessResult = { email: string } | { error: string; status: number }
 
@@ -69,6 +70,8 @@ export async function PATCH(
     const { libraryId } = await params
     const access = await resolveAccess(libraryId)
     if ('error' in access) return NextResponse.json({ error: access.error }, { status: access.status })
+    const verweigert = await mitgestaltenRechtAntwort(access.email, libraryId, 'Eigenschaften ändern')
+    if (verweigert) return verweigert
 
     const body = (await request.json()) as { itemKey?: string; properties?: Record<string, unknown> }
     if (!body.itemKey || typeof body.itemKey !== 'string') {

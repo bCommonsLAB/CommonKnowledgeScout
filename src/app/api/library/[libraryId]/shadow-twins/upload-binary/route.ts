@@ -16,6 +16,7 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 /**
  * POST: Lädt ein Binary-Fragment hoch
@@ -58,6 +59,8 @@ export async function POST(
     }
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Medien hochladen')
+    if (verweigert) return verweigert
 
     // FormData parsen
     const formData = await request.formData()

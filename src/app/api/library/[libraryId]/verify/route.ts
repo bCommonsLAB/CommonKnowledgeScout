@@ -24,6 +24,7 @@ import {
 import { LIBRARY_VERIFICATION_STATUS } from '@/lib/library-verification/types'
 import type { VerificationMode } from '@/lib/library-verification/types'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface RouteParams {
   params: Promise<{ libraryId: string }>
@@ -102,6 +103,11 @@ export async function POST(
     const userEmail = user?.primaryEmailAddress?.emailAddress || userId
     const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)
     if (!library) return NextResponse.json({ error: 'Library nicht gefunden' }, { status: 404 })
+    // Pruefen darf jede Person mit Lesezugang, reparieren nur Owner und Co-Creators.
+    if (mode === 'repair') {
+      const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Reparaturen starten')
+      if (verweigert) return verweigert
+    }
 
     const facetDefs = parseFacetDefs(library)
     const libraryDetailViewType = library.config?.chat?.gallery?.detailViewType

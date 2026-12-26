@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import * as z from 'zod'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 import { getCollectionNameForLibrary, upsertVectors, upsertVectorMeta, deleteVectorsByFileId } from '@/lib/repositories/vector-repo'
 import { embedDocumentWithSecretary, embedQuestionWithSecretary } from '@/lib/chat/rag-embeddings'
 import { getEmbeddingDimensionForModel } from '@/lib/chat/config'
@@ -43,6 +44,9 @@ export async function POST(
     const user = await currentUser()
     const userEmail = user?.emailAddresses?.[0]?.emailAddress || ''
     if (!userId || !userEmail) return NextResponse.json({ error: 'Nicht authentifiziert' }, { status: 401 })
+
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Den Suchindex ändern')
+    if (verweigert) return verweigert
 
     const json = await request.json().catch(() => ({}))
     const parsed = bodySchema.safeParse(json)

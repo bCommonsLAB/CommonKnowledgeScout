@@ -99,15 +99,16 @@ export async function createComment(
   return (await kommentare()).anlegen({ libraryId, fileId, authorEmail: normalizeEmail(authorEmail), body: trimmed, createdAt: new Date() });
 }
 
-/** Liest den Kommentar fuer eine Aenderung; wirft, wenn es ihn nicht gibt. */
-async function vorhandener(speicher: KommentareSpeicher, commentId: string, aufruf: string): Promise<SourceComment> {
+/** Liest den Kommentar fuer eine Aenderung; wirft, wenn es ihn in dieser Library nicht gibt. */
+async function vorhandener(speicher: KommentareSpeicher, libraryId: string, commentId: string, aufruf: string): Promise<SourceComment> {
   const existing = speicher.gueltigeKennung(commentId) ? await speicher.lesen(commentId) : null;
-  if (!existing) throw new SourceCommentNotFoundError(`${aufruf}: Kommentar ${commentId} nicht gefunden`);
+  if (!existing || existing.libraryId !== libraryId) throw new SourceCommentNotFoundError(`${aufruf}: Kommentar ${commentId} nicht gefunden`);
   return existing;
 }
 
 /** Nur der Autor darf editieren; derselbe Text ist ein No-Op ohne Revision. */
 export async function updateComment(
+  libraryId: string,
   commentId: string,
   requesterEmail: string,
   body: string,
@@ -120,7 +121,7 @@ export async function updateComment(
   if (!trimmed) throw new Error('updateComment: body darf nicht leer sein');
   if (!requesterEmail) throw new Error('updateComment: requesterEmail ist erforderlich');
 
-  const existing = await vorhandener(speicher, commentId, 'updateComment');
+  const existing = await vorhandener(speicher, libraryId, commentId, 'updateComment');
   if (existing.deletedAt) {
     throw new SourceCommentForbiddenError('updateComment: Geloeschte Kommentare koennen nicht editiert werden');
   }
@@ -139,6 +140,7 @@ export async function updateComment(
 
 /** Soft-Delete durch Autor oder Moderator; ein schon geloeschter Kommentar bleibt, wie er ist. */
 export async function softDeleteComment(
+  libraryId: string,
   commentId: string,
   requesterEmail: string,
   isModerator: boolean,
@@ -149,7 +151,7 @@ export async function softDeleteComment(
   }
   if (!requesterEmail) throw new Error('softDeleteComment: requesterEmail ist erforderlich');
 
-  const existing = await vorhandener(speicher, commentId, 'softDeleteComment');
+  const existing = await vorhandener(speicher, libraryId, commentId, 'softDeleteComment');
   if (existing.deletedAt) return existing;
   const normalized = normalizeEmail(requesterEmail);
   const isAuthor = normalizeEmail(existing.authorEmail) === normalized;

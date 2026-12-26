@@ -4,9 +4,10 @@
  */
 
 import 'server-only'
-import { and, asc, eq, isNotNull, lt, ne } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { externalJobs as j } from '@/lib/db/schema'
+import { planeInhaltEntfernen, type InhaltErgebnis } from './external-jobs-inhalt'
 import type { JobWartungSpeicher, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'
 import { aendern, dekodiere, type JobDoc } from './external-jobs-sql-zeile'
 
@@ -54,6 +55,23 @@ export function sqlJobWartung(db: Datenbank): JobWartungSpeicher {
         job.updatedAt = jetzt
         return true
       })
+    },
+    async zuQuellen(libraryId, sourceIds) {
+      const zeilen = await db.select({ jobId: j.jobId, status: j.status, sourceId: j.sourceItemId, name: j.sourceName }).from(j)
+        .where(and(eq(j.libraryId, libraryId), inArray(j.sourceItemId, sourceIds)))
+      return zeilen.map(({ jobId, status, sourceId, name }) => ({ jobId, status, sourceId: String(sourceId), ...(name ? { name } : {}) }))
+    },
+    async inhaltEntfernen(jobId) {
+      let ergebnis: InhaltErgebnis = 'nichts-da'
+      await aendern(db, jobId, (job) => {
+        const plan = planeInhaltEntfernen(job)
+        ergebnis = plan.ergebnis
+        if (plan.ergebnis !== 'entfernt') return false
+        for (const feld of Object.keys(job)) if (!(feld in plan.neu)) delete job[feld]
+        Object.assign(job, plan.neu)
+        return true
+      })
+      return ergebnis
     },
   }
 }

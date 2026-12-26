@@ -12,23 +12,19 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import type { ClientLibrary } from '@ks/contracts'
 import { apiGet, type ApiClientConfig } from './http'
 
-export function fetchLibraries(
-  email: string,
-  config?: ApiClientConfig,
-): Promise<ClientLibrary[]> {
-  return apiGet<ClientLibrary[]>(
-    `/api/libraries?email=${encodeURIComponent(email)}`,
-    config,
-  )
+/** Wessen Libraries das sind, entscheidet der Server anhand der Sitzung. */
+export function fetchLibraries(config?: ApiClientConfig): Promise<ClientLibrary[]> {
+  return apiGet<ClientLibrary[]>('/api/libraries', config)
 }
 
+/** `email` trennt nur den Zwischenspeicher je angemeldeter Person. */
 export function useLibraries(
   email: string | undefined,
   config?: ApiClientConfig,
 ): UseQueryResult<ClientLibrary[], Error> {
   return useQuery({
     queryKey: ['ks-api-client', 'libraries', email],
-    queryFn: () => fetchLibraries(email as string, config),
+    queryFn: () => fetchLibraries(config),
     enabled: Boolean(email),
   })
 }

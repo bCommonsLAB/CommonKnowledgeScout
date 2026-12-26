@@ -18,6 +18,7 @@ import { getTranscriptSegments } from '@/lib/repositories/transcript-segments-re
 import { LibraryService } from '@/lib/services/library-service'
 import { ladeBegleittexte } from '@/lib/transkript-korrektur/laden'
 import { ASSISTENT_MAX_ZEICHEN, holeAssistentVorschlaege } from '@/lib/transkript-korrektur/assistent-vorschlag'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface Body {
   sourceId?: unknown
@@ -37,6 +38,8 @@ export async function POST(
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Korrekturvorschläge anfordern')
+    if (verweigert) return verweigert
     const body = (await request.json().catch(() => null)) as Body | null
     const sourceId = typeof body?.sourceId === 'string' ? body.sourceId : ''
     if (!sourceId) return NextResponse.json({ error: 'sourceId erforderlich' }, { status: 400 })

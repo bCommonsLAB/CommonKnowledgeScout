@@ -31,6 +31,7 @@ import { NextcloudProvider } from '@/lib/storage/nextcloud-provider'
 import { loadLibraryConnection } from '@/lib/storage-connections/library-storage'
 import { kennungImOrdner, meldeAusDerApp, schreibeMitUrheber } from '@/lib/urheberschaft/dateien'
 import { relativerPfadAusKennung } from '@/lib/storage/pfad-kennung'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 import type { Library as LibraryType } from '@/types/library'
 
 export const dynamic = 'force-dynamic'
@@ -244,6 +245,8 @@ export async function POST(request: NextRequest) {
   if (!library) {
     return NextResponse.json({ error: 'Nextcloud-Library nicht gefunden' }, { status: 404 })
   }
+  const verweigert = await mitgestaltenRechtAntwort(email, libraryId, 'Dateien ändern')
+  if (verweigert) return verweigert
 
   const result = await tryCreateProvider(library)
   if (isErrorResponse(result)) return result
@@ -301,6 +304,8 @@ export async function DELETE(request: NextRequest) {
   if (!library) {
     return NextResponse.json({ error: 'Nextcloud-Library nicht gefunden' }, { status: 404 })
   }
+  const verweigert = await mitgestaltenRechtAntwort(email, libraryId, 'Dateien ändern')
+  if (verweigert) return verweigert
 
   const result = await tryCreateProvider(library)
   if (isErrorResponse(result)) return result
@@ -338,6 +343,8 @@ export async function PATCH(request: NextRequest) {
   if (!library) {
     return NextResponse.json({ error: 'Nextcloud-Library nicht gefunden' }, { status: 404 })
   }
+  const verweigert = await mitgestaltenRechtAntwort(email, libraryId, 'Dateien ändern')
+  if (verweigert) return verweigert
 
   const result = await tryCreateProvider(library)
   if (isErrorResponse(result)) return result

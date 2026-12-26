@@ -41,16 +41,16 @@ describe.each(vertragsTreiber(['source_comments']))('source_comments: $name', (t
   it('kennt ungueltige und unbekannte Kennungen nicht', async () => {
     expect(await getCommentById('kein-hex')).toBeNull()
     expect(await getCommentById('0123456789abcdef01234567')).toBeNull()
-    await expect(updateComment('kein-hex', ANNA, 'x')).rejects.toBeInstanceOf(SourceCommentNotFoundError)
-    await expect(softDeleteComment('0123456789abcdef01234567', ANNA, false)).rejects.toBeInstanceOf(SourceCommentNotFoundError)
+    await expect(updateComment('lib-1', 'kein-hex', ANNA, 'x')).rejects.toBeInstanceOf(SourceCommentNotFoundError)
+    await expect(softDeleteComment('lib-1', '0123456789abcdef01234567', ANNA, false)).rejects.toBeInstanceOf(SourceCommentNotFoundError)
   })
 
   it('aendert nur durch den Autor und legt die alte Fassung vorne in revisions ab', async () => {
     const k = await createComment('lib-1', 'f1', ANNA, 'Fassung 1')
-    await expect(updateComment(k.id, BERND, 'fremd')).rejects.toBeInstanceOf(SourceCommentForbiddenError)
-    expect(await updateComment(k.id, ANNA, ' Fassung 1 ')).toEqual(k)
-    await updateComment(k.id, ANNA, 'Fassung 2')
-    const neu = await updateComment(k.id, 'Anna@example.org', 'Fassung 3')
+    await expect(updateComment('lib-1', k.id, BERND, 'fremd')).rejects.toBeInstanceOf(SourceCommentForbiddenError)
+    expect(await updateComment('lib-1', k.id, ANNA, ' Fassung 1 ')).toEqual(k)
+    await updateComment('lib-1', k.id, ANNA, 'Fassung 2')
+    const neu = await updateComment('lib-1', k.id, 'Anna@example.org', 'Fassung 3')
     expect(neu.body).toBe('Fassung 3')
     expect(neu.editedAt).toBeInstanceOf(Date)
     expect(neu.revisions.map((r) => r.body)).toEqual(['Fassung 2', 'Fassung 1'])
@@ -58,16 +58,24 @@ describe.each(vertragsTreiber(['source_comments']))('source_comments: $name', (t
     expect(await getCommentById(k.id)).toEqual(neu)
   })
 
+  it('findet den Kommentar nur ueber seine eigene Library, auch fuer Autor und Moderation', async () => {
+    const k = await createComment('lib-1', 'f1', ANNA, 'bleibt')
+    await expect(updateComment('lib-2', k.id, ANNA, 'neu')).rejects.toBeInstanceOf(SourceCommentNotFoundError)
+    await expect(softDeleteComment('lib-2', k.id, ANNA, false)).rejects.toBeInstanceOf(SourceCommentNotFoundError)
+    await expect(softDeleteComment('lib-2', k.id, BERND, true)).rejects.toBeInstanceOf(SourceCommentNotFoundError)
+    expect(await getCommentById(k.id)).toEqual(k)
+  })
+
   it('loescht weich (Autor oder Moderation) und zaehlt nur nicht geloeschte', async () => {
     const a = await createComment('lib-1', 'f1', ANNA, 'eins')
     await createComment('lib-1', 'f1', BERND, 'zwei')
     const c = await createComment('lib-1', 'f2', BERND, 'drei')
     await createComment('lib-2', 'f1', ANNA, 'andere Library')
-    await expect(softDeleteComment(a.id, BERND, false)).rejects.toBeInstanceOf(SourceCommentForbiddenError)
-    const geloescht = await softDeleteComment(a.id, BERND, true)
+    await expect(softDeleteComment('lib-1', a.id, BERND, false)).rejects.toBeInstanceOf(SourceCommentForbiddenError)
+    const geloescht = await softDeleteComment('lib-1', a.id, BERND, true)
     expect(geloescht).toMatchObject({ id: a.id, deletedBy: BERND, deletedAt: expect.any(Date) })
-    expect(await softDeleteComment(a.id, ANNA, false)).toEqual(geloescht)
-    await expect(updateComment(a.id, ANNA, 'neu')).rejects.toBeInstanceOf(SourceCommentForbiddenError)
+    expect(await softDeleteComment('lib-1', a.id, ANNA, false)).toEqual(geloescht)
+    await expect(updateComment('lib-1', a.id, ANNA, 'neu')).rejects.toBeInstanceOf(SourceCommentForbiddenError)
     expect(await listCommentsByFileId('lib-1', 'f1')).toHaveLength(2)
 
     expect(await getCommentCountsForLibrary('lib-1', ['f1', 'f2', 'f3'])).toEqual({ f1: 1, f2: 1, f3: 0 })

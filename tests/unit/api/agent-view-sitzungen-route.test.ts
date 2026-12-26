@@ -20,6 +20,8 @@ const h = vi.hoisted(() => {
   }
 })
 
+// Das Recht prueft gaeste-rechte-schreib-routen.test.ts.
+vi.mock('@/lib/library-access/mitgestalten-recht', () => ({ mitgestaltenRechtAntwort: async () => null }))
 vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }))
 vi.mock('@/lib/services/library-service', () => ({ LibraryService: { getInstance: () => ({ getLibrary: h.getLibrary }) } }))
 vi.mock('@/lib/agent-view/sitzungen-register/ist-laden', () => ({ ladeRegisterSicht: h.laden }))

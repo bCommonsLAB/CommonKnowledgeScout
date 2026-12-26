@@ -11,11 +11,12 @@
 import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getJobsWorkerPoolId } from '@/lib/env'
-import type { JobWartungSpeicher, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'
+import type { InhaltErgebnis } from './external-jobs-inhalt'
+import type { AuftragZurQuelle, JobWartungSpeicher, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'
 import { mongoJobWartung } from './external-jobs-wartung-mongo'
 import { sqlJobWartung } from './external-jobs-wartung-sql'
 
-export type { VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'
+export type { AuftragZurQuelle, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'
 
 function wartung(): Promise<JobWartungSpeicher> {
   return waehleUmsetzung({ mongodb: mongoJobWartung, postgres: sqlJobWartung })
@@ -46,4 +47,15 @@ export async function gibVerwaistenJobAuf(
 /** Löscht die `processId` eines fehlgeschlagenen Jobs, damit neue Callbacks angenommen werden. */
 export async function loescheProcessIdFuerNeustart(jobId: string): Promise<void> {
   await (await wartung()).processIdLoeschen(jobId, new Date())
+}
+
+/** Auftraege zu Quellen in der Datenbank dieser Instanz (alle Personen und Pools). */
+export async function findeAuftraegeZuQuellen(libraryId: string, sourceIds: string[]): Promise<AuftragZurQuelle[]> {
+  if (!libraryId) throw new Error('findeAuftraegeZuQuellen: libraryId fehlt')
+  return sourceIds.length === 0 ? [] : (await wartung()).zuQuellen(libraryId, sourceIds)
+}
+
+/** Nur fuer bewusstes Loeschen (`src/lib/quelle-loeschen/`): Der Auftrag bleibt, seine Inhalte gehen. */
+export async function entferneAuftragsInhalt(jobId: string): Promise<InhaltErgebnis> {
+  return (await wartung()).inhaltEntfernen(jobId)
 }

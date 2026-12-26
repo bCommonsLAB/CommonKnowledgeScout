@@ -33,6 +33,7 @@ import { FileLogger } from '@/lib/debug/logger'
 import { getCoverageReport } from '@/lib/repositories/agent-view-coverage-repo'
 import { LibraryService } from '@/lib/services/library-service'
 import { getServerProvider } from '@/lib/storage/server-provider'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export async function POST(
   request: NextRequest,
@@ -48,6 +49,8 @@ export async function POST(
 
     const { libraryId } = await params
     if (!libraryId) return NextResponse.json({ error: 'Library-ID fehlt' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Den Stand setzen')
+    if (verweigert) return verweigert
 
     const standRequest = parseStandRequest(await request.json().catch(() => null))
 

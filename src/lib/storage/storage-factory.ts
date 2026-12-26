@@ -41,7 +41,6 @@ interface LibraryPathProvider {
 class LocalStorageProvider implements StorageProvider {
   private library: ClientLibrary;
   private baseUrl: string;
-  private userEmail: string | null = null;
   // Deduplizierung paralleler Ordner-Listings pro Bibliothek/Ordner
   private pendingRequests: Map<string, Promise<StorageItem[]>> = new Map();
 
@@ -60,12 +59,6 @@ class LocalStorageProvider implements StorageProvider {
     return true;
   }
 
-  // Setzt die Benutzer-E-Mail für Server-zu-Server API-Calls
-  setUserEmail(email: string) {
-    this.userEmail = email;
-    //console.log(`[LocalStorageProvider] User E-Mail gesetzt: ${email}`);
-  }
-
   get name() {
     return 'Local Filesystem';
   }
@@ -75,13 +68,7 @@ class LocalStorageProvider implements StorageProvider {
   }
 
   private getApiUrl(path: string): string {
-    const url = `${this.baseUrl}${path}`;
-    // E-Mail als Parameter anhängen, wenn im Server-Kontext
-    if (this.userEmail) {
-      const separator = url.includes('?') ? '&' : '?';
-      return `${url}${separator}email=${encodeURIComponent(this.userEmail)}`;
-    }
-    return url;
+    return `${this.baseUrl}${path}`;
   }
 
   async listItemsById(folderId: string): Promise<StorageItem[]> {
@@ -99,9 +86,7 @@ class LocalStorageProvider implements StorageProvider {
       AuthLogger.debug('LocalStorageProvider', 'Starting listItemsById API call', {
         folderId,
         libraryId: this.library.id,
-        hasUserEmail: !!this.userEmail,
-        userEmail: this.userEmail ? `${this.userEmail.split('@')[0]}@...` : null,
-        url: url.replace(/email=[^&]+/, 'email=***')
+        url
       });
       */
       try {
@@ -119,8 +104,7 @@ class LocalStorageProvider implements StorageProvider {
             statusText: response.statusText,
             url,
             libraryId: this.library.id,
-            folderId,
-            userEmail: this.userEmail
+            folderId
           });
           
           // Versuche, die spezifische Fehlermeldung aus der Response zu extrahieren
@@ -155,8 +139,7 @@ class LocalStorageProvider implements StorageProvider {
             statusText: response.statusText,
             errorMessage,
             folderId,
-            libraryId: this.library.id,
-            hasUserEmail: !!this.userEmail
+            libraryId: this.library.id
           });
         }
         
@@ -178,7 +161,6 @@ class LocalStorageProvider implements StorageProvider {
           ...errorDetails,
           libraryId: this.library.id,
           folderId,
-          userEmail: this.userEmail,
           libraryPath: this.library.path
         });
         
@@ -186,7 +168,6 @@ class LocalStorageProvider implements StorageProvider {
           ...errorDetails,
           libraryId: this.library.id,
           folderId,
-          hasUserEmail: !!this.userEmail,
           libraryPath: this.library.path
         });
         
@@ -433,7 +414,6 @@ class LocalStorageProvider implements StorageProvider {
 class NextcloudClientProvider implements StorageProvider {
   private library: ClientLibrary;
   private baseUrl: string;
-  private userEmail: string | null = null;
   // Deduplizierung paralleler Anfragen (gleicher Ordner → nur 1 Request)
   private pendingRequests: Map<string, Promise<StorageItem[]>> = new Map();
 
@@ -446,10 +426,6 @@ class NextcloudClientProvider implements StorageProvider {
     return true;
   }
 
-  setUserEmail(email: string) {
-    this.userEmail = email;
-  }
-
   get name() {
     return 'Nextcloud (WebDAV)';
   }
@@ -459,12 +435,7 @@ class NextcloudClientProvider implements StorageProvider {
   }
 
   private getApiUrl(path: string): string {
-    const url = `${this.baseUrl}${path}`;
-    if (this.userEmail) {
-      const sep = url.includes('?') ? '&' : '?';
-      return `${url}${sep}email=${encodeURIComponent(this.userEmail)}`;
-    }
-    return url;
+    return `${this.baseUrl}${path}`;
   }
 
   async listItemsById(folderId: string): Promise<StorageItem[]> {

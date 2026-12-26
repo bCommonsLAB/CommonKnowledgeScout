@@ -10,7 +10,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { currentUser } from '@/lib/auth/server'
+import { sitzungsPerson } from '@/lib/auth/sitzungs-email'
+import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
+import { LibraryService } from '@/lib/services/library-service'
 import { deleteArtifactsByLanguage } from '@/lib/repositories/shadow-twin-repo'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { findShadowTwinFolder } from '@/lib/storage/shadow-twin'
@@ -61,8 +63,7 @@ export async function POST(
   context: RouteParams
 ): Promise<NextResponse> {
   try {
-    const user = await currentUser()
-    const userEmail = user?.emailAddresses?.[0]?.emailAddress
+    const { email: userEmail } = await sitzungsPerson()
     if (!userEmail) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -70,6 +71,13 @@ export async function POST(
     const { libraryId } = await context.params
     if (!libraryId) {
       return NextResponse.json({ error: 'libraryId ist erforderlich' }, { status: 400 })
+    }
+    // Zugang zur Library: dieselbe Regel wie die uebrigen Twin-Routen (Besitz, Mitglied, Lesefreigabe).
+    if (!(await LibraryService.getInstance().getLibrary(userEmail, libraryId))) {
+      return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+    }
+    if (!(await isCoCreatorOrOwner(libraryId, userEmail))) {
+      return NextResponse.json({ error: 'Artefakte löschen dürfen nur Owner und Co-Creators' }, { status: 403 })
     }
 
     const body = await request.json() as { targetLanguage?: string; dryRun?: boolean }

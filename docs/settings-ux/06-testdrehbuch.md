@@ -66,7 +66,7 @@ pnpm dev          # → http://localhost:3000
 
 | # | Check | Soll |
 |---|---|---|
-| S1 | GET `/api/libraries?email=…` → Response inspizieren | `secretaryService.apiKey` maskiert (`abc….................xyz`), `ingestionStorage.connectionString` = `********`, `clientSecret`/`appPassword` = `********` (D5) |
+| S1 | GET `/api/libraries` → Response inspizieren | `secretaryService.apiKey` maskiert (`abc….................xyz`), `ingestionStorage.connectionString` = `********`, `clientSecret`/`appPassword` = `********` (D5) |
 | S2 | Erweitert → „Verarbeitung speichern" OHNE den API-Key anzufassen → danach ein Dokument verarbeiten | Verarbeitung funktioniert weiter (Masken-Guard hat den echten Key behalten) |
 | S3 | Nach einem beliebigen Library-Save: MongoDB `shadowTwin` ansehen | `mode: "v2"`, `primaryStore: "mongo"` (Alt-Configs normalisiert) |
 | S4 | Alte Bookmarks: `/settings/storage`, `/settings/chat`, `/settings/gallery` | Leiten auf Archive/Story/Explore weiter |

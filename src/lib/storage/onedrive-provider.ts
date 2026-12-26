@@ -175,12 +175,7 @@ export class OneDriveProvider implements StorageProvider, StorageVersioning, Sto
    * Erstellt eine absolute oder relative API-URL je nach Kontext
    */
   private getApiUrl(path: string): string {
-    const url = `${this.baseUrl}${path}`;
-    if (this.userEmail) {
-      const sep = url.includes('?') ? '&' : '?';
-      return `${url}${sep}email=${encodeURIComponent(this.userEmail)}`;
-    }
-    return url;
+    return `${this.baseUrl}${path}`;
   }
 
   setUserEmail(email: string) {

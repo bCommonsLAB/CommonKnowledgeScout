@@ -44,6 +44,7 @@ import { applyMaterialPatch, type MaterialPatch } from '@/lib/diva-texture/group
 import { FileLogger } from '@/lib/debug/logger'
 import { setClassificationFlags } from '@/lib/repositories/index-meta-schreiben'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface MaterialClassificationBody {
   libraryId?: string
@@ -78,6 +79,8 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     const libraryId = typeof body.libraryId === 'string' ? body.libraryId.trim() : ''
     const fileId = typeof body.fileId === 'string' ? body.fileId.trim() : ''
     if (!libraryId) return NextResponse.json({ error: 'libraryId ist erforderlich' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Klassifikationen ändern')
+    if (verweigert) return verweigert
     if (!fileId) return NextResponse.json({ error: 'fileId ist erforderlich' }, { status: 400 })
     if (!body.patch || typeof body.patch !== 'object' || Array.isArray(body.patch)) {
       return NextResponse.json({ error: 'patch (Objekt) ist erforderlich' }, { status: 400 })

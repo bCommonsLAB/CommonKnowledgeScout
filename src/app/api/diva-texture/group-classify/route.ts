@@ -25,6 +25,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { runGroupClassification } from '@/lib/diva-texture/group-classify-runner'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface GroupClassifyBody {
   libraryId?: string
@@ -50,6 +51,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const libraryId = typeof body.libraryId === 'string' ? body.libraryId.trim() : ''
     const groupName = typeof body.groupName === 'string' ? body.groupName.trim() : ''
     if (!libraryId) return NextResponse.json({ error: 'libraryId ist erforderlich' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Klassifikationen ändern')
+    if (verweigert) return verweigert
     if (!groupName) return NextResponse.json({ error: 'groupName ist erforderlich' }, { status: 400 })
 
     const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)

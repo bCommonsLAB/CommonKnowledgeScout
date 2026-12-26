@@ -59,6 +59,10 @@ export async function POST(
     if (!library) {
       return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 });
     }
+    // Ablage der Twins ist Gastgeben (`shadowTwin` in einrichten-felder.ts): nur Owner.
+    if (!(await LibraryService.getInstance().isOwner(userEmail, libraryId))) {
+      return NextResponse.json({ error: 'Den Shadow-Twin-Modus ändert nur der Owner dieser Library.', code: 'stufe_owner' }, { status: 403 });
+    }
 
     // Aktualisiere Config
     const updatedConfig = {

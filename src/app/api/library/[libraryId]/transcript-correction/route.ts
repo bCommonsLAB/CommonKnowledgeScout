@@ -30,6 +30,7 @@ import { sprecherwechselErsetzungen, sprecherwechselLesen, zieheSegmenteNach } f
 import { wendeKorrekturAn, type SprecherZuordnung } from '@/lib/transkript-korrektur/anwenden'
 import { ladeTranskript, transkriptZustand } from '@/lib/transkript-korrektur/laden'
 import { schreibeTranskriptKorrektur } from '@/lib/transkript-korrektur/schreiben'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface ApplyBody {
   sourceId?: unknown
@@ -118,6 +119,8 @@ export async function POST(
     const { userEmail } = anmeldung
     lap('auth')
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Transkripte korrigieren')
+    if (verweigert) return verweigert
     const body = (await request.json().catch(() => null)) as ApplyBody | null
     const sourceId = typeof body?.sourceId === 'string' ? body.sourceId : ''
     if (!sourceId) return NextResponse.json({ error: 'sourceId erforderlich' }, { status: 400 })

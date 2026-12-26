@@ -19,6 +19,7 @@
 
 import 'server-only'
 import type { StartLock } from '@/lib/external-jobs/start-lock'
+import type { InhaltErgebnis } from './external-jobs-inhalt'
 import type { ExternalJob, ExternalJobLogEntry, ExternalJobStatus, ExternalJobStep } from '@/types/external-job'
 
 export interface JobFehler {
@@ -167,6 +168,14 @@ export interface VerwaistSchluessel {
   workerId: string
 }
 
+/** Ein Auftrag zu einer Quelle, ohne seine Inhalte (bewusstes Loeschen, `src/lib/quelle-loeschen/`). */
+export interface AuftragZurQuelle {
+  jobId: string
+  status: string
+  sourceId: string
+  name?: string
+}
+
 /** Wartung (`external-jobs-wartung-repo.ts`): verwaiste Auftraege, Neustart. */
 export interface JobWartungSpeicher {
   /** Laufende Auftraege des Pools mit fremder `workerId`, geholt vor `cutoff` (hoechstens 50). */
@@ -175,6 +184,10 @@ export interface JobWartungSpeicher {
   neuEinreihen(s: VerwaistSchluessel, jetzt: Date): Promise<boolean>
   aufgeben(s: VerwaistSchluessel, jetzt: Date, error: JobFehler & { details: Record<string, unknown> }): Promise<boolean>
   processIdLoeschen(jobId: string, jetzt: Date): Promise<void>
+  /** Auftraege aller Personen und Pools zu diesen Quellen der Library. */
+  zuQuellen(libraryId: string, sourceIds: string[]): Promise<AuftragZurQuelle[]>
+  /** Nimmt die Inhalte aus einem Auftrag, der weder wartet noch laeuft; `updatedAt` bleibt. */
+  inhaltEntfernen(jobId: string): Promise<InhaltErgebnis>
 }
 
 export type ExternalJobsSpeicher = JobSchreibSpeicher & JobTraceSpeicher & JobLeseSpeicher & JobWorkerSpeicher

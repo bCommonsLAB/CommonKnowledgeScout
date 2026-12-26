@@ -17,6 +17,7 @@ import { getServerProvider } from '@/lib/storage/server-provider'
 import { findShadowTwinFolder } from '@/lib/storage/shadow-twin'
 import { FileLogger } from '@/lib/debug/logger'
 import type { ArtifactKey } from '@/lib/shadow-twin/artifact-types'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 function getQueryParam(searchParams: URLSearchParams, key: string): string | null {
   const value = searchParams.get(key)
@@ -95,6 +96,8 @@ export async function POST(
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Texte ändern')
+    if (verweigert) return verweigert
     const body = await request.json() as {
       sourceId?: string
       kind?: 'transcript' | 'transformation'
