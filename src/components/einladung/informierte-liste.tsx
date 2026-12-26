@@ -1,6 +1,6 @@
 'use client'
 
-/** „Diese Personen werden informiert“: steht im Dialog VOR dem Absenden. */
+/** „Diese Personen werden in etwa einer Stunde gesammelt informiert“: steht im Dialog VOR dem Absenden. */
 
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'

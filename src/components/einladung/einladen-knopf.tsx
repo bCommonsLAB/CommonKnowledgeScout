@@ -1,6 +1,6 @@
 'use client'
 
-/** Knopf „Person einladen“ samt Dialog, fuer die Einstellungen. */
+/** Knopf „Einladen“ samt Dialog, fuer die Einstellungen. */
 
 import { useState } from 'react'
 import { UserPlus } from 'lucide-react'

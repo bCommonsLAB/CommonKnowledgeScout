@@ -7,22 +7,18 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { EinladeRolle, EinladungsVorschau } from '@/types/library-einladung'
+import type { EinladenAntwort, EinladeRolle, EinladungsVorschau } from '@/types/library-einladung'
+import type { PersonZeile } from './adressen'
 import { AnfrageFehler, einladungsPfad, rufe } from './anfrage'
 
-export interface EinladungsErgebnis {
-  einladungId: string
-  mailVersendet: boolean
-  informiert: number
-  nichtErreicht: number
-}
-
 export interface EinladungsFormular {
-  email: string
+  personen: PersonZeile[]
   rolle: EinladeRolle
-  name: string
   nachricht: string
 }
+
+/** Leere Zeilen zaehlen nicht; eine Zeile nur mit Namen schon, damit sie nicht still verschwindet. */
+export const ausgefuellt = (personen: PersonZeile[]): PersonZeile[] => personen.filter((p) => p.email.trim() || p.name.trim())
 
 export function useEinladen(libraryId: string, offen: boolean) {
   const [vorschau, setVorschau] = useState<EinladungsVorschau | null>(null)
@@ -51,14 +47,14 @@ export function useEinladen(libraryId: string, offen: boolean) {
     void lade()
   }, [offen, lade])
 
-  async function sende(formular: EinladungsFormular): Promise<EinladungsErgebnis | null> {
+  async function sende(formular: EinladungsFormular): Promise<EinladenAntwort | null> {
     if (!vorschau || sendet) return null
     setSendet(true)
     setFehler(null)
     try {
-      return await rufe<EinladungsErgebnis>(einladungsPfad(libraryId), 'POST', {
-        email: formular.email.trim(), rolle: formular.rolle, stand: vorschau.stand,
-        name: formular.name.trim() || undefined, nachricht: formular.nachricht.trim() || undefined,
+      return await rufe<EinladenAntwort>(einladungsPfad(libraryId), 'POST', {
+        personen: ausgefuellt(formular.personen).map((p) => ({ email: p.email.trim(), ...(p.name.trim() ? { name: p.name.trim() } : {}) })),
+        rolle: formular.rolle, stand: vorschau.stand, nachricht: formular.nachricht.trim() || undefined,
       })
     } catch (error) {
       console.error('[einladen] Einladung nicht verschickt:', error)
