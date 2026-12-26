@@ -2,6 +2,7 @@ import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { NextRequest, NextResponse } from 'next/server'
 import { appVerzeichnis } from '@/lib/app-verzeichnis'
+import { dateiInOrdner } from '@/lib/datei-in-ordner'
 
 /**
  * Route Handler für /docs/* (alle Dokumentationsseiten)
@@ -32,7 +33,8 @@ export async function GET(
       filePath = filePath + 'index.html'
     }
     
-    const fullPath = join(appVerzeichnis(), 'public', 'docs', filePath)
+    const fullPath = await dateiInOrdner(join(appVerzeichnis(), 'public', 'docs'), filePath)
+    if (!fullPath) return new NextResponse('Documentation not found', { status: 404 })
     const content = await readFile(fullPath, 'utf-8')
     
     // Passe relative Pfade an (nur für HTML-Dateien)
