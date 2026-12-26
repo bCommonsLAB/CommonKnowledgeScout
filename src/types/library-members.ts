@@ -8,6 +8,8 @@
  * @module library-members
  */
 
+import type { EinladungsAngaben } from './library-einladung';
+
 /**
  * Library member role
  * - 'owner': Voller Zugriff auf alle Library-Einstellungen und Zugriffsverwaltung
@@ -28,7 +30,7 @@ export type MemberStatus = 'pending' | 'active' | 'declined';
  * Represents a user's role in a library.
  * Mitglieder durchlaufen einen Einladungsflow: pending -> active.
  */
-export interface LibraryMember {
+export interface LibraryMember extends EinladungsAngaben {
   /** Library ID this member belongs to */
   libraryId: string;
   /** Email address of the member */
@@ -41,8 +43,12 @@ export interface LibraryMember {
   addedAt: Date;
   /** Email of the user who added this member */
   addedBy: string;
-  /** Einladungs-Token fuer den Bestaetigungslink (nur bei pending) */
+  /** Einladungs-Token fuer den Bestaetigungslink; bleibt nach der Annahme, damit der Link in der Mail nicht zum Fehler wird. Nie an den Client. */
   inviteToken?: string;
+  /** Kennung dieser Einladung fuer Einwand und Zurueckziehen; eine neue Einladung bekommt eine neue. */
+  einladungId?: string;
+  /** Zeitpunkt der Ablehnung durch die eingeladene Person. */
+  declinedAt?: Date;
   /** Zeitpunkt der Annahme der Einladung */
   acceptedAt?: Date;
   /**
@@ -73,7 +79,7 @@ export interface LibraryMember {
    * Nur bei aktiver Rolle `co-creator` gueltig; das Setzen bei anderer Rolle
    * wird abgelehnt (`setzeProzessbegleitung`). Fehlt das Feld, begleitet die
    * Person nicht — der Bestand bleibt damit unveraendert. Eine neue Einladung
-   * (`addMember`) entfernt den Zusatz; der Owner vergibt ihn erneut.
+   * (`legeMitgliedEinladungAn`) entfernt den Zusatz; der Owner vergibt ihn erneut.
    */
   prozessbegleitung?: boolean;
 }

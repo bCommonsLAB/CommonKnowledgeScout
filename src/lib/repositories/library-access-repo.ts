@@ -8,12 +8,12 @@
  * @module repositories
  * 
  * @exports
- * - createAccessRequest: Creates a new access request
+ * - Einladungen (Gaeste) anlegen und zuruecknehmen: siehe `library-einladungen-repo.ts` (26.12.2026)
  * - getAccessRequestByUserAndLibrary: Gets access request for user and library
  * - getAccessRequestById: Gets access request by ID
  * - listAccessRequestsForLibrary: Lists all access requests for a library
  * - stelleZugriffsanfrage / entscheideZugriffsanfrage: einmal stellen, einmal entscheiden (25.12.2026)
- * - updateAccessRequestStatus: Updates access request status
+ * - beantworteGastEinladung: eingeladene Person nimmt an oder lehnt ab
  * - getAccessRequestByInviteToken: Gets access request by invite token
  * - hasUserAccess: Checks if user has access to library
  * 
@@ -27,6 +27,7 @@
 import 'server-only'
 import { getCollection } from '@/lib/mongodb-service';
 import { verlangeMongoDb } from '@/lib/db/umsetzung';
+import { buildCaseInsensitiveEmailRegex, normalizeEmail } from '@/lib/auth/user-email';
 import crypto from 'crypto';
 import type { Collection } from 'mongodb';
 import type { LibraryAccessRequest, AccessRequestStatus } from '@/types/library-access';
@@ -36,7 +37,7 @@ const COLLECTION_NAME = 'library_access_requests';
 /**
  * Gibt die MongoDB-Collection für Access Requests zurück und erstellt Indizes
  */
-async function getAccessRequestsCollection(): Promise<Collection<LibraryAccessRequest>> {
+export async function getAccessRequestsCollection(): Promise<Collection<LibraryAccessRequest>> {
   // Domaene „nein“ fuer SQL (Plan library-lebenszyklus §11.2): unter postgres ein Fehler.
   verlangeMongoDb(COLLECTION_NAME);
   const col = await getCollection<LibraryAccessRequest>(COLLECTION_NAME);
@@ -51,27 +52,6 @@ async function getAccessRequestsCollection(): Promise<Collection<LibraryAccessRe
     // Indizes existieren bereits oder Fehler beim Erstellen (ignorieren)
   }
   return col;
-}
-
-/**
- * Erstellt eine neue Zugriffsanfrage
- * 
- * @param request Access Request ohne id und requestedAt (werden automatisch generiert)
- * @returns ID der erstellten Anfrage
- */
-export async function createAccessRequest(
-  request: Omit<LibraryAccessRequest, 'id' | 'requestedAt'>
-): Promise<string> {
-  const col = await getAccessRequestsCollection();
-  const id = crypto.randomUUID();
-  const accessRequest: LibraryAccessRequest = {
-    ...request,
-    id,
-    requestedAt: new Date(),
-  };
-  
-  await col.insertOne(accessRequest);
-  return id;
 }
 
 /**
@@ -169,30 +149,18 @@ export async function listAccessRequestsForLibrary(
 }
 
 /**
- * Aktualisiert den Status einer Zugriffsanfrage
- * 
- * @param id Request-ID
- * @param status Neuer Status
- * @param reviewedBy E-Mail des Reviewers
- * @returns true wenn erfolgreich aktualisiert
+ * Beantwortet eine OFFENE Einladung. Die Adresse wird dabei normalisiert:
+ * Aeltere Einladungen tragen sie in der eingetippten Schreibweise, und dann
+ * faende die Zugangspruefung die zugesagte Person nicht.
  */
-export async function updateAccessRequestStatus(
-  id: string,
-  status: AccessRequestStatus,
-  reviewedBy: string
+export async function beantworteGastEinladung(
+  einladung: LibraryAccessRequest, status: 'approved' | 'rejected',
 ): Promise<boolean> {
   const col = await getAccessRequestsCollection();
   const result = await col.updateOne(
-    { id },
-    {
-      $set: {
-        status,
-        reviewedAt: new Date(),
-        reviewedBy,
-      },
-    }
+    { id: einladung.id, status: 'pending' },
+    { $set: { status, reviewedAt: new Date(), reviewedBy: einladung.invitedBy || 'system', userEmail: normalizeEmail(einladung.userEmail) } }
   );
-  
   return result.modifiedCount === 1;
 }
 
@@ -241,34 +209,10 @@ export async function getPendingInvitesByEmail(
 ): Promise<LibraryAccessRequest[]> {
   const col = await getAccessRequestsCollection();
   return await col.find({
-    userEmail,
+    userEmail: { $regex: buildCaseInsensitiveEmailRegex(userEmail) },
     status: 'pending',
     inviteToken: { $exists: true, $ne: null as unknown as string },
   }).toArray();
-}
-
-/**
- * Aktualisiert den Invite-Token einer Zugriffsanfrage
- * 
- * @param id Request-ID
- * @param inviteToken Neuer Invite-Token
- * @returns true wenn erfolgreich aktualisiert
- */
-export async function updateAccessRequestInviteToken(
-  id: string,
-  inviteToken: string
-): Promise<boolean> {
-  const col = await getAccessRequestsCollection();
-  const result = await col.updateOne(
-    { id },
-    {
-      $set: {
-        inviteToken,
-      },
-    }
-  );
-  
-  return result.modifiedCount === 1;
 }
 
 /**
