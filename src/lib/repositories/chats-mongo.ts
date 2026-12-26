@@ -9,7 +9,7 @@ import 'server-only'
 import { getCollection } from '@/lib/mongodb-service'
 import type { Collection, UpdateFilter, WithId } from 'mongodb'
 import type { Chat } from '@/types/chat'
-import type { ChatsSpeicher } from './chats-speicher'
+import { TITEL_ENTFERNT, TITEL_OHNE_INHALT, type ChatsSpeicher } from './chats-speicher'
 
 const COLLECTION_NAME = 'chats'
 
@@ -63,6 +63,13 @@ export function mongoChats(): ChatsSpeicher {
       const col = await getChatsCollection()
       const result = await col.deleteOne({ chatId, ...besitz })
       return result.deletedCount > 0
+    },
+    async anzahlMitTitel(libraryId, chatIds) {
+      return (await getChatsCollection()).countDocuments({ libraryId, chatId: { $in: chatIds }, title: { $nin: TITEL_OHNE_INHALT } })
+    },
+    async titelEntfernen(libraryId, chatIds) {
+      const col = await getChatsCollection()
+      return (await col.updateMany({ libraryId, chatId: { $in: chatIds }, title: { $nin: TITEL_OHNE_INHALT } }, { $set: { title: TITEL_ENTFERNT } })).modifiedCount
     },
   }
 }

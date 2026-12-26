@@ -12,7 +12,7 @@ import 'server-only'
 import { waehleUmsetzung } from '@/lib/db/umsetzung'
 import { getJobsWorkerPoolId } from '@/lib/env'
 import type { InhaltErgebnis } from './external-jobs-inhalt'
-import type { AuftragZurQuelle, JobWartungSpeicher, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'
+import type { AuftragZurQuelle, JobWartungSpeicher, QuelleMitInhalt, VerwaistKandidat, VerwaistSchluessel } from './external-jobs-speicher'
 import { mongoJobWartung } from './external-jobs-wartung-mongo'
 import { sqlJobWartung } from './external-jobs-wartung-sql'
 
@@ -53,6 +53,12 @@ export async function loescheProcessIdFuerNeustart(jobId: string): Promise<void>
 export async function findeAuftraegeZuQuellen(libraryId: string, sourceIds: string[]): Promise<AuftragZurQuelle[]> {
   if (!libraryId) throw new Error('findeAuftraegeZuQuellen: libraryId fehlt')
   return sourceIds.length === 0 ? [] : (await wartung()).zuQuellen(libraryId, sourceIds)
+}
+
+/** Quellen, deren Text noch in beendeten Auftraegen dieser Instanz steht (Liste „Reste geloeschter Dateien“). */
+export async function findeQuellenMitAuftragsInhalt(libraryId: string): Promise<QuelleMitInhalt[]> {
+  if (!libraryId) throw new Error('findeQuellenMitAuftragsInhalt: libraryId fehlt')
+  return (await wartung()).quellenMitInhalt(libraryId)
 }
 
 /** Nur fuer bewusstes Loeschen (`src/lib/quelle-loeschen/`): Der Auftrag bleibt, seine Inhalte gehen. */

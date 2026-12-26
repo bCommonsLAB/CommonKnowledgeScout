@@ -64,5 +64,7 @@ export function webFragen(ort: WebInstanzOrt): FragenSpeicher {
     gueltigeAntworten: async () => nurAnDerWebInstanz('Fragen-Verwaltung'),
     verwerfen: async () => nurAnDerWebInstanz('Antworten verwerfen'),
     eintragOhneErsteller: async () => nurAnDerWebInstanz('Fragen-Verwaltung'),
+    bezuege: async () => nurAnDerWebInstanz('Antworten zu einer Quelle suchen'),
+    entfernenBisAufVerbrauch: async () => nurAnDerWebInstanz('Antworten löschen'),
   }
 }

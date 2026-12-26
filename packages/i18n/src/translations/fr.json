@@ -1315,6 +1315,23 @@
     "ohneName": "personne sans nom enregistré",
     "ladefehler": "Impossible de charger qui a téléversé le fichier."
   },
+  "reste": {
+    "titel": "Restes de fichiers supprimés",
+    "erklaerung": "Ces fichiers ne sont plus dans le stockage, mais KnowledgeScout en conserve encore du texte.",
+    "laedt": "Le stockage est en cours d’examen. Pour les grandes bibliothèques, cela prend quelques minutes.",
+    "leer": "Aucun reste trouvé.",
+    "ladefehler": "La liste n’a pas pu être chargée.",
+    "unsicher": "On ne sait pas avec certitude quels fichiers manquent, rien n’est donc proposé à la suppression ici.",
+    "nochmal": "Vérifier à nouveau",
+    "loeschen": "Supprimer définitivement",
+    "ohneName": "Fichier sans nom enregistré",
+    "zuletzt": "Dernier traitement le",
+    "ohneDatum": "Date inconnue",
+    "verschoben": "Probablement seulement déplacés ou renommés",
+    "verschobenErklaerung": "Un fichier de même nom, contenu ou taille se trouve encore dans le stockage, rien n’est donc proposé à la suppression ici.",
+    "uebergeben": "Remis volontairement à une autre bibliothèque :",
+    "unklar": "Pas de réponse claire du stockage, donc non proposés :"
+  },
   "neues": {
     "titel": "Quoi de neuf ?",
     "abWann": "L'enregistrement a commencé avec cette liste ; ce qui est plus ancien n'y figure pas.",

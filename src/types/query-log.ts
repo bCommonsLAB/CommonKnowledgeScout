@@ -155,6 +155,12 @@ export interface QueryLog {
    * Fragen lesen den Eintrag weiter — Besucher verlieren nichts.
    */
   cacheInvalidatedAt?: Date;
+  /**
+   * Der Eintrag wurde mit einer Quelle geloescht (shadow-twin-contracts §10):
+   * Uebrig sind nur die Zahlen fuer den Verbrauch, `question` ist leer. Kein
+   * Leseweg ausser dem Verbrauch zeigt ihn.
+   */
+  nurVerbrauch?: true;
   createdAt: Date;
   status: 'pending' | 'ok' | 'error';
   error?: { message: string; stage?: string };

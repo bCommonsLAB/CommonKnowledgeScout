@@ -102,5 +102,12 @@ export function mongoWizardSitzungen(): WizardSitzungenSpeicher {
       const col = await getWizardSessionsCollection()
       return ohneId(await col.findOne({ jobIds: jobId }))
     },
+    async bezuege(libraryId) {
+      const col = await getWizardSessionsCollection()
+      return col.find({ libraryId }, { projection: { _id: 0, sessionId: 1, jobIds: 1, finalFileIds: 1, 'events.fileIds': 1 } }).toArray()
+    },
+    async entfernen(libraryId, sessionIds) {
+      return (await (await getWizardSessionsCollection()).deleteMany({ libraryId, sessionId: { $in: sessionIds } })).deletedCount
+    },
   }
 }

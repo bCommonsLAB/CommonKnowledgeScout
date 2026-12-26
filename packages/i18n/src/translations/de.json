@@ -1362,6 +1362,23 @@
     "ohneName": "Person ohne hinterlegten Namen",
     "ladefehler": "Wer die Datei hochgeladen hat, konnte nicht geladen werden."
   },
+  "reste": {
+    "titel": "Reste gelöschter Dateien",
+    "erklaerung": "Diese Dateien liegen nicht mehr im Speicher, in KnowledgeScout steht aber noch Text dazu.",
+    "laedt": "Der Speicher wird durchgesehen. Bei großen Libraries dauert das einige Minuten.",
+    "leer": "Keine Reste gefunden.",
+    "ladefehler": "Die Liste konnte nicht geladen werden.",
+    "unsicher": "Es ist nicht sicher, welche Dateien fehlen. Deshalb steht hier nichts zum Löschen.",
+    "nochmal": "Nochmal prüfen",
+    "loeschen": "Endgültig löschen",
+    "ohneName": "Datei ohne festgehaltenen Namen",
+    "zuletzt": "Zuletzt verarbeitet am",
+    "ohneDatum": "Datum nicht bekannt",
+    "verschoben": "Vermutlich nur verschoben oder umbenannt",
+    "verschobenErklaerung": "Eine Datei mit gleichem Namen, Inhalt oder gleicher Größe liegt noch im Speicher. Deshalb wird hier nichts zum Löschen angeboten.",
+    "uebergeben": "Bewusst an eine andere Library übergeben:",
+    "unklar": "Vom Speicher keine klare Antwort, deshalb nicht angeboten:"
+  },
   "neues": {
     "titel": "Was ist neu?",
     "abWann": "Aufgezeichnet wird erst seit Einführung dieser Liste; Älteres steht hier nicht.",

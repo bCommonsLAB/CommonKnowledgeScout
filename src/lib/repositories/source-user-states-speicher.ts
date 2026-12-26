@@ -38,4 +38,8 @@ export interface SterneSpeicher {
   sterneJeQuelle(libraryId: string, fileIds: string[]): Promise<SternZeile[]>
   /** Quellen mit mindestens `k` Sternen (Reihenfolge nicht festgelegt). */
   quellenMitMindestSternen(libraryId: string, k: number): Promise<string[]>
+  /** Alle Zustaende (Sterne und „nicht wichtig“) an den Quellen. */
+  anzahlZuQuellen(libraryId: string, fileIds: string[]): Promise<number>
+  /** Entfernt sie; nur mit der Quelle (shadow-twin-contracts §10). */
+  loescheZuQuellen(libraryId: string, fileIds: string[]): Promise<number>
 }

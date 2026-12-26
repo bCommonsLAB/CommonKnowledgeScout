@@ -26,7 +26,7 @@ import { mongoWizardSitzungen } from './wizard-session-mongo'
 import type { WizardSitzungenSpeicher, WizardSitzungKurz } from './wizard-session-speicher'
 import { sqlWizardSitzungen } from './wizard-session-sql'
 
-function sitzungen(): Promise<WizardSitzungenSpeicher> {
+export function sitzungen(): Promise<WizardSitzungenSpeicher> {
   return waehleUmsetzung({ mongodb: mongoWizardSitzungen, postgres: sqlWizardSitzungen })
 }
 

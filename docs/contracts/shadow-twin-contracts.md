@@ -237,9 +237,38 @@ Satz-Segmente, Index-Eintrag samt Vektoren, Medien (Ablage und Kopien unter
 - **Nie in `StorageProvider.deleteItem`** und nicht in `/api/storage*`: Das
   nutzen auch Verschieben, Ersetzen und Abgleich. Verschieben, Umbenennen und
   Dateien, die außerhalb von KnowledgeScout verschwinden, löschen KEINEN Twin.
-- **Reihenfolge:** Quellen vollständig sammeln, dann im Speicher löschen, dann
-  die Spuren entfernen. Scheitert das Sammeln oder das Löschen im Speicher,
-  bleibt jeder Twin stehen.
+- **Erst prüfen, dann fragen.** `POST …/quellen/spuren` (`vorschau.ts`) zählt
+  lesend, was es gibt; der Dialog (`loesch-dialog.tsx`) nennt, was immer mitgeht,
+  und fragt nur nach weiteren Spuren. Nur Zahlen, nie Fragen, Inhalte oder
+  Personen. Gäste bekommen keine Vorschau (403) und sehen den Knopf nicht.
+- **Weitere Spuren** (`spuren-arten.ts`, `weitere-spuren.ts`) bleiben ohne
+  Auswahl (`mitloeschen`) stehen und stehen unter `geblieben`:
+  `antworten` (Fragen-Log, auch Übernahmen aus dem Antwort-Speicher),
+  `folgeantworten` (im selben Chat nach einem Treffer: Der Verlauf ging in den
+  Prompt), `chattitel` (aus der ersten Frage; wird „Titel entfernt“),
+  `durchlaeufe` (`wizard_sessions`, über Datei- und Auftragskennungen),
+  `beziehungen` (`doc_relations`), `berichte` (`overlap_reports`, Zuordnung nur
+  über `korrektur_stand`/`hebel_stand` am Index), `erfassungen`
+  (`wizard_submissions` samt ungeteiltem Original im Eingangskorb),
+  `kommentare`, `sterne`, `protokoll` (nur `ergebnis` und `fehler`; wer, wann,
+  warum und der Dateiname bleiben). Neue Sammlung mit Text oder Kennung einer
+  Quelle ⇒ hier eine Art ergänzen.
+- **Antworten** gehen ganz weg; ein beantworteter Eintrag lässt eine Zeile mit
+  den Verbrauchszahlen zurück (`nurVerbrauch`, ohne Frage, Antwort, Quellen),
+  die nur die Verbrauchsseite liest.
+- `chattitel` und `folgeantworten` gehen vor den `antworten` weg: Nur über sie
+  sind sie auffindbar. Was sich nie zuordnen lässt oder immer bleibt, steht in
+  `BLEIBT_IMMER`; Dialog und Brücke nennen es.
+- **Nicht prüfbar heißt nicht „nichts gefunden“:** Scheitert eine Prüfung, steht
+  die Art unter `nichtPruefbar` und lässt sich nicht wählen. Für verbundene
+  Libraries gilt das für alle Arten. In der Desktop-App gibt es `beziehungen`,
+  `berichte`, `erfassungen` und `protokoll` nicht.
+- **Strikt libraryId und Quell-Kennung.** Vektor-Kennungen (`<id>-3`,
+  `<id>-chap-…`) zählen über `zeigtAufQuelle`, nie über einen Textanfang.
+- **Reihenfolge:** Quellen vollständig sammeln, gewählte weitere Spuren
+  entfernen, im Speicher löschen, dann den Rest entfernen. Scheitert einer der
+  ersten drei Schritte, bleiben Quelle und Twin stehen, und die Meldung nennt,
+  was schon weg ist.
 - **Rest wird gemeldet.** Jeder Schritt läuft für sich; was scheitert, steht
   mit Grund in `uebrig`, in der App und in der Antwort der Brücke.
 - **Geteilter Medienordner:** Die Ablage kürzt die Quell-Kennung auf 63
@@ -247,7 +276,10 @@ Satz-Segmente, Index-Eintrag samt Vektoren, Medien (Ablage und Kopien unter
   teilen. Gelöscht wird dann nur, was allein die gelöschte Quelle nennt.
 - **Verwaister Twin** (Quelle fehlt im Speicher): nur einzeln und bewusst über
   `verwaisten_twin_loeschen` mit Begründung. Es lehnt ab, solange die Quelle da
-  ist oder der Speicher nicht eindeutig „nicht gefunden“ antwortet.
+  ist oder der Speicher nicht eindeutig „nicht gefunden“ antwortet. Ein
+  Verstoß gegen die Ordnergrenze (storage-contracts §11) heißt nie „weg“, ebenso
+  wenig „nicht gefunden“ zu einer Kennung anderer Bauart oder von einem Speicher,
+  der auch Vorhandenes nicht findet (`nicht-gefunden.ts`).
 - **Auftrags-Historie** (`external_jobs`): Der Auftrag bleibt mit Person,
   Zeiten, Status, Schritten und Einstellungen; die Inhalte gehen
   (`external-jobs-inhalt.ts`). Die Liste dort nennt, was BLEIBT: Ein neues Feld
@@ -259,4 +291,15 @@ Satz-Segmente, Index-Eintrag samt Vektoren, Medien (Ablage und Kopien unter
   Umzug die alte sourceId. Ihr Text geht über `verwaisten_twin_loeschen` mit
   dieser Kennung weg; einen Twin braucht es dafür nicht.
 - **Bleibt stehen:** Sammeldateien, die aus der Quelle gebildet wurden; die
-  Antwort nennt sie unter `hinweise`.
+  Antwort nennt sie unter `hinweise`, die Vorschau mit Ort.
+- **Reste gelöschter Dateien** (`reste.ts`, Route `quellen/reste`, Seite
+  `/library/reste`): Kennungen mit Text in Twin, Index oder beendeten Aufträgen,
+  deren Datei nachweislich fehlt. Nachweis heißt: ganzer Speicher ohne Fehler
+  gelesen, nicht leer, Datei nicht darin, direkte Nachfrage sagt „nicht
+  gefunden“. Sonst wird nichts angeboten und der Grund genannt. Liegt eine Datei
+  mit gleicher Quellkennung, gleichem Namen oder gleicher Größe noch da, gilt sie
+  als verschoben; mit Verweis-Datei als übergeben. Gelöscht wird je Zeile über
+  `loescheVerwaistenTwin`, das den Nachweis neu führt.
+- **Außerhalb:** Papierkorb und Versionen des Speichers, Zwischenspeicher des
+  Secretary-Dienstes und frühere Sicherungen prüft KnowledgeScout nicht. Dialog und
+  Brücke sagen das; „alles weg“ behauptet keine Meldung.

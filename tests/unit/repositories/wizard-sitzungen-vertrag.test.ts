@@ -11,8 +11,9 @@ import '../db/mongo-attrappe-p3'
 
 import {
   appendWizardEvent, createWizardSession, findWizardSessionByJobId, getWizardSessionById,
-  listWizardSessionsByUser, setWizardSessionStatus,
+  listWizardSessionsByUser, setWizardSessionStatus, sitzungen,
 } from '@/lib/repositories/wizard-session-repo'
+import { durchlaeufeZuQuellen } from '@/lib/quelle-loeschen/durchlaeufe'
 import type { WizardSessionEvent } from '@/types/wizard-session'
 import { vertragsTreiber } from './vertrag-treiber'
 
@@ -24,6 +25,25 @@ describe.each(vertragsTreiber(['wizard_sessions']))('wizard_sessions: $name', (t
   beforeAll(() => treiber.oeffnen(), 60_000)
   afterAll(() => treiber.schliessen())
   beforeEach(() => treiber.leeren())
+
+  it('findet Durchlaeufe ueber Datei, Twin oder Auftrag und entfernt nur sie, nur in dieser Library', async () => {
+    const neu = async (event: Partial<WizardSessionEvent>, libraryId = 'lib-1') => {
+      const { sessionId } = await createWizardSession({ ...START, libraryId, userId: 'user-1' })
+      await appendWizardEvent({ sessionId, event: ereignis('e', event) })
+      return sessionId
+    }
+    const datei = await neu({ fileIds: { savedItemId: 'q1' } })
+    const twin = await neu({ fileIds: { transcriptFileId: 'mongo-shadow-twin:lib-1::q1::transcript::de::' } })
+    const auftrag = await neu({ jobId: 'job-1' })
+    const nurName = await neu({ metadata: { fileName: 'q1' }, fileIds: { savedItemId: 'q10' } })
+    const fremd = await neu({ fileIds: { savedItemId: 'q1' } }, 'lib-2')
+    const s = await sitzungen()
+    const ids = durchlaeufeZuQuellen(await s.bezuege('lib-1'), ['q1'], ['job-1'])
+    expect(ids.sort()).toEqual([datei, twin, auftrag].sort())
+    expect(await s.entfernen('lib-1', [...ids, fremd])).toBe(3)
+    expect(await getWizardSessionById(datei)).toBeNull()
+    expect([(await getWizardSessionById(nurName))?.sessionId, (await getWizardSessionById(fremd))?.sessionId]).toEqual([nurName, fremd])
+  })
 
   it('legt eine Sitzung an und liest sie unveraendert zurueck', async () => {
     const s = await createWizardSession({ ...START, userId: 'user-1', initialMode: 'form' })

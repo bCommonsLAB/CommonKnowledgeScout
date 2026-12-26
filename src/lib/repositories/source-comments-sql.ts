@@ -63,5 +63,11 @@ export function sqlKommentare(db: Datenbank): KommentareSpeicher {
       const [z] = await db.update(t).set({ deletedAt, deletedBy }).where(eq(t.id, commentId)).returning()
       return z ? alsKommentar(z) : null
     },
+    async anzahlZuQuellen(libraryId, fileIds) {
+      return db.$count(t, and(eq(t.libraryId, libraryId), inArray(t.fileId, fileIds)))
+    },
+    async loescheZuQuellen(libraryId, fileIds) {
+      return (await db.delete(t).where(and(eq(t.libraryId, libraryId), inArray(t.fileId, fileIds))).returning({ fileId: t.fileId })).length
+    },
   }
 }

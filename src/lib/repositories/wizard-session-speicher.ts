@@ -40,4 +40,8 @@ export interface WizardSitzungenSpeicher {
   /** Juengste zuerst; Person ueber `userId` oder anonym ueber `sessionIdAnon`. */
   liste(person: { userId: string } | { sessionIdAnon: string }, limit: number): Promise<WizardSitzungKurz[]>
   zumJob(jobId: string): Promise<WizardSession | null>
+  /** Nur fuer bewusstes Loeschen (`src/lib/quelle-loeschen/`): Durchlaeufe der Library mit den Feldern, die auf Dateien und Auftraege zeigen. */
+  bezuege(libraryId: string): Promise<Array<Pick<WizardSession, 'sessionId' | 'jobIds' | 'finalFileIds' | 'events'>>>
+  /** Entfernt die Durchlaeufe ganz. */
+  entfernen(libraryId: string, sessionIds: string[]): Promise<number>
 }

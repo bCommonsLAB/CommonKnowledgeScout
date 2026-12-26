@@ -16,7 +16,7 @@ import type { QueryLog, QueryRetrievalStep } from '@/types/query-log'
 import type { VerbrauchZeile } from '@/lib/verbrauch/rechnen'
 import type { FrageZeile } from '@/lib/db/queries-popular'
 import type { FragenBesitz, FragenSpeicher } from './queries-speicher'
-import { MIT_ANTWORT, sqlFragenVerwaltung } from './queries-verwaltung-sql'
+import { MIT_ANTWORT, NICHT_ENTFERNT, sqlFragenVerwaltung } from './queries-verwaltung-sql'
 
 export type FragenZeile = typeof queries.$inferSelect
 type Spalten = Omit<FragenZeile, 'daten'>
@@ -76,19 +76,19 @@ export function sqlFragen(db: Datenbank): FragenSpeicher {
       const neu = JSON.stringify([schritt])
       await db.update(t)
         .set({ daten: sql`jsonb_set(${t.daten}, '{retrieval}', coalesce(${t.daten}->'retrieval', '[]'::jsonb) || ${neu}::jsonb)` })
-        .where(eq(t.queryId, queryId))
+        .where(and(eq(t.queryId, queryId), NICHT_ENTFERNT))
     },
     async teilweiseAendern(queryId, felder) {
       const { spalten, daten } = teile(felder)
-      await db.update(t).set({ ...spalten, daten: sql`${t.daten} || ${JSON.stringify(daten)}::jsonb` }).where(eq(t.queryId, queryId))
+      await db.update(t).set({ ...spalten, daten: sql`${t.daten} || ${JSON.stringify(daten)}::jsonb` }).where(and(eq(t.queryId, queryId), NICHT_ENTFERNT))
     },
     async lesen(libraryId, queryId) {
-      const [z] = await db.select().from(t).where(and(eq(t.queryId, queryId), eq(t.libraryId, libraryId)))
+      const [z] = await db.select().from(t).where(and(eq(t.queryId, queryId), eq(t.libraryId, libraryId), NICHT_ENTFERNT))
       return z ? alsLog(z) : null
     },
     async juengste(besitz, ort, limit) {
       const wo = 'chatId' in ort ? eq(t.chatId, ort.chatId) : eq(t.libraryId, ort.libraryId)
-      const zeilen = await db.select().from(t).where(and(besitzt(besitz), wo)).orderBy(desc(t.createdAt), t.queryId).limit(limit)
+      const zeilen = await db.select().from(t).where(and(besitzt(besitz), wo, NICHT_ENTFERNT)).orderBy(desc(t.createdAt), t.queryId).limit(limit)
       return zeilen.map(alsLog)
     },
     async loeschen(queryId, bedingung) {
@@ -127,7 +127,7 @@ export function sqlFragen(db: Datenbank): FragenSpeicher {
       })
     },
     async eintragOhneErsteller(libraryId, queryId) {
-      const [z] = await db.select().from(t).where(and(eq(t.queryId, queryId), eq(t.libraryId, libraryId)))
+      const [z] = await db.select().from(t).where(and(eq(t.queryId, queryId), eq(t.libraryId, libraryId), NICHT_ENTFERNT))
       if (!z) return null
       const { userEmail: _u, sessionId: _s, ...ohne } = alsLog(z)
       return ohne

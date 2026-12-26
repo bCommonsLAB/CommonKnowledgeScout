@@ -9,7 +9,7 @@
  */
 
 import 'server-only'
-import { desc, eq, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import type { Datenbank } from '@/lib/db/postgres'
 import { wizardSessions } from '@/lib/db/schema'
 import type { WizardSession, WizardSessionEvent } from '@/types/wizard-session'
@@ -81,6 +81,12 @@ export function sqlWizardSitzungen(db: Datenbank): WizardSitzungenSpeicher {
     async zumJob(jobId) {
       const [z] = await db.select().from(t).where(sql`${jobId} = any(${t.jobIds})`).orderBy(t.startedAt).limit(1)
       return z ? alsSitzung(z) : null
+    },
+    async bezuege(libraryId) {
+      return (await db.select().from(t).where(eq(t.libraryId, libraryId))).map(alsSitzung)
+    },
+    async entfernen(libraryId, sessionIds) {
+      return (await db.delete(t).where(and(eq(t.libraryId, libraryId), inArray(t.sessionId, sessionIds))).returning({ sessionId: t.sessionId })).length
     },
   }
 }

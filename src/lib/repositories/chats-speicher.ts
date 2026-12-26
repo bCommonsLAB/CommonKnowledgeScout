@@ -15,6 +15,10 @@ import type { Chat } from '@/types/chat'
 /** Wem ein Chat gehoert: angemeldete Person (E-Mail) oder anonyme Sitzung. */
 export type ChatBesitz = { userEmail: string } | { sessionId: string }
 
+export const TITEL_ENTFERNT = 'Titel entfernt'
+/** Titel ohne Text einer Frage. */
+export const TITEL_OHNE_INHALT = [TITEL_ENTFERNT, 'Neuer Chat']
+
 export interface ChatsSpeicher {
   anlegen(chat: Chat): Promise<void>
   /** Chats einer Library und Person, juengste zuerst. */
@@ -23,6 +27,10 @@ export interface ChatsSpeicher {
   /** Setzt Felder eines Chats (ohne Besitz-Pruefung, wie bisher). */
   aendern(chatId: string, felder: { title?: string; updatedAt: Date }): Promise<void>
   loeschen(chatId: string, besitz: ChatBesitz): Promise<boolean>
+  /** Nur fuer bewusstes Loeschen (`src/lib/quelle-loeschen/`), ueber alle Personen: Chats mit eigenem Titel. */
+  anzahlMitTitel(libraryId: string, chatIds: string[]): Promise<number>
+  /** Ersetzt diese Titel durch `TITEL_ENTFERNT`; `updatedAt` bleibt. */
+  titelEntfernen(libraryId: string, chatIds: string[]): Promise<number>
 }
 
 export interface PerspektivenSpeicher {

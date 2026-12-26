@@ -17,6 +17,7 @@ import 'server-only'
 import type { QueryLog, QueryRetrievalStep } from '@/types/query-log'
 import type { VerbrauchZeile } from '@/lib/verbrauch/rechnen'
 import type { FrageZeile } from '@/lib/db/queries-popular'
+import type { FragenBezug } from './queries-quellen'
 import type { FragenLogFilter, FragenLogGruppe } from '@/lib/db/queries-verwaltung'
 
 /** Wer ein Log angelegt hat: angemeldete Person oder anonyme Sitzung. */
@@ -48,4 +49,11 @@ export interface FragenSpeicher {
   /** Setzt `cacheInvalidatedAt` auf alle gueltigen Eintraege bzw. auf alle mit dem Hash der genannten. */
   verwerfen(libraryId: string, ziel: { alle: true } | { queryIds: string[] }, zeitpunkt: Date): Promise<{ verworfen: number; gefunden?: number }>
   eintragOhneErsteller(libraryId: string, queryId: string): Promise<LogOhneErsteller | null>
+  /** Worauf die Eintraege der Library zeigen (ohne Texte); Grundlage fuer `fragenMitQuellen`. */
+  bezuege(libraryId: string): Promise<FragenBezug[]>
+  /**
+   * Entfernt die Eintraege samt Frage, Antwort und Quellen. Von beantworteten
+   * bleiben die Verbrauchszahlen (`verbrauchsRest`). Liefert, wie viele es waren.
+   */
+  entfernenBisAufVerbrauch(libraryId: string, queryIds: string[]): Promise<number>
 }

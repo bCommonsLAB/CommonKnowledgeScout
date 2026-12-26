@@ -14,7 +14,7 @@ import type { VerbrauchZeile } from '@/lib/verbrauch/rechnen'
 import type { FrageZeile } from '@/lib/db/queries-popular'
 import { cacheTrefferFilter } from '@/lib/db/query-cache-regel'
 import type { FragenSpeicher } from './queries-speicher'
-import { mongoFragenVerwaltung } from './queries-verwaltung-mongo'
+import { mongoFragenVerwaltung, NICHT_ENTFERNT } from './queries-verwaltung-mongo'
 
 const COLLECTION_NAME = 'queries'
 
@@ -62,20 +62,20 @@ export function mongoFragen(): FragenSpeicher {
     async schrittAnhaengen(queryId, schritt) {
       const col = await getQueriesCollection()
       const update: UpdateFilter<QueryLog> = { $push: { retrieval: schritt } }
-      await col.updateOne({ queryId }, update)
+      await col.updateOne({ queryId, ...NICHT_ENTFERNT }, update)
     },
     async teilweiseAendern(queryId, felder) {
       const col = await getQueriesCollection()
       const update: UpdateFilter<QueryLog> = { $set: felder as Record<string, unknown> }
-      await col.updateOne({ queryId }, update)
+      await col.updateOne({ queryId, ...NICHT_ENTFERNT }, update)
     },
     async lesen(libraryId, queryId) {
       const col = await getQueriesCollection()
-      return ohneId(await col.findOne({ queryId, libraryId }))
+      return ohneId(await col.findOne({ queryId, libraryId, ...NICHT_ENTFERNT }))
     },
     async juengste(besitz, ort, limit) {
       const col = await getQueriesCollection()
-      const rows = await col.find({ ...besitz, ...ort }, { projection: LISTEN_FELDER }).sort({ createdAt: -1 }).limit(limit).toArray()
+      const rows = await col.find({ ...besitz, ...ort, ...NICHT_ENTFERNT }, { projection: LISTEN_FELDER }).sort({ createdAt: -1 }).limit(limit).toArray()
       return rows as QueryLog[]
     },
     async loeschen(queryId, bedingung) {

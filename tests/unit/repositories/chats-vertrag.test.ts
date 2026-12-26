@@ -9,7 +9,7 @@ vi.mock('@/lib/mongodb-service', async () => (await import('../db/mongo-attrappe
 vi.mock('@/lib/db/postgres', async (original) => (await import('./pg-zustand')).postgresMitTestDatenbank(await original()))
 import '../db/mongo-attrappe-p3'
 
-import { createChat, deleteChat, getChatById, listChats, touchChat, updateChatTitle } from '@/lib/db/chats-repo'
+import { chatsSpeicher, createChat, deleteChat, getChatById, listChats, touchChat, updateChatTitle } from '@/lib/db/chats-repo'
 import { getProfilPerspektive, setProfilPerspektive } from '@/lib/repositories/user-story-perspektive-repo'
 import type { ProfilPerspektiveDto } from '@ks/contracts'
 import { vertragsTreiber } from './vertrag-treiber'
@@ -21,6 +21,21 @@ describe.each(vertragsTreiber(['chats', 'user_story_perspektiven']))('chats und 
   beforeAll(() => treiber.oeffnen(), 60_000)
   afterAll(() => treiber.schliessen())
   beforeEach(() => treiber.leeren())
+
+  it('entfernt Titel nur der genannten Chats dieser Library; der Chat und sein Stand bleiben', async () => {
+    const a = await createChat('lib-1', ANNA, 'Privater Titel')
+    const b = await createChat('lib-1', 'sitzung-1', 'Bleibt')
+    const fremd = await createChat('lib-2', ANNA, 'Fremd')
+    const leer = await createChat('lib-1', ANNA, 'Neuer Chat')
+    const s = await chatsSpeicher('lib-1')
+    const vorher = await getChatById('lib-1', a, ANNA)
+    expect(await s.anzahlMitTitel('lib-1', [a, fremd, leer])).toBe(1)
+    expect(await s.titelEntfernen('lib-1', [a, fremd, leer])).toBe(1)
+    expect(await getChatById('lib-1', a, ANNA)).toEqual({ ...vorher, title: 'Titel entfernt' })
+    expect((await getChatById('lib-1', b, 'sitzung-1'))?.title).toBe('Bleibt')
+    expect((await getChatById('lib-2', fremd, ANNA))?.title).toBe('Fremd')
+    expect(await s.anzahlMitTitel('lib-1', [a])).toBe(0)
+  })
 
   it('legt Chats fuer Person und anonyme Sitzung an und listet je Library, juengste zuerst', async () => {
     const a = await createChat('lib-1', ANNA, 'x'.repeat(80))

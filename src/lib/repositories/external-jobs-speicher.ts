@@ -176,6 +176,12 @@ export interface AuftragZurQuelle {
   name?: string
 }
 
+export interface QuelleMitInhalt {
+  sourceId: string
+  name: string | null
+  zuletzt: Date
+}
+
 /** Wartung (`external-jobs-wartung-repo.ts`): verwaiste Auftraege, Neustart. */
 export interface JobWartungSpeicher {
   /** Laufende Auftraege des Pools mit fremder `workerId`, geholt vor `cutoff` (hoechstens 50). */
@@ -186,6 +192,8 @@ export interface JobWartungSpeicher {
   processIdLoeschen(jobId: string, jetzt: Date): Promise<void>
   /** Auftraege aller Personen und Pools zu diesen Quellen der Library. */
   zuQuellen(libraryId: string, sourceIds: string[]): Promise<AuftragZurQuelle[]>
+  /** Quellen der Library, zu denen beendete Auftraege noch Inhalte halten (`INHALT_FELDER`); je Quelle der juengste Stand. */
+  quellenMitInhalt(libraryId: string): Promise<QuelleMitInhalt[]>
   /** Nimmt die Inhalte aus einem Auftrag, der weder wartet noch laeuft; `updatedAt` bleibt. */
   inhaltEntfernen(jobId: string): Promise<InhaltErgebnis>
 }
