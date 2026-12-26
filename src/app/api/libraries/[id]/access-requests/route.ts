@@ -3,7 +3,7 @@
  * 
  * @description
  * API endpoint for listing access requests for a library. Only accessible
- * by library owners and moderators.
+ * by library owners, moderators and co-creators (25.12.2026).
  * 
  * @module api
  */
@@ -11,11 +11,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { listAccessRequestsForLibrary } from '@/lib/repositories/library-access-repo';
-import { isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
+import { isCoCreatorOrOwner, isModeratorOrOwner } from '@/lib/repositories/library-members-repo';
 
 /**
  * GET /api/libraries/[id]/access-requests
- * Listet alle Zugriffsanfragen für eine Library (nur für Owner/Moderatoren)
+ * Listet alle Zugriffsanfragen für eine Library (Owner, Moderation, Co-Creators)
  */
 export async function GET(
   request: NextRequest,
@@ -43,9 +43,9 @@ export async function GET(
 
     const userEmail = user.emailAddresses[0].emailAddress;
 
-    // Prüfe ob Benutzer Owner oder Moderator ist
-    const hasPermission = await isModeratorOrOwner(libraryId, userEmail);
-    if (!hasPermission) {
+    // Owner und Moderation verwalten alles; Co-Creators sehen und entscheiden Selbst-Anfragen
+    const darfVerwalten = await isModeratorOrOwner(libraryId, userEmail);
+    if (!darfVerwalten && !(await isCoCreatorOrOwner(libraryId, userEmail))) {
       return NextResponse.json(
         { error: 'Keine Berechtigung' },
         { status: 403 }
@@ -60,11 +60,15 @@ export async function GET(
       : undefined;
 
     // Liste der Zugriffsanfragen abrufen
-    const requests = await listAccessRequestsForLibrary(libraryId, status);
+    const alle = await listAccessRequestsForLibrary(libraryId, status);
+    // Einladungs-Token nie an den Client; Einladungen gehen Co-Creators nichts an
+    const requests = (darfVerwalten ? alle : alle.filter((r) => r.source === 'self'))
+      .map((r) => ({ ...r, inviteToken: undefined }));
 
     return NextResponse.json({
       requests,
       count: requests.length,
+      darfVerwalten,
     });
   } catch (error) {
     console.error('[API] Fehler beim Abrufen der Zugriffsanfragen:', error);

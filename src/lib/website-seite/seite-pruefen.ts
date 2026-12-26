@@ -21,6 +21,8 @@ import { resolveFolderIdByPath, FolderPathNotFoundError } from '@/lib/mcp/resolv
 import { BILDER_ORDNER_VORGABE } from '@/lib/mcp/website-bilder-veroeffentlichen'
 import { pruefeWebsiteSeiten, type SeitenBerichtAntwort } from '@/lib/mcp/website-seite-pruefen'
 import { listeWebsiteBilder, websiteBildUrl, websiteBildZiel } from '@/lib/services/website-image-blob'
+import { fremdeSehen, type FremdeSehen } from '@/lib/website/link-sicht-befunde'
+import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { blobBildNamen, bilderStand, type SeitenBild } from './seite-bilder'
 
 export interface SeitenPruefung {
@@ -34,6 +36,8 @@ export interface SeitenPruefung {
   bilder: SeitenBild[]
   /** Bericht der schon publizierten Fassung (`seite_pruefen`), sonst `null`. */
   publiziert: { seite: SeitenBerichtAntwort['seiten'][number]; veroeffentlichung: SeitenBerichtAntwort['veroeffentlichung'] } | null
+  /** Was Fremde sehen werden (`null`: keine Website-Seite oder Marker nicht lesbar). */
+  fremde: FremdeSehen | null
   /** Keine Fehler, kein Bild fehlt ganz — Warnungen koennen bleiben. */
   veroeffentlichbar: boolean
 }
@@ -84,10 +88,14 @@ export async function pruefeSeite(args: { library: Library; provider: StoragePro
 
   const bericht = await pruefeWebsiteSeiten({ library, fileId: source.itemId })
   const seite = bericht.seiten.find((s) => s.fileId === source.itemId)
+  const fremde = pruefung.detailViewType === 'website'
+    ? fremdeSehen({ ...pruefung.meta, markdown: parseFrontmatter(markdown).body }, library.config?.publicPublishing?.isPublic !== true)
+    : null
   return {
     quelle: source.name, sourceId: source.itemId, detailViewType: pruefung.detailViewType,
     fehler, warnungen: pruefung.warnungen, bilder,
     publiziert: seite ? { seite, veroeffentlichung: bericht.veroeffentlichung } : null,
+    fremde,
     veroeffentlichbar: fehler.length === 0,
   }
 }

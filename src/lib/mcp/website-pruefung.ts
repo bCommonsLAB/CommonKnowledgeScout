@@ -13,7 +13,7 @@
 
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { getRequiredFields, isValidDetailViewType } from '@/lib/detail-view-types/registry'
-import { parseWebsiteSections, bannerSortAus, heroBildPosition, heroTonHinweise, storyBloecke } from '@ks/module-website'
+import { istTuerschild, parseWebsiteSections, bannerSortAus, heroBildPosition, heroTonHinweise, storyBloecke } from '@ks/module-website'
 
 export interface DokumentPruefung {
   meta: Record<string, unknown>
@@ -71,7 +71,8 @@ export function pruefeMarkdownDokument(markdown: string): DokumentPruefung {
     try {
       const sektionen = parseWebsiteSections(body)
       // N1: eine Story-Sektion ohne Beispielfragen ist erlaubt (nur Eingabe), aber selten gewollt.
-      for (const s of sektionen) {
+      for (const [i, s] of sektionen.entries()) {
+        if (istTuerschild(s)) warnungen.push(`Abschnitt ${i + 1} (sichtbar=teilnehmende) ist leer — auch Teilnehmende sehen dort nur das Türschild`)
         if (s.layout === 'story' && storyBloecke(s).fragen.length === 0) {
           warnungen.push('Sektion layout=story ohne <!-- questions -->-Block — Besucher sehen nur das Eingabefeld, keine Beispielfragen')
         }

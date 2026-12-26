@@ -8,7 +8,8 @@
  *  - POST: `save` (von Hand korrigieren), `discard` (Korrektur zuruecknehmen),
  *    `keep` (ueberholte Fassung behalten), `retranslate` (Sprache neu uebersetzen).
  *
- * Lesen darf, wer die Library oeffnen darf; schreiben nur Owner und Moderation —
+ * Lesen darf, wer Lesezugang hat (`canReadLibrary`; die Antwort enthaelt den ganzen Text
+ * samt geschuetzten Abschnitten — auch bei oeffentlicher Library nichts fuer Fremde); schreiben nur Owner und Moderation —
  * dieselbe Grenze wie beim Uebersetzen-Lassen (`docs/publish`).
  *
  * @module api/library/doc-translations
@@ -18,7 +19,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { FileLogger } from '@/lib/debug/logger'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
-import { isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
+import { canReadLibrary, isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import { loadDocTranslations, mutateDocTranslation, retranslateDocLocale } from '@/lib/doc-translations/service'
 import { TranslationInputError } from '@/lib/doc-translations/mutations'
 import type { RowTarget } from '@/lib/doc-translations/types'
@@ -39,6 +40,7 @@ async function resolveAccess(libraryId: string): Promise<Access | NextResponse> 
   if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
   const ctx = await loadLibraryChatContext(userEmail, libraryId)
   if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+  if (!(await canReadLibrary(libraryId, userEmail))) return NextResponse.json({ error: 'Kein Lesezugang zu dieser Library' }, { status: 403 })
   return { userEmail, library: ctx.library, canEdit: await isCoCreatorOrOwner(libraryId, userEmail) }
 }
 

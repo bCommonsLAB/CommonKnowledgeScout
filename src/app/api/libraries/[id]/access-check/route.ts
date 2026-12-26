@@ -67,7 +67,9 @@ export async function GET(
     }
 
     // Oeffentlich ohne requiresAuth: jeder hat Zugriff; ueber den Link nie (BR8).
-    if (!ziel.anfrageNoetig) {
+    // Das Tuerschild fragt nach den geschuetzten Abschnitten: dort zaehlt der Lesezugang.
+    const fuerTuerschild = request.nextUrl.searchParams.get('fuer') === 'tuerschild';
+    if (!ziel.anfrageNoetig && !fuerTuerschild) {
       return NextResponse.json({
         hasAccess: true,
       });

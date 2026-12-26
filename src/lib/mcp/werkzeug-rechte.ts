@@ -24,7 +24,8 @@
  * Werkzeuge mit `libraryId` (und weiteren Library-Feldern, `LIBRARY_FELDER`)
  * werden an jeder genannten Library geprueft; `person`-Werkzeuge mit einem
  * solchen Feld mit `lesen`. Optionen mit Zusatzrecht (`quelle_suchen`
- * mit `nachrechnen`, `familie_uebergeben` mit `verwerfen`) prueft das Werkzeug.
+ * mit `nachrechnen`, `familie_uebergeben` mit `verwerfen`, `veroeffentlichung_setzen`
+ * mit anderen Feldern als der Website-Freigabe) prueft das Werkzeug.
  */
 import { BEREICH_IDS, type BereichId } from './werkzeug-bereiche'
 
@@ -170,6 +171,9 @@ export const WERKZEUG_RECHTE: ReadonlyMap<string, WerkzeugEintrag> = new Map<str
   ['speicher_pruefen', e('mitgestalten', L, EI)],
   ['abdeckung_scannen', e('mitgestalten', SI, AU)],
   ['twins_synchronisieren', e('mitgestalten', U, AU)],
+  // 25.12.2026: Co-Creators setzen nur siteEnabled, siteLinkVisible und einen leeren slugName
+  // (prueft das Werkzeug je Feld, `website-freigabe.ts`); alles Uebrige bleibt Owner-Sache.
+  ['veroeffentlichung_setzen', e('mitgestalten', SI, EI)],
   // Archivpflege (nur Libraries mit archivpflege: true, siehe archivpflege.ts).
   ['sichten_regenerieren', e('mitgestalten', SI, AP)],
   ['erschliessung_block_schreiben', e('mitgestalten', SI, AP)],
@@ -190,7 +194,6 @@ export const WERKZEUG_RECHTE: ReadonlyMap<string, WerkzeugEintrag> = new Map<str
   ['nachbarn_berechnen', e('einrichten', SI, EI)],
   ['index_aktualisieren', e('einrichten', S, EI)],
   // Gastgeben: Speicher, Zugaenge, Adresse, Instanzdaten, Library-Datei.
-  ['veroeffentlichung_setzen', e('owner', SI, EI)],
   ['verbrauch_nachtragen', e('owner', S, EI)],
   ['speicher_verbindung_zuweisen', e('owner', SI, EI)],
   ['adresse_setzen', e('owner', SI, EI)],

@@ -1,7 +1,7 @@
 /**
  * Attribute des Sektions-Markers `<!-- section … -->` (aus parse-website-sections.ts
  * herausgeloest, 09.11.2026, Dateigrenze): layout, bg, kicker, image_width,
- * image_align, placeholder (nur story) und filter (nur story, `story-filter.ts`).
+ * image_align, sichtbar, placeholder (nur story) und filter (nur story, `story-filter.ts`).
  * Ungueltige Werte werfen — kein stiller Fallback.
  */
 
@@ -75,6 +75,18 @@ export interface SectionAttrs {
   cards?: StoryCards
   rules?: string
   animation?: TeppichAnimation
+  nurTeilnehmende?: true
+}
+
+/**
+ * Tippfehler am Schutz-Attribut (`Sichtbar=…`, `sichtbarkeit=…`, typografische
+ * Anfuehrungszeichen) duerfen einen Abschnitt nicht still oeffnen: Kommt der Name
+ * vor, ohne dass das Attribut gelesen wurde, wirft der Parser.
+ */
+function pruefeSchutzAttribut(raw: string, gelesen: boolean): void {
+  if (!gelesen && /sichtbar|teilnehmende/i.test(raw.replace(/"[^"]*"/g, ''))) {
+    throw new Error(`Ungueltiges Schutz-Attribut im section-Marker (${raw.trim()}). Erlaubt: sichtbar=teilnehmende`)
+  }
 }
 
 export function parseAttrs(raw: string): SectionAttrs {
@@ -89,6 +101,7 @@ export function parseAttrs(raw: string): SectionAttrs {
   let cards: StoryCards | undefined
   let rules: string | undefined
   let animation: TeppichAnimation | undefined
+  let nurTeilnehmende: true | undefined
   ATTR_RE.lastIndex = 0
   let m: RegExpExecArray | null
   while ((m = ATTR_RE.exec(raw)) !== null) {
@@ -108,6 +121,11 @@ export function parseAttrs(raw: string): SectionAttrs {
         )
       }
       bg = value
+    } else if (key === 'sichtbar') {
+      if (value !== 'teilnehmende') {
+        throw new Error(`Ungueltiges section sichtbar="${value}". Erlaubt: teilnehmende (ohne Attribut ist der Abschnitt offen)`)
+      }
+      nurTeilnehmende = true
     } else if (key === 'kicker') {
       kicker = value.trim() || undefined
     } else if (key === 'image_width') {
@@ -147,6 +165,7 @@ export function parseAttrs(raw: string): SectionAttrs {
       animation = value as TeppichAnimation
     }
   }
+  pruefeSchutzAttribut(raw, nurTeilnehmende === true)
   if (placeholder !== undefined && layout !== 'story') {
     throw new Error(`section placeholder gilt nur fuer layout=story (hier: ${layout})`)
   }
@@ -171,5 +190,5 @@ export function parseAttrs(raw: string): SectionAttrs {
       `section image_width/image_align gelten nur fuer layout=image-left oder image-right (hier: ${layout})`,
     )
   }
-  return { layout, bg, kicker, imageWidth, imageAlign, placeholder, filter, citationsVisible, cards, rules, animation }
+  return { layout, bg, kicker, imageWidth, imageAlign, placeholder, filter, citationsVisible, cards, rules, animation, nurTeilnehmende }
 }

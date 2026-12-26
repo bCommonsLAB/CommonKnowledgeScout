@@ -2,16 +2,16 @@
 
 /**
  * Welle BR8: was die Link-Sicht eines Wir-Raums zeigt — reine Regeln und der
- * Renderer `WebsiteDetail` mit `nurSeiten`, dazu das Menue und die Befunde fuer
+ * Renderer `WebsiteDetail` mit Tuerschild, dazu das Menue und die Befunde fuer
  * `seite_pruefen`.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
-import { appNavigation, linkSichtSektion, LINK_SICHT_SEKTIONEN, nurSeitenNavigation } from '@ks/module-website'
+import { appNavigation, besucherSicht, nurSeitenNavigation } from '@ks/module-website'
 import { WebsiteDetail } from '@ks/module-website/react'
 import { buildTopNavConfig } from '@ks/shell'
 import { linkSichtWirkung, websiteUeberLinkSichtbar, istWebsiteSeite } from '@/lib/website/link-sicht'
-import { linkSichtAusblendungen } from '@/lib/website/link-sicht-befunde'
+import { fremdeSehen } from '@/lib/website/link-sicht-befunde'
 
 vi.mock('@ks/i18n/react', () => ({ useTranslation: () => ({ t: (key: string) => key, locale: 'de' }) }))
 
@@ -39,41 +39,27 @@ describe('Schalter-Regel', () => {
 })
 
 describe('Sektionen der Link-Sicht', () => {
-  it('Text zeigen, Fragen und Themen als Hinweis, Banner aus', () => {
-    expect(LINK_SICHT_SEKTIONEN.story).toBe('hinweis')
-    expect(LINK_SICHT_SEKTIONEN.topics).toBe('hinweis')
-    expect(LINK_SICHT_SEKTIONEN.banner).toBe('ausblenden')
-    expect(LINK_SICHT_SEKTIONEN['text-only']).toBe('zeigen')
-  })
-
-  it('unbekannter Sektionstyp: nicht rendern und laut melden', () => {
-    const fehler = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(linkSichtSektion('neu-und-unbekannt')).toBe('ausblenden')
-    expect(fehler).toHaveBeenCalled()
-    fehler.mockRestore()
-  })
-
-  it('WebsiteDetail mit nurSeiten: Text ja, Fragefeld als Hinweis mit Anmelden, kein Banner, kein Galerie-Link', () => {
+  it('WebsiteDetail mit der Fassung fuer Fremde: Text ja, EIN Tuerschild mit Knopf, kein Banner, kein Galerie-Link', () => {
+    const { markdown } = besucherSicht(SEITE, { wirRaum: true, rasterUnterSeite: true })
     render(
       <WebsiteDetail
-        data={{ fileId: 'f1', title: 'Start', markdown: SEITE }}
+        data={{ fileId: 'f1', title: 'Start', markdown }}
         bannerSlot={<div data-testid="banner" />}
         storySlot={() => <div data-testid="chat" />}
         navigation={nurSeitenNavigation(appNavigation())}
-        nurSeiten={{ anmelden: <button>anmelden</button> }}
+        tuerschildKnopf={<button>anfragen</button>}
       />,
     )
     expect(screen.getByText('Willkommen')).toBeTruthy()
-    expect(screen.getAllByText('explore.fragenNurTeilnehmende')).toHaveLength(2)
-    expect(screen.getAllByText('anmelden')).toHaveLength(2)
+    expect(screen.getAllByText('explore.tuerschildTitel')).toHaveLength(1)
+    expect(screen.getAllByText('anfragen')).toHaveLength(1)
     expect(screen.queryByTestId('chat')).toBeNull()
     expect(screen.queryByTestId('banner')).toBeNull()
-    expect(screen.queryByText('Wie geht es weiter?')).toBeNull()
     expect(screen.queryByText('Mehr aus der Bibliothek')).toBeNull()
     expect(document.querySelector('a[href*="view=gallery"]')).toBeNull()
   })
 
-  it('WebsiteDetail ohne nurSeiten: unveraendert (Chat und Banner)', () => {
+  it('WebsiteDetail mit Zugang: unveraendert (Chat und Banner)', () => {
     render(<WebsiteDetail data={{ fileId: 'f1', title: 'Start', markdown: SEITE }} bannerSlot={<div data-testid="banner" />} storySlot={() => <div data-testid="chat" />} />)
     expect(screen.getAllByTestId('chat')).toHaveLength(2)
     expect(screen.getByTestId('banner')).toBeTruthy()
@@ -99,15 +85,16 @@ describe('Navigation und Menue', () => {
 })
 
 describe('Befunde fuer seite_pruefen', () => {
-  it('nennt Hinweis-Sektionen, Banner und Wege in den Bestand', () => {
-    const befunde = linkSichtAusblendungen({ markdown: SEITE, ctaUrls: ['?mode=story'] })
-    expect(befunde).toHaveLength(4)
-    expect(befunde.join('\n')).toContain('layout=story')
-    expect(befunde.join('\n')).toContain('layout=banner')
-    expect(befunde.join('\n')).toContain('Galerie, Dokument oder Story-Modus')
+  it('Wir-Raum: nennt offene Abschnitte, Tuerschilder und Wege in den Bestand', () => {
+    const sicht = fremdeSehen({ markdown: SEITE, cta_url: '?mode=story' }, true)
+    expect(sicht?.offen).toEqual(['Abschnitt 1 „Willkommen“'])
+    expect(sicht?.ausgeblendet).toHaveLength(4)
+    expect(sicht?.ausgeblendet[0]).toContain('Abschnitt 2 „Fragen“ (Fragen)')
   })
 
-  it('Seite nur mit Text und banner_hidden: nichts auszublenden', () => {
-    expect(linkSichtAusblendungen({ markdown: '<!-- section layout=text-only -->\nHallo\n<!-- /section -->', bannerHidden: true })).toEqual([])
+  it('oeffentlich ohne Attribut: nichts geschuetzt; unlesbare Marker: null', () => {
+    expect(fremdeSehen({ markdown: SEITE }, false)?.ausgeblendet).toEqual([])
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(fremdeSehen({ markdown: '<!-- section sichtbar=x -->\nA\n<!-- /section -->' }, false)).toBeNull()
   })
 })

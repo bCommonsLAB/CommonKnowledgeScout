@@ -30,7 +30,7 @@ import { GET as anfragenListen } from '@/app/api/libraries/[id]/access-requests/
 import { POST as einladen } from '@/app/api/libraries/[id]/invites/route'
 import { GET as meineRolle } from '@/app/api/libraries/[id]/me/role/route'
 import { DELETE as testimonialLoeschen } from '@/app/api/library/[libraryId]/events/testimonials/[testimonialId]/route'
-import { LIB, MODERATION, NICHT_MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
+import { CO, LIB, MODERATION, NICHT_MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
 
 const idParams = { params: Promise.resolve({ id: LIB }) }
 
@@ -57,9 +57,9 @@ beforeEach(async () => {
 })
 
 describe('Zugriffsverwaltung', () => {
-  it.each(NICHT_MODERATION)('%s sieht keine Anfragen und laedt niemanden ein (403)', async (email) => {
+  it.each(NICHT_MODERATION)('%s laedt niemanden ein (403); Anfragen sehen davon nur Co-Creators (25.12.2026)', async (email) => {
     anmelden(email)
-    expect((await anfragenListen(new NextRequest(`http://localhost/api/libraries/${LIB}/access-requests`), idParams)).status).toBe(403)
+    expect((await anfragenListen(new NextRequest(`http://localhost/api/libraries/${LIB}/access-requests`), idParams)).status).toBe(email === CO ? 200 : 403)
     expect((await einladen(einladung(), idParams)).status).toBe(403)
     expect(h.createAccessRequest).not.toHaveBeenCalled()
   })

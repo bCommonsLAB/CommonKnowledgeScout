@@ -10,7 +10,9 @@
 
 "use client"
 
+import Link from "next/link"
 import { Info, Lock } from "lucide-react"
+import { mitgestaltenGroup } from "./settings-nav-gruppen"
 
 export function GeteiltHinweis({ begleitet }: { begleitet: boolean }) {
   return (
@@ -23,8 +25,13 @@ export function GeteiltHinweis({ begleitet }: { begleitet: boolean }) {
           </p>
           <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
             {begleitet
-              ? "Du redest mit und hältst zusätzlich den Rahmen: Themen (Facetten), Regeln für den Chat, Vorlagen und die Suche. Speicher, Zugänge, Adresse und Veröffentlichen macht die Gastgeberin (Owner)."
-              : "Diese Bibliothek wird von einem anderen Benutzer verwaltet. Die Einstellungen koennen nur vom Owner geaendert werden. Sie koennen im Archiv, Explore- und Story-Modus arbeiten."}
+              ? "Du redest mit und hältst zusätzlich den Rahmen: Themen (Facetten), Regeln für den Chat, Vorlagen und die Suche. Dazu gibst du die Website frei und entscheidest über Zugriffsanfragen. Alles Übrige macht die Gastgeberin (Owner)."
+              : "Diese Bibliothek wird von einem anderen Benutzer verwaltet. Sie arbeiten im Archiv, in Explore und Story mit, geben die Website frei und entscheiden über Zugriffsanfragen. Alle anderen Einstellungen ändert der Owner."}
+          </p>
+          <p className="mt-2 flex flex-wrap gap-4 text-sm">
+            {mitgestaltenGroup.items.map((i) => (
+              <Link key={i.href} href={i.href} className="font-medium text-blue-900 underline dark:text-blue-100">{i.title}</Link>
+            ))}
           </p>
         </div>
       </div>

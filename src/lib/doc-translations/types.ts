@@ -65,14 +65,16 @@ export interface TranslationRow {
   /** Maschinelle Fassung — nur gesetzt, wenn von Hand korrigiert wurde. */
   machine: string | null
   status: RowStatus
-  manual?: { by: string; at: string }
+  /** `by` nur fuer Mitgestaltende (`ohneKorrekturPersonen`). */
+  manual?: { by?: string; at: string }
 }
 
 /** Korrektur, deren Abschnitt es im Original nicht mehr gibt. */
 export interface OrphanOverride {
   index: number
   value: string
-  by: string
+  /** Nur fuer Mitgestaltende. */
+  by?: string
   at: string
 }
 

@@ -1,42 +1,53 @@
 /**
- * Was eine Website-Seite in der Link-Sicht eines Wir-Raums ausblendet (Welle
- * BR8) — fuer `seite_pruefen` und den Knopf „Seite pruefen“.
+ * Was Fremde von einer Website-Seite sehen — fuer `seite_pruefen` und den Knopf
+ * „Seite pruefen“ (Welle BR8, Tuerschild 25.12.2026).
  *
- * Reine Funktion ueber den Markdown-Body und die Kopf-Felder der Seite.
- * Dieselbe Regel wie der Renderer (`linkSichtSektion`, `nurSeitenNavigation`):
- * Fragen und Inhaltsverzeichnis werden zum Hinweis, das Banner entfaellt, Wege
- * in Galerie, Dokument oder Story-Modus verschwinden.
+ * Reine Funktion mit DERSELBEN Regel wie die Auslieferung (`besucherSicht`).
+ * Die Liste gilt auch VOR dem Einschalten: Wer die Seite baut, soll wissen, was
+ * Fremde sehen werden.
  */
 
-import { linkSichtSektion, parseWebsiteSections } from '@ks/module-website'
+import { besucherSicht, parseWebsiteSections, type WebsiteSection } from '@ks/module-website'
+import { rasterUnterSeite } from './besucher-seite'
 
-/** Kachel-/Link-Vokabular, das in der Link-Sicht keine Adresse hat. */
+/** Kachel-/Link-Vokabular, das ohne Teilnahme keine Adresse hat. */
 const BESTAND_WEG_RE = /\?(?:view=gallery|mode=story|doc=)/
 
-export function linkSichtAusblendungen(args: {
-  markdown: string | undefined
-  ctaUrls?: ReadonlyArray<unknown>
-  bannerHidden?: boolean
-}): string[] {
-  const befunde: string[] = []
-  const sektionen = args.markdown ? parseWebsiteSections(args.markdown) : []
-  let bannerSektion = false
-  for (const [i, s] of sektionen.entries()) {
-    const wahl = linkSichtSektion(s.layout)
-    if (s.layout === 'banner') bannerSektion = true
-    if (wahl === 'hinweis') {
-      befunde.push(`Sektion ${i + 1} (layout=${s.layout}): ohne Teilnahme statt Fragen und Inhaltsverzeichnis nur der Hinweis „Fragen stellen können die Teilnehmenden dieses Raums“`)
-    } else if (wahl === 'ausblenden') {
-      befunde.push(`Sektion ${i + 1} (layout=${s.layout}): ohne Teilnahme ausgeblendet`)
-    }
+export interface FremdeSehen {
+  /** Abschnitte, die auch Fremde sehen (Klartext). */
+  offen: string[]
+  /** Stellen mit Tuerschild und Wege, die entfallen (Klartext). */
+  ausgeblendet: string[]
+}
+
+const ART: Partial<Record<WebsiteSection['layout'], string>> = { story: 'Fragen', topics: 'Themen', banner: 'Dokumentenliste' }
+
+/** „Abschnitt 2 „Willkommen““ — die erste Ueberschrift hilft beim Wiederfinden. */
+function name(s: WebsiteSection, i: number): string {
+  const titel = /^#{1,6}\s+(.+)$/m.exec(s.markdown)?.[1]?.trim()
+  const art = ART[s.layout]
+  return `Abschnitt ${i + 1}${titel ? ` „${titel}“` : ''}${art ? ` (${art})` : ''}`
+}
+
+/** `null`: Die Marker sind nicht lesbar — die Pruefung der Seite nennt den Fehler. */
+export function fremdeSehen(docMetaJson: Record<string, unknown>, wirRaum: boolean): FremdeSehen | null {
+  const markdown = typeof docMetaJson.markdown === 'string' ? docMetaJson.markdown : ''
+  let sektionen: WebsiteSection[]
+  let sicht: ReturnType<typeof besucherSicht>
+  try {
+    sektionen = parseWebsiteSections(markdown)
+    sicht = besucherSicht(markdown, { wirRaum, rasterUnterSeite: rasterUnterSeite(docMetaJson) })
+  } catch (error) {
+    console.warn('[link-sicht-befunde] Marker nicht lesbar:', error instanceof Error ? error.message : String(error))
+    return null
   }
-  // Ohne banner-Sektion haengt das Raster unter der Seite, solange banner_hidden nicht true ist.
-  if (!bannerSektion && args.bannerHidden !== true) {
-    befunde.push('Banner „Mehr aus dieser Bibliothek“ unter der Seite: ohne Teilnahme ausgeblendet')
+  const zu = new Set(sicht.geschuetzt.map((g) => g.nummer))
+  const offen = sektionen.flatMap((s, i) => (zu.has(i + 1) ? [] : [name(s, i)]))
+  const ausgeblendet = sektionen.flatMap((s, i) => (zu.has(i + 1) ? [`${name(s, i)}: für Fremde steht dort das Türschild „Zugang anfragen“`] : []))
+  if (zu.has(null)) ausgeblendet.push('Dokumentenliste unter der Seite: für Fremde steht dort das Türschild „Zugang anfragen“')
+  const wege = [sicht.markdown, docMetaJson.cta_url, docMetaJson.cta2_url].filter((w): w is string => typeof w === 'string')
+  if (wirRaum && wege.some((w) => BESTAND_WEG_RE.test(w))) {
+    ausgeblendet.push('Links oder Kacheln in Galerie, Dokument oder Story-Modus: für Fremde entfallen sie')
   }
-  const wege = [args.markdown ?? '', ...(args.ctaUrls ?? []).filter((u): u is string => typeof u === 'string')]
-  if (wege.some((w) => BESTAND_WEG_RE.test(w))) {
-    befunde.push('Links oder Kacheln in Galerie, Dokument oder Story-Modus: ohne Teilnahme entfallen sie')
-  }
-  return befunde
+  return { offen, ausgeblendet }
 }

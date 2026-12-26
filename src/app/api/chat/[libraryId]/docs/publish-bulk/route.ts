@@ -29,6 +29,7 @@
  */
 
 import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
+import { meldeSeitenAenderung } from '@/lib/website/website-meldung'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
@@ -165,6 +166,7 @@ export async function POST(
         }
         affected++
         await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'app' }, status === 'published' ? 'veroeffentlicht' : 'zurueckgezogen', { id: fileId, name: sourceName })
+        await meldeSeitenAenderung({ library: ctx.library, akteur: userEmail, name: sourceName ?? fileId, vorher: docMetaJson, nachher: { ...docMetaJson, publication: { status } } })
 
         if (status === 'published' && autoTranslate && targetLocales.length > 0) {
           const enq = await enqueueTranslationJobsForLocales(

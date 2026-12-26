@@ -18,7 +18,7 @@ import { indexOrtFuer } from '@/lib/repositories/index-ort'
 import { f, type IndexFilter } from '@/lib/repositories/index-filter'
 import type { Library } from '@/types/library'
 import { linkSichtWirkung, linkSichtText, type LinkSichtWirkung } from '@/lib/website/link-sicht'
-import { linkSichtAusblendungen } from '@/lib/website/link-sicht-befunde'
+import { fremdeSehen } from '@/lib/website/link-sicht-befunde'
 
 /** Website-Docs sind wenige; mehr waere ein Zeichen fuer falsche Typen. */
 const MAX_SEITEN = 50
@@ -33,8 +33,11 @@ export interface SeitenBerichtAntwort extends SeitenBericht {
     hinweis: string | null
   }
   originale: { befunde: string[] }
-  /** BR8: Website ueber den Link; `ausblendungen` je Seite nur, wenn der Schalter wirkt. */
-  linkSicht: { wirkung: LinkSichtWirkung; text: string; ausblendungen: Array<{ fileId: string; wo: string; was: string[] }> }
+  /**
+   * BR8: Website ueber den Link. `ausblendungen` je Seite auch VOR dem Einschalten (25.12.2026):
+   * `was` ist fuer Fremde geschuetzt, `offen` sehen sie.
+   */
+  linkSicht: { wirkung: LinkSichtWirkung; text: string; ausblendungen: Array<{ fileId: string; wo: string; was: string[]; offen: string[] }> }
 }
 
 /** Haengt die Befunde zu Original und Anzeige an die Warnungen der Seiten (Welle Q2). */
@@ -63,11 +66,8 @@ export async function pruefeWebsiteSeiten(args: { library: Library; fileId?: str
     bannerSortJeFileId.set(doc.fileId, meta?.docMetaJson?.['banner_sort'])
     // Welle Q2: Befunde zu Original und Anzeige (process_only + copy, link ohne Adresse)
     originaleJeFileId.set(doc.fileId, originaleBefundeDerSeite({ libraryConfig: library.config, docMetaJson: meta?.docMetaJson, wo: doc.fileName ?? doc.fileId }))
-    if (linkWirkung === 'wirksam') {
-      const dm = meta?.docMetaJson
-      const was = linkSichtAusblendungen({ markdown: typeof md === 'string' ? md : undefined, ctaUrls: [dm?.['cta_url'], dm?.['cta2_url']], bannerHidden: dm?.['banner_hidden'] === true })
-      if (was.length > 0) ausblendungen.push({ fileId: doc.fileId, wo: doc.fileName ?? doc.fileId, was })
-    }
+    const sicht = fremdeSehen(meta?.docMetaJson ?? {}, library.config?.publicPublishing?.isPublic !== true)
+    if (sicht && sicht.ausgeblendet.length > 0) ausblendungen.push({ fileId: doc.fileId, wo: doc.fileName ?? doc.fileId, was: sicht.ausgeblendet, offen: sicht.offen })
     kopfJeFileId.set(doc.fileId, {
       heroTone: meta?.docMetaJson?.['hero_tone'],
       heroLayout: meta?.docMetaJson?.['hero_layout'],

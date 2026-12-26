@@ -27,7 +27,7 @@ import { useTranslation } from "@ks/i18n/react"
 import { appNavigation, type WebsiteSection } from "@ks/module-website"
 import { WebsiteLanding, type WebsiteSlotKontext } from "@ks/module-website/react"
 import { SITE_FONT_FAMILIES } from "@/lib/website/site-fonts"
-import { useLinkSichtSeiten } from "./website-link-sicht"
+import { useFremdeSicht } from "./website-link-sicht"
 
 // N1: Der Chat der Story-Sektion zieht Story-Paket und Clerk — faul laden, nur
 // Seiten mit `layout=story` zahlen dafuer. Ohne SSR: Sitzung und Perspektive
@@ -105,8 +105,12 @@ export function WebsiteLandingLive({
   const { locale } = useTranslation()
   const galleryTexte = React.useMemo(() => pickLocalized(publicPublishing?.gallery, locale), [publicPublishing?.gallery, locale])
   const moreLinkLabel = galleryTexte?.moreLinkLabel || "mehr Inhalte"
-  // BR8: ueber den Link geladen (ohne Teilnahme) — nur die Seiten, Fragen als Hinweis mit Anmelden bzw. Zugriff anfragen.
-  const nurSeiten = useLinkSichtSeiten(publicPublishing?.nurWebsite === true, pathname, libraryId)
+  // BR8 / Tuerschild: Sicht der Fremden, auch als Vorschau (`?ansicht=fremde`). Root-Modus (`/`) = oeffentliche Library.
+  const { nurSeiten, ansichtFremde, tuerschildKnopf, hinweis } = useFremdeSicht({
+    nurWebsite: publicPublishing?.nurWebsite === true,
+    isPublic: publicPublishing?.isPublic === true || Boolean(exploreBaseHref),
+    libraryId,
+  })
 
   // Seitenwechsel via URL (`?site=<slug>`), history: push -> Browser-Back
   // wechselt zwischen Website-Seiten.
@@ -147,6 +151,8 @@ export function WebsiteLandingLive({
   return (
     // C1b: Die fruehere zweite Menue-Leiste entfaellt — die Website-Seiten
     // liegen als NavItems in der TopNav (useSiteMenuItems).
+    <>
+    {hinweis}
     <WebsiteLanding
       instanz={SAME_ORIGIN_API}
       libraryId={libraryId}
@@ -166,7 +172,10 @@ export function WebsiteLandingLive({
       eigenerScroll={!exploreBaseHref && !fensterScroll}
       storySlot={storySlot}
       nurSeiten={nurSeiten}
+      tuerschildKnopf={tuerschildKnopf}
+      ansichtFremde={ansichtFremde}
     />
+    </>
   )
 }
 

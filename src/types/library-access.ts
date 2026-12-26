@@ -44,7 +44,7 @@ export interface LibraryAccessRequest {
   requestedAt: Date;
   /** Timestamp when the request was reviewed (approved/rejected) */
   reviewedAt?: Date;
-  /** Email of the reviewer (owner or moderator) */
+  /** Email of the reviewer (owner, moderator or co-creator) */
   reviewedBy?: string;
   /** Email of the moderator/owner who sent the invite (only for moderatorInvite) */
   invitedBy?: string;

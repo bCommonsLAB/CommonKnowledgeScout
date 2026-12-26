@@ -49,6 +49,7 @@ import { bewahreUebersetzungen } from '@/lib/ingestion/uebersetzungen-bewahren'
 import type { VorberechneteEinbettung } from '@/lib/ingestion/vorberechnete-einbettung'
 import { baueKapitelVektoren } from '@/lib/ingestion/kapitel-vektoren'
 import { meldeSichtbarkeit } from '@/lib/urheberschaft/ereignisse-schreiben'
+import { meldeSeitenAenderung } from '@/lib/website/website-meldung'
 import { ohneUrheberFelder, urheberFelderFuerIndex } from '@/lib/urheberschaft/felder'
 import * as fs from 'fs/promises'
 
@@ -2008,8 +2009,12 @@ export class IngestionService {
       }
       
       // Vorheriger Stand fuer „Was ist neu?“; `null` = nicht lesbar, dann wird nichts behauptet.
+      let vorherigerStand: Record<string, unknown> | undefined
       const warSichtbar = await getMetaByFileId(ort, fileId).then(
-        (vorher) => vorher !== null && publicationStatusAus(vorher.docMetaJson as Record<string, unknown> | undefined) === 'published',
+        (vorher) => {
+          vorherigerStand = vorher?.docMetaJson as Record<string, unknown> | undefined
+          return vorher !== null && publicationStatusAus(vorherigerStand) === 'published'
+        },
         (error) => {
           FileLogger.warn('ingestion', 'Vorheriger Stand nicht lesbar — kein Vermerk „veroeffentlicht“', { fileId, error: String(error) })
           return null
@@ -2023,6 +2028,10 @@ export class IngestionService {
         // Welle Z1: Zum ersten Mal sichtbar (nicht beim Neu-Einlesen, nicht beim Aufbau aus dem Ordner).
         if (publicationStatus === 'published' && warSichtbar === false && !vorberechnet) {
           await meldeSichtbarkeit({ libraryId, userEmail, kanal: 'auftrag' }, 'veroeffentlicht', { id: fileId, name: fileName })
+        }
+        // Teil B (25.12.2026): Mail an den Owner, wenn Fremde jetzt etwas anderes sehen.
+        if (!vorberechnet) {
+          await meldeSeitenAenderung({ library: retrieverCtx.ctx.library, akteur: userEmail, name: fileName, vorher: vorherigerStand, nachher: docMetaJsonObj })
         }
         FileLogger.info('ingestion', 'Meta-Dokument gespeichert', { fileId, chunks: chunksUpserted, hasEmbedding: !!documentEmbedding })
         // Der Index hat sich geaendert: Nachbarn und Teppich ziehen von selbst nach (Owner 29.11.2026).

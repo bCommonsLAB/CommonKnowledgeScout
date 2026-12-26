@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useActiveLibraryId } from '@ks/shell/react'
+import { useSettingsLibraryId } from "@/components/settings/hooks/use-settings-library-id"
 import { AccessRequestsList } from "@/components/settings/access-requests-list"
 import { Alert, AlertDescription, AlertTitle, Separator } from '@ks/ui'
 import { AlertCircle, Loader2 } from "lucide-react"
@@ -10,10 +10,11 @@ import { AlertCircle, Loader2 } from "lucide-react"
  * Seite für Verwaltung von Zugriffsanfragen
  * 
  * Zeigt alle Zugriffsanfragen für die aktive Library an.
- * Nur für Owner und Moderatoren zugänglich.
+ * Für Owner, Moderation und Co-Creators (25.12.2026); Co-Creators entscheiden,
+ * laden aber nicht ein.
  */
 export default function AccessRequestsPage() {
-  const activeLibraryId = useActiveLibraryId()
+  const activeLibraryId = useSettingsLibraryId()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [hasPermission, setHasPermission] = useState<boolean | null>(null)
@@ -32,7 +33,7 @@ export default function AccessRequestsPage() {
         
         if (response.status === 403) {
           setHasPermission(false)
-          setError('Keine Berechtigung. Nur Owner und Moderatoren können Zugriffsanfragen verwalten.')
+          setError('Keine Berechtigung. Nur Owner, Moderation und Co-Creators können Zugriffsanfragen verwalten.')
         } else if (!response.ok) {
           setError('Fehler beim Laden der Zugriffsanfragen')
         } else {
@@ -101,7 +102,7 @@ export default function AccessRequestsPage() {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Keine Berechtigung</AlertTitle>
           <AlertDescription>
-            {error || 'Nur Owner und Moderatoren können Zugriffsanfragen verwalten.'}
+            {error || 'Nur Owner, Moderation und Co-Creators können Zugriffsanfragen verwalten.'}
           </AlertDescription>
         </Alert>
       </div>
@@ -113,7 +114,7 @@ export default function AccessRequestsPage() {
       <div>
         <h3 className="text-lg font-medium">Zugriffsanfragen verwalten</h3>
         <p className="text-sm text-muted-foreground">
-          Verwalten Sie Zugriffsanfragen für Ihre Library. Genehmigen oder lehnen Sie Anfragen ab und senden Sie Einladungen.
+          Verwalten Sie Zugriffsanfragen für Ihre Library. Wer zugelassen wird, kann lesen, mehr nicht. Der Owner erfährt, wer entschieden hat.
         </p>
       </div>
       <Separator />

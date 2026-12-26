@@ -13,7 +13,7 @@ import {
   KICKER_CLASS,
   surfaceStyle,
   SECTION_WIDTH,
-  linkSichtSektion,
+  istTuerschild,
 } from ".."
 import { cn, isSafeVideoIframeSrc } from "@ks/util"
 import type { InstanceApi } from "@ks/api-client"
@@ -23,7 +23,7 @@ import { WebsiteContactFormSection } from "./website-contact-form"
 import { WebsiteKopf } from "./website-kopf"
 import { WebsiteStorySektionRahmen } from "./website-story-sektion-rahmen"
 import { WebsiteThemenRahmen } from "./website-themen-rahmen"
-import { WebsiteFragenNurTeilnehmende } from "./website-fragen-nur-teilnehmende"
+import { WebsiteTuerschild } from "./website-tuerschild"
 
 interface WebsiteDetailProps {
   data: WebsiteDetailData
@@ -47,11 +47,8 @@ interface WebsiteDetailProps {
   instanz?: InstanceApi
   /** Welle S2: aufgeloestes Design-Profil; fehlt = Vorlage (Archiv-Vorschau). */
   theme?: SiteThemeResolved
-  /**
-   * BR8, Link-Sicht eines Wir-Raums: nur, was die Seite selbst zeigt (`linkSichtSektion`).
-   * Fragen und Inhaltsverzeichnis werden zum Hinweis mit `anmelden`, das Banner entfaellt.
-   */
-  nurSeiten?: { anmelden?: React.ReactNode }
+  /** Knopf auf dem Tuerschild („Zugang anfragen“); die geschuetzten Abschnitte selbst entfernt der Server. */
+  tuerschildKnopf?: React.ReactNode
 }
 
 /** Hat der Body eine `banner`-Sektion? Dann gehoert das Raster dorthin, nicht unter die Seite. */
@@ -67,7 +64,7 @@ export function hatBannerSektion(markdown: string | undefined): boolean {
  * Markdown-Body (Sektions-Marker) und ein eingebettetes Video — letzteres nur,
  * wenn die URL eine sichere Embed-URL ist (kein relativer Dateiname im iframe).
  */
-export function WebsiteDetail({ data, showBackLink = false, contactApiSlug = null, bannerSlot, storySlot, navigation, instanz, theme = OLDIES_THEME, nurSeiten }: WebsiteDetailProps): React.ReactElement {
+export function WebsiteDetail({ data, showBackLink = false, contactApiSlug = null, bannerSlot, storySlot, navigation, instanz, theme = OLDIES_THEME, tuerschildKnopf }: WebsiteDetailProps): React.ReactElement {
   const sections = React.useMemo(
     () => (data.markdown ? parseWebsiteSections(data.markdown) : []),
     [data.markdown],
@@ -93,13 +90,7 @@ export function WebsiteDetail({ data, showBackLink = false, contactApiSlug = nul
       <WebsiteKopf data={data} theme={theme} navigation={navigation} />
 
       {sections.map((s, i) => {
-        if (nurSeiten) {
-          const wahl = linkSichtSektion(s.layout)
-          if (wahl === "ausblenden") return null
-          if (wahl === "hinweis") {
-            return <WebsiteFragenNurTeilnehmende key={i} section={s} headingCase={headingCase} theme={theme} anmelden={nurSeiten.anmelden} navigation={navigation} />
-          }
-        }
+        if (istTuerschild(s)) return <WebsiteTuerschild key={i} section={s} theme={theme} knopf={tuerschildKnopf} />
         if (s.layout === "contact-form") {
           // C3: Kontakt-Formular-Sektion (Versand ueber die Contact-API).
           return (

@@ -25,6 +25,9 @@
  * - `layout=topics` (18.11.2026): Themenuebersicht des Story-Modus; Markdown
  *   bleibt ganz (kein Bild-Auszug), setzt eine Story-Sektion auf derselben
  *   Seite voraus, hoechstens eine je Seite. Beides wirft.
+ * - `sichtbar=teilnehmende` (25.12.2026): Abschnitt nur fuer Personen mit
+ *   Lesezugang (`besucher-sicht.ts`). Steht das Attribut auf der Seite, muss
+ *   jeder Marker sein Ende haben — sonst wirft der Parser.
  */
 
 import type { WebsiteSection } from './types'
@@ -33,6 +36,14 @@ import { DEFAULT_BG, DEFAULT_LAYOUT, parseAttrs } from './parse-section-attrs'
 import { pruefeStorySektionen } from './story-section'
 
 const SECTION_RE = /<!--\s*section\b([^>]*?)-->([\s\S]*?)<!--\s*\/section\s*-->/g
+/** Anfang eines Sektions-Markers, auch ohne passendes Ende. */
+const SECTION_ANFANG_RE = /<!--\s*section\b/gi
+/** Das Schutz-Attribut in einem Marker, auch vertippt, gross geschrieben oder hinter einem `>` im Kicker. */
+const SCHUTZ_ERWAEHNT_RE = /<!--\s*section\b(?:(?!-->)[\s\S])*?(?:sichtbar|teilnehmende)/i
+
+export function erwaehntSchutz(body: string): boolean {
+  return SCHUTZ_ERWAEHNT_RE.test(body)
+}
 const IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)\)/
 // Video-URL: bevorzugt Markdown-Link [text](url), sonst erste nackte http(s)-URL.
 const VIDEO_LINK_RE = /\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/
@@ -64,33 +75,50 @@ function extractVideoUrl(markdown: string): { videoUrl?: string; rest: string } 
   return { rest: markdown.trim() }
 }
 
+/** Rohtext jeder Sektion samt Marker, in der Reihenfolge von `parseWebsiteSections`; leer ohne Marker. */
+export function sektionsRohtexte(body: string): string[] {
+  return body.match(SECTION_RE) ?? []
+}
+
+/** Hat ein Marker kein Ende, verschluckt er den naechsten — der Schutz je Abschnitt waere dann falsch. */
+export function pruefeMarkerPaare(body: string): void {
+  const anfaenge = body.match(SECTION_ANFANG_RE)?.length ?? 0
+  const paare = sektionsRohtexte(body).length
+  if (anfaenge !== paare) {
+    throw new Error(`${anfaenge} section-Marker, aber nur ${paare} mit passendem <!-- /section -->: Der Schutz je Abschnitt ist nicht eindeutig`)
+  }
+}
+
 /** Zerlegt den Body in Inhalts-Sektionen. */
 export function parseWebsiteSections(body: string): WebsiteSection[] {
   const sections: WebsiteSection[] = []
   SECTION_RE.lastIndex = 0
   let match: RegExpExecArray | null
   while ((match = SECTION_RE.exec(body)) !== null) {
-    const { layout, bg, kicker, imageWidth, imageAlign, placeholder, filter, citationsVisible, cards, rules, animation } = parseAttrs(match[1] ?? '')
+    const { layout, bg, kicker, imageWidth, imageAlign, placeholder, filter, citationsVisible, cards, rules, animation, nurTeilnehmende } = parseAttrs(match[1] ?? '')
+    const schutz = nurTeilnehmende ? { nurTeilnehmende } : {}
     if (layout === 'story') {
       // Kein Bild-Auszug: Markdown bleibt ganz, der Rahmen zeigt es vor und nach dem Fragen-Block.
       const rest = (match[2] ?? '').trim()
-      sections.push({ layout, bg, markdown: rest, kicker, blocks: parseSectionBlocks(rest), ...(placeholder ? { placeholder } : {}), ...(filter ? { filter } : {}), ...(citationsVisible !== undefined ? { citationsVisible } : {}), ...(cards ? { cards } : {}), ...(rules ? { rules } : {}), ...(animation ? { animation } : {}) })
+      sections.push({ layout, bg, markdown: rest, kicker, blocks: parseSectionBlocks(rest), ...(placeholder ? { placeholder } : {}), ...(filter ? { filter } : {}), ...(citationsVisible !== undefined ? { citationsVisible } : {}), ...(cards ? { cards } : {}), ...(rules ? { rules } : {}), ...(animation ? { animation } : {}), ...schutz })
     } else if (layout === 'topics') {
       // Kein Bild-Auszug: die Sektion zeigt Text und Themenkarten, kein Sektions-Bild.
       const rest = (match[2] ?? '').trim()
-      sections.push({ layout, bg, markdown: rest, kicker, blocks: parseSectionBlocks(rest) })
+      sections.push({ layout, bg, markdown: rest, kicker, blocks: parseSectionBlocks(rest), ...schutz })
     } else if (layout === 'video') {
       const { videoUrl, rest } = extractVideoUrl(match[2] ?? '')
-      sections.push({ layout, bg, markdown: rest, videoUrl, kicker, blocks: parseSectionBlocks(rest) })
+      sections.push({ layout, bg, markdown: rest, videoUrl, kicker, blocks: parseSectionBlocks(rest), ...schutz })
     } else {
       const { imageUrl, imageAlt, rest } = extractImage(match[2] ?? '')
       sections.push({
         layout, bg, markdown: rest, imageUrl, imageAlt, kicker, blocks: parseSectionBlocks(rest),
         ...(imageWidth ? { imageWidth } : {}),
         ...(imageAlign ? { imageAlign } : {}),
+        ...schutz,
       })
     }
   }
+  if (erwaehntSchutz(body)) pruefeMarkerPaare(body)
   if (sections.length === 0) {
     const { imageUrl, imageAlt, rest } = extractImage(body)
     const einzige: WebsiteSection[] = [{ layout: DEFAULT_LAYOUT, bg: DEFAULT_BG, markdown: rest, imageUrl, imageAlt, blocks: parseSectionBlocks(rest) }]

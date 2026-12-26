@@ -18,7 +18,7 @@ vi.mock('@/lib/auth/server', () => ({ auth: h.auth, currentUser: h.currentUser }
 vi.mock('@/lib/services/mailjet-service', () => ({
   MailjetService: { sendAccessRequestConfirmation: vi.fn(), sendAccessRequestNotificationToAdmin: vi.fn() },
 }))
-vi.mock('@/lib/library-access/access-check-cache', () => ({ getCachedResult: () => null, setCachedResult: () => {} }))
+vi.mock('@/lib/library-access/access-check-cache', () => ({ getCachedResult: () => null, setCachedResult: () => {}, invalidateAccessCheckCache: () => {} }))
 vi.mock('@/lib/repositories/vector-repo', () => ({
   getByFileIds: h.getByFileIds,
   findDocs: vi.fn(),

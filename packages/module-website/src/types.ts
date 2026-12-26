@@ -89,6 +89,11 @@ export interface WebsiteSection {
   videoUrl?: string
   /** Welle S2: Kennzeile (Versalzeile ueber der Ueberschrift), Marker-Attribut `kicker="…"`. */
   kicker?: string
+  /**
+   * Marker-Attribut `sichtbar=teilnehmende` (Owner 25.12.2026): Nur wer Lesezugang hat,
+   * bekommt den Abschnitt; fuer alle anderen steht dort das Tuerschild (`besucher-sicht.ts`).
+   */
+  nurTeilnehmende?: true
   /** Bildspalte bei image-left/image-right; fehlt = `1/2`. Nur gesetzt, wenn der Marker es nennt. */
   imageWidth?: SectionImageWidth
   /** Bildausrichtung bei image-left/image-right; fehlt = `center`. Nur gesetzt, wenn der Marker es nennt. */

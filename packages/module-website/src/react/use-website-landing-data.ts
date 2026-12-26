@@ -88,6 +88,8 @@ export function useWebsiteDetail(
   fileId: string | null,
   locale: string,
   fallbackLocale?: string,
+  /** Vorschau: Antwort wie fuer Personen ohne Zugang (`ansicht=fremde`). */
+  ansichtFremde = false,
 ): WebsiteDetailState {
   const [detail, setDetail] = React.useState<WebsiteDetailData | null>(null)
   const [detailError, setDetailError] = React.useState<string | null>(null)
@@ -95,7 +97,7 @@ export function useWebsiteDetail(
   React.useEffect(() => {
     if (!fileId) return
     let cancelled = false
-    const url = `/api/chat/${encodeURIComponent(libraryId)}/doc-meta?fileId=${encodeURIComponent(fileId)}`
+    const url = `/api/chat/${encodeURIComponent(libraryId)}/doc-meta?fileId=${encodeURIComponent(fileId)}${ansichtFremde ? "&ansicht=fremde" : ""}`
     instanz.fetch(url, { cache: "no-store", headers: { "Accept-Language": locale } })
       .then(async (res) => {
         const json = await res.json()
@@ -118,7 +120,7 @@ export function useWebsiteDetail(
     return () => {
       cancelled = true
     }
-  }, [instanz, fileId, libraryId, locale, fallbackLocale])
+  }, [instanz, fileId, libraryId, locale, fallbackLocale, ansichtFremde])
 
   return { detail, detailError }
 }

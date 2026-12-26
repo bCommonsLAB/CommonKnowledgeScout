@@ -63,7 +63,7 @@ function zeileKompakt(row: TranslationRow, o: LeseOptionen): Record<string, unkn
     status: row.status,
     ...(o.ohneOriginal ? {} : { original: row.original }),
     uebersetzung: row.translation,
-    ...(row.manual ? { korrigiert: { von: row.manual.by, am: row.manual.at }, maschinell: row.machine } : {}),
+    ...(row.manual ? { korrigiert: { ...(row.manual.by ? { von: row.manual.by } : {}), am: row.manual.at }, maschinell: row.machine } : {}),
   }
 }
 
@@ -76,7 +76,7 @@ export function spracheKompakt(l: LocaleState, o: LeseOptionen): Record<string, 
     ...(l.error ? { fehler: l.error } : {}),
     zaehler: { maschinell: l.counts.machine, vonHand: l.counts.manual, ueberholt: l.counts.outdated, fehlt: l.counts.missing },
     ...(l.sectionNote ? { hinweis: l.sectionNote } : {}),
-    verwaist: l.orphans.map((v) => ({ zeile: `orphan:${v.index}`, text: v.value, von: v.by, am: v.at })),
+    verwaist: l.orphans.map((v) => ({ zeile: `orphan:${v.index}`, text: v.value, ...(v.by ? { von: v.by } : {}), am: v.at })),
     zeilen: zeilen.map((r) => zeileKompakt(r, o)),
   }
 }

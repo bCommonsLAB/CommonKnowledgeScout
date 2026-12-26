@@ -4,7 +4,7 @@
  * @description
  * API endpoint for creating self-service access requests. Users can request
  * access to libraries that require authentication. Sends confirmation email
- * to user and notification emails to owner and moderators.
+ * to user and notification emails to owner, moderators and co-creators.
  * 
  * @module api
  */
@@ -13,9 +13,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, currentUser } from '@/lib/auth/server';
 import { ladeAnfrageZiel } from '@/lib/library-access/anfrage-ziel';
 import { getRequestHost } from '@ks/shell';
-import { createAccessRequest, getAccessRequestByUserAndLibrary } from '@/lib/repositories/library-access-repo';
-import { canReadLibrary, listMembers } from '@/lib/repositories/library-members-repo';
-import { MailjetService } from '@/lib/services/mailjet-service';
+import { stelleZugriffsanfrage } from '@/lib/repositories/library-access-repo';
+import { canReadLibrary } from '@/lib/repositories/library-members-repo';
+import { invalidateAccessCheckCache } from '@/lib/library-access/access-check-cache';
+import { meldeNeueAnfrage } from '@/lib/library-access/anfrage-mails';
 
 /**
  * POST /api/libraries/[id]/access-request
@@ -60,7 +61,7 @@ export async function POST(
     }
     const library = ziel.library;
 
-    if (!ziel.anfrageNoetig) {
+    if (!ziel.anfrageMoeglich) {
       return NextResponse.json(
         { error: 'Diese Library erfordert keine Zugriffsanfrage' },
         { status: 400 }
@@ -75,75 +76,30 @@ export async function POST(
       );
     }
 
-    // Prüfe ob Benutzer bereits Zugriff hat oder bereits angefragt hat
-    const existingRequest = await getAccessRequestByUserAndLibrary(libraryId, userEmail);
-    if (existingRequest) {
-      if (existingRequest.status === 'approved') {
+    // Hoechstens einmal, auch bei gleichzeitigen Klicks: Nur eine neue Anfrage loest Mails aus.
+    const ergebnis = await stelleZugriffsanfrage({ libraryId, userEmail, userName });
+    switch (ergebnis.art) {
+      case 'approved':
+        return NextResponse.json({ error: 'Sie haben bereits Zugriff auf diese Library' }, { status: 400 });
+      case 'pending':
+        return NextResponse.json({ error: 'Ihre Anfrage wird bereits bearbeitet' }, { status: 400 });
+      case 'zu_frueh':
         return NextResponse.json(
-          { error: 'Sie haben bereits Zugriff auf diese Library' },
-          { status: 400 }
+          { error: 'Ihre letzte Anfrage wurde abgelehnt. Eine neue Anfrage ist einen Tag danach möglich.' },
+          { status: 429 }
         );
+      case 'neu':
+        break;
+      default: {
+        const unbekannt: never = ergebnis;
+        throw new Error(`Unbekanntes Ergebnis einer Anfrage: ${JSON.stringify(unbekannt)}`);
       }
-      if (existingRequest.status === 'pending') {
-        return NextResponse.json(
-          { error: 'Ihre Anfrage wird bereits bearbeitet' },
-          { status: 400 }
-        );
-      }
     }
+    const { requestId } = ergebnis;
+    invalidateAccessCheckCache(libraryId, userEmail);
 
-    // Erstelle neue Zugriffsanfrage
-    const requestId = await createAccessRequest({
-      libraryId,
-      userEmail,
-      userName,
-      status: 'pending',
-      source: 'self',
-    });
-
-    // Sende Bestätigungs-E-Mail an Benutzer
-    await MailjetService.sendAccessRequestConfirmation(
-      userEmail,
-      userName,
-      library.config?.publicPublishing?.publicName || library.label
-    );
-
-    // Finde Owner und Moderatoren für Benachrichtigung
-    const libraryName = library.config?.publicPublishing?.publicName || library.label;
-    
-    // Owner finden: Konto, das die Library trägt (Repo, Domäne P2)
-    const { findOwnerEmailByLibraryId } = await import('@/lib/repositories/libraries-repo');
-    const ownerEmail = await findOwnerEmailByLibraryId(libraryId);
-    
-    // Moderatoren: Aus Members-Collection
-    const moderators = await listMembers(libraryId);
-    const moderatorEmails = moderators
-      .filter(m => m.role === 'moderator')
-      .map(m => m.userEmail);
-
-    // Sende Benachrichtigungen an Owner
-    if (ownerEmail) {
-      await MailjetService.sendAccessRequestNotificationToAdmin(
-        ownerEmail,
-        ownerEmail.split('@')[0], // Fallback für Name
-        userEmail,
-        userName,
-        libraryName
-      );
-    }
-    
-    // Sende an alle Moderatoren
-    for (const moderatorEmail of moderatorEmails) {
-      const moderatorName = moderatorEmail.split('@')[0]; // Fallback
-      
-      await MailjetService.sendAccessRequestNotificationToAdmin(
-        moderatorEmail,
-        moderatorName,
-        userEmail,
-        userName,
-        libraryName
-      );
-    }
+    // Bestaetigung an die Person, Nachricht an Owner, Moderation und Co-Creators
+    await meldeNeueAnfrage(library, { email: userEmail, name: userName });
 
     return NextResponse.json({
       success: true,
