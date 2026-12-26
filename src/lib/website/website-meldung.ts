@@ -5,7 +5,7 @@
  * Verglichen wird die Fassung, die Fremde bekommen (`oeffentlicherTeil`):
  * Aenderungen nur an geschuetzten Abschnitten melden nichts. Gebuendelt: Die
  * erste Aenderung oeffnet eine Frist von zehn Minuten, danach geht EINE Mail mit
- * allem raus. Der Worker schickt nach, was ein Neustart liegen liess.
+ * allem raus (gemeinsame Sammelstelle `sammelmeldungen`, uebersteht Neustarts).
  * Wirft nie: Die Aenderung ist schon geschehen, der Fehler wird laut geloggt.
  */
 
@@ -14,7 +14,9 @@ import type { Library } from '@/types/library'
 import { brauchtMongoForm } from '@/lib/db/umsetzung'
 import { normalizeEmail } from '@/lib/auth/user-email'
 import { publicationStatusAus } from '@/lib/repositories/chunk-publication-status'
-import { merkeWebsiteMeldung, nimmFaelligeWebsiteMeldung, type WebsiteMeldung } from '@/lib/repositories/website-meldungen-repo'
+import { mailSchonGesendet } from '@/lib/repositories/mail-log-repo'
+import { merkeSammelmeldung, type Sammelmeldung } from '@/lib/repositories/sammelmeldungen-repo'
+import { sendeFaellige } from '@/lib/sammelmeldungen/versand'
 import { LibraryService } from '@/lib/services/library-service'
 import { appAdresse, sendeLibraryMail } from '@/lib/services/library-mails'
 import { oeffentlicherTeil } from './besucher-seite'
@@ -22,16 +24,17 @@ import { istWebsiteSeite, websiteFuerFremdeOffen } from './link-sicht'
 
 type Felder = Record<string, unknown>
 
+const MAIL_ART = 'website-geaendert'
 export const BUENDEL_MS = 10 * 60_000
-const MAX_VERSUCHE = 3
+
+interface Eintrag {
+  akteur: string
+  /** Klartext fuer die Mail, z. B. `Seite „Start“ geändert`. */
+  was: string
+  am: string
+}
 
 const grund = (error: unknown): string => (error instanceof Error ? error.message : String(error))
-let naechsterLauf = 0
-
-function planeVersand(): void {
-  // Der Timer haelt den Prozess nicht am Leben; nach einem Neustart uebernimmt der Worker.
-  setTimeout(() => void sendeFaelligeWebsiteMeldungen(), BUENDEL_MS + 1000).unref?.()
-}
 
 /** Merkt eine Aenderung; der Owner selbst bekommt nie eine Mail ueber die eigene. */
 export async function meldeWebsiteAenderung(libraryId: string, akteur: string, was: string): Promise<void> {
@@ -41,10 +44,11 @@ export async function meldeWebsiteAenderung(libraryId: string, akteur: string, w
     if (!owner) throw new Error('Owner nicht gefunden')
     if (normalizeEmail(owner) === normalizeEmail(akteur)) return
     const jetzt = Date.now()
-    await merkeWebsiteMeldung(
-      { libraryId, akteur: normalizeEmail(akteur) }, [{ was, am: new Date(jetzt).toISOString() }], new Date(jetzt + BUENDEL_MS),
-    )
-    planeVersand()
+    const von = normalizeEmail(akteur)
+    await merkeSammelmeldung({
+      art: 'website', libraryId, zusatz: von, faelligAb: new Date(jetzt + BUENDEL_MS),
+      eintrag: { akteur: von, was, am: new Date(jetzt).toISOString() } satisfies Eintrag,
+    })
   } catch (error) {
     console.error('[website-meldung] Aenderung nicht gemerkt:', { libraryId, fehler: grund(error) })
   }
@@ -72,18 +76,22 @@ export async function meldeSeitenAenderung(args: {
   await meldeWebsiteAenderung(args.library.id, args.akteur, alt === null ? `Seite „${titel}“ ist neu sichtbar` : `Seite „${titel}“ geändert${args.sprache ? ` (Sprache ${args.sprache})` : ''}`)
 }
 
-async function sende(meldung: WebsiteMeldung): Promise<boolean> {
+async function sende(meldung: Sammelmeldung<Eintrag>): Promise<boolean> {
+  // Ein Fenster gehoert zu genau einer handelnden Person.
+  const { akteur } = meldung.eintraege[0]
   const service = LibraryService.getInstance()
   const [owner, library] = await Promise.all([service.findOwnerEmailForLibraryId(meldung.libraryId), service.getLibraryById(meldung.libraryId)])
   if (!owner || !library) throw new Error(`Owner oder Library ${meldung.libraryId} nicht gefunden`)
   const pub = library.config?.publicPublishing
   const name = pub?.publicName || library.label
+  // Brach ein Versuch nach der Mail ab, weiss es das Mail-Protokoll.
+  if (await mailSchonGesendet(MAIL_ART, 'mailSchluessel', meldung._id)) return true
   return sendeLibraryMail({
-    art: 'website-geaendert',
+    art: MAIL_ART,
     an: owner,
     betreff: `Website von „${name}“: Änderung, die Fremde sehen`,
     absaetze: [
-      `${meldung.akteur} hat an der Website von „${name}“ etwas geändert, das auch Personen ohne Zugang sehen:`,
+      `${akteur} hat an der Website von „${name}“ etwas geändert, das auch Personen ohne Zugang sehen:`,
       [...new Set(meldung.eintraege.map((e) => e.was))].map((was) => `– ${was}`).join('\n'),
       'Sie müssen nichts tun. Wenn Sie das nicht möchten, können Sie die Website jederzeit abschalten.',
     ],
@@ -91,37 +99,10 @@ async function sende(meldung: WebsiteMeldung): Promise<boolean> {
       ...(pub?.slugName ? [{ text: 'Website ansehen', url: appAdresse(`/explore/${encodeURIComponent(pub.slugName)}`) }] : []),
       { text: 'Website abschalten', url: appAdresse(`/settings/website?library=${encodeURIComponent(meldung.libraryId)}`) },
     ],
-    kontext: { libraryId: meldung.libraryId, akteur: meldung.akteur },
+    kontext: { libraryId: meldung.libraryId, akteur, mailSchluessel: meldung._id },
   })
 }
 
-/** Schickt alles Faellige; ein gescheiterter Versand wird bis zu dreimal wiederholt. */
-export async function sendeFaelligeWebsiteMeldungen(jetzt: Date = new Date()): Promise<number> {
-  let gesendet = 0
-  try {
-    if (!brauchtMongoForm()) return 0
-    for (let m = await nimmFaelligeWebsiteMeldung(jetzt); m; m = await nimmFaelligeWebsiteMeldung(jetzt)) {
-      const meldung = m
-      const ok = await sende(meldung).catch((error: unknown) => {
-        console.error('[website-meldung] Versand gescheitert:', { libraryId: meldung.libraryId, fehler: grund(error) })
-        return false
-      })
-      if (ok) gesendet += 1
-      else if (meldung.versuche + 1 < MAX_VERSUCHE) {
-        await merkeWebsiteMeldung({ libraryId: meldung.libraryId, akteur: meldung.akteur }, meldung.eintraege, new Date(jetzt.getTime() + BUENDEL_MS), meldung.versuche + 1)
-      } else {
-        console.error('[website-meldung] Nach drei Versuchen aufgegeben:', { libraryId: meldung.libraryId, eintraege: meldung.eintraege.length })
-      }
-    }
-  } catch (error) {
-    console.error('[website-meldung] Faellige Meldungen nicht lesbar:', grund(error))
-  }
-  return gesendet
-}
-
-/** Fuer den Worker-Takt: hoechstens einmal je Minute nachsehen. */
-export function sendeWebsiteMeldungenBeiBedarf(): void {
-  if (Date.now() < naechsterLauf) return
-  naechsterLauf = Date.now() + 60_000
-  void sendeFaelligeWebsiteMeldungen()
-}
+/** Schickt alles Faellige; Wiederholung und Aufgeben regelt die gemeinsame Sammelstelle. */
+export const sendeFaelligeWebsiteMeldungen = (jetzt: Date = new Date()): Promise<number> =>
+  sendeFaellige<Eintrag>('website', async (m) => ((await sende(m)) ? 'gesendet' : 'gescheitert'), jetzt)

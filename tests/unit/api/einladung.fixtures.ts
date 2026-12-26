@@ -24,6 +24,17 @@ export function als(email: string | null): void {
   h.currentUser.mockResolvedValue(email ? konto(email) : null)
 }
 
+/** Ergebnis der ersten Person, dazu der Status der Antwort. */
+export async function ersteAntwort(res: Response): Promise<{ status: number; ergebnis?: string; grund?: string; mailVersendet?: boolean }> {
+  const daten = (await res.clone().json()) as { personen?: Array<{ ergebnis: string; grund?: string; mailVersendet?: boolean }> }
+  return { status: res.status, ...(daten.personen?.[0] ?? {}) }
+}
+/** Als waere eine gute Stunde vergangen: alles Gesammelte geht hinaus. */
+export async function nachEinerStunde(): Promise<number> {
+  // Erst hier laden: Das Modul haengt an der Anmelde-Attrappe, die diese Datei braucht.
+  const { sendeFaelligeEinladungsInfos } = await import('@/lib/library-access/einladung/sammel-info')
+  return sendeFaelligeEinladungsInfos(new Date(Date.now() + 61 * 60_000))
+}
 export const mails = (art?: string) => h.mail.mock.calls.filter(([a]) => !art || a === art).map(([, m]) => m as { To: Array<{ Email: string }>; TextPart: string; HTMLPart: string; Subject: string })
 export const empfaenger = (art?: string) => mails(art).map((m) => m.To.map((t) => t.Email).join()).sort()
 export const personenEreignisse = () => attrappe.sammlung('aktions_protokoll').docs.map((d) => d.personenEreignis).filter(Boolean)

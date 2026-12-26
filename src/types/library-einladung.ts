@@ -62,5 +62,26 @@ export interface EinwandAnsicht {
   schonGeaeussert: boolean
 }
 
+export type PersonErgebnis = 'eingeladen' | 'schonDabei' | 'schonEingeladen' | 'ungueltig' | 'nichtMoeglich' | 'fehler'
+
+/** Ergebnis je Person; die Adresse hat die einladende Person selbst eingegeben. */
+export interface EinladungJePerson {
+  email: string
+  ergebnis: PersonErgebnis
+  /** Klartext, warum nicht eingeladen wurde. */
+  grund?: string
+  /** Nur bei `eingeladen`: `false`, wenn die Mail an die eingeladene Person nicht hinausging. */
+  mailVersendet?: boolean
+}
+
+/** Antwort von `POST /api/libraries/[id]/invites`. */
+export interface EinladenAntwort {
+  personen: EinladungJePerson[]
+  /** So viele Personen werden gesammelt informiert; 0, wenn niemand eingeladen wurde oder niemand da ist. */
+  werdenInformiert: number
+}
+
+/** Hoechstens so viele Personen je Absenden. */
+export const MAX_PERSONEN = 25
 export const MAX_NACHRICHT = 1000
 export const MAX_EINWAND = 1000

@@ -24,7 +24,7 @@ export async function GET(_request: NextRequest, { params }: Kontext) {
   })
 }
 
-/** Body: `{ email, rolle, stand, name?, nachricht? }`; `stand` aus GET. 409 mit `vorschau`, wenn sich der Kreis geaendert hat. */
+/** Body: `{ personen: [{ email, name? }], rolle, stand, nachricht? }`; Ergebnis je Person. `stand` aus GET. 409 mit `vorschau`, wenn sich der Kreis geaendert hat. */
 export async function POST(request: NextRequest, { params }: Kontext) {
   const { id: libraryId } = await params
   return mitAnmeldung('Das Einladen', async (einladend) => {

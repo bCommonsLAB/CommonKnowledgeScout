@@ -5,8 +5,7 @@
  */
 
 import { appAdresse, sendeLibraryMail } from '@/lib/services/library-mails'
-import type { EinladeRolle, InformiertePerson } from '@/types/library-einladung'
-import type { KreisPerson } from './kreis'
+import type { EinladeRolle } from '@/types/library-einladung'
 import { OHNE_NAMEN, rolleAls, rolleDarf } from './texte'
 
 export interface MailPerson {
@@ -24,6 +23,7 @@ export interface EinladungsMail {
 }
 
 export const EINLADUNGS_MAIL = 'library-einladung'
+export const INFO_MAIL = 'library-einladung-info'
 
 const nenne = (p: MailPerson, mitAdresse: boolean): string => {
   const name = p.name ?? OHNE_NAMEN
@@ -49,34 +49,53 @@ export function sendeEinladung(e: EinladungsMail, inviteToken: string): Promise<
   })
 }
 
-/** Sagt dem Kreis Bescheid, je Person einzeln; Ergebnis je Person. */
-export async function informiereKreis(e: EinladungsMail, einladungId: string, kreis: KreisPerson[]): Promise<InformiertePerson[]> {
-  const url = appAdresse(`/einladung/einwand?library=${encodeURIComponent(e.libraryId)}&einladung=${encodeURIComponent(einladungId)}`)
-  // Die eingeladene Person steht mit Adresse da: Ohne sie weiss der Kreis nicht, um wen es geht.
-  const wen = e.eingeladen.name ? nenne(e.eingeladen, true) : e.eingeladen.email
-  return Promise.all(kreis.map(async (person) => {
-    const von = nenne(e.einladend, person.rolle === 'owner')
-    const versendet = await sendeLibraryMail({
-      art: 'library-einladung-info',
-      an: person.email,
-      betreff: `Neue Einladung zu „${e.libraryName}“`,
-      absaetze: [
-        `${von} hat ${wen} ${rolleAls(e.rolle)} zu „${e.libraryName}“ eingeladen.`,
-        rolleDarf(e.rolle),
-        ...zitat(nenne(e.einladend, false), e.nachricht),
-        'Sie müssen nichts tun. Auf Zustimmung wird nicht gewartet, die Einladung ist schon verschickt. Haben Sie Bedenken, sagen Sie es: Ihr Einwand geht an die einladende Person und den Owner.',
-      ],
-      links: [{ text: 'Einwand äußern', url }],
-      kontext: { libraryId: e.libraryId, einladungId, einladend: e.einladend.email },
-    })
-    return { email: person.email, versendet }
-  }))
+export interface InfoZeile {
+  id: string
+  einladend: MailPerson
+  eingeladen: MailPerson
+  rolle: EinladeRolle
+  nachricht?: string
+}
+
+/** Die eingeladene Person steht mit Adresse da: Ohne sie weiss der Kreis nicht, um wen es geht. */
+const nenneEingeladen = (p: MailPerson): string => (p.name ? nenne(p, true) : p.email)
+
+/** EINE Mail mit allen Einladungen des Fensters; je Einladung ein eigener Knopf fuer den Einwand. */
+export function sendeSammelInfo(e: {
+  an: string
+  istOwner: boolean
+  libraryId: string
+  libraryName: string
+  /** Macht den Versand im Mail-Protokoll wiederauffindbar, damit nichts doppelt hinausgeht. */
+  mailSchluessel: string
+  einladungen: InfoZeile[]
+}): Promise<boolean> {
+  const eine = e.einladungen.length === 1
+  return sendeLibraryMail({
+    art: INFO_MAIL,
+    an: e.an,
+    betreff: eine ? `Neue Einladung zu „${e.libraryName}“` : `${e.einladungen.length} neue Einladungen zu „${e.libraryName}“`,
+    absaetze: [
+      ...(eine ? [] : [`Zu „${e.libraryName}“ wurden ${e.einladungen.length} Personen eingeladen:`]),
+      ...e.einladungen.map((z) => [
+        `${nenne(z.einladend, e.istOwner)} hat ${nenneEingeladen(z.eingeladen)} ${rolleAls(z.rolle)}${eine ? ` zu „${e.libraryName}“` : ''} eingeladen.`,
+        ...zitat(nenne(z.einladend, false), z.nachricht),
+      ].join('\n')),
+      ...[...new Set(e.einladungen.map((z) => rolleDarf(z.rolle)))],
+      'Sie müssen nichts tun. Auf Zustimmung wird nicht gewartet, die Einladungen sind schon verschickt. Haben Sie Bedenken, sagen Sie es: Ihr Einwand geht an die einladende Person und den Owner.',
+    ],
+    links: e.einladungen.map((z) => ({
+      text: eine ? 'Einwand äußern' : `Einwand äußern zu ${z.eingeladen.name ?? z.eingeladen.email}`,
+      url: appAdresse(`/einladung/einwand?library=${encodeURIComponent(e.libraryId)}&einladung=${encodeURIComponent(z.id)}`),
+    })),
+    kontext: { libraryId: e.libraryId, einladungen: e.einladungen.map((z) => z.id), mailSchluessel: e.mailSchluessel },
+  })
 }
 
 /** Ein Einwand geht an die einladende Person und den Owner, nie an die Person, die ihn aeussert. */
 export async function meldeEinwand(e: EinladungsMail, einwand: { von: MailPerson; grund: string }, owner: string): Promise<boolean> {
   const an = [...new Set([owner, e.einladend.email])].filter((email) => email !== einwand.von.email)
-  const wen = e.eingeladen.name ? nenne(e.eingeladen, true) : e.eingeladen.email
+  const wen = nenneEingeladen(e.eingeladen)
   const ergebnisse = await Promise.all(an.map((email) => sendeLibraryMail({
     art: 'library-einladung-einwand',
     an: email,

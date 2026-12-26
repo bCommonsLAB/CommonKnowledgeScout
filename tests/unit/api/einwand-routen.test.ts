@@ -17,16 +17,18 @@ import { GET as popupLaden, POST as popupAntwort } from '@/app/api/user/accept-p
 import { canReadLibrary, isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
 import type { EinladeRolle } from '@/types/library-einladung'
 import { attrappe } from '../db/mongo-attrappe'
-import { als, anfrage, einrichten, empfaenger, FREMD, h, idParams, mails, NEU, personenEreignisse } from './einladung.fixtures'
+import { als, anfrage, einrichten, empfaenger, ersteAntwort, FREMD, h, idParams, mails, nachEinerStunde, NEU, personenEreignisse } from './einladung.fixtures'
 import { BEGLEITUNG, CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER } from './rollen-routen.fixtures'
 
 async function eingeladen(wer = CO, rolle: EinladeRolle = 'co-creator'): Promise<string> {
   als(wer)
   const { stand } = await (await vorschauRoute(anfrage(), idParams)).json()
-  const res = await einladenRoute(anfrage({ email: NEU, rolle, stand, name: 'Ben Neu', nachricht: 'Passt gut' }), idParams)
-  expect(res.status).toBe(200)
+  const res = await einladenRoute(anfrage({ personen: [{ email: NEU, name: 'Ben Neu' }], rolle, stand, nachricht: 'Passt gut' }), idParams)
+  expect(await ersteAntwort(res)).toMatchObject({ status: 200, ergebnis: 'eingeladen' })
+  await nachEinerStunde()
   h.mail.mockClear()
-  return (await res.json()).einladungId as string
+  const e = einladung()!
+  return String(e.einladungId ?? e.id)
 }
 const p = (einladungId: string) => ({ params: Promise.resolve({ id: LIB, einladungId }) })
 const wendeEin = (wer: string | null, id: string, grund: unknown = 'Bitte erst reden') => { als(wer); return einwandRoute(anfrage({ grund }), p(id)) }
@@ -137,7 +139,7 @@ describe('Annehmen: Link und Popup (Befund „Fehler“)', () => {
     expect(await canReadLibrary(LIB, NEU)).toBe(false)
     als(CO)
     const { stand } = await (await vorschauRoute(anfrage(), idParams)).json()
-    expect((await einladenRoute(anfrage({ email: NEU, rolle, stand }), idParams)).status).toBe(429)
+    expect(await ersteAntwort(await einladenRoute(anfrage({ personen: [{ email: NEU }], rolle, stand }), idParams))).toMatchObject({ ergebnis: 'nichtMoeglich', grund: expect.stringContaining('gerade abgelehnt') })
     expect(empfaenger('library-einladung-info')).toEqual([])
   })
 })

@@ -12,14 +12,15 @@ import { GET as vorschauRoute, POST as einladenRoute } from '@/app/api/libraries
 import { PUT as erneutSenden } from '@/app/api/libraries/[id]/members/route'
 import type { EinladeRolle, EinladungsVorschau } from '@/types/library-einladung'
 import { attrappe } from '../db/mongo-attrappe'
-import { als, anfrage, einrichten, empfaenger, FREMD, h, idParams, mails, NAMEN, NEU, personenEreignisse } from './einladung.fixtures'
+import { als, anfrage, einrichten, empfaenger, ersteAntwort, FREMD, h, idParams, mails, nachEinerStunde, NAMEN, NEU, personenEreignisse } from './einladung.fixtures'
 import { BEGLEITUNG, CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER } from './rollen-routen.fixtures'
 
 const vorschau = async (wer: string) => { als(wer); return vorschauRoute(anfrage(), idParams) }
-const lade = async (wer: string, rolle: EinladeRolle = 'co-creator', mehr: object = {}) => {
+const lade = async (wer: string, rolle: EinladeRolle = 'co-creator', mehr: { email?: string; name?: string; nachricht?: string } = {}) => {
   const v = await vorschau(wer)
   const stand = v.status === 200 ? ((await v.json()) as EinladungsVorschau).stand : 'egal'
-  return einladenRoute(anfrage({ email: NEU, rolle, stand, ...mehr }), idParams)
+  const { nachricht, ...person } = mehr
+  return einladenRoute(anfrage({ personen: [{ email: NEU, ...person }], rolle, stand, nachricht }), idParams)
 }
 const mitglied = (email = NEU) => attrappe.sammlung('library_members').docs.filter((d) => d.userEmail === email)
 const KREIS = [OWNER, CO, BEGLEITUNG, MODERATION]
@@ -46,7 +47,7 @@ describe('Rechte-Tabelle: wer lädt wen ein', () => {
 
   it('ohne Anmeldung 401, noch nicht angenommene Einladung gibt kein Recht', async () => {
     als(null)
-    expect((await einladenRoute(anfrage({ email: NEU }), idParams)).status).toBe(401)
+    expect((await einladenRoute(anfrage({ personen: [{ email: NEU }] }), idParams)).status).toBe(401)
     await attrappe.sammlung('library_members').insertOne({ libraryId: LIB, userEmail: FREMD, role: 'co-creator', status: 'pending' })
     expect((await lade(FREMD)).status).toBe(404)
   })
@@ -66,7 +67,9 @@ describe('Gezeigte Liste und Empfänger', () => {
     const { informierte, stand } = JSON.parse(text) as EinladungsVorschau
     expect(text).not.toContain('@')
     als(wer)
-    expect((await einladenRoute(anfrage({ email: NEU, rolle: 'reader', stand, nachricht: 'Kennt sich <gut> aus' }), idParams)).status).toBe(200)
+    expect((await einladenRoute(anfrage({ personen: [{ email: NEU }], rolle: 'reader', stand, nachricht: 'Kennt sich <gut> aus' }), idParams)).status).toBe(200)
+    expect(mails('library-einladung-info')).toEqual([])
+    await nachEinerStunde()
     const soll = KREIS.filter((e) => e !== wer)
     expect(empfaenger('library-einladung-info')).toEqual([...soll].sort())
     expect(informierte.map((p) => p.name).sort()).toEqual(soll.map((e) => NAMEN[e]).sort())
@@ -86,20 +89,21 @@ describe('Gezeigte Liste und Empfänger', () => {
   it('ändert sich der Kreis zwischendurch, geht nichts hinaus und die neue Liste kommt zurück', async () => {
     const { stand } = (await (await vorschau(CO)).json()) as EinladungsVorschau
     attrappe.sammlung('library_members').docs.find((d) => d.userEmail === MODERATION)!.status = 'declined'
-    const antwort = await einladenRoute(anfrage({ email: NEU, rolle: 'co-creator', stand }), idParams)
+    const antwort = await einladenRoute(anfrage({ personen: [{ email: NEU }], rolle: 'co-creator', stand }), idParams)
     expect(antwort.status).toBe(409)
     const { vorschau: neu } = (await antwort.json()) as { vorschau: EinladungsVorschau }
     expect(neu.informierte).toHaveLength(2)
     expect(mails()).toEqual([])
     expect(mitglied()).toEqual([])
-    expect((await einladenRoute(anfrage({ email: NEU, rolle: 'co-creator', stand: neu.stand }), idParams)).status).toBe(200)
+    expect((await einladenRoute(anfrage({ personen: [{ email: NEU }], rolle: 'co-creator', stand: neu.stand }), idParams)).status).toBe(200)
+    await nachEinerStunde()
     expect(empfaenger('library-einladung-info')).toEqual([BEGLEITUNG, OWNER].sort())
   })
 
   it('ohne ladbare Namen keine Liste und kein Versand; ohne gesehene Liste auch nicht', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     als(CO)
-    expect((await einladenRoute(anfrage({ email: NEU, rolle: 'co-creator' }), idParams)).status).toBe(400)
+    expect((await einladenRoute(anfrage({ personen: [{ email: NEU }], rolle: 'co-creator' }), idParams)).status).toBe(400)
     h.getUserList.mockRejectedValue(new Error('weg'))
     expect((await vorschau(CO)).status).toBe(500)
     expect((await lade(CO)).status).toBe(500)
@@ -110,7 +114,9 @@ describe('Gezeigte Liste und Empfänger', () => {
   it('hält fest, wer eingeladen hat, wer informiert wurde und das Ereignis', async () => {
     h.mail.mockImplementation(async (art: string, m: { To: Array<{ Email: string }> }) => !(art === 'library-einladung-info' && m.To[0].Email === MODERATION))
     const ergebnis = await (await lade(CO, 'co-creator', { name: 'Ben Neu', nachricht: 'Passt gut' })).json()
-    expect(ergebnis).toMatchObject({ mailVersendet: true, informiert: 3, nichtErreicht: 1 })
+    expect(ergebnis).toEqual({ personen: [{ email: NEU, ergebnis: 'eingeladen', mailVersendet: true }], werdenInformiert: 3 })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await nachEinerStunde()
     expect(mitglied()[0]).toMatchObject({ role: 'co-creator', status: 'pending', addedBy: CO, eingeladenAls: 'Ben Neu', nachricht: 'Passt gut' })
     expect(mitglied()[0].addedAt).toBeInstanceOf(Date)
     expect(mitglied()[0].informiert).toEqual(expect.arrayContaining([{ email: OWNER, versendet: true }, { email: MODERATION, versendet: false }]))
@@ -121,29 +127,33 @@ describe('Gezeigte Liste und Empfänger', () => {
 describe('Keine Mailflut', () => {
   it.each(['co-creator', 'reader'] as const)('%s: gleichzeitig und wiederholt geladen ergibt EINE Einladung', async (rolle) => {
     const { stand } = (await (await vorschau(CO)).json()) as EinladungsVorschau
-    const los = () => einladenRoute(anfrage({ email: NEU, rolle, stand }), idParams)
-    const status = (await Promise.all([los(), los(), los()])).map((r) => r.status).sort()
-    expect(status).toEqual([200, 409, 409])
-    expect((await los()).status).toBe(409)
-    expect((await lade(OWNER, rolle === 'reader' ? 'co-creator' : 'reader')).status).toBe(409)
+    const los = () => einladenRoute(anfrage({ personen: [{ email: NEU }], rolle, stand }), idParams)
+    const art = async (r: Response) => (await ersteAntwort(r)).ergebnis
+    const ergebnisse = (await Promise.all((await Promise.all([los(), los(), los()])).map(art))).sort()
+    expect(ergebnisse).toEqual(['eingeladen', 'schonEingeladen', 'schonEingeladen'])
+    expect(await art(await los())).toBe('schonEingeladen')
+    expect(await art(await lade(OWNER, rolle === 'reader' ? 'co-creator' : 'reader'))).toBe('schonEingeladen')
+    await nachEinerStunde()
     expect(mails()).toHaveLength(4)
   })
 
-  it.each([CO, OWNER, LESERIN, MODERATION])('%s ist schon dabei: 409 ohne Mail, Schreibweise egal', async (email) => {
-    expect((await lade(BEGLEITUNG, 'reader', { email: ` ${email.toUpperCase()} ` })).status).toBe(409)
+  it.each([CO, OWNER, LESERIN, MODERATION])('%s ist schon dabei: keine Mail, Schreibweise egal', async (email) => {
+    expect((await ersteAntwort(await lade(BEGLEITUNG, 'reader', { email: ` ${email.toUpperCase()} ` }))).ergebnis).toBe('schonDabei')
+    await nachEinerStunde()
     expect(mails()).toEqual([])
   })
 
   it('sich selbst, ungültige Adressen und Adressen als Namen werden abgewiesen', async () => {
-    expect((await lade(CO, 'reader', { email: CO })).status).toBe(400)
-    for (const email of ['kein', 'a@b', 'a@example.org,b@example.org', '']) expect((await lade(CO, 'reader', { email })).status).toBe(400)
-    expect((await lade(CO, 'reader', { name: 'wer@example.org' })).status).toBe(400)
+    const art = async (mehr: object) => (await ersteAntwort(await lade(CO, 'reader', mehr))).ergebnis
+    expect(await art({ email: CO })).toBe('nichtMoeglich')
+    for (const email of ['kein', 'a@b', 'a@example.org,b@example.org', '']) expect(await art({ email })).toBe('ungueltig')
+    expect(await art({ name: 'wer@example.org' })).toBe('ungueltig')
     expect((await lade(CO, 'reader', { nachricht: 'x'.repeat(1001) })).status).toBe(400)
     expect(mails()).toEqual([])
   })
 
   it('ein Co-Creator ändert keine Rolle über den Umweg Einladung, der Owner schon', async () => {
-    expect((await lade(CO, 'co-creator', { email: MITWIRKEND })).status).toBe(409)
+    expect((await ersteAntwort(await lade(CO, 'co-creator', { email: MITWIRKEND }))).ergebnis).toBe('schonDabei')
     expect(mitglied(MITWIRKEND)[0]).toMatchObject({ role: 'contributor', status: 'active' })
     expect((await lade(OWNER, 'co-creator', { email: MITWIRKEND })).status).toBe(200)
     expect(mitglied(MITWIRKEND)[0]).toMatchObject({ role: 'co-creator', status: 'pending' })

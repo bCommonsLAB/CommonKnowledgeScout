@@ -22,7 +22,7 @@
  * - @/lib/env: Environment helpers for base URL
  */
 
-import { sendeWebsiteMeldungenBeiBedarf } from '@/lib/website/website-meldung';
+import { sammelmeldungenBeiBedarf } from '@/lib/sammelmeldungen/zeitgeber';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import { FileLogger } from '@/lib/debug/logger';
 import { reaktionAufAntwort, reaktionAufFehler } from '@/lib/external-jobs/dispatch-reaktion';
@@ -210,8 +210,8 @@ class ExternalJobsWorkerSingleton {
       // Welle K6: einmal im Monat die Groessen der Sammlungen festhalten. Gedrosselt
       // (hoechstens stuendlich geprueft), idempotent je Monat, wirft nie.
       void schnappschussBeiBedarf();
-      // Teil B (25.12.2026): gesammelte Mails an Owner, die ein Neustart liegen liess.
-      sendeWebsiteMeldungenBeiBedarf();
+      // Gesammelte Mails (Website, Einladungen): zweiter Anstoss neben dem eigenen Zeitgeber.
+      sammelmeldungenBeiBedarf();
       const tickId = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
         ? (crypto as unknown as { randomUUID: () => string }).randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`

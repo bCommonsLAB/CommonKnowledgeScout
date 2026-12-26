@@ -30,6 +30,8 @@ export interface EinladungsSatz extends EinladungsAngaben {
 }
 
 export interface NeueEinladung {
+  /** Aus {@link neueEinladungsId}; steht fest, bevor die Einladung angelegt ist. */
+  id: string
   libraryId: string
   email: string
   von: string
@@ -67,6 +69,10 @@ export async function gastEintraege(libraryId: string, email: string): Promise<L
   return col.find({ libraryId, userEmail: { $regex: buildCaseInsensitiveEmailRegex(email) } }).sort({ requestedAt: -1 }).toArray()
 }
 
+/** Kennung einer neuen Einladung; bei Gaesten folgt sie aus dem vorigen Eintrag, darum gelingt das Anlegen nur einmal. */
+export const neueEinladungsId = (rolle: EinladeRolle, libraryId: string, email: string, vorigerGast: string | null): string =>
+  rolle === 'reader' ? neueId('einladung', libraryId, normalizeEmail(email), vorigerGast) : crypto.randomUUID()
+
 /**
  * Legt eine Mitglieds-Einladung an oder ersetzt `bisher` (abgelehnt, oder der
  * Owner gibt eine andere Rolle). `null`: Jemand war schneller.
@@ -76,7 +82,7 @@ export async function legeMitgliedEinladungAn(
 ): Promise<EinladungsSatz | null> {
   const col = await getMembersCollection()
   const felder = {
-    role: rolle, status: 'pending' as const, inviteToken: neu.inviteToken, einladungId: crypto.randomUUID(),
+    role: rolle, status: 'pending' as const, inviteToken: neu.inviteToken, einladungId: neu.id,
     addedAt: jetzt, addedBy: normalizeEmail(neu.von), zuletztGesendet: jetzt, ...neu.angaben,
   }
   const doc: LibraryMember = { libraryId: neu.libraryId, userEmail: bisher?.userEmail ?? normalizeEmail(neu.email), ...felder }
@@ -95,16 +101,16 @@ export async function legeMitgliedEinladungAn(
   } as Filter<LibraryMember>
   // Neue Einladung = neue Rolle: Zusatz Prozessbegleitung (BR6) und alte Einwaende gelten nicht weiter.
   const weg = { acceptedAt: '' as const, declinedAt: '' as const, prozessbegleitung: '' as const, einwaende: '' as const,
-    ...(felder.nachricht === undefined ? { nachricht: '' as const } : {}), ...(felder.eingeladenAls === undefined ? { eingeladenAls: '' as const } : {}) }
+    ...(felder.nachricht === undefined ? { nachricht: '' as const } : {}), ...(felder.eingeladenAls === undefined ? { eingeladenAls: '' as const } : {}), informiert: '' as const }
   const res = await col.updateOne(wieGelesen, { $set: felder, $unset: weg })
   return res.modifiedCount === 1 ? satzAusMitglied(doc) : null
 }
 
-/** Legt eine Gast-Einladung an; die Kennung folgt aus dem vorigen Eintrag, darum gelingt sie nur einmal. */
-export async function legeGastEinladungAn(neu: NeueEinladung, vorigeId: string | null, jetzt: Date = new Date()): Promise<EinladungsSatz | null> {
+/** Legt eine Gast-Einladung an. `null`: Jemand war schneller. */
+export async function legeGastEinladungAn(neu: NeueEinladung, jetzt: Date = new Date()): Promise<EinladungsSatz | null> {
   const email = normalizeEmail(neu.email)
   const doc: LibraryAccessRequest = {
-    id: neueId('einladung', neu.libraryId, email, vorigeId), libraryId: neu.libraryId, userEmail: email,
+    id: neu.id, libraryId: neu.libraryId, userEmail: email,
     // Nie aus der Adresse abgeleitet: ohne Namen steht hier die Adresse selbst (sieht nur der Server und wer verwaltet).
     userName: neu.angaben.eingeladenAls ?? email,
     status: 'pending', source: 'moderatorInvite', invitedBy: normalizeEmail(neu.von), inviteToken: neu.inviteToken,
