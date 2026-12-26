@@ -18,7 +18,8 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { FileLogger } from '@/lib/debug/logger'
 import { brauchtMongoForm } from '@/lib/db/umsetzung'
 import { normalizeEmail } from '@/lib/auth/user-email'
-import type { StueckEreignis } from './ereignis'
+import { relativerPfadAusKennung } from '@/lib/storage/pfad-kennung'
+import { istTechnischerPfad, type StueckEreignis } from './ereignis'
 
 const sammlung = new AsyncLocalStorage<StueckEreignis[]>()
 
@@ -49,6 +50,22 @@ export async function meldeSichtbarkeit(
 ): Promise<void> {
   const name = typeof eintrag.name === 'string' && eintrag.name.trim() ? { name: eintrag.name.trim() } : {}
   await meldeEreignisse(wer, [{ aktion, sourceId: eintrag.id, ...name }])
+}
+
+/**
+ * Eine Person hat eine Quelle oder einen Ordner bewusst geloescht. Festgehalten
+ * werden Kennung, Name und Art, nie Inhalt. Ohne `ordnerId`: Legt sie gleich
+ * danach eine gleichnamige Datei an, ist das ein neues Hochladen und nicht das
+ * Speichern der Oberflaeche (`ebenGeloescht`).
+ */
+export async function meldeGeloescht(
+  wer: { libraryId: string; userEmail: string },
+  stueck: { id: string; name: string | null; typ: 'datei' | 'ordner' },
+): Promise<void> {
+  if (istTechnischerPfad(relativerPfadAusKennung(stueck.id) ?? stueck.name ?? '')) return
+  await meldeEreignisse({ ...wer, kanal: 'app' }, [
+    { aktion: 'geloescht', sourceId: stueck.id, ...(stueck.name !== null ? { name: stueck.name } : {}), typ: stueck.typ },
+  ])
 }
 
 /**

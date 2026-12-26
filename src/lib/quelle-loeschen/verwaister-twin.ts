@@ -18,6 +18,7 @@ import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { generateShadowTwinFolderNameVariants } from '@/lib/storage/shadow-twin'
 import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
+import { meldeGeloescht } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { verlangeKeineAktivenAuftraege } from './auftraege-bereinigen'
 import { entferneSpuren, grundAus, type SpurenErgebnis } from './spuren-entfernen'
 
@@ -94,5 +95,6 @@ export async function loescheVerwaistenTwin(args: {
     }
   }
   const spuren = await entferneSpuren({ library, userEmail: args.userEmail, provider, sourceIds: [sourceId], alle: true })
+  await meldeGeloescht({ libraryId: library.id, userEmail: args.userEmail }, { id: sourceId, name: twin?.sourceName ?? auftraege[0]?.name ?? null, typ: 'datei' })
   return { vorschau: false, twinOrdnerGeloescht: ordner !== null && uebrig.length === 0, ...spuren, uebrig: [...uebrig, ...spuren.uebrig] }
 }

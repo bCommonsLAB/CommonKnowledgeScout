@@ -3,6 +3,7 @@ import { auth, currentUser } from '@/lib/auth/server';
 import { getServerProvider } from '@/lib/storage/server-provider';
 import type { StorageProvider } from '@/lib/storage/types';
 import { LibraryService } from '@/lib/services/library-service';
+import { meldeAusDerApp } from '@/lib/urheberschaft/dateien';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -250,6 +251,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     await provider.deleteItem(fileId);
+    await meldeAusDerApp(libraryId, { aktion: 'geloescht', sourceId: fileId });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[Storage API] Error:', error);
