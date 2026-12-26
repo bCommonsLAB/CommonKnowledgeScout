@@ -3,6 +3,7 @@ import { getAuth, currentUser } from '@/lib/auth/server'
 import { runIntegrationTests } from '@/lib/integration-tests/orchestrator'
 import { integrationTestCases } from '@/lib/integration-tests/test-cases'
 import { saveIntegrationTestRun } from '@/lib/integration-tests/run-store'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface RunRequestBody {
   libraryId?: string;
@@ -69,6 +70,10 @@ export async function POST(request: NextRequest) {
 
     if (!libraryId) {
       return NextResponse.json({ error: 'libraryId erforderlich' }, { status: 400 })
+    }
+    if (!hasValidInternalToken) {
+      const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Testläufe starten')
+      if (verweigert) return verweigert
     }
     // selectedIds ist hier immer >= 1 (entweder explizit oder "alle")
 

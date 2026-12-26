@@ -40,6 +40,7 @@ import { sitzungsPerson } from '@/lib/auth/sitzungs-email';
 import { AuthLogger } from '@/lib/debug/logger';
 import { kennungAusRelativemPfad } from '@/lib/storage/pfad-kennung';
 import { helferOrdnerFuerZugriff } from '@/lib/verbindung/helfer-ordner';
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht';
 
 // Force dynamic rendering - verhindert Caching
 export const dynamic = 'force-dynamic';
@@ -754,6 +755,8 @@ export async function POST(request: NextRequest) {
   if (!library) {
     return handleLibraryNotFound(libraryId, userEmail);
   }
+  const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dateien ändern');
+  if (verweigert) return verweigert;
 
   try {
     switch (action) {
@@ -977,6 +980,8 @@ export async function DELETE(request: NextRequest) {
   if (!library) {
     return handleLibraryNotFound(libraryId, userEmail);
   }
+  const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dateien ändern');
+  if (verweigert) return verweigert;
 
   try {
     const absolutePath = getPathFromId(library, fileId);
@@ -1065,6 +1070,8 @@ export async function PATCH(request: NextRequest) {
   if (!library) {
     return handleLibraryNotFound(libraryId, userEmail);
   }
+  const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dateien ändern');
+  if (verweigert) return verweigert;
 
   try {
     // Aktion: Umbenennen

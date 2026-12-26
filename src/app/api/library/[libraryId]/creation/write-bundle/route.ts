@@ -17,6 +17,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { writeArtifact } from '@/lib/shadow-twin/artifact-writer'
 import type { WizardSource } from '@/lib/creation/corpus'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -89,6 +90,9 @@ export async function POST(
         { status: 200 }
       )
     }
+
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dateien ablegen')
+    if (verweigert) return verweigert
 
     // Request Body parsen
     const body: WriteBundleRequest = await request.json()

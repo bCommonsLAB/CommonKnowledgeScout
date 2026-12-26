@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   artefakt: vi.fn(async () => ({ markdown: '--- Seite 1 ---\nEins\n--- Seite 2 ---\nZwei' })),
   hochladen: vi.fn(async () => ({})),
 }))
+// Das Recht prueft gaeste-rechte-schreib-routen.test.ts.
+vi.mock('@/lib/library-access/mitgestalten-recht', () => ({ mitgestaltenRechtAntwort: async () => null }))
 vi.mock('@/lib/mongodb-service', async () => (await import('../db/mongo-attrappe')).mongoServiceAttrappe())
 vi.mock('@/lib/auth/server', () => {
   const person = async () => ({ primaryEmailAddress: { emailAddress: h.email }, emailAddresses: [{ emailAddress: h.email }] })

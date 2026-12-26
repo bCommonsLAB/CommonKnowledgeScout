@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const created: Array<Record<string, unknown>> = []
 
+// Das Recht prueft gaeste-rechte-schreib-routen.test.ts.
+vi.mock('@/lib/library-access/mitgestalten-recht', () => ({ mitgestaltenRechtAntwort: async () => null }))
 vi.mock('@/lib/auth/server', () => ({
   getAuth: () => ({ userId: 'user-1' }),
   currentUser: async () => ({ emailAddresses: [{ emailAddress: 'user@example.com' }] }),

@@ -3,6 +3,7 @@ import { getAuth, currentUser } from '@/lib/auth/server';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import { LibraryService } from '@/lib/services/library-service';
 import { getServerProvider } from '@/lib/storage/server-provider';
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht';
 
 function stripFrontmatter(markdown: string): string {
   const fm = /^---\n([\s\S]*?)\n---\n?/;
@@ -22,6 +23,8 @@ export async function POST(request: NextRequest) {
     const fileId = typeof body.fileId === 'string' ? body.fileId : '';
     const ingest = Boolean(body.ingest);
     if (!libraryId || !fileId) return NextResponse.json({ error: 'libraryId und fileId erforderlich' }, { status: 400 });
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Verarbeitungen starten');
+    if (verweigert) return verweigert;
 
     // Markdown laden (provider-agnostisch)
     const lib = await LibraryService.getInstance().getLibrary(userEmail, libraryId).catch(() => undefined);

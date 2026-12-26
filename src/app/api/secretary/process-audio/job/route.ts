@@ -18,6 +18,7 @@ import { getJobEventBus } from '@/lib/events/job-event-bus'
 import type { ExternalJob } from '@/types/external-job'
 import type { PhasePolicies } from '@/lib/processing/phase-policy'
 import { readAudioContextOptions, type AudioContextRequestFields } from '@/lib/external-jobs/audio-context'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface Body extends AudioContextRequestFields {
   originalItemId: string
@@ -44,6 +45,8 @@ export async function POST(request: NextRequest) {
 
     const libraryId = request.headers.get('x-library-id') || request.headers.get('X-Library-Id') || ''
     if (!libraryId) return NextResponse.json({ error: 'X-Library-Id erforderlich' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Verarbeitungen starten')
+    if (verweigert) return verweigert
 
     const body = (await request.json().catch(() => ({}))) as Partial<Body>
     const originalItemId = typeof body.originalItemId === 'string' ? body.originalItemId : ''

@@ -4,6 +4,7 @@ import { FileLogger } from '@/lib/debug/logger';
 import crypto from 'crypto';
 import { ExternalJobsRepository } from '@/lib/external-jobs-repository';
 import { legacyToPolicies } from '@/lib/processing/phase-policy';
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht';
 
 // Batch-Submit: Erwartet JSON mit items[] (each: { fileId, parentId, name, mimeType }) und optionalen Optionen/Batch-Metadaten
 // Server lädt Binärdaten per Server-Storage, reicht an die bestehende process-pdf Route weiter.
@@ -86,6 +87,8 @@ export async function POST(request: NextRequest) {
     if (!libraryId || items.length === 0) {
       return NextResponse.json({ error: 'libraryId und items erforderlich' }, { status: 400 });
     }
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Verarbeitungen starten');
+    if (verweigert) return verweigert;
 
     // Eindeutige Batch-ID generieren
     const batchId = crypto.randomUUID();

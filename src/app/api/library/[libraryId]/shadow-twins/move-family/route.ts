@@ -14,6 +14,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { moveFamily } from '@/lib/shadow-twin/move-family'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export const maxDuration = 300
 
@@ -30,6 +31,8 @@ export async function POST(
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Dateien umbenennen oder verschieben')
+    if (verweigert) return verweigert
     const body = await request.json() as {
       sourceId?: string
       newName?: string

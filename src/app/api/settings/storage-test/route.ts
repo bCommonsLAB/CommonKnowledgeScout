@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,6 +15,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}))
     const libraryId: string | undefined = body?.libraryId
     if (!libraryId) return NextResponse.json({ error: 'libraryId erforderlich' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Den Speicher testen')
+    if (verweigert) return verweigert
 
     const logs: Array<Record<string, unknown>> = []
     const push = (step: string, status: 'info'|'success'|'error', message: string, details?: unknown) => {

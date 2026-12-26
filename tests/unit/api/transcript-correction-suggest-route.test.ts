@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   docs: new Map<string, { sourceId: string; sourceName: string; parentId: string; artifacts: { transcript?: { markdown: string; updatedAt: string; createdAt: string } } }>(),
 }))
 
+// Das Recht prueft gaeste-rechte-schreib-routen.test.ts.
+vi.mock('@/lib/library-access/mitgestalten-recht', () => ({ mitgestaltenRechtAntwort: async () => null }))
 vi.mock('@/lib/auth/server', () => ({
   auth: async () => ({ userId: 'user-1' }),
   currentUser: async () => ({ emailAddresses: [{ emailAddress: 'peter@example.com' }] }),

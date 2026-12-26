@@ -9,6 +9,8 @@ import { describe, expect, it, vi } from 'vitest'
  * mocking Clerk + Repository dependencies.
  */
 
+// Das Recht prueft gaeste-rechte-schreib-routen.test.ts.
+vi.mock('@/lib/library-access/mitgestalten-recht', () => ({ mitgestaltenRechtAntwort: async () => null }))
 vi.mock('@/lib/auth/server', () => ({
   getAuth: () => ({ userId: 'user-1' }),
   currentUser: async () => ({

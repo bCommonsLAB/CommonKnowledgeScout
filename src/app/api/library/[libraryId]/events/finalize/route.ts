@@ -3,6 +3,7 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { toEventRunId } from '@/lib/events/event-run-id'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -43,6 +44,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ lib
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Events abschließen')
+    if (verweigert) return verweigert
     const json = (await req.json().catch(() => ({}))) as Partial<FinalizeRequest>
     const eventFileId = nonEmptyString(json.eventFileId)
     if (!eventFileId) return NextResponse.json({ error: 'eventFileId ist erforderlich' }, { status: 400 })

@@ -7,6 +7,7 @@ import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { deleteVectorsByFileId } from '@/lib/repositories/vector-repo'
 import { zieheVerzeichnisNach } from '@/lib/library/verzeichnis-nachziehen'
 import { indexOrtFuer } from '@/lib/repositories/index-ort'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -38,6 +39,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ lib
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Events veröffentlichen')
+    if (verweigert) return verweigert
     const json = (await req.json().catch(() => ({}))) as Partial<PublishFinalRequest>
     const finalFileId = nonEmptyString(json.finalFileId)
     if (!finalFileId) return NextResponse.json({ error: 'finalFileId ist erforderlich' }, { status: 400 })

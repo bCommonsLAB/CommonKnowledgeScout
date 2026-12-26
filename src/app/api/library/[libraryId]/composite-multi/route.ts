@@ -28,6 +28,7 @@ import {
 } from '@/lib/creation/composite-multi'
 import { isImageMediaFromName } from '@/lib/media-types'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -76,6 +77,8 @@ export async function POST(
     if (!userEmail) {
       return NextResponse.json({ error: 'User email not found' }, { status: 400 })
     }
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Sammeldateien anlegen')
+    if (verweigert) return verweigert
 
     // Library validieren
     const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)

@@ -12,6 +12,7 @@ import { getServerProvider } from '@/lib/storage/server-provider'
 import { persistShadowTwinToMongo } from '@/lib/shadow-twin/shadow-twin-mongo-writer'
 import { buildMongoShadowTwinItem } from '@/lib/shadow-twin/mongo-shadow-twin-item'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 export async function POST(
   request: NextRequest,
@@ -26,6 +27,8 @@ export async function POST(
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Texte speichern')
+    if (verweigert) return verweigert
     const body = await request.json() as {
       sourceId?: string
       artifactKey?: { kind?: 'transcript' | 'transformation'; targetLanguage?: string; templateName?: string }

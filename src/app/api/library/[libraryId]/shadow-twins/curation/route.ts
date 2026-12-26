@@ -43,6 +43,7 @@ import {
   parseCurationArtifactRef,
 } from '@/lib/shadow-twin/curation-plan'
 import { applyCurationPatch } from '@/lib/shadow-twin/curation-patch'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 interface CurationBody {
   sourceId?: unknown
@@ -94,6 +95,8 @@ export async function POST(
 
     const { libraryId } = await params
     if (!libraryId) return NextResponse.json({ error: 'Library-ID fehlt' }, { status: 400 })
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Prüfvermerke setzen')
+    if (verweigert) return verweigert
 
     let body: CurationBody
     try {

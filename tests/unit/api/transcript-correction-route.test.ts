@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
 }))
 
 // Welle E: abhaengige Sammeldateien kommen aus einer eigenen Mongo-Abfrage — hier leer.
+// Das Recht prueft gaeste-rechte-schreib-routen.test.ts.
+vi.mock('@/lib/library-access/mitgestalten-recht', () => ({ mitgestaltenRechtAntwort: async () => null }))
 vi.mock('@/lib/shadow-twin/sammeldatei-abhaengigkeit', () => ({ abhaengigeSammeldateien: async () => [] }))
 const segmentRepo = vi.hoisted(() => ({ update: vi.fn(async () => undefined) }))
 vi.mock('@/lib/repositories/transcript-segments-repo', () => ({

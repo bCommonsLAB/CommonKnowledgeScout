@@ -16,6 +16,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { runLibrarySync } from '@/lib/shadow-twin/sync-engine/run-library-sync'
 import { FileLogger } from '@/lib/debug/logger'
+import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 
 // Uebernahme laedt Seiten-Renderings/Previews nach Azure – das kann bei vielen
 // Bildern dauern. Zeitlimit grosszuegig setzen.
@@ -40,6 +41,8 @@ export async function POST(
     if (!userEmail) return NextResponse.json({ error: 'User-Email unbekannt' }, { status: 400 })
 
     const { libraryId } = await params
+    const verweigert = await mitgestaltenRechtAntwort(userEmail, libraryId, 'Artefakte wiederherstellen')
+    if (verweigert) return verweigert
     const body = (await request.json()) as ReconstructRequest
 
     if (!body?.sourceId) {
