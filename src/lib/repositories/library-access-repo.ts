@@ -208,7 +208,8 @@ export async function getAccessRequestByInviteToken(
   token: string
 ): Promise<LibraryAccessRequest | null> {
   const col = await getAccessRequestsCollection();
-  return await col.findOne({ inviteToken: token });
+  // Abgelehnt oder entzogen: Der alte Link oeffnet nichts mehr.
+  return await col.findOne({ inviteToken: token, status: { $ne: 'rejected' } });
 }
 
 /**

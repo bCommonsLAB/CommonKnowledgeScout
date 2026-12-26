@@ -97,6 +97,25 @@ describe('Mitglied entfernen', () => {
   })
 })
 
+describe('Einladungslink', () => {
+  const annehmen = () => einladungAnnehmen(new NextRequest('http://localhost/x', { method: 'POST' }), { params: Promise.resolve({ token: 'link' }) })
+  const einladung = (status: string) => anfragen().insertOne({ id: 'e-1', libraryId: LIB, userEmail: 'gast@example.org', userName: 'Gast', status, source: 'moderatorInvite', inviteToken: 'link', requestedAt: new Date() })
+
+  it('gilt nach einer Ablehnung nicht mehr', async () => {
+    await einladung('rejected')
+    als('gast@example.org')
+    expect((await annehmen()).status).toBe(404)
+    expect(await canReadLibrary(LIB, 'gast@example.org')).toBe(false)
+  })
+
+  it('eine offene Einladung laesst sich weiter annehmen', async () => {
+    await einladung('pending')
+    als('gast@example.org')
+    expect((await annehmen()).status).toBe(200)
+    expect(await canReadLibrary(LIB, 'gast@example.org')).toBe(true)
+  })
+})
+
 describe('Lesezugang ueber die Anfrage entfernen', () => {
   it('beendet auch doppelte Genehmigungen und haelt fest, wer es war', async () => {
     for (const id of ['l-1', 'l-2']) await anfragen().insertOne({ id, libraryId: LIB, userEmail: 'gast@example.org', status: 'approved', requestedAt: new Date() })
