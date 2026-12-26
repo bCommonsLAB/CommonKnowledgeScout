@@ -276,7 +276,10 @@ Satz-Segmente, Index-Eintrag samt Vektoren, Medien (Ablage und Kopien unter
   teilen. Gelöscht wird dann nur, was allein die gelöschte Quelle nennt.
 - **Verwaister Twin** (Quelle fehlt im Speicher): nur einzeln und bewusst über
   `verwaisten_twin_loeschen` mit Begründung. Es lehnt ab, solange die Quelle da
-  ist oder der Speicher nicht eindeutig „nicht gefunden“ antwortet.
+  ist oder der Speicher nicht eindeutig „nicht gefunden“ antwortet. Ein
+  Verstoß gegen die Ordnergrenze (storage-contracts §11) heißt nie „weg“, ebenso
+  wenig „nicht gefunden“ zu einer Kennung anderer Bauart oder von einem Speicher,
+  der auch Vorhandenes nicht findet (`nicht-gefunden.ts`).
 - **Auftrags-Historie** (`external_jobs`): Der Auftrag bleibt mit Person,
   Zeiten, Status, Schritten und Einstellungen; die Inhalte gehen
   (`external-jobs-inhalt.ts`). Die Liste dort nennt, was BLEIBT: Ein neues Feld

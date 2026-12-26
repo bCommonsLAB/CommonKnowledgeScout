@@ -15,6 +15,7 @@ import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { supportsCapabilities, type StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { verlangeKeineAktivenAuftraege } from './auftraege-bereinigen'
+import { verlangeNichtWurzel } from './quelle-loeschen'
 import { sammleQuellen } from './quellen-sammeln'
 import type { SammeldateiOrt, SpurenVorschau } from './spuren-arten'
 import { grundAus } from './spuren-entfernen'
@@ -39,6 +40,7 @@ export async function ermittleVorschau(args: Lauf & { itemIds: readonly string[]
   const namen: string[] = []
   for (const itemId of args.itemIds) {
     const item = await args.provider.getItemById(itemId)
+    verlangeNichtWurzel(item)
     if (item.type === 'file') namen.push(item.metadata.name)
     for (const id of await sammleQuellen(args.provider, item)) sourceIds.add(id)
   }

@@ -14,6 +14,7 @@ vi.mock('@/lib/repositories/shadow-twin-suche', () => ({ findeQuellKandidaten: a
 vi.mock('@/lib/quelle-loeschen/spuren-entfernen', () => ({ grundAus: (e: unknown) => (e instanceof Error ? e.message : String(e)) }))
 
 import { findeReste } from '@/lib/quelle-loeschen/reste'
+import { ausserhalbDerLibrary } from '@/lib/storage/library-grenze'
 import { durchlaufeSpeicher } from '@/lib/quelle-loeschen/speicher-durchgang'
 
 const library = { id: 'lib' } as Library
@@ -71,7 +72,19 @@ describe('findeReste', () => {
   it('nur ein ausdrueckliches „nicht gefunden“ zaehlt', async () => {
     h.twins.push({ sourceId: 'w1', sourceName: 'weg.pdf' }, { sourceId: 'w2', sourceName: 'weg2.pdf' })
     const s = basis()
-    s.provider.getItemById.mockImplementation(async (id: string) => { throw Object.assign(new Error('x'), id === 'w1' ? { status: 404 } : { status: 401 }) })
-    expect(await lauf(s)).toMatchObject({ reste: [{ sourceId: 'w1' }], unklar: 1 })
+    s.provider.getItemById.mockImplementation(async (id: string) => {
+      if (s.items.has(id)) return s.items.get(id)!
+      throw id === 'w3' ? ausserhalbDerLibrary('test') : Object.assign(new Error('x'), id === 'w2' ? { status: 401 } : { status: 404 })
+    })
+    // w3 liegt ausserhalb des Library-Ordners, die Pfad-Kennung stammt aus einem anderen Speicher.
+    h.twins.push({ sourceId: 'w3', sourceName: 'weg3.pdf' }, { sourceId: Buffer.from('Alt/weg4.pdf').toString('base64'), sourceName: 'weg4.pdf' })
+    expect(await lauf(s)).toMatchObject({ reste: [{ sourceId: 'w1' }], unklar: 3 })
+  })
+
+  it('findet der Speicher auch Vorhandenes nicht, bietet die Liste nichts an', async () => {
+    h.twins.push({ sourceId: 'w1', sourceName: 'weg.pdf' })
+    const s = basis()
+    s.provider.getItemById.mockRejectedValue(Object.assign(new Error('x'), { status: 404 }))
+    expect(await lauf(s)).toEqual({ sicher: false, grund: expect.stringMatching(/auch vorhandene Dateien nicht/) })
   })
 })

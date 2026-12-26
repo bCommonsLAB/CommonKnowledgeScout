@@ -20,7 +20,7 @@ import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { meldeGeloescht } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { verlangeKeineAktivenAuftraege } from './auftraege-bereinigen'
-import { istNichtGefunden } from './nicht-gefunden'
+import { istKennungAndererBauart, istNichtGefunden, verlangeVerlaesslicheAntwort } from './nicht-gefunden'
 import type { SpurArt, SpurenZahl } from './spuren-arten'
 import { entferneSpuren, grundAus, type SpurenErgebnis } from './spuren-entfernen'
 import { ermittleWeitereSpuren, nachher, type GefundeneSpuren, type WeitereNachher } from './weitere-spuren'
@@ -33,8 +33,11 @@ export async function verlangeFehlendeQuelle(provider: StorageProvider, sourceId
   try {
     item = await provider.getItemById(sourceId)
   } catch (error) {
-    if (istNichtGefunden(error)) return
-    throw new Error(`Es ist nicht sicher, ob die Quelle fehlt (${grundAus(error)}). Nichts gelöscht.`)
+    const unsicher = (grund: string) => new Error(`Es ist nicht sicher, ob die Quelle fehlt (${grund}). Nichts gelöscht.`)
+    if (!istNichtGefunden(error)) throw unsicher(grundAus(error))
+    if (istKennungAndererBauart(sourceId, wurzel)) throw unsicher('Die Kennung stammt aus einem anderen Speicher')
+    await verlangeVerlaesslicheAntwort(provider, wurzel).catch((e: unknown) => { throw unsicher(grundAus(e)) })
+    return
   }
   throw new Error(`Die Quelle „${item.metadata.name}“ liegt noch im Speicher, der Twin ist nicht verwaist. Nichts gelöscht. Zum Löschen der Quelle samt Twin: loeschen.`)
 }

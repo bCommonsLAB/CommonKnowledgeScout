@@ -19,9 +19,9 @@ import { findeQuellKandidaten } from '@/lib/repositories/shadow-twin-suche'
 import { getByFileIds } from '@/lib/repositories/vector-repo'
 import { isMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { verweisDateiName } from '@/lib/shadow-twin/verweis-datei'
-import type { StorageProvider } from '@/lib/storage/types'
+import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
-import { istNichtGefunden } from './nicht-gefunden'
+import { istKennungAndererBauart, istNichtGefunden, verlangeVerlaesslicheAntwort } from './nicht-gefunden'
 import type { Rest, ResteListe } from './reste-typen'
 import { durchlaufeSpeicher, type SpeicherDatei } from './speicher-durchgang'
 import { grundAus } from './spuren-entfernen'
@@ -87,8 +87,11 @@ async function baueSuche(library: Library, dateien: readonly SpeicherDatei[], fe
 
 export async function findeReste({ library, provider }: { library: Library; provider: StorageProvider }): Promise<ResteListe> {
   let dateien: SpeicherDatei[]
+  let wurzel: StorageItem[]
   try {
     dateien = await durchlaufeSpeicher(provider)
+    wurzel = await provider.listItemsById('root')
+    if (wurzel.length > 0) await verlangeVerlaesslicheAntwort(provider, wurzel)
   } catch (error) {
     return { sicher: false, grund: `Der Speicher ließ sich nicht vollständig lesen: ${grundAus(error)}` }
   }
@@ -108,7 +111,7 @@ export async function findeReste({ library, provider }: { library: Library; prov
     return false
   })
   for (const gruppe of stapel(offen, NACHFRAGEN)) {
-    const antworten = await Promise.all(gruppe.map((k) => provider.getItemById(k.sourceId).then(() => 'da' as const, (e: unknown) => (istNichtGefunden(e) ? 'weg' as const : 'unklar' as const))))
+    const antworten = await Promise.all(gruppe.map((k) => provider.getItemById(k.sourceId).then(() => 'da' as const, (e: unknown) => (istNichtGefunden(e) && !istKennungAndererBauart(k.sourceId, wurzel) ? 'weg' as const : 'unklar' as const))))
     antworten.forEach((antwort, i) => {
       const { sourceId, name, zuletzt } = gruppe[i]
       if (antwort === 'weg') liste.reste.push({ sourceId, name, zuletzt })

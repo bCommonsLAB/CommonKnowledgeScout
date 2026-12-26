@@ -11,6 +11,7 @@ import { sitzungsPerson } from '@/lib/auth/sitzungs-email'
 import { FileLogger } from '@/lib/debug/logger'
 import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 import { LibraryService } from '@/lib/services/library-service'
+import { grenzStatus } from '@/lib/storage/library-grenze'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import type { StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
@@ -37,7 +38,7 @@ export async function mitQuellenZugang<T>(
     const meldung = error instanceof Error ? error.message : String(error)
     if (error instanceof MitloeschenFehler) return NextResponse.json({ error: meldung }, { status: 400 })
     FileLogger.error('api/quellen', `${was} fehlgeschlagen`, { libraryId, error: meldung })
-    return NextResponse.json({ error: meldung }, { status: 500 })
+    return NextResponse.json({ error: meldung }, { status: grenzStatus(error) ?? 500 })
   }
 }
 

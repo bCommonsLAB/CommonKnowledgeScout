@@ -14,7 +14,7 @@
 import 'server-only'
 import { isMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id'
 import { findShadowTwinFolder } from '@/lib/storage/shadow-twin'
-import type { StorageProvider } from '@/lib/storage/types'
+import type { StorageItem, StorageProvider } from '@/lib/storage/types'
 import type { Library } from '@/types/library'
 import { meldeGeloescht } from '@/lib/urheberschaft/ereignisse-schreiben'
 import { verlangeKeineAktivenAuftraege } from './auftraege-bereinigen'
@@ -30,6 +30,14 @@ export interface LoeschErgebnis extends SpurenErgebnis, WeitereNachher {
   typ: 'file' | 'folder'
 }
 
+/**
+ * Der Library-Ordner kann auch unter seiner eigenen Kennung kommen (dann ohne
+ * Elternordner). Der Speicher lehnt das zwar ab, aber erst nach den gewaehlten Spuren.
+ */
+export function verlangeNichtWurzel(item: Pick<StorageItem, 'id' | 'parentId'>): void {
+  if (item.id === 'root' || !item.parentId) throw new Error('Der Hauptordner der Library kann nicht gelöscht werden.')
+}
+
 export async function loescheQuelle(args: {
   library: Library
   userEmail: string
@@ -43,6 +51,7 @@ export async function loescheQuelle(args: {
   if (isMongoShadowTwinId(itemId)) throw new Error('Das ist ein Artefakt aus der Datenbank, keine Datei im Speicher.')
 
   const item = await provider.getItemById(itemId)
+  verlangeNichtWurzel(item)
   const sourceIds = await sammleQuellen(provider, item)
   await verlangeKeineAktivenAuftraege(library.id, sourceIds)
   const twinOrdner = item.type === 'file' ? await findShadowTwinFolder(item.parentId, item.metadata.name, provider) : null
