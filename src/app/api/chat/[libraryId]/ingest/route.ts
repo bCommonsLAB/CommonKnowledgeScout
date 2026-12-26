@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { IngestionService } from '@/lib/chat/ingestion-service'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
+import { einrichtenRechtAntwort } from '@/lib/library-access/einrichten-recht'
 import { mitgestaltenRechtAntwort } from '@/lib/library-access/mitgestalten-recht'
 import { getCollectionNameForLibrary } from '@/lib/repositories/vector-repo'
 import { deleteAllIndexDocsOfLibrary } from '@/lib/repositories/index-abschnitte-repo'
@@ -31,6 +32,9 @@ export async function POST(
       return NextResponse.json({ status: 'upserted', ...res })
     }
     if (mode === 'reset') {
+      // Den ganzen Index leeren ist Begleiten, wie `chat/[libraryId]/index` DELETE und die Bruecke.
+      const nichtEinrichten = await einrichtenRechtAntwort(userEmail, libraryId, 'Den Suchindex leeren')
+      if (nichtEinrichten) return nichtEinrichten
       const ctx = await loadLibraryChatContext(userEmail, libraryId)
       if (!ctx) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
       const libraryKey = getCollectionNameForLibrary(ctx.library)

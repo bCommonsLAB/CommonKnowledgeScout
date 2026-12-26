@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
+import { pruefeKsAdmin } from '@/lib/admin/require-ks-admin';
 import { connectToDatabase } from '@/lib/mongodb-service';
 
 /**
  * GET /api/db-test
- * Testet die Verbindung zur MongoDB und gibt den Status zurück
+ * Testet die Verbindung zur MongoDB und gibt den Status zurück (nur Betreiber, `KS_ADMIN_EMAIL`)
  */
 export async function GET() {
   try {
+    const admin = await pruefeKsAdmin();
+    if (!admin.ok) return admin.antwort;
     console.log('[DB-TEST] Teste MongoDB-Verbindung...');
     
     // Versuch, eine Verbindung zur Datenbank herzustellen
