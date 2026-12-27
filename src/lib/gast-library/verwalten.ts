@@ -2,13 +2,13 @@
 
 import 'server-only'
 import { clerkNamen } from '@/lib/library-access/mitglieder-fuer-begleitung'
-import { ladeGastgeber, ladeGastVermerk, listeGastVermerke, setzeGastEnde, type GastVermerk } from '@/lib/repositories/gast-speicher-repo'
+import { listeGastPlaetze } from '@/lib/repositories/gast-platz-repo'
+import { ladeGastVermerk, listeGastVermerke, setzeGastEnde, type GastVermerk } from '@/lib/repositories/gast-speicher-repo'
 import { LibraryService } from '@/lib/services/library-service'
 import type { GastAktion, GastgeberAnsicht, GastHinweis } from '@/types/gast-library'
 import type { Library } from '@/types/library'
 import { GastFehler } from './fehler'
-import { ladeEinstellung } from './gastgeber'
-import { ladeGastPersonen } from './person-ordner'
+import { ladePlaetze } from './plaetze'
 import { fuerFremdeSichtbar, merkeGastEreignis } from './meldungen'
 
 /** Vermerke, deren Library es gibt und die noch beim Gastgeber liegt (der Gast kann umgezogen sein). */
@@ -20,10 +20,10 @@ async function gaesteVon(gastgeber: string): Promise<Array<{ vermerk: GastVermer
 }
 
 export async function ladeGastgeberAnsicht(email: string): Promise<GastgeberAnsicht> {
-  const [einstellung, gaeste] = await Promise.all([ladeEinstellung(email), gaesteVon(email)])
-  const [namen, personen] = await Promise.all([clerkNamen(gaeste.map((g) => g.vermerk.gast)), einstellung.an ? ladeGastPersonen(email) : []])
+  const [plaetze, gaeste] = await Promise.all([ladePlaetze(email), gaesteVon(email)])
+  const namen = await clerkNamen(gaeste.map((g) => g.vermerk.gast))
   return {
-    einstellung, personen,
+    ...plaetze,
     gaeste: gaeste.map(({ vermerk, library }) => ({
       libraryId: library.id, library: library.label, gast: namen.get(vermerk.gast) ?? vermerk.gast, ordner: vermerk.pfad,
       angelegtAm: new Date(vermerk.angelegtAm).toISOString(), beendetAm: vermerk.beendetAm ? new Date(vermerk.beendetAm).toISOString() : null,
@@ -55,10 +55,10 @@ export async function aendereGast(email: string, libraryId: string, aktion: Gast
 
 /** Wofuer eine Speicher-Verbindung noch gebraucht wird, bevor man sie loescht. */
 export async function gaesteAufVerbindung(email: string, verbindungId: string): Promise<string[]> {
-  const [gaeste, gastgeber] = await Promise.all([gaesteVon(email), ladeGastgeber(email)])
+  const [gaeste, plaetze] = await Promise.all([gaesteVon(email), listeGastPlaetze(email)])
   return [
     ...gaeste.filter((g) => g.vermerk.verbindungId === verbindungId && !g.vermerk.beendetAm).map((g) => `Gast-Library „${g.library.label}“`),
-    ...(gastgeber?.an && gastgeber.verbindungId === verbindungId ? ['Einstellung „Gäste in meinem Speicher“'] : []),
+    ...(plaetze.some((p) => p.verbindungId === verbindungId) ? ['Ordner unter „Gäste in meinem Speicher“'] : []),
   ]
 }
 

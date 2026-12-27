@@ -28,5 +28,6 @@ export const fabrikAttrappe = () => ({
   getServerStorageFactory: () => ({ setApiBaseUrl: vi.fn(), setUserEmail: vi.fn(), setLibraries: fabrik.setLibraries, getProvider: async () => provider }),
 })
 export const verbindungenAttrappe = {
+  listStorageConnections: async (email: string) => verbindungen.filter((v) => v.ownerEmail === email.trim()),
   getStorageConnection: async (email: string, id: string) => verbindungen.find((v) => v.id === id && v.ownerEmail === email.trim()) ?? null,
 }

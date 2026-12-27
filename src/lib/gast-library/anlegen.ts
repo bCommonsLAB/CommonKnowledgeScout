@@ -18,9 +18,9 @@ import { LibraryService } from '@/lib/services/library-service'
 import type { StorageProvider } from '@/lib/storage/types'
 import type { GastLibraryAngelegt } from '@/types/gast-library'
 import { GastFehler } from './fehler'
-import { gastgeberProvider, ordnerName, pruefeGaesteOrdner, speicherAntwortetNicht, verlangeGastgeber } from './gastgeber'
+import { gastgeberProvider, ordnerName, speicherAntwortetNicht, verlangePlatz } from './gastgeber'
 import { merkeGastEreignis } from './meldungen'
-import { ordnerFuerGast } from './person-ordner'
+import { pruefePlatz } from './plaetze'
 import { GAST_SPEICHER_TYP } from './zugang'
 
 const BELEGT = 'In deinem Ordner gibt es diesen Namen schon. Bitte einen anderen Namen wählen.'
@@ -30,7 +30,7 @@ async function kennungVon(provider: StorageProvider, pfad: string): Promise<stri
   let aktuell = 'root'
   for (const teil of pfad.split('/').filter(Boolean)) {
     const treffer = (await provider.listItemsById(aktuell)).find((k) => k.type === 'folder' && k.metadata.name === teil)
-    if (!treffer) throw new Error('Gäste-Ordner nicht gefunden')
+    if (!treffer) throw new Error('Ordner des Gastes nicht gefunden')
     aktuell = treffer.id
   }
   return aktuell
@@ -58,14 +58,13 @@ export async function legeGastLibraryAn(email: string, roh: unknown): Promise<Ga
   const e = (roh && typeof roh === 'object' ? roh : {}) as Record<string, unknown>
   const name = ordnerName(e.name, 'Name')
   if (typeof e.inhaltstyp !== 'string' || !isDetailViewType(e.inhaltstyp)) throw new GastFehler('Bitte wählen, was die Library enthalten wird.', 400)
-  const gastgeber = await verlangeGastgeber(email, e.gastgeber)
-  // Der Gastgeber kann seither eine Library ueber den Gaeste-Ordner gelegt haben.
-  const ordner = `${gastgeber.ordner}/${await ordnerFuerGast(gastgeber.konto, email)}`
-  await pruefeGaesteOrdner(gastgeber.kontoEmail, gastgeber.verbindungId, ordner)
+  const platz = await verlangePlatz(email, e.gastgeber)
+  // Der Gastgeber kann seither eine eigene Library ueber den Ordner gelegt haben.
+  await pruefePlatz(platz.gastgeberEmail, email, platz.verbindungId, platz.ordner)
 
   const vermerk: GastVermerk = {
-    _id: randomUUID(), gastgeberKonto: gastgeber.konto, gastgeberEmail: gastgeber.kontoEmail, gast: normalizeEmail(email),
-    verbindungId: gastgeber.verbindungId, pfad: `${ordner}/${name}`, angelegtAm: new Date(),
+    _id: randomUUID(), gastgeberKonto: platz.gastgeberKonto, gastgeberEmail: platz.gastgeberEmail, gast: normalizeEmail(email),
+    verbindungId: platz.verbindungId, pfad: `${platz.ordner}/${name}`, angelegtAm: new Date(),
   }
   try {
     await legeGastVermerkAn(vermerk)
@@ -81,7 +80,7 @@ export async function legeGastLibraryAn(email: string, roh: unknown): Promise<Ga
   })
   let zurueck: (() => Promise<void>) | null = null
   try {
-    zurueck = await legeOrdnerAn(vermerk, ordner, name)
+    zurueck = await legeOrdnerAn(vermerk, platz.ordner, name)
     await merkeGastEreignis(vermerk, name, { was: 'angelegt' })
     if (!(await service.updateLibrary(email, library))) throw new Error('Library nicht gespeichert')
   } catch (error) {
