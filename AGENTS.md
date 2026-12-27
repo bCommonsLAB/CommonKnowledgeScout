@@ -319,6 +319,11 @@ Detail (warum, Symptome, Ausnahmen):
   ob Co-Creators mit dem geliehenen Zugang des Owners oder mit eigenem
   Speicher-Konto (Zugangsnachweis, Ordnerfreigabe als Bedingung) schreiben;
   kein stilles Ausweichen. Wellen A1–A3 im Plan `library-lebenszyklus`
+- Akzeptiert (27.12.2026, Fall 1 gebaut): `docs/adr/0017-gast-library-im-speicher-des-gastgebers.md` —
+  Co-Creators legen eine EIGENE Library im Speicher eines Gastgebers an (eigener
+  Ordner, vorerst nur Nextcloud); der Gastgeber schaltet es ein, wird informiert
+  (nicht gefragt) und kann beenden. Erlaubnis ist ein Vermerk auf dem Server,
+  geprueft in `gastZugang`; Zugangsdaten bleiben dem Gast verborgen
 
 ## Branching, Commits, PRs (Kurz)
 
