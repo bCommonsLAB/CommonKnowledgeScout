@@ -14,10 +14,11 @@
  * @module components/library/file-preview
  */
 
+import type { ComponentProps } from 'react'
 import { AppGalleryHost } from '@/components/providers/app-gallery-host'
-import { StueckPersonenZeile, type StueckPersonenZeileProps } from '@ks/module-explorer/react'
+import { StueckPersonenZeile } from '@ks/module-explorer/react'
 
-export function ArchivStueckPersonen(props: StueckPersonenZeileProps) {
+export function ArchivStueckPersonen(props: ComponentProps<typeof StueckPersonenZeile>) {
   return (
     <AppGalleryHost>
       <StueckPersonenZeile {...props} />
