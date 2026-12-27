@@ -27,6 +27,7 @@ import 'server-only'
 import { Library, ClientLibrary, FavoriteEntry } from '@/types/library';
 import { shouldShowOnHomepage } from '@/lib/public-publishing';
 import { normalizeEmail } from '@/lib/auth/user-email';
+import { brauchtMongoForm } from '@/lib/db/umsetzung';
 import {
   findOwnerEmailByLibraryId,
   findUserEntriesByEmail,
@@ -327,6 +328,8 @@ export class LibraryService {
         }
       }
       await pruefeSpeicherort(email, sanitizedLibrary, existing);
+      // Gast-Library (ADR 0017): Der Gastgeber erfährt, wenn Fremde etwas sehen können. Erst beim Aufruf laden (Zyklus).
+      if (brauchtMongoForm()) await (await import('@/lib/gast-library/meldungen')).merkeWennOeffentlich(email, sanitizedLibrary, existing);
       if (index === -1) {
         libraries.push(sanitizedLibrary);
       } else {
@@ -376,7 +379,10 @@ export class LibraryService {
       // Zuerst der Stand der Freigaben: Er nennt Personen und darf die Library nicht ueberleben.
       const { loescheZugriffsstand } = await import('@/lib/repositories/library-zugriffsstand-repo');
       await loescheZugriffsstand(libraryId);
-      return this.updateUserLibraries(email, filteredLibraries);
+      const geloescht = await this.updateUserLibraries(email, filteredLibraries);
+      const { beendeGastBeimLoeschen } = await import('@/lib/gast-library/loeschen');
+      if (geloescht) for (const lib of libraries) if (lib.id === libraryId) await beendeGastBeimLoeschen(lib);
+      return geloescht;
     } catch (error) {
       console.error('Fehler beim Löschen der Bibliothek:', error);
       return false;

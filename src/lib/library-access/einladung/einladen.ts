@@ -7,6 +7,7 @@
 import 'server-only'
 import crypto from 'crypto'
 import { normalizeEmail } from '@/lib/auth/user-email'
+import { merkeGastEinladung } from '@/lib/gast-library/meldungen'
 import { verlangeClerkNamen } from '@/lib/library-access/mitglieder-fuer-begleitung'
 import { ERNEUT_SENDEN_NACH_MS } from '@/lib/repositories/library-einladung-token'
 import { gastEintraege, legeGastEinladungAn, legeMitgliedEinladungAn, neueEinladungsId } from '@/lib/repositories/library-einladungen-repo'
@@ -126,6 +127,7 @@ async function ladeEineEin(r: Rahmen, person: PersonEingabe): Promise<{ mailVers
   const neu = { id, libraryId, email, von: einladend.email, inviteToken, angaben }
   // Zuerst vormerken: Gelingt das nicht, gibt es auch keine Einladung, von der niemand erfaehrt.
   await merkeEinladungsInfo(libraryId, id, kreis.personen.map((p) => p.email), jetzt)
+  await merkeGastEinladung(libraryId, rolle)
   // Wer schon mitarbeitet, behaelt die alte Rolle, bis die neue angenommen ist.
   const satz = rolle === 'reader' ? await legeGastEinladungAn(neu, jetzt)
     : mitglied && (mitglied.status ?? 'active') === 'active' ? await bieteRolleAn(neu, rolle, mitglied, jetzt)
