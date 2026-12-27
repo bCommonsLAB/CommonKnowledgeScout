@@ -6,8 +6,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { Library } from '@/types/library'
 
-const h = vi.hoisted(() => ({ getStorageConnection: vi.fn(), findOwner: vi.fn() }))
+const h = vi.hoisted(() => ({ getStorageConnection: vi.fn(), findOwner: vi.fn(), ladeGastVermerk: vi.fn() }))
 vi.mock('@/lib/repositories/storage-connections-repo', () => ({ getStorageConnection: h.getStorageConnection }))
+vi.mock('@/lib/repositories/gast-speicher-repo', () => ({ ladeGastVermerk: h.ladeGastVermerk }))
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: { getInstance: () => ({ findOwnerEmailForLibraryId: h.findOwner }) },
 }))

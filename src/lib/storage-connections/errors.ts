@@ -22,7 +22,7 @@ export class StorageConnectionNotFoundError extends Error {
 export class StorageConnectionInUseError extends Error {
   readonly status = 409
   constructor(labels: string[]) {
-    super(`Verbindung wird noch benutzt von: ${labels.join(', ')}. Erst die Libraries umhaengen, dann loeschen.`)
+    super(`Verbindung wird noch benutzt von: ${labels.join(', ')}. Erst die Libraries umhängen bzw. den Zugriff der Gäste beenden, dann löschen.`)
     this.name = 'StorageConnectionInUseError'
   }
 }

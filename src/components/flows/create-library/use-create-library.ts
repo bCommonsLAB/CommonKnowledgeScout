@@ -11,14 +11,13 @@
 
 import { useCallback, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { useSetAtom } from "jotai"
 import { v4 as uuidv4 } from "uuid"
 import { toast } from "@ks/ui"
-import { useLibraries, useSetActiveLibraryId, useSetLibraries } from "@ks/shell/react"
-import { currentFolderIdAtom, folderItemsAtom, folderNavigationAtom, lastLoadedFolderAtom } from "@/atoms/library-atom"
+import { useLibraries } from "@ks/shell/react"
 import type { ClientLibrary } from "@/types/library"
 import { useAuthCapabilities } from "@/lib/auth/client"
 import { baueWizardEntwurf, leereAntworten, type WizardAntworten, type WizardEntwurf } from "@/lib/library-setup/wizard-antworten"
+import { useLibraryUebernehmen } from "./use-library-uebernehmen"
 
 interface VorlageDoc {
   name: string
@@ -48,16 +47,11 @@ async function kopiereVorlagen(vonId: string, nachId: string): Promise<string[]>
 export function useCreateLibrary(onCreated?: (libraryId: string) => void) {
   const router = useRouter()
   const libraries = useLibraries()
-  const setLibraries = useSetLibraries()
-  const setActiveLibraryId = useSetActiveLibraryId()
+  const uebernehmen = useLibraryUebernehmen()
   const [id] = useState(() => uuidv4())
   const { multipleUsers } = useAuthCapabilities()
   const [antworten, setAntworten] = useState<WizardAntworten>(() => leereAntworten(multipleUsers))
   const [isSaving, setIsSaving] = useState(false)
-  const setFolderNav = useSetAtom(folderNavigationAtom)
-  const setFolderItems = useSetAtom(folderItemsAtom)
-  const setLastLoadedFolder = useSetAtom(lastLoadedFolderAtom)
-  const setCurrentFolderId = useSetAtom(currentFolderIdAtom)
 
   const setze = useCallback((patch: Partial<WizardAntworten>) => setAntworten((alt) => ({ ...alt, ...patch })), [])
 
@@ -97,13 +91,7 @@ export function useCreateLibrary(onCreated?: (libraryId: string) => void) {
       }
       const { id: neuId, label, type, path, isEnabled, storageConnectionId, config } = entwurf.library
       const neu: ClientLibrary = { id: neuId, label, type, path, isEnabled, storageConnectionId, config: { ...config } }
-      setLibraries([...libraries, neu])
-      // Ordner-Zustand der alten Library SYNCHRON vor dem Wechsel leeren (sonst Race beim ersten Laden).
-      setFolderNav((state) => ({ ...state, folderCache: {} }))
-      setFolderItems([])
-      setLastLoadedFolder(null)
-      setCurrentFolderId("root")
-      setActiveLibraryId(id)
+      uebernehmen(neu)
       toast({
         title: "Bibliothek erstellt",
         description: `„${entwurf.library.label}" — Einrichtung ${entwurf.pruefung.erledigt} von ${entwurf.pruefung.gesamt}.`,
@@ -116,7 +104,7 @@ export function useCreateLibrary(onCreated?: (libraryId: string) => void) {
     } finally {
       setIsSaving(false)
     }
-  }, [ergebnis.entwurf, antworten.vorlageVon, antworten.vorlagenKopieren, id, libraries, setLibraries, setActiveLibraryId, setFolderNav, setFolderItems, setLastLoadedFolder, setCurrentFolderId, onCreated, router])
+  }, [ergebnis.entwurf, antworten.vorlageVon, antworten.vorlagenKopieren, id, uebernehmen, onCreated, router])
 
   return { antworten, setze, entwurf: ergebnis.entwurf, fehler: ergebnis.fehler, anlegen, isSaving, libraries }
 }

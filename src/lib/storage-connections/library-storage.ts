@@ -12,6 +12,7 @@
  */
 
 import 'server-only'
+import { GAST_ANDERER_ORT, gastZugang } from '@/lib/gast-library/zugang'
 import { LibraryService } from '@/lib/services/library-service'
 import { getStorageConnection } from '@/lib/repositories/storage-connections-repo'
 import { MIGRATION_HINWEIS } from '@/lib/storage/onedrive/browser-token-key'
@@ -19,7 +20,7 @@ import type { FactoryLibrary } from '@/lib/storage/storage-factory'
 import type { Library } from '@/types/library'
 import type { StorageConnection } from '@/types/storage-connection'
 
-type LibraryBinding = Pick<Library, 'id' | 'label' | 'type' | 'storageConnectionId'>
+type LibraryBinding = Pick<Library, 'id' | 'label' | 'type' | 'path' | 'storageConnectionId'>
 
 /** Nur diese Typen liegen auf einer Verbindung; local hat kein Geheimnis (Owner-Entscheid E1). */
 export function requiresStorageConnection(type: string): boolean {
@@ -27,8 +28,9 @@ export function requiresStorageConnection(type: string): boolean {
 }
 
 /**
- * Laedt die Verbindung einer Library (die ihres Besitzers). `ownerEmail` spart
- * die Besitzer-Suche, wenn der Aufrufer ihn schon kennt.
+ * Laedt die Verbindung einer Library: die ihres Besitzers oder, bei einer
+ * Gast-Library (ADR 0017), die des Gastgebers. `ownerEmail` spart die
+ * Besitzer-Suche, wenn der Aufrufer ihn schon kennt.
  */
 export async function loadLibraryConnection(library: LibraryBinding, ownerEmail?: string): Promise<StorageConnection> {
   if (!requiresStorageConnection(library.type)) {
@@ -40,7 +42,7 @@ export async function loadLibraryConnection(library: LibraryBinding, ownerEmail?
   }
   const owner = ownerEmail ?? (await LibraryService.getInstance().findOwnerEmailForLibraryId(library.id))
   if (!owner) throw new Error(`Besitzer der Library "${library.label}" nicht gefunden.`)
-  const conn = await getStorageConnection(owner, connectionId)
+  const conn = (await getStorageConnection(owner, connectionId)) ?? (await verbindungDesGastgebers(library, owner))
   if (!conn) {
     throw new Error(`Speicher-Verbindung der Library "${library.label}" existiert nicht mehr (Konto ${owner}, Id ${connectionId}).`)
   }
@@ -48,6 +50,20 @@ export async function loadLibraryConnection(library: LibraryBinding, ownerEmail?
     throw new Error(`Speicher-Verbindung "${conn.label}" ist ${conn.type}, die Library "${library.label}" aber ${library.type}.`)
   }
   return conn
+}
+
+/** `null`: keine Gast-Library. Wirft, wenn der Zugang beendet ist oder der Ordner nicht passt. */
+async function verbindungDesGastgebers(library: LibraryBinding, owner: string): Promise<StorageConnection | null> {
+  const zugang = await gastZugang(library, owner)
+  switch (zugang.art) {
+    case 'keiner': return null
+    case 'abgelehnt': throw new Error(zugang.grund)
+    case 'erlaubt': return getStorageConnection(zugang.vermerk.gastgeberEmail, zugang.vermerk.verbindungId)
+    default: {
+      const unbekannt: never = zugang
+      throw new Error(`Unbekannter Gast-Zugang: ${JSON.stringify(unbekannt)}`)
+    }
+  }
 }
 
 /** Zugangsdaten der Verbindung als Provider-Config (nur im Speicher; OneDrive-Tokens laufen ueber den Token-Store). */
@@ -78,7 +94,10 @@ export async function toFactoryLibrary(library: Library, effectivePath: string, 
     config: ((library.config as unknown as Record<string, unknown>) ?? {}),
   }
   if (!requiresStorageConnection(library.type)) return base
-  const conn = await loadLibraryConnection(library, ownerEmail)
+  const owner = ownerEmail ?? (await LibraryService.getInstance().findOwnerEmailForLibraryId(library.id))
+  const conn = await loadLibraryConnection(library, owner ?? undefined)
+  // Fremde Verbindung: nur der eigene Ordner, nie ihre Wurzel oder ein anderer Pfad.
+  if (conn.ownerEmail !== owner?.trim() && effectivePath !== library.path) throw new Error(GAST_ANDERER_ORT)
   return {
     ...base,
     storageConnectionId: conn.id,

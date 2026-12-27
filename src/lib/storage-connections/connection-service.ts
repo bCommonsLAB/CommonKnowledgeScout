@@ -10,6 +10,7 @@
 
 import 'server-only'
 import { v4 as uuidv4 } from 'uuid'
+import { gaesteAufVerbindung } from '@/lib/gast-library/verwalten'
 import { LibraryService } from '@/lib/services/library-service'
 import type { OneDriveTokens } from '@/lib/storage/onedrive/token-store'
 import {
@@ -123,6 +124,7 @@ export async function deleteStorageConnection(ownerEmail: string, id: string): P
   await requireStorageConnection(ownerEmail, id)
   const libraries = await LibraryService.getInstance().getUserLibraries(ownerEmail)
   const abhaengig = libraries.filter((lib) => lib.storageConnectionId === id).map((lib) => lib.label)
+  abhaengig.push(...(await gaesteAufVerbindung(ownerEmail, id)))
   if (abhaengig.length > 0) throw new StorageConnectionInUseError(abhaengig)
   await repoDelete(ownerEmail, id)
 }

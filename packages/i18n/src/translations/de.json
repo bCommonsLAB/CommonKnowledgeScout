@@ -1598,7 +1598,8 @@
       "fragKurz": "Frag {name}.",
       "passt": {
         "titel": "Alle im Ordner sind auch hier eingeladen",
-        "text": "Das gilt für alle Personen, die wir sehen können."
+        "text": "Das gilt für alle Personen, die wir sehen können.",
+        "gast": "Dazu kommt {name}: Die Dateien liegen dort, deshalb kann {name} sie immer öffnen."
       },
       "fehler": {
         "titel": "Wir konnten den Ordner nicht prüfen",

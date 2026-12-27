@@ -298,6 +298,12 @@ Regeln:
 Speicher-Verbindung muss dem Konto der Library gehoeren. Neue Wege, die Typ, Pfad oder
 Verbindung setzen, speichern ueber `updateLibrary`.
 
+**Einzige Ausnahme: Gast-Library** (ADR 0017). Mit einem Vermerk in `gast_vermerke` nutzt
+eine Library die Verbindung des Gastgebers, aber nur fuer genau ihren Ordner. Entschieden
+wird allein in `gastZugang` (`src/lib/gast-library/zugang.ts`): beim Speichern und bei jedem
+Laden der Verbindung (`loadLibraryConnection`, `toFactoryLibrary`). Den Vermerk legt nur
+`legeGastLibraryAn` an. Der Gast erfaehrt nie Konto, Adresse oder Bezeichnung der Verbindung.
+
 **Checkliste fuer neue Provider und Lesewege:**
 
 - [ ] Jede Methode prueft Kennung bzw. Ziel, bevor sie den Speicher anspricht

@@ -19,12 +19,16 @@
 import { useState } from "react"
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ks/ui"
 import { audioErwartet, hatErfassenWizards } from "@/lib/library-setup/inhaltstyp-merkmale"
+import { useAuthCapabilities } from "@/lib/auth/client"
+import type { GastgeberAngebot } from "@/types/gast-library"
 import type { Schritt } from "@/lib/library-setup/typen"
 import { SchrittErfassen, SchrittFinden, SchrittStory } from "./create-library/schritt-finden-story"
 import { SchrittGrundlagen } from "./create-library/schritt-grundlagen"
 import { SchrittQuelle } from "./create-library/schritt-quelle"
 import { SchrittVerarbeitung } from "./create-library/schritt-verarbeitung"
 import { SchrittZusammenfassung } from "./create-library/schritt-zusammenfassung"
+import { GastWizard } from "./create-library/gast-wizard"
+import { SpeicherWahl } from "./create-library/speicher-wahl"
 import { useCreateLibrary } from "./create-library/use-create-library"
 
 type WizardSchritt = Exclude<Schritt, "settings"> | "zusammenfassung"
@@ -82,16 +86,32 @@ function WizardInhalt({ onCreated, onAbbrechen }: { onCreated?: (libraryId: stri
   )
 }
 
+/** `null`: noch nicht gewaehlt. */
+type Weg = null | "eigen" | GastgeberAngebot
+
+/** Zuerst die Frage, wo die Dateien liegen sollen (ADR 0017); ohne Gastgeber gibt es nichts zu fragen. */
+function MitWegwahl({ onCreated, onAbbrechen }: { onCreated?: (libraryId: string) => void; onAbbrechen: () => void }) {
+  const { multipleUsers } = useAuthCapabilities()
+  const [weg, setWeg] = useState<Weg>(multipleUsers ? null : "eigen")
+  if (weg === null) return <SpeicherWahl onEigen={() => setWeg("eigen")} onGast={setWeg} onAbbrechen={onAbbrechen} />
+  if (weg !== "eigen") return <GastWizard gastgeber={weg} onZurueck={() => setWeg(null)} onCreated={onCreated} />
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Neue Bibliothek erstellen</DialogTitle>
+        <DialogDescription>Pflichtangaben sind mit * markiert; Empfohlenes dürfen Sie überspringen und später nachtragen.</DialogDescription>
+      </DialogHeader>
+      <WizardInhalt onCreated={onCreated} onAbbrechen={onAbbrechen} />
+    </>
+  )
+}
+
 /** Dialog-Huelle; der Inhalt wird nur bei offenem Dialog gerendert, so beginnt jede Anlage leer. */
 export function CreateLibraryWizard({ open, onOpenChange, onCreated }: CreateLibraryWizardProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[680px]">
-        <DialogHeader>
-          <DialogTitle>Neue Bibliothek erstellen</DialogTitle>
-          <DialogDescription>Pflichtangaben sind mit * markiert; Empfohlenes dürfen Sie überspringen und später nachtragen.</DialogDescription>
-        </DialogHeader>
-        {open && <WizardInhalt onCreated={onCreated} onAbbrechen={() => onOpenChange(false)} />}
+        {open && <MitWegwahl onCreated={onCreated} onAbbrechen={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
   )

@@ -18,6 +18,7 @@ vi.mock('@/lib/repositories/storage-connections-repo', () => ({
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: { getInstance: () => ({ getUserLibraries: h.getUserLibraries }) },
 }))
+vi.mock('@/lib/gast-library/verwalten', () => ({ gaesteAufVerbindung: async () => [] }))
 vi.mock('@/lib/storage-connections/connection-probe', () => ({ probeStorageConnection: h.probe }))
 
 import {

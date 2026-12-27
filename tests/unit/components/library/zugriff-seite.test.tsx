@@ -16,7 +16,7 @@ import { wann, wessen } from '@/components/library/zugriff/worte'
 import { ZugriffSeite } from '@/components/library/zugriff/zugriff-seite'
 import type { ZugriffeEinfach, ZugriffeVoll } from '@/types/library-zugriffe'
 
-const gemeinsam = { raum: 'Garten', owner: { name: 'Anna', ich: false }, speicher: 'nextcloud' as const, geprueftAm: '2026-12-20T08:10:00Z' }
+const gemeinsam = { raum: 'Garten', owner: { name: 'Anna', ich: false }, zugangVon: { name: 'Anna', gast: false }, speicher: 'nextcloud' as const, geprueftAm: '2026-12-20T08:10:00Z' }
 const voll = (ueber: Partial<ZugriffeVoll> = {}): ZugriffeVoll => ({
   ...gemeinsam, sicht: 'voll', hinweis: { art: 'passt' }, nichtSichtbar: [{ art: 'teile' }, { art: 'technik' }], ordner: { name: 'Garten', besitz: 'owner', besitzerName: null },
   speichern: { person: { name: 'Ben', ich: true }, konto: 'Anna' }, zeilen: [{ art: 'person', name: 'Anna', ich: false, raum: 'owner', ordner: 'gehoert', eingeladenVon: null, klaeren: [] }], auswahl: [],
@@ -36,6 +36,23 @@ const posts = () => netz.mock.calls.filter(([, i]) => i?.method === 'POST')
 
 beforeEach(() => { netz.mockReset(); h.dialog.mockReset(); vi.stubGlobal('fetch', netz) })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+describe('Gast-Library', () => {
+  const gast = { name: 'Paula', gast: true }
+  it('nennt, bei wem die Dateien liegen, auch im grünen Hinweis', async () => {
+    antworte(voll({ zugangVon: gast, ordner: { name: 'Garten', besitz: 'andere', besitzerName: 'Paula' }, freigabeAdresse: null }))
+    await zeige()
+    expect(screen.getByText('Dazu kommt Paula: Die Dateien liegen dort, deshalb kann Paula sie immer öffnen.')).toBeTruthy()
+    expect(screen.getByText(/Nextcloud von Paula/)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/Nextcloud von Anna/)
+  })
+
+  it('auch die einfache Fassung', async () => {
+    antworte(einfach({ zugangVon: gast, ordner: { besitz: 'andere' } }))
+    await zeige()
+    expect(document.body.textContent).toContain('Paula')
+  })
+})
 
 describe('Owner und Co-Creators', () => {
   it('eine nicht eingeladene Person: Text, Einladen mit Vorschlag, Weg zur Freigabe; nichts geschieht von selbst', async () => {

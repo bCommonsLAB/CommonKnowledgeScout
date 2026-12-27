@@ -20,6 +20,7 @@
 
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { cleanup, render, screen, fireEvent } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Provider, createStore } from 'jotai'
 import { CreateLibraryDialog } from '@/components/library/create-library-dialog'
 import { seedLibrarySelection } from '@ks/shell/testing'
@@ -44,9 +45,11 @@ function makeLibrary(overrides: Partial<ClientLibrary> = {}): ClientLibrary {
 async function renderDialog(store = createStore(), onOpenChange = () => {}, mode: AuthMode = 'clerk') {
   const view = render(
     <AuthModeProvider mode={mode}>
-      <Provider store={store}>
-        <CreateLibraryDialog open={true} onOpenChange={onOpenChange} />
-      </Provider>
+      <QueryClientProvider client={new QueryClient()}>
+        <Provider store={store}>
+          <CreateLibraryDialog open={true} onOpenChange={onOpenChange} />
+        </Provider>
+      </QueryClientProvider>
     </AuthModeProvider>,
   )
   // Der Wizard kommt nachgeladen; der Titel zeigt, dass er steht.
@@ -62,7 +65,7 @@ describe('CreateLibraryDialog (Anlege-Wizard)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ connections: [] }))))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith('/gast-libraries') ? [] : { connections: [] }))))
   })
 
   afterEach(() => {
@@ -111,6 +114,6 @@ describe('CreateLibraryDialog (Anlege-Wizard)', () => {
     await renderDialog(createStore(), () => {}, 'lokal')
     expect(screen.getByText('Neue Bibliothek erstellen')).toBeTruthy()
     const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]))
-    expect(urls.filter((u) => u.includes('storage-connections'))).toEqual([])
+    expect(urls.filter((u) => u.includes('/api/account/'))).toEqual([])
   })
 })

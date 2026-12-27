@@ -10,6 +10,7 @@ import { eintraege, REIHENFOLGE, type Eintrag } from '@/lib/library-access/dabei
 import { EinladungFehler } from '@/lib/library-access/einladung/fehler'
 import { verlangeClerkNamen } from '@/lib/library-access/mitglieder-fuer-begleitung'
 import { canReadLibrary, isCoCreatorOrOwner } from '@/lib/repositories/library-members-repo'
+import { ladeGastVermerk } from '@/lib/repositories/gast-speicher-repo'
 import { ladeZugriffsstand, type Zugriffsstand } from '@/lib/repositories/library-zugriffsstand-repo'
 import { LibraryService } from '@/lib/services/library-service'
 import type { Library } from '@/types/library'
@@ -54,16 +55,18 @@ export async function ordneVonHandZu(libraryId: string, anfragend: string, body:
 
 async function ansicht({ library, owner, ich, sicht }: Zugang): Promise<ZugriffeAnsicht> {
   const aufRechner = liegtAufRechner(library)
-  const [personen, stand] = await Promise.all([
+  const [personen, stand, vermerk] = await Promise.all([
     eintraege(library.id, owner),
     aufRechner ? rechnerStand(library) : ladeZugriffsstand(library.id, ortVon(library)),
+    ladeGastVermerk(library.id),
   ])
+  const gastgeber = vermerk && vermerk.verbindungId === library.storageConnectionId ? vermerk.gastgeberKonto : null
   // Offene Einladungen gehen Lesende nichts an; fuer die Zuordnung zaehlen sie dort trotzdem.
-  const namen = await verlangeClerkNamen([...new Set(personen.flatMap((p) => [p.email, ...(p.von ? [p.von] : [])]))])
+  const namen = await verlangeClerkNamen([...new Set([...(gastgeber ? [gastgeber] : []), ...personen.flatMap((p) => [p.email, ...(p.von ? [p.von] : [])])])])
   const name = (email: string) => namen.get(normalizeEmail(email)) ?? null
   return baueAnsicht({
     raum: library.config?.publicPublishing?.publicName || library.label,
-    owner, ich, sicht, stand, name, pruefbar: !aufRechner, eintraege: sortiert(personen, name),
+    owner, gastgeber, ich, sicht, stand, name, pruefbar: !aufRechner, eintraege: sortiert(personen, name),
   })
 }
 

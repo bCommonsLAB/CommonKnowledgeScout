@@ -19,7 +19,7 @@ const COLLECTION_NAME = 'sammelmeldungen'
 /** So lange gehoert eine Meldung dem Prozess, der sie gerade versendet. */
 export const BESITZ_MS = 10 * 60_000
 
-export type SammelArt = 'website' | 'einladung'
+export type SammelArt = 'website' | 'einladung' | 'gast'
 
 export interface Sammelmeldung<E = unknown> {
   _id: string

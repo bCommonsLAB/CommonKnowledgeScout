@@ -9,7 +9,7 @@ import type { Worte } from './worte'
 
 export function SpeicherKarten({ a, w }: { a: ZugriffeVoll; w: Worte }) {
   const { t } = w
-  const owner = w.person(a.owner.name)
+  const zugang = w.person(a.zugangVon.name)
   const s = w.speicher(a.speicher)
   const rechner = a.speicher === 'rechner'
   const ordner = a.ordner.name ? `, ${t('zugriff.ordnerName', { name: a.ordner.name })}` : a.ordner.besitz !== 'unbekannt' ? `, ${t('zugriff.ganzerSpeicher')}` : ''
@@ -17,7 +17,7 @@ export function SpeicherKarten({ a, w }: { a: ZugriffeVoll; w: Worte }) {
     <div className="grid gap-4 md:grid-cols-2">
       <Karte titel={t('zugriff.dateien.titel')}>
         <BlauerKasten symbol={<Folder className="h-5 w-5 shrink-0" aria-hidden />}>
-          <span className="font-medium">{t('zugriff.dateien.ort', { ...s, ...owner })}{ordner}</span>
+          <span className="font-medium">{t('zugriff.dateien.ort', { ...s, ...zugang })}{ordner}</span>
         </BlauerKasten>
         <p>{rechner ? t('zugriff.dateien.rechner') : besitzSatz(a, w)}</p>
       </Karte>
@@ -26,7 +26,7 @@ export function SpeicherKarten({ a, w }: { a: ZugriffeVoll; w: Worte }) {
           <p className="font-medium">{t('zugriff.speichern.speichert', w.person(a.speichern.person.name))}</p>
           <p>{rechner ? t('zugriff.speichern.rechnerOrdner') : t('zugriff.speichern.imOrdner', { konto: w.person(a.speichern.konto).name })}</p>
         </BlauerKasten>
-        <p>{rechner ? t('zugriff.speichern.rechnerText') : t('zugriff.speichern.text', owner)}</p>
+        <p>{rechner ? t('zugriff.speichern.rechnerText') : t('zugriff.speichern.text', zugang)}</p>
       </Karte>
     </div>
   )

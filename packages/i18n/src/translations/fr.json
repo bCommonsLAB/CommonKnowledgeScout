@@ -1551,7 +1551,8 @@
       "fragKurz": "Demande à {name}.",
       "passt": {
         "titel": "Toutes les personnes du dossier ont aussi une invitation ici",
-        "text": "Cela vaut pour toutes les personnes que nous pouvons voir."
+        "text": "Cela vaut pour toutes les personnes que nous pouvons voir.",
+        "gast": "{name} peut aussi toujours ouvrir les fichiers, car ils sont stockés dans son espace."
       },
       "fehler": {
         "titel": "Nous n’avons pas pu vérifier le dossier",

@@ -12,7 +12,7 @@ import type { Worte } from './worte'
 
 export function SichtEinfach({ a, w }: { a: ZugriffeEinfach; w: Worte }) {
   const { t } = w
-  const owner = w.person(a.owner.name)
+  const zugang = w.person(a.zugangVon.name)
   const anzahl = a.personen.length
   const rolle = (p: ZugriffeEinfach['personen'][number]) =>
     p.rolle === 'owner' && a.ordner.besitz === 'owner' ? t('zugriff.personen.raumUndOrdner', w.person(p.name)) : t(`zugriff.raum.${p.rolle}`, w.person(p.name))
@@ -34,8 +34,8 @@ export function SichtEinfach({ a, w }: { a: ZugriffeEinfach; w: Worte }) {
       <HinweisKasten hinweis={hinweisText(a, w)} />
       <Karte titel={t('zugriff.dateien.titel')}>
         <p>
-          {a.speicher === 'rechner' ? t('zugriff.dateien.rechner') : t('zugriff.dateien.einfach', { ...w.speicher(a.speicher), ...owner })}
-          {a.ordner.besitz === 'andere' ? ` ${t('zugriff.dateien.gehoertAnderen')}` : ''}
+          {a.speicher === 'rechner' ? t('zugriff.dateien.rechner') : t('zugriff.dateien.einfach', { ...w.speicher(a.speicher), ...zugang })}
+          {a.ordner.besitz === 'andere' && !a.zugangVon.gast ? ` ${t('zugriff.dateien.gehoertAnderen')}` : ''}
         </p>
       </Karte>
       <NichtSichtbarKarte a={a} w={w} />

@@ -9,6 +9,7 @@
  * Pfad bleibt les- und speicherbar. Auf dem Geraet (ein Nutzer) gilt nichts davon.
  *
  * Eine Speicher-Verbindung gehoert immer dem Konto, in dem die Library liegt.
+ * Einzige Ausnahme ist die Gast-Library (ADR 0017): genau ihr Ordner bei ihrem Gastgeber.
  *
  * @module library
  */
@@ -16,6 +17,7 @@
 import 'server-only'
 import { adminStatus } from '@/lib/admin/ks-admin'
 import { getAuthCapabilities } from '@/lib/auth/capabilities'
+import { gastZugang } from '@/lib/gast-library/zugang'
 import { SpeicherortFehler } from '@/lib/library-access/speicherort-fehler'
 import { getStorageConnection } from '@/lib/repositories/storage-connections-repo'
 import { grundGegenSpeichertyp } from '@/lib/storage/supported-types'
@@ -39,8 +41,11 @@ export async function pruefeSpeicherort(kontoEmail: string, neu: Library, alt: L
       403,
     )
   }
-  if (verbindungNeu) {
-    const verbindung = await getStorageConnection(kontoEmail, neu.storageConnectionId as string)
+  if (!neu.storageConnectionId) return
+  const gast = await gastZugang(neu, kontoEmail)
+  if (gast.art === 'abgelehnt') throw new SpeicherortFehler(gast.grund, 403)
+  if (verbindungNeu && gast.art === 'keiner') {
+    const verbindung = await getStorageConnection(kontoEmail, neu.storageConnectionId)
     if (!verbindung) throw new SpeicherortFehler('Diese Speicher-Verbindung gehört nicht zu diesem Konto.', 403)
     if (verbindung.type !== neu.type) {
       throw new SpeicherortFehler(`Die Speicher-Verbindung ist vom Typ ${verbindung.type}, die Library vom Typ ${neu.type}.`, 400)

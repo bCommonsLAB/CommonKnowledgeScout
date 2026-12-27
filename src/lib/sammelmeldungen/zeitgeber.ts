@@ -7,6 +7,7 @@
 
 import 'server-only'
 import { brauchtMongoForm } from '@/lib/db/umsetzung'
+import { sendeFaelligeGastMeldungen } from '@/lib/gast-library/meldungen'
 import { sendeFaelligeEinladungsInfos } from '@/lib/library-access/einladung/sammel-info'
 import { sendeFaelligeWebsiteMeldungen } from '@/lib/website/website-meldung'
 
@@ -18,7 +19,7 @@ let naechsterLauf = 0
 export function sammelmeldungenBeiBedarf(): void {
   if (Date.now() < naechsterLauf) return
   naechsterLauf = Date.now() + TAKT_MS - 1000
-  void Promise.all([sendeFaelligeWebsiteMeldungen(), sendeFaelligeEinladungsInfos()])
+  void Promise.all([sendeFaelligeWebsiteMeldungen(), sendeFaelligeEinladungsInfos(), sendeFaelligeGastMeldungen()])
 }
 
 /** Startet den Takt einmal je Prozess; `false` ohne Mail-Betrieb (lokale Datenbank) oder wenn er schon laeuft. */
