@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ks/ui'
-import { StueckPersonenZeile } from '@ks/module-explorer/react'
+import { ArchivStueckPersonen } from './file-preview/archiv-stueck-personen'
 import { AlertCircle, ExternalLink, RefreshCw } from "lucide-react";
 // Nach Phase 2d werden MarkdownPreview, Tabs, FileText, Sparkles, Upload,
 // extractFrontmatter, ArtifactInfoPanel, IngestionDataProvider,
@@ -1220,7 +1220,7 @@ export function FilePreview({
           <div className="truncate text-xs text-muted-foreground">Vorschau</div>
           <div className="truncate text-sm font-medium">{displayFile.metadata.name}</div>
           {activeLibraryId && displayFile.type === 'file' ? (
-            <StueckPersonenZeile
+            <ArchivStueckPersonen
               libraryId={activeLibraryId}
               fileId={displayFile.id}
               fileName={displayFile.metadata.name}
