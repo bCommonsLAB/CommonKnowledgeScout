@@ -23,11 +23,11 @@ export async function bereiteGast(): Promise<void> {
   speicher.deleteItem.mockImplementation(async (id: string) => { speicher.ordner.delete(id) })
 }
 
-/** Der Gastgeber schaltet ein. */
-export async function schalteEin(ordner = '/Gäste', verbindungId = 'v-1'): Promise<Response> {
-  als(OWNER)
-  const { POST } = await import('@/app/api/account/gastgeber/route')
-  return POST(post({ an: true, verbindungId, ordner }))
+/** Der Gastgeber gibt einer Person einen Ordner. */
+export async function gibPlatz(ordner = '/Gäste/Coco', person: unknown = CO, verbindungId: unknown = 'v-1', wer: string | null = OWNER): Promise<Response> {
+  als(wer)
+  const { POST } = await import('@/app/api/account/gastgeber/plaetze/route')
+  return POST(post({ person, verbindungId, ordner }))
 }
 
 export async function kennung(wer = CO): Promise<string | undefined> {
@@ -45,7 +45,7 @@ export async function legeAn(name = 'Kräuter', wer = CO, gastgeber?: string): P
 
 /** Gast-Library, die es wirklich gibt. */
 export async function gastLibrary(): Promise<Library> {
-  await schalteEin()
+  await gibPlatz()
   const res = await legeAn()
   if (res.status !== 200) throw new Error(`Anlegen: ${res.status} ${await res.text()}`)
   const lib = (await libs(CO)).find((l) => l.label === 'Kräuter')

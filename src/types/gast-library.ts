@@ -25,13 +25,6 @@ export interface GastLibraryAngelegt {
   library: ClientLibrary
 }
 
-/** Einstellung des Gastgebers. */
-export interface GastgeberEinstellung {
-  an: boolean
-  verbindungId: string | null
-  ordner: string
-}
-
 /** Zeile in „Gäste in meinem Speicher“. */
 export interface GastZeile {
   libraryId: string
@@ -44,20 +37,34 @@ export interface GastZeile {
   oeffentlich: boolean
 }
 
-/** Wer Gast sein darf, mit dem eigenen Ordner dieser Person. */
-export interface GastPerson {
+/** Eine Person, die der Gastgeber als Gast ausgewaehlt hat, mit Speicher und Ordner. */
+export interface GastPlatzZeile {
+  id: string
   /** Adresse; der Gastgeber hat die Person selbst in seiner Library. */
   person: string
   name: string
-  /** Ordnername im Gaeste-Ordner; ohne `vergeben` der Vorschlag. */
+  verbindungId: string
+  /** Bezeichnung der Verbindung; `null`, wenn es sie nicht mehr gibt. */
+  speicher: string | null
   ordner: string
-  vergeben: boolean
+  /** Sonst kann sie gerade keine neue Library anlegen. */
+  arbeitetMit: boolean
+}
+
+export interface GastPlatzEingabe {
+  person: string
+  verbindungId: string
+  ordner: string
+}
+
+export interface GastOrdnerEintrag {
+  name: string
 }
 
 export interface GastgeberAnsicht {
-  einstellung: GastgeberEinstellung
-  /** Leer, solange Gaeste nicht erlaubt sind. */
-  personen: GastPerson[]
+  plaetze: GastPlatzZeile[]
+  /** Wer in den Libraries des Gastgebers mitarbeitet und noch kein Gast ist. */
+  waehlbar: Array<Pick<GastPlatzZeile, 'person' | 'name'>>
   gaeste: GastZeile[]
 }
 

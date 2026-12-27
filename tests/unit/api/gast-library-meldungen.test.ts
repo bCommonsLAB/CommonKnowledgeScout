@@ -13,7 +13,7 @@ import { LibraryService } from '@/lib/services/library-service'
 import type { Library } from '@/types/library'
 import { NEU, h, mails } from './einladung.fixtures'
 import { ladeEin } from './gast-library-einladen.fixtures'
-import { aktion, bereiteGast, gastLibrary, legeAn, libs, meldungen, schalteEin, vermerke } from './gast-library.fixtures'
+import { aktion, bereiteGast, gastLibrary, legeAn, libs, meldungen, gibPlatz, vermerke } from './gast-library.fixtures'
 import { speicher } from './gast-speicher.fixtures'
 import { CO, OWNER } from './rollen-routen.fixtures'
 
@@ -34,11 +34,11 @@ it('Anlegen: eine Mail an den Gastgeber, mit Name, Ordner und Ausweg', async () 
   await gastLibrary()
   await nach(1)
   await nach(2)
-  expect(gastMails()).toEqual([{ an: OWNER, betreff: 'Neue Gast-Library in Ihrem Speicher: „Kräuter“', text: expect.stringMatching(/Coco Creator[\s\S]*\/Gäste\/Coco Creator\/Kräuter[\s\S]*Sie müssen nichts tun/) }])
+  expect(gastMails()).toEqual([{ an: OWNER, betreff: 'Neue Gast-Library in Ihrem Speicher: „Kräuter“', text: expect.stringMatching(/Coco Creator[\s\S]*\/Gäste\/Coco\/Kräuter[\s\S]*Sie müssen nichts tun/) }])
 })
 
 it('Anlegen gescheitert: Es geht keine Mail hinaus', async () => {
-  await schalteEin()
+  await gibPlatz()
   vi.spyOn(service, 'updateLibrary').mockResolvedValue(false)
   expect((await legeAn()).status).toBe(500)
   expect(await nach(1)).toBe(0)
@@ -48,7 +48,7 @@ it('Anlegen gescheitert: Es geht keine Mail hinaus', async () => {
 })
 
 it('lässt sich die Nachricht nicht vormerken, entsteht keine Library', async () => {
-  await schalteEin()
+  await gibPlatz()
   const { attrappe } = await import('../db/mongo-attrappe')
   vi.spyOn(attrappe.sammlung('sammelmeldungen'), 'updateOne').mockRejectedValue(new Error('weg'))
   vi.spyOn(attrappe.sammlung('sammelmeldungen'), 'findOneAndUpdate').mockRejectedValue(new Error('weg'))
@@ -56,7 +56,7 @@ it('lässt sich die Nachricht nicht vormerken, entsteht keine Library', async ()
   expect((await legeAn()).status).toBe(500)
   expect(await libs(CO)).toEqual([])
   expect(vermerke()).toEqual([])
-  expect([...speicher.ordner]).toEqual(['/Gäste', '/Gäste/Coco Creator'])
+  expect([...speicher.ordner]).toEqual(['/Gäste', '/Gäste/Coco'])
 })
 
 describe('Veröffentlichen', () => {
@@ -109,7 +109,7 @@ it('Library gelöscht: Vermerk weg, Dateien bleiben, der Gastgeber erfährt den 
   const lib = await ruhig()
   expect(await service.deleteLibrary(CO, lib.id)).toBe(true)
   expect(vermerke()).toEqual([])
-  expect(speicher.ordner.has('/Gäste/Coco Creator/Kräuter')).toBe(true)
+  expect(speicher.ordner.has('/Gäste/Coco/Kräuter')).toBe(true)
   await nach(1)
-  expect(gastMails()).toEqual([{ an: OWNER, betreff: 'Gast-Library „Kräuter“ gelöscht', text: expect.stringContaining('/Gäste/Coco Creator/Kräuter') }])
+  expect(gastMails()).toEqual([{ an: OWNER, betreff: 'Gast-Library „Kräuter“ gelöscht', text: expect.stringContaining('/Gäste/Coco/Kräuter') }])
 })

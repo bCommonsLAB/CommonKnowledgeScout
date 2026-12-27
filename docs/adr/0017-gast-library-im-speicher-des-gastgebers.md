@@ -24,12 +24,13 @@ Beim Anlegen gibt es drei Fälle. Dieses ADR regelt den ersten; die anderen folg
 | 3 Eigener Speicher (geplant: „Mit Nextcloud anmelden“) | im eigenen Speicher | der eigene | nein |
 
 1. **Die Library gehört dem Gast.** Der Gastgeber hat in ihr keine Rolle.
-2. **Der Gastgeber schaltet es einmal ein** und legt einen Ordner fest. Danach
-   dürfen alle aktiven Co-Creators seiner Libraries Gast sein. Der Ordner darf
-   in keiner seiner Libraries liegen; deren Mitglieder sähen sonst die Dateien.
-   Darin hat **jede Person einen eigenen Ordner** (`gast_ordner`), ihre Libraries
-   liegen darunter. Den Namen legt der Gastgeber fest, sonst gilt der Name der
-   Person. Eine Änderung gilt für neue Libraries, Vorhandenes wird nicht verschoben.
+2. **Der Gastgeber wählt jeden Gast einzeln** (Nachtrag 27.12.2026, ersetzt den
+   gemeinsamen Gäste-Ordner): Person, Speicher und Ordner an beliebiger Stelle
+   (`gast_plaetze`). Zur Wahl stehen aktive Co-Creators seiner Libraries; ohne
+   Platz kein Angebot. Die Libraries des Gastes liegen als Unterordner darin.
+   Der Ordner darf in keiner Library des Gastgebers liegen und sich nicht mit dem
+   eines anderen Gastes überschneiden. Eine Änderung gilt für neue Libraries;
+   Entfernen beendet nichts, was es schon gibt.
 3. **Informieren statt zustimmen.** Der Gastgeber bekommt eine Mail beim
    Anlegen, wenn Fremde etwas sehen können, wenn weitere Personen eingeladen
    werden (gesammelt, nur Anzahl und Rolle) und beim Löschen.
@@ -49,5 +50,7 @@ Beim Anlegen gibt es drei Fälle. Dieses ADR regelt den ersten; die anderen folg
   ändern und löschen. Der Dialog sagt das vor dem Anlegen.
 - Der Gastgeber ist ein eigener Datensatz (`art: 'konto'`). Ein anderer Träger
   oder eine Grenze (Anzahl, Laufzeit) lässt sich später ergänzen.
+- Die Sammlungen `speicher_gastgeber` und `gast_ordner` der ersten Fassung liest
+  niemand mehr. Schon angelegte Gast-Libraries laufen weiter; ihr Vermerk ist gleich.
 - Offen: Umziehen vom Gast-Ordner in den eigenen Speicher samt Dateien.
 - Ohne MongoDB (Desktop-App) gibt es keine Gäste.
