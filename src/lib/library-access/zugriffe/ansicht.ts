@@ -19,6 +19,8 @@ const NACH_FEHLER_MS = 10 * 60 * 1000
 export interface AnsichtEingabe {
   raum: string
   owner: string
+  /** Gast-Library (ADR 0017): Konto, in dessen Speicher die Dateien liegen; sonst `null`. */
+  gastgeber: string | null
   ich: string
   /** Personen und offene Einladungen, in Reihenfolge der Anzeige. */
   eintraege: Eintrag[]
@@ -34,11 +36,12 @@ export function baueAnsicht(e: AnsichtEingabe): ZugriffeAnsicht {
   const ergebnis = e.stand?.ergebnis?.art === 'teilweise' ? e.stand.ergebnis : null
   const zuordnungen = gueltigeZuordnungen(e.stand?.zuordnungen ?? [], e.eintraege)
   const z = ordneZu(ergebnis?.eintraege ?? [], new Set(e.eintraege.map((p) => p.email)), zuordnungen)
-  const besitzer = fremderBesitzer(ergebnis, zuordnungen)
-  const besitz: OrdnerBesitz = ergebnis?.ordner.besitz === 'verbindung' ? 'owner' : ergebnis?.ordner.besitz ?? 'unbekannt'
+  const besitzer = e.gastgeber ? { name: e.name(e.gastgeber), kennung: null, email: e.eintraege.some((p) => p.email === e.gastgeber) ? e.gastgeber : null } : fremderBesitzer(ergebnis, zuordnungen)
+  const besitz: OrdnerBesitz = e.gastgeber ? 'andere' : ergebnis?.ordner.besitz === 'verbindung' ? 'owner' : ergebnis?.ordner.besitz ?? 'unbekannt'
   const gemeinsam = {
     raum: e.raum,
     owner: { name: e.name(e.owner), ich: e.owner === e.ich },
+    zugangVon: { name: e.name(e.gastgeber ?? e.owner), gast: e.gastgeber !== null },
     speicher: e.stand?.ergebnis?.speicher ?? e.stand?.fehler?.speicher ?? ('unbekannt' as const),
     geprueftAm: e.stand?.geprueftAm && e.pruefbar ? new Date(e.stand.geprueftAm).toISOString() : null,
   }
@@ -58,11 +61,11 @@ export function baueAnsicht(e: AnsichtEingabe): ZugriffeAnsicht {
     ...gemeinsam, sicht: 'voll',
     hinweis: hinweisVoll(e.stand, z, mitAdressen),
     ordner: { name: ergebnis?.ordner.name ?? null, besitz, besitzerName: besitzer ? (besitzer.email ? e.name(besitzer.email) : null) ?? sichtbarerName(besitzer.name, mitAdressen) : null },
-    speichern: { person: { name: e.name(speichernd), ich: speichernd === e.ich }, konto: sichtbarerName(ergebnis?.kontoName ?? null, mitAdressen) ?? e.name(e.owner) },
+    speichern: { person: { name: e.name(speichernd), ich: speichernd === e.ich }, konto: sichtbarerName(ergebnis?.kontoName ?? null, mitAdressen) ?? e.name(e.gastgeber ?? e.owner) },
     zeilen: alle,
     auswahl: alle.some((p) => p.klaeren.length > 0) ? auswahl(e) : [],
     nichtSichtbar: nichtSichtbar(z, ergebnis?.luecken.length ?? 0, e.pruefbar, (name) => ({ name: sichtbarerName(name, mitAdressen) })),
-    freigabeAdresse: adresse && (mitAdressen || !adresse.nurOwner) ? adresse.url : null,
+    freigabeAdresse: adresse && !e.gastgeber && (mitAdressen || !adresse.nurOwner) ? adresse.url : null,
     pruefbar: e.pruefbar,
     pruefungFaellig: e.pruefbar && faellig(e.stand, e.jetzt ?? new Date()),
   }
@@ -98,12 +101,14 @@ function nichtSichtbar(z: Zuordnung, luecken: number, pruefbar: boolean, gruppe:
 
 function zeilen(e: AnsichtEingabe, z: Zuordnung, besitz: OrdnerBesitz, besitzer: Besitzer | null, mitAdressen: boolean): ZugriffZeile[] {
   const teil = e.stand?.ergebnis?.art === 'teilweise' ? e.stand.ergebnis : null
+  /** Der Ordner gehoert dem Konto, mit dem gefragt wurde: Nur dann ist die Liste der Freigaben vollstaendig. */
+  const eigenerOrdner = teil?.ordner.besitz === 'verbindung'
   /** Ohne Eintrag nur dann eine Aussage, wenn die Liste im eigenen Ordner gelesen ist und niemand unzugeordnet blieb. */
   const ohneEintrag = (rolle: DabeiRolle, offen: boolean): OrdnerMarke =>
-    !teil || besitz !== 'owner' || teil.luecken.length > 0 || z.fremde.some((f) => f.ungeklaert) ? 'unbekannt' : rolle === 'co-creator' && !offen ? 'nur_raum' : 'kein_zugriff'
+    !teil || !eigenerOrdner || teil.luecken.length > 0 || z.fremde.some((f) => f.ungeklaert) ? 'unbekannt' : (rolle === 'co-creator' || rolle === 'owner') && !offen ? 'nur_raum' : 'kein_zugriff'
   const ordnerVon = (p: Eintrag): OrdnerMarke => {
     if (besitzer?.email === p.email) return 'gehoert'
-    if (p.rolle === 'owner') return besitz === 'owner' ? 'gehoert' : teil?.ordner.verbindungDarf ?? 'unbekannt'
+    if (p.rolle === 'owner') return besitz === 'owner' ? 'gehoert' : e.gastgeber ? z.bekannt.get(p.email) ?? ohneEintrag(p.rolle, p.offen) : teil?.ordner.verbindungDarf ?? 'unbekannt'
     return z.bekannt.get(p.email) ?? ohneEintrag(p.rolle, p.offen)
   }
   const ref = (art: 'konto' | 'mitglied', wert: string) => {

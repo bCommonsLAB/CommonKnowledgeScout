@@ -10,6 +10,7 @@ export function hinweisText(a: ZugriffeAnsicht, w: Worte): HinweisText {
   const { t } = w
   const s = w.speicher(a.speicher)
   const owner = w.person(a.owner.name)
+  const zugang = w.person(a.zugangVon.name)
   const h = a.hinweis
   /** Sich selbst muss niemand fragen. */
   const frag = (schluessel: 'frag' | 'fragKurz') => (a.owner.ich ? '' : ` ${t(`zugriff.hinweis.${schluessel}`, owner)}`)
@@ -17,10 +18,10 @@ export function hinweisText(a: ZugriffeAnsicht, w: Worte): HinweisText {
     case 'fremde': return fremde(h, w, s)
     case 'ungeklaert': return ungeklaert(h.personen, w, s)
     case 'andere': return { ton: 'ruhig', titel: t('zugriff.hinweis.andere.titel'), text: andere(h, w) + frag('frag') }
-    case 'passt': return { ton: 'gruen', titel: t('zugriff.hinweis.passt.titel'), text: t('zugriff.hinweis.passt.text') }
+    case 'passt': return { ton: 'gruen', titel: t('zugriff.hinweis.passt.titel'), text: a.zugangVon.gast ? t('zugriff.hinweis.passt.gast', zugang) : t('zugriff.hinweis.passt.text') }
     case 'fehler': return {
       ton: 'gelb', titel: t('zugriff.hinweis.fehler.titel'),
-      text: `${t(`zugriff.hinweis.fehler.${h.grund}`, { ...s, ...owner })} ${a.geprueftAm ? t('zugriff.hinweis.fehler.alterStand', { wann: w.wann(a.geprueftAm) }) : t('zugriff.hinweis.fehler.keinStand')}`,
+      text: `${t(`zugriff.hinweis.fehler.${h.grund}`, { ...s, ...zugang })} ${a.geprueftAm ? t('zugriff.hinweis.fehler.alterStand', { wann: w.wann(a.geprueftAm) }) : t('zugriff.hinweis.fehler.keinStand')}`,
     }
     case 'unvollstaendig': return { ton: 'ruhig', titel: t('zugriff.hinweis.unvollstaendig.titel'), text: unvollstaendig(h.weil, a, w) }
     case 'nie_geprueft': return { ton: 'ruhig', titel: t('zugriff.hinweis.nie_geprueft.titel'), text: t('zugriff.hinweis.nie_geprueft.text') }

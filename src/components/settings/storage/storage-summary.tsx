@@ -18,6 +18,7 @@ import {
   Button, Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@ks/ui'
 import { AlertTriangle, Check, Cloud, FolderOpen, Server, Users } from "lucide-react"
+import { GastHinweis } from "./gast-hinweis"
 import { TestResultTable } from "./test-result-table"
 import { STORAGE_CONNECTIONS_HREF } from "./connection-picker"
 import type { UseStorageFormResult } from "./hooks/use-storage-form"
@@ -54,9 +55,12 @@ export function StorageSummary({ hook, onChangeStorage }: StorageSummaryProps) {
   const needsReauth = type === "onedrive" && !tokenStatus.loading && !tokenStatus.isAuthenticated
   // Welle H3b: Die Web-Instanz hat fuer diesen Typ keinen Speicherzugang; es gibt nichts zu pruefen.
   const helfer = type === "helfer"
+  // Nicht unter den eigenen Verbindungen: vielleicht Gast bei jemandem (ADR 0017), das weiss der Server.
+  const fremdeVerbindung = Boolean(activeLibrary.storageConnectionId) && hook.connections !== null && !activeConnection
 
   return (
     <div className="space-y-4">
+      {fremdeVerbindung && <GastHinweis libraryId={activeLibrary.id} />}
       {needsReauth && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
@@ -86,7 +90,7 @@ export function StorageSummary({ hook, onChangeStorage }: StorageSummaryProps) {
               <SummaryRow label="Ordner" value="auf jedem Rechner eigener Ordner, gewählt in der Desktop-App (Einstellungen → Verbindung)" />
             )}
             {type !== "local" && !helfer && (
-              <SummaryRow label="Speicher-Verbindung" value={activeConnection ? activeConnection.label : "nicht gefunden — bitte neu wählen"} />
+              <SummaryRow label="Speicher-Verbindung" value={activeConnection ? activeConnection.label : "keine eigene Verbindung"} />
             )}
             {activeConnection?.nextcloud && <SummaryRow label="Zugang" value={`${activeConnection.nextcloud.username} · ${activeConnection.nextcloud.webdavUrl}`} />}
             {!helfer && <SummaryRow label="Verzeichnis" value={activeLibrary.path || "/"} />}

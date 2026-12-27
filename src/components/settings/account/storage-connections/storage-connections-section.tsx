@@ -14,6 +14,7 @@ import { Button, toast } from '@ks/ui'
 import type { StorageConnectionSummary } from "@/types/storage-connection"
 import { useStorageConnections } from "./use-storage-connections"
 import { ConnectionCard } from "./connection-card"
+import { GaesteSection } from "./gaeste-section"
 import { ConnectionFormDialog } from "./connection-form-dialog"
 
 export function StorageConnectionsSection() {
@@ -70,6 +71,8 @@ export function StorageConnectionsSection() {
           onDelete={() => void remove(connection.id)}
         />
       ))}
+
+      {connections ? <GaesteSection connections={connections} /> : null}
 
       <ConnectionFormDialog
         open={dialogOpen}

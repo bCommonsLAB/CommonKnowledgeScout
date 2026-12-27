@@ -58,6 +58,8 @@ export type NichtSichtbar =
 interface Gemeinsam {
   raum: string
   owner: { name: string | null; ich: boolean }
+  /** Mit wessen Speicherzugang gearbeitet wird; `gast`: nicht der des Owners (Gast-Library). */
+  zugangVon: { name: string | null; gast: boolean }
   speicher: SpeicherWort
   hinweis: ZugriffHinweis
   nichtSichtbar: NichtSichtbar[]

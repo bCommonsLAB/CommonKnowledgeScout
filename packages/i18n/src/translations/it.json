@@ -1551,7 +1551,8 @@
       "fragKurz": "Chiedi a {name}.",
       "passt": {
         "titel": "Tutte le persone nella cartella hanno un invito anche qui",
-        "text": "Questo vale per tutte le persone che possiamo vedere."
+        "text": "Questo vale per tutte le persone che possiamo vedere.",
+        "gast": "Anche {name} può sempre aprire i file, perché sono salvati nel suo spazio."
       },
       "fehler": {
         "titel": "Non abbiamo potuto controllare la cartella",

@@ -1551,7 +1551,8 @@
       "fragKurz": "Ask {name}.",
       "passt": {
         "titel": "Everyone in the folder is also invited here",
-        "text": "This applies to all the people we can see."
+        "text": "This applies to all the people we can see.",
+        "gast": "{name} can always open the files too, because they are stored there."
       },
       "fehler": {
         "titel": "We could not check the folder",
