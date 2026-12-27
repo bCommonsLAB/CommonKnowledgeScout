@@ -102,6 +102,27 @@ describe('Owner und Co-Creators', () => {
   })
 })
 
+describe('Gast-Library (ADR 0017)', () => {
+  const GASTGEBER = 'paula@example.org'
+  beforeEach(async () => {
+    await attrappe.sammlung('gast_vermerke').insertOne({ _id: LIB, gastgeberKonto: GASTGEBER, gastgeberEmail: GASTGEBER, gast: OWNER, verbindungId: 'v-1', pfad: '/Ablage/Garten', angelegtAm: new Date() })
+    h.getUserList.mockImplementation(async ({ emailAddress }: { emailAddress: string[] }) => ({ data: emailAddress.map((email) => ({ emailAddresses: [{ emailAddress: email }], firstName: email === GASTGEBER ? 'Paula' : null })) }))
+  })
+
+  it('der Ordner gehört dem Gastgeber, nicht der Person, der die Library gehört', async () => {
+    const a = await voll(await pruefe(OWNER))
+    expect(a).toMatchObject({ hinweis: { art: 'passt' }, zugangVon: { name: 'Paula', gast: true }, ordner: { besitz: 'andere', besitzerName: 'Paula' }, freigabeAdresse: null })
+    expect(a.zeilen.find((p) => p.raum === 'owner')!.ordner).not.toBe('gehoert')
+    expect(a.zeilen.filter((p) => p.name === 'Paula').map((p) => p.ordner)).toEqual(['gehoert'])
+    expect(JSON.stringify(a)).not.toContain(GASTGEBER)
+  })
+
+  it('umgezogen: Der alte Vermerk zählt nicht mehr', async () => {
+    await aendereLibrary({ storageConnectionId: 'v-eigen' })
+    expect((await voll(await pruefe(OWNER))).zugangVon.gast).toBe(false)
+  })
+})
+
 describe('Rechner', () => {
   it.each([['local'], ['helfer']] as const)('%s: nichts zu prüfen, der Speicher wird nicht einmal geöffnet', async (type) => {
     await aendereLibrary({ type, storageConnectionId: undefined })
