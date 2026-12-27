@@ -44,8 +44,20 @@ export interface GastZeile {
   oeffentlich: boolean
 }
 
+/** Wer Gast sein darf, mit dem eigenen Ordner dieser Person. */
+export interface GastPerson {
+  /** Adresse; der Gastgeber hat die Person selbst in seiner Library. */
+  person: string
+  name: string
+  /** Ordnername im Gaeste-Ordner; ohne `vergeben` der Vorschlag. */
+  ordner: string
+  vergeben: boolean
+}
+
 export interface GastgeberAnsicht {
   einstellung: GastgeberEinstellung
+  /** Leer, solange Gaeste nicht erlaubt sind. */
+  personen: GastPerson[]
   gaeste: GastZeile[]
 }
 

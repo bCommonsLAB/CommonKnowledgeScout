@@ -11,6 +11,7 @@ vi.mock('@/lib/library/library-datei-nachziehen', () => ({ libraryDateiNachSpeic
 vi.mock('@/lib/repositories/storage-connections-repo', async (original) => ({ ...(await original<object>()), ...(await import('./gast-speicher.fixtures')).verbindungenAttrappe }))
 
 import { GET as ansicht, POST as einstellen } from '@/app/api/account/gastgeber/route'
+import { POST as personOrdner } from '@/app/api/account/gastgeber/personen/route'
 import { GET as angebote } from '@/app/api/account/gast-libraries/route'
 import { GET as hinweis } from '@/app/api/libraries/[id]/gast/route'
 import { SpeicherortFehler } from '@/lib/library-access/speicherort-fehler'
@@ -75,10 +76,10 @@ describe('Angebot', () => {
 describe('Anlegen', () => {
   it('der Gast ist Owner, die Dateien liegen im eigenen Ordner beim Gastgeber', async () => {
     const lib = await gastLibrary()
-    expect(lib).toMatchObject({ type: 'nextcloud', path: '/Gäste/Kräuter', storageConnectionId: 'v-1' })
+    expect(lib).toMatchObject({ type: 'nextcloud', path: '/Gäste/Coco Creator/Kräuter', storageConnectionId: 'v-1' })
     expect(await service.isOwner(CO, lib.id)).toBe(true)
     expect((await libs(OWNER)).map((l) => l.id)).not.toContain(lib.id)
-    expect([...speicher.ordner]).toEqual(['/Gäste', '/Gäste/Kräuter'])
+    expect([...speicher.ordner]).toEqual(['/Gäste', '/Gäste/Coco Creator', '/Gäste/Coco Creator/Kräuter'])
     expect((await toFactoryLibrary(lib, lib.path)).config).toMatchObject({ nextcloud: { username: 'ona' } })
   })
 
@@ -97,7 +98,7 @@ describe('Anlegen', () => {
 
   it('vorhandener Ordner, auch in anderer Schreibweise: 409, nichts übernommen und nichts gelöscht', async () => {
     await schalteEin()
-    speicher.ordner.add('/Gäste/Kräuter')
+    speicher.ordner.add('/Gäste/Coco Creator/Kräuter')
     expect((await legeAn('KRÄUTER')).status).toBe(409)
     expect((await legeAn('Kräuter')).status).toBe(409)
     expect(speicher.deleteItem).not.toHaveBeenCalled()
@@ -126,16 +127,56 @@ describe('Anlegen', () => {
     await schalteEin()
     vi.spyOn(service, 'updateLibrary').mockResolvedValue(false)
     expect((await legeAn()).status).toBe(500)
-    expect([...speicher.ordner]).toEqual(['/Gäste'])
-    speicher.createFolder.mockImplementationOnce(async () => { speicher.ordner.add('/Gäste/Voll').add('/Gäste/Voll/drin'); return { id: '/Gäste/Voll' } })
+    expect([...speicher.ordner]).toEqual(['/Gäste', '/Gäste/Coco Creator'])
+    speicher.createFolder.mockImplementationOnce(async () => { speicher.ordner.add('/Gäste/Coco Creator/Voll').add('/Gäste/Coco Creator/Voll/drin'); return { id: '/Gäste/Coco Creator/Voll' } })
     expect((await legeAn('Voll')).status).toBe(500)
-    expect(speicher.ordner.has('/Gäste/Voll')).toBe(true)
+    expect(speicher.ordner.has('/Gäste/Coco Creator/Voll')).toBe(true)
     expect(vermerke()).toEqual([])
   })
 })
 
+describe('Ordner je Person', () => {
+  const setze = (person: string, ordner: string, wer = OWNER) => { als(wer); return personOrdner(post({ person, ordner })) }
+  const pfade = async () => vermerke().map((v) => v.pfad)
+
+  it('gleicher Name bei zwei Personen: beide bekommen ihre Library im eigenen Ordner', async () => {
+    await schalteEin()
+    expect((await legeAn('Kräuter', CO)).status).toBe(200)
+    expect((await legeAn('Kräuter', BEGLEITUNG, await kennung(BEGLEITUNG))).status).toBe(200)
+    expect(await pfade()).toEqual(['/Gäste/Coco Creator/Kräuter', '/Gäste/Bea Gleitung/Kräuter'])
+  })
+
+  it('der Gastgeber legt ihn fest; Vorhandenes bleibt, Neues kommt hinein', async () => {
+    await gastLibrary()
+    const res = await setze(CO, 'Schulung Mai')
+    expect((await res.json()).personen).toEqual([{ person: BEGLEITUNG, name: 'Bea Gleitung', ordner: 'Bea Gleitung', vergeben: false }, { person: CO, name: 'Coco Creator', ordner: 'Schulung Mai', vergeben: true }])
+    expect((await legeAn('Zweite')).status).toBe(200)
+    expect(await pfade()).toEqual(['/Gäste/Coco Creator/Kräuter', '/Gäste/Schulung Mai/Zweite'])
+  })
+
+  it('zwei Personen nie im selben Ordner, auch nicht in anderer Schreibweise oder von selbst', async () => {
+    await schalteEin()
+    expect((await setze(CO, 'Bea Gleitung')).status).toBe(200)
+    expect((await setze(BEGLEITUNG, 'BEA GLEITUNG')).status).toBe(409)
+    await legeAn('Kräuter', BEGLEITUNG, await kennung(BEGLEITUNG))
+    expect(await pfade()).toEqual(['/Gäste/Bea Gleitung 2/Kräuter'])
+  })
+
+  it.each([['..', 400], ['a/b', 400], ['', 400]])('Ordner "%s": %s', async (ordner, status) => {
+    await schalteEin()
+    expect((await setze(CO, ordner)).status).toBe(status)
+  })
+
+  it('nur für Personen, die Gast sein dürfen, und nur beim eigenen Speicher', async () => {
+    await schalteEin()
+    for (const person of [LESERIN, FREMD, OWNER]) expect((await setze(person, 'X')).status).toBe(404)
+    expect((await setze(BEGLEITUNG, 'X', CO)).status).toBe(404)
+    expect((await setze(CO, 'X', null as never)).status).toBe(401)
+  })
+})
+
 describe('Grenze', () => {
-  it.each([['/Gäste'], ['/'], [''], ['/Gäste/Andere'], ['/Gäste/Kräuter/..']])('Pfad „%s“ lässt sich nicht setzen und nicht lesen', async (path) => {
+  it.each([['/Gäste'], ['/'], [''], ['/Gäste/Andere'], ['/Gäste/Coco Creator'], ['/Gäste/Coco Creator/Kräuter/..']])('Pfad „%s“ lässt sich nicht setzen und nicht lesen', async (path) => {
     const lib = await gastLibrary()
     await expect(service.updateLibrary(CO, { ...lib, path })).rejects.toBeInstanceOf(SpeicherortFehler)
     await expect(toFactoryLibrary(lib, path)).rejects.toThrow()
@@ -145,7 +186,7 @@ describe('Grenze', () => {
 
   it('eine andere Library des Gastes bekommt die Verbindung nicht', async () => {
     await gastLibrary()
-    await expect(service.updateLibrary(CO, library('zweite', {}, { type: 'nextcloud', path: '/Gäste/Kräuter', storageConnectionId: 'v-1' }))).rejects.toMatchObject({ status: 403 })
+    await expect(service.updateLibrary(CO, library('zweite', {}, { type: 'nextcloud', path: '/Gäste/Coco Creator/Kräuter', storageConnectionId: 'v-1' }))).rejects.toMatchObject({ status: 403 })
   })
 
   it('andere Einstellungen gehen, umziehen auf den eigenen Speicher auch', async () => {
@@ -169,7 +210,7 @@ describe('Grenze', () => {
 describe('Beenden', () => {
   it('gilt sofort, lässt sich zurücknehmen und löscht nichts', async () => {
     const lib = await gastLibrary()
-    expect(await (await aktion(lib.id, 'beenden')).json()).toMatchObject({ gaeste: [{ library: 'Kräuter', gast: 'Coco Creator', ordner: '/Gäste/Kräuter', beendetAm: expect.any(String), oeffentlich: false }] })
+    expect(await (await aktion(lib.id, 'beenden')).json()).toMatchObject({ gaeste: [{ library: 'Kräuter', gast: 'Coco Creator', ordner: '/Gäste/Coco Creator/Kräuter', beendetAm: expect.any(String), oeffentlich: false }] })
     await expect(toFactoryLibrary(lib, lib.path)).rejects.toThrow(/beendet/)
     expect(speicher.deleteItem).not.toHaveBeenCalled()
     await aktion(lib.id, 'erlauben')

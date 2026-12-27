@@ -8,6 +8,7 @@ import type { GastAktion, GastgeberAnsicht, GastHinweis } from '@/types/gast-lib
 import type { Library } from '@/types/library'
 import { GastFehler } from './fehler'
 import { ladeEinstellung } from './gastgeber'
+import { ladeGastPersonen } from './person-ordner'
 import { fuerFremdeSichtbar, merkeGastEreignis } from './meldungen'
 
 /** Vermerke, deren Library es gibt und die noch beim Gastgeber liegt (der Gast kann umgezogen sein). */
@@ -20,9 +21,9 @@ async function gaesteVon(gastgeber: string): Promise<Array<{ vermerk: GastVermer
 
 export async function ladeGastgeberAnsicht(email: string): Promise<GastgeberAnsicht> {
   const [einstellung, gaeste] = await Promise.all([ladeEinstellung(email), gaesteVon(email)])
-  const namen = await clerkNamen(gaeste.map((g) => g.vermerk.gast))
+  const [namen, personen] = await Promise.all([clerkNamen(gaeste.map((g) => g.vermerk.gast)), einstellung.an ? ladeGastPersonen(email) : []])
   return {
-    einstellung,
+    einstellung, personen,
     gaeste: gaeste.map(({ vermerk, library }) => ({
       libraryId: library.id, library: library.label, gast: namen.get(vermerk.gast) ?? vermerk.gast, ordner: vermerk.pfad,
       angelegtAm: new Date(vermerk.angelegtAm).toISOString(), beendetAm: vermerk.beendetAm ? new Date(vermerk.beendetAm).toISOString() : null,

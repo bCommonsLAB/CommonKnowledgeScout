@@ -27,6 +27,9 @@ Beim Anlegen gibt es drei Fälle. Dieses ADR regelt den ersten; die anderen folg
 2. **Der Gastgeber schaltet es einmal ein** und legt einen Ordner fest. Danach
    dürfen alle aktiven Co-Creators seiner Libraries Gast sein. Der Ordner darf
    in keiner seiner Libraries liegen; deren Mitglieder sähen sonst die Dateien.
+   Darin hat **jede Person einen eigenen Ordner** (`gast_ordner`), ihre Libraries
+   liegen darunter. Den Namen legt der Gastgeber fest, sonst gilt der Name der
+   Person. Eine Änderung gilt für neue Libraries, Vorhandenes wird nicht verschoben.
 3. **Informieren statt zustimmen.** Der Gastgeber bekommt eine Mail beim
    Anlegen, wenn Fremde etwas sehen können, wenn weitere Personen eingeladen
    werden (gesammelt, nur Anzahl und Rolle) und beim Löschen.

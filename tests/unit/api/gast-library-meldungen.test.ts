@@ -34,7 +34,7 @@ it('Anlegen: eine Mail an den Gastgeber, mit Name, Ordner und Ausweg', async () 
   await gastLibrary()
   await nach(1)
   await nach(2)
-  expect(gastMails()).toEqual([{ an: OWNER, betreff: 'Neue Gast-Library in Ihrem Speicher: „Kräuter“', text: expect.stringMatching(/Coco Creator[\s\S]*\/Gäste\/Kräuter[\s\S]*Sie müssen nichts tun/) }])
+  expect(gastMails()).toEqual([{ an: OWNER, betreff: 'Neue Gast-Library in Ihrem Speicher: „Kräuter“', text: expect.stringMatching(/Coco Creator[\s\S]*\/Gäste\/Coco Creator\/Kräuter[\s\S]*Sie müssen nichts tun/) }])
 })
 
 it('Anlegen gescheitert: Es geht keine Mail hinaus', async () => {
@@ -56,7 +56,7 @@ it('lässt sich die Nachricht nicht vormerken, entsteht keine Library', async ()
   expect((await legeAn()).status).toBe(500)
   expect(await libs(CO)).toEqual([])
   expect(vermerke()).toEqual([])
-  expect([...speicher.ordner]).toEqual(['/Gäste'])
+  expect([...speicher.ordner]).toEqual(['/Gäste', '/Gäste/Coco Creator'])
 })
 
 describe('Veröffentlichen', () => {
@@ -109,7 +109,7 @@ it('Library gelöscht: Vermerk weg, Dateien bleiben, der Gastgeber erfährt den 
   const lib = await ruhig()
   expect(await service.deleteLibrary(CO, lib.id)).toBe(true)
   expect(vermerke()).toEqual([])
-  expect(speicher.ordner.has('/Gäste/Kräuter')).toBe(true)
+  expect(speicher.ordner.has('/Gäste/Coco Creator/Kräuter')).toBe(true)
   await nach(1)
-  expect(gastMails()).toEqual([{ an: OWNER, betreff: 'Gast-Library „Kräuter“ gelöscht', text: expect.stringContaining('/Gäste/Kräuter') }])
+  expect(gastMails()).toEqual([{ an: OWNER, betreff: 'Gast-Library „Kräuter“ gelöscht', text: expect.stringContaining('/Gäste/Coco Creator/Kräuter') }])
 })

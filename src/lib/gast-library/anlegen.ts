@@ -20,9 +20,10 @@ import type { GastLibraryAngelegt } from '@/types/gast-library'
 import { GastFehler } from './fehler'
 import { gastgeberProvider, ordnerName, pruefeGaesteOrdner, speicherAntwortetNicht, verlangeGastgeber } from './gastgeber'
 import { merkeGastEreignis } from './meldungen'
+import { ordnerFuerGast } from './person-ordner'
 import { GAST_SPEICHER_TYP } from './zugang'
 
-const BELEGT = 'Einen Ordner mit diesem Namen gibt es dort schon. Bitte einen anderen Namen wählen.'
+const BELEGT = 'In deinem Ordner gibt es diesen Namen schon. Bitte einen anderen Namen wählen.'
 
 /** Kennung des Ordners am Ende des Pfads; der Pfad muss bestehen. */
 async function kennungVon(provider: StorageProvider, pfad: string): Promise<string> {
@@ -59,11 +60,12 @@ export async function legeGastLibraryAn(email: string, roh: unknown): Promise<Ga
   if (typeof e.inhaltstyp !== 'string' || !isDetailViewType(e.inhaltstyp)) throw new GastFehler('Bitte wählen, was die Library enthalten wird.', 400)
   const gastgeber = await verlangeGastgeber(email, e.gastgeber)
   // Der Gastgeber kann seither eine Library ueber den Gaeste-Ordner gelegt haben.
-  await pruefeGaesteOrdner(gastgeber.kontoEmail, gastgeber.verbindungId, gastgeber.ordner)
+  const ordner = `${gastgeber.ordner}/${await ordnerFuerGast(gastgeber.konto, email)}`
+  await pruefeGaesteOrdner(gastgeber.kontoEmail, gastgeber.verbindungId, ordner)
 
   const vermerk: GastVermerk = {
     _id: randomUUID(), gastgeberKonto: gastgeber.konto, gastgeberEmail: gastgeber.kontoEmail, gast: normalizeEmail(email),
-    verbindungId: gastgeber.verbindungId, pfad: `${gastgeber.ordner}/${name}`, angelegtAm: new Date(),
+    verbindungId: gastgeber.verbindungId, pfad: `${ordner}/${name}`, angelegtAm: new Date(),
   }
   try {
     await legeGastVermerkAn(vermerk)
@@ -79,7 +81,7 @@ export async function legeGastLibraryAn(email: string, roh: unknown): Promise<Ga
   })
   let zurueck: (() => Promise<void>) | null = null
   try {
-    zurueck = await legeOrdnerAn(vermerk, gastgeber.ordner, name)
+    zurueck = await legeOrdnerAn(vermerk, ordner, name)
     await merkeGastEreignis(vermerk, name, { was: 'angelegt' })
     if (!(await service.updateLibrary(email, library))) throw new Error('Library nicht gespeichert')
   } catch (error) {

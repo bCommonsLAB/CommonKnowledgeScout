@@ -8,6 +8,7 @@ import { Button, Input, Label, Switch } from "@ks/ui"
 import { rufe } from "@/components/einladung/anfrage"
 import type { GastAktion, GastgeberAnsicht, GastgeberEinstellung } from "@/types/gast-library"
 import type { StorageConnectionSummary } from "@/types/storage-connection"
+import { GastOrdnerListe } from "./gast-ordner-liste"
 import { GastZeileKarte } from "./gast-zeile"
 
 const PFAD = "/api/account/gastgeber"
@@ -22,6 +23,7 @@ export function GaesteSection({ connections }: { connections: StorageConnectionS
     mutationFn: ({ id, aktion }: { id: string; aktion: GastAktion }) => rufe<GastgeberAnsicht>(`${PFAD}/gaeste/${encodeURIComponent(id)}`, "POST", { aktion }),
     onSuccess: uebernimm,
   })
+  const ordner = useMutation({ mutationFn: (e: { person: string; ordner: string }) => rufe<GastgeberAnsicht>(`${PFAD}/personen`, "POST", e), onSuccess: uebernimm })
   return (
     <section id="gaeste" className="scroll-mt-20 space-y-4 rounded-lg border p-4 text-[15px]">
       <div className="space-y-1">
@@ -39,6 +41,12 @@ export function GaesteSection({ connections }: { connections: StorageConnectionS
             key={JSON.stringify(data.einstellung)} stand={data.einstellung} connections={connections.filter((c) => c.type === "nextcloud")}
             laeuft={speichern.isPending} fehler={speichern.error?.message ?? null} onSpeichern={(e) => speichern.mutate(e)}
           />
+          {data.einstellung.an ? (
+            <GastOrdnerListe
+              gaesteOrdner={data.einstellung.ordner} personen={data.personen} laeuft={ordner.isPending} fehler={ordner.error?.message ?? null}
+              onSpeichern={(person, name) => ordner.mutate({ person, ordner: name })}
+            />
+          ) : null}
           {aendern.error ? <p role="alert" className="text-destructive">{aendern.error.message}</p> : null}
           {data.gaeste.length > 0 ? (
             <ul className="space-y-3">

@@ -62,7 +62,7 @@ describe('Anlegen', () => {
 
 describe('Gäste in meinem Speicher', () => {
   const nc = { id: 'v1', label: 'Wolke', type: 'nextcloud' } as StorageConnectionSummary
-  const stand = (ueber: Partial<GastgeberAnsicht> = {}): GastgeberAnsicht => ({ einstellung: { an: false, verbindungId: null, ordner: '' }, gaeste: [], ...ueber })
+  const stand = (ueber: Partial<GastgeberAnsicht> = {}): GastgeberAnsicht => ({ einstellung: { an: false, verbindungId: null, ordner: '' }, personen: [], gaeste: [], ...ueber })
   const gast = { libraryId: 'l1', library: 'Kräuter', gast: 'Carla', ordner: '/Gäste/Kräuter', angelegtAm: '2026-12-20T08:00:00Z', beendetAm: null, oeffentlich: false }
 
   it('einschalten: Ordner vorgeschlagen, gespeichert erst auf Knopfdruck', async () => {
@@ -82,6 +82,16 @@ describe('Gäste in meinem Speicher', () => {
     expect(screen.getByText(/Was schon veröffentlicht ist, bleibt sichtbar/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Zugriff beenden' }))
     await waitFor(() => expect(posts()).toEqual([['/api/account/gastgeber/gaeste/l1', { aktion: 'beenden' }]]))
+  })
+
+  it('Ordner einer Person ändern', async () => {
+    antworte(() => stand({ einstellung: { an: true, verbindungId: 'v1', ordner: '/Gäste' }, personen: [{ person: 'carla@example.org', name: 'Carla', ordner: 'Carla', vergeben: false }] }))
+    huelle(<GaesteSection connections={[nc]} />)
+    const feld = await screen.findByLabelText('Carla')
+    expect((screen.getByRole('button', { name: 'Ändern' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(feld, { target: { value: 'Schulung' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ändern' }))
+    await waitFor(() => expect(posts()).toEqual([['/api/account/gastgeber/personen', { person: 'carla@example.org', ordner: 'Schulung' }]]))
   })
 
   it('ohne Nextcloud-Verbindung: erklärt, was fehlt', async () => {
