@@ -209,11 +209,28 @@
     "shareFacebook": "Partager sur Facebook",
     "copyLink": "Copier le lien",
     "linkCopied": "Lien copié !",
+    "feldpflege": {
+      "titel": "Modifier les données",
+      "bearbeiten": "Modifier les données",
+      "laedt": "Chargement des données …",
+      "offen": "– encore à définir –",
+      "anderer": "Autre valeur …",
+      "neuerWert": "Nouvelle valeur pour {feld}",
+      "nurDatei": "Ce champ ne peut être modifié que dans le fichier.",
+      "speichern": "Enregistrer",
+      "speichert": "Enregistrement …",
+      "gespeichert": "Enregistré",
+      "abbrechen": "Annuler",
+      "neuLaden": "Recharger",
+      "netzfehler": "Pas de connexion au serveur. Veuillez réessayer."
+    },
     "refurbedDevice": {
       "suitabilityHeading": "À quoi sert cet ordinateur ?",
       "specsHeading": "En un coup d'œil",
       "galleryHeading": "Autres images",
       "specs": {
+        "status": "Statut",
+        "standort": "Emplacement",
         "modell": "Modèle",
         "prozessor": "Processeur",
         "arbeitsspeicher": "Mémoire",
@@ -1358,6 +1375,8 @@
     }
   },
   "einladung": {
+    "feldpflege": "Met à jour des champs dans la galerie",
+    "feldpflegeText": "Peut modifier les champs autorisés à l'aide de listes. Les archives restent fermées à cette personne.",
     "knopf": "Inviter",
     "titel": "Inviter",
     "einleitung": "Les invitations partent tout de suite par e-mail. Le rôle et le message valent pour tout le monde.",

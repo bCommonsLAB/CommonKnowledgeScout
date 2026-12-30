@@ -30,6 +30,7 @@ vi.mock('@/lib/services/library-service', () => {
 })
 vi.mock('@/lib/repositories/library-members-repo', () => ({
   getActiveMemberRole: async (libraryId: string, email: string) => h.rollen.get(`${libraryId}|${email}`) ?? null,
+  isLibraryOwner: async (libraryId: string, email: string) => (h.eigene.get(email) ?? []).includes(libraryId),
 }))
 
 import { attrappe } from '../db/mongo-attrappe'

@@ -60,9 +60,10 @@ export async function informierterKreis(libraryId: string, einladend: string): P
 }
 
 /** Fuer die Oberflaeche: Namen und Rollen, keine Adressen. */
-export function alsVorschau(kreis: InformierterKreis, recht: EinladeRecht): EinladungsVorschau {
+export function alsVorschau(kreis: InformierterKreis, recht: EinladeRecht, feldpflegeMoeglich: boolean): EinladungsVorschau {
   return {
     rollen: [...recht.rollen],
+    feldpflegeMoeglich,
     informierte: kreis.personen.map(({ name, rolle, begleitet }) => ({ name, rolle, begleitet })),
     stand: kreis.stand,
   }

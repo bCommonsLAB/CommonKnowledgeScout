@@ -31,7 +31,7 @@ vi.mock('@/lib/repositories/library-members-repo', () => ({
   },
 }))
 vi.mock('@/lib/repositories/library-geteilter-zugang', () => ({
-  geteilterZugang: async () => ({ moeglich: () => true, begleitet: async (_id: string, userEmail: string) => h.rollen.get(userEmail) === 'begleitung' }),
+  geteilterZugang: async () => ({ moeglich: () => true, pflegtFelder: async () => false, begleitet: async (_id: string, userEmail: string) => h.rollen.get(userEmail) === 'begleitung' }),
 }))
 // BR6: dieselbe Regel wie `darfEinrichten` — Owner oder Co-Creator mit Zusatz.
 vi.mock('@/lib/repositories/library-prozessbegleitung', () => ({

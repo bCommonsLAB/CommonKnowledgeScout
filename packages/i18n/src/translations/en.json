@@ -209,11 +209,28 @@
     "shareFacebook": "Share on Facebook",
     "copyLink": "Copy link",
     "linkCopied": "Link copied!",
+    "feldpflege": {
+      "titel": "Edit details",
+      "bearbeiten": "Edit details",
+      "laedt": "Loading details …",
+      "offen": "– still open –",
+      "anderer": "Other value …",
+      "neuerWert": "New value for {feld}",
+      "nurDatei": "This field can only be changed in the file.",
+      "speichern": "Save",
+      "speichert": "Saving …",
+      "gespeichert": "Saved",
+      "abbrechen": "Cancel",
+      "neuLaden": "Reload",
+      "netzfehler": "No connection to the server. Please try again."
+    },
     "refurbedDevice": {
       "suitabilityHeading": "What is this computer good for?",
       "specsHeading": "At a glance",
       "galleryHeading": "More pictures",
       "specs": {
+        "status": "Status",
+        "standort": "Location",
         "modell": "Model",
         "prozessor": "Processor",
         "arbeitsspeicher": "Memory",
@@ -1358,6 +1375,8 @@
     }
   },
   "einladung": {
+    "feldpflege": "Maintains fields in the gallery",
+    "feldpflegeText": "Can change approved fields using selection lists. The archive stays closed to this person.",
     "knopf": "Invite",
     "titel": "Invite",
     "einleitung": "The invitations are sent by email right away. Role and message apply to everyone.",

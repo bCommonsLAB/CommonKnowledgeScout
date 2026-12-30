@@ -16,7 +16,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { LibraryService } from '@/lib/services/library-service'
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service'
+import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { getServerProvider } from '@/lib/storage/server-provider'
+import { ArchivGesperrtFehler, istArchivGesperrt } from '@/lib/repositories/library-feldpflege'
 import { findShadowTwinFolder, findSourceFileMatchingTwinFolder } from '@/lib/storage/shadow-twin'
 import { parseTwinRelativeImageRef } from '@ks/util'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
@@ -58,11 +60,14 @@ export async function POST(
     const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)
     if (!library) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
 
+    // Wer nur Felder pflegt, sieht Bilder aus dem Twin-Bestand, sucht aber nicht im Archiv.
+    const ohneArchiv = await istArchivGesperrt(libraryId, userEmail)
+
     // `_Quelle.pdf/img-0.jpeg`: Fragment liegt beim Shadow-Twin der Quelle, nicht beim Anker-Dokument.
     let resolveSourceId = body.sourceId
     let resolveFragmentKey = fragmentName
     const twinParsed = parseTwinRelativeImageRef(fragmentName)
-    if (twinParsed) {
+    if (twinParsed && !ohneArchiv) {
       try {
         const providerEarly = await getServerProvider(userEmail, libraryId)
         const anchorItem = await providerEarly.getItemById(body.sourceId)
@@ -85,13 +90,17 @@ export async function POST(
     }
 
     // Erstelle ShadowTwinService
-    const service = await ShadowTwinService.create({
+    const angaben = {
       library,
       userEmail,
       sourceId: resolveSourceId,
       sourceName: body.sourceName || '',
       parentId: body.parentId || '',
-    })
+    }
+    if (ohneArchiv && getShadowTwinConfig(library).primaryStore !== 'mongo') {
+      return NextResponse.json({ error: new ArchivGesperrtFehler().message, code: 'archiv_gesperrt' }, { status: 403 })
+    }
+    const service = ohneArchiv ? new ShadowTwinService(angaben) : await ShadowTwinService.create(angaben)
 
     // Debug: Lade alle Fragmente für Diagnose
     const allFragments = await service.getBinaryFragments()
@@ -111,6 +120,10 @@ export async function POST(
 
     if (resolvedUrl) {
       return NextResponse.json({ resolvedUrl, fragmentName }, { status: 200 })
+    }
+
+    if (ohneArchiv) {
+      return NextResponse.json({ error: 'Fragment nicht gefunden', fragmentName, sourceId: body.sourceId }, { status: 404 })
     }
 
     // Storage-Fallback: Wenn MongoDB kein Fragment kennt, direkt im Shadow-Twin-Ordner suchen.

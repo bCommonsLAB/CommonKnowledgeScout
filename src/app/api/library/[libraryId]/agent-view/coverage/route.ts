@@ -21,6 +21,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
 import { FileLogger } from '@/lib/debug/logger'
 import { getCoverageReport } from '@/lib/repositories/agent-view-coverage-repo'
+import { archivSperreAntwort } from '@/lib/library-access/archiv-recht'
 import { LibraryService } from '@/lib/services/library-service'
 
 export async function GET(
@@ -41,6 +42,8 @@ export async function GET(
     // Zugriffspruefung: Library muss fuer diesen User sichtbar sein.
     const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)
     if (!library) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+    const gesperrt = await archivSperreAntwort(libraryId, userEmail)
+    if (gesperrt) return gesperrt
 
     const stored = await getCoverageReport(libraryId)
     if (!stored) {

@@ -37,6 +37,7 @@ import { auth, currentUser } from '@/lib/auth/server'
 import { loadLibraryChatContext } from '@/lib/chat/loader'
 import { getRequestPublicOrigin } from '@/lib/http/request-public-origin'
 import { grenzStatus } from '@/lib/storage/library-grenze'
+import { ArchivGesperrtFehler } from '@/lib/repositories/library-feldpflege'
 import { getServerProvider } from '@/lib/storage/server-provider'
 import { findBinaryFragmentInLibraryByLookupName, getShadowTwinBinaryFragments } from '@/lib/repositories/shadow-twin-repo'
 import { matchBinaryFragmentByLookupName } from '@/lib/shadow-twin/binary-fragment-lookup'
@@ -178,7 +179,7 @@ export async function GET(request: NextRequest) {
     console.error('[streaming-url] Fehler:', error)
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unbekannter Fehler' },
-      { status: grenzStatus(error) ?? 500 }
+      { status: grenzStatus(error) ?? (error instanceof ArchivGesperrtFehler ? error.status : 500) }
     )
   }
 }

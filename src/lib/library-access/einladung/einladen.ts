@@ -21,7 +21,7 @@ import type { LibraryMember } from '@/types/library-members'
 import { EinladungFehler } from './fehler'
 import { alsVorschau, informierterKreis, type InformierterKreis } from './kreis'
 import { EINLADUNGS_MAIL, sendeEinladung, type MailPerson } from './mails'
-import { verlangeEinladeRecht, type EinladeRecht } from './recht'
+import { kannFeldpflegeVergeben, verlangeEinladeRecht, type EinladeRecht } from './recht'
 import { merkeEinladungsInfo } from './sammel-info'
 
 const ROLLEN: ReadonlySet<string> = new Set<EinladeRolle>(['reader', 'co-creator', 'contributor', 'moderator'])
@@ -37,6 +37,8 @@ export interface EinladungsEingabe {
   /** Wie eingegeben; geprueft wird je Person, damit eine falsche Zeile die anderen nicht aufhaelt. */
   personen: unknown[]
   rolle: EinladeRolle
+  /** Zusatz „Feldpflege“; nur mit Rolle `contributor`. */
+  feldpflege: boolean
   nachricht?: string
   /** Kennzeichen des Kreises, den die einladende Person gesehen hat. */
   stand: string
@@ -56,7 +58,9 @@ export function pruefeEinladungsEingabe(roh: unknown): EinladungsEingabe {
   if (e.personen.length > MAX_PERSONEN) throw new EinladungFehler(`Bitte höchstens ${MAX_PERSONEN} Personen auf einmal einladen`, 400)
   if (typeof e.rolle !== 'string' || !ROLLEN.has(e.rolle)) throw new EinladungFehler('Unbekannte Rolle', 400)
   if (typeof e.stand !== 'string' || !e.stand) throw new EinladungFehler('Bitte zuerst ansehen, wer informiert wird', 400)
-  return { personen: e.personen, rolle: e.rolle as EinladeRolle, nachricht: kurzerText(e.nachricht, 'Nachricht', MAX_NACHRICHT), stand: e.stand }
+  if (e.feldpflege !== undefined && typeof e.feldpflege !== 'boolean') throw new EinladungFehler('feldpflege muss true oder false sein', 400)
+  if (e.feldpflege && e.rolle !== 'contributor') throw new EinladungFehler('Feldpflege gibt es nur für Mitwirkende', 400)
+  return { personen: e.personen, rolle: e.rolle as EinladeRolle, feldpflege: e.feldpflege === true, nachricht: kurzerText(e.nachricht, 'Nachricht', MAX_NACHRICHT), stand: e.stand }
 }
 
 const rohText = (roh: unknown, feld: 'email' | 'name'): unknown => (roh && typeof roh === 'object' ? (roh as Record<string, unknown>)[feld] : undefined)
@@ -110,7 +114,7 @@ interface Rahmen {
 
 async function ladeEineEin(r: Rahmen, person: PersonEingabe): Promise<{ mailVersendet: boolean }> {
   const { libraryId, einladend, recht, kreis } = r
-  const { rolle, nachricht } = r.eingabe
+  const { rolle, nachricht, feldpflege } = r.eingabe
   const { email } = person
   if (email === einladend.email) throw new EinladungFehler('Sie können sich nicht selbst einladen.', 400)
   if (email === kreis.owner) throw new EinladungFehler('Diese Person ist schon dabei.', 409, undefined, 'schonDabei')
@@ -123,7 +127,7 @@ async function ladeEineEin(r: Rahmen, person: PersonEingabe): Promise<{ mailVers
   const name = r.namen.get(email) ?? person.name ?? null
   const inviteToken = crypto.randomBytes(32).toString('base64url')
   const id = neueEinladungsId(rolle, libraryId, email, vorigerGast)
-  const angaben = { ...(nachricht ? { nachricht } : {}), ...(person.name ? { eingeladenAls: person.name } : {}) }
+  const angaben = { ...(feldpflege ? { feldpflege } : {}), ...(nachricht ? { nachricht } : {}), ...(person.name ? { eingeladenAls: person.name } : {}) }
   const neu = { id, libraryId, email, von: einladend.email, inviteToken, angaben }
   // Zuerst vormerken: Gelingt das nicht, gibt es auch keine Einladung, von der niemand erfaehrt.
   await merkeEinladungsInfo(libraryId, id, kreis.personen.map((p) => p.email), jetzt)
@@ -133,7 +137,7 @@ async function ladeEineEin(r: Rahmen, person: PersonEingabe): Promise<{ mailVers
     : mitglied && (mitglied.status ?? 'active') === 'active' ? await bieteRolleAn(neu, rolle, mitglied, jetzt)
     : await legeMitgliedEinladungAn(neu, rolle, mitglied, jetzt)
   if (!satz) throw new EinladungFehler('Diese Person wurde gerade schon eingeladen.', 409, undefined, 'schonEingeladen')
-  const mailVersendet = await sendeEinladung({ libraryId, libraryName: r.libraryName, einladend, eingeladen: { email, name }, rolle, nachricht }, inviteToken)
+  const mailVersendet = await sendeEinladung({ libraryId, libraryName: r.libraryName, einladend, eingeladen: { email, name }, rolle, feldpflege, nachricht }, inviteToken)
   await meldePersonenEreignis(libraryId, einladend.email, { aktion: 'eingeladen', email, rolle, ...(name ? { name } : {}) })
   return { mailVersendet }
 }
@@ -146,9 +150,11 @@ export async function ladeEin(args: { libraryId: string; einladend: MailPerson; 
   if (!recht.rollen.includes(eingabe.rolle)) throw new EinladungFehler('In dieser Rolle lädt nur der Owner ein.', 403)
   const library = await LibraryService.getInstance().getLibraryById(libraryId)
   if (!library) throw new EinladungFehler('Bibliothek nicht gefunden', 404)
+  const feldpflegeMoeglich = await kannFeldpflegeVergeben(libraryId, recht)
+  if (eingabe.feldpflege && !feldpflegeMoeglich) throw new EinladungFehler('In dieser Library ist kein Feld zum Pflegen freigegeben.', 400)
   const kreis = await informierterKreis(libraryId, einladend.email)
   if (kreis.stand !== eingabe.stand) {
-    throw new EinladungFehler('Es hat sich geändert, wer informiert wird. Bitte die Liste noch einmal ansehen und dann erneut senden.', 409, alsVorschau(kreis, recht))
+    throw new EinladungFehler('Es hat sich geändert, wer informiert wird. Bitte die Liste noch einmal ansehen und dann erneut senden.', 409, alsVorschau(kreis, recht, feldpflegeMoeglich))
   }
 
   const personen: EinladungJePerson[] = []

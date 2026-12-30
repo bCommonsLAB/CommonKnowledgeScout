@@ -32,6 +32,7 @@ import { EinladenKnopf } from "@/components/einladung/einladen-knopf"
 import { OrdnerHinweis } from "@/components/library/zugriff/ordner-hinweis"
 import { EinwaendeHinweis } from "@/components/einladung/einwaende-hinweis"
 import { useMembersActions } from "@/components/settings/hooks/use-members-actions"
+import { FeldpflegeSchalter } from "@/components/settings/feldpflege-schalter"
 import { ProzessbegleitungSchalter } from "@/components/settings/prozessbegleitung-schalter"
 
 const ROLLEN_NAMEN = { 'co-creator': 'Co-Creator', contributor: 'Mitwirkender', moderator: 'Moderator' } as const
@@ -133,6 +134,7 @@ export function MembersList({ libraryId }: MembersListProps) {
                       member={{ ziel: { email: member.userEmail }, name: member.userEmail, role: member.role, status: member.status, prozessbegleitung: member.prozessbegleitung }}
                       onGeaendert={loadMembers}
                     />
+                    <FeldpflegeSchalter libraryId={libraryId} member={member} onGeaendert={loadMembers} />
                   </TableCell>
                   <TableCell>
                     {member.status === 'active' ? (

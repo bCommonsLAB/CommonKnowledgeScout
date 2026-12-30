@@ -13,7 +13,7 @@ import { PUT as erneutSenden } from '@/app/api/libraries/[id]/members/route'
 import type { EinladeRolle, EinladungsVorschau } from '@/types/library-einladung'
 import { attrappe } from '../db/mongo-attrappe'
 import { als, anfrage, einrichten, empfaenger, ersteAntwort, FREMD, h, idParams, mails, nachEinerStunde, NAMEN, NEU, personenEreignisse } from './einladung.fixtures'
-import { BEGLEITUNG, CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER } from './rollen-routen.fixtures'
+import { BEGLEITUNG, CO, LESERIN, LIB, MITWIRKEND, MODERATION, OWNER, rollenAnlegen } from './rollen-routen.fixtures'
 
 const vorschau = async (wer: string) => { als(wer); return vorschauRoute(anfrage(), idParams) }
 const lade = async (wer: string, rolle: EinladeRolle = 'co-creator', mehr: { email?: string; name?: string; nachricht?: string } = {}) => {
@@ -32,8 +32,8 @@ describe('Rechte-Tabelle: wer lädt wen ein', () => {
   const ROLLEN: EinladeRolle[] = ['co-creator', 'reader', 'contributor', 'moderator']
   const TABELLE: Array<[string, string, number[]]> = [
     ['Owner', OWNER, [200, 200, 200, 200]],
-    ['Co-Creator', CO, [200, 200, 403, 403]],
-    ['Prozessbegleitung', BEGLEITUNG, [200, 200, 403, 403]],
+    ['Co-Creator', CO, [200, 200, 200, 403]],
+    ['Prozessbegleitung', BEGLEITUNG, [200, 200, 200, 403]],
     ['Moderation', MODERATION, [403, 200, 403, 403]],
     ['Mitwirkende', MITWIRKEND, [403, 403, 403, 403]],
     ['Gast', LESERIN, [403, 403, 403, 403]],
@@ -55,8 +55,30 @@ describe('Rechte-Tabelle: wer lädt wen ein', () => {
   it('der Dialog bietet nur an, was erlaubt ist', async () => {
     const rollen = async (wer: string) => ((await (await vorschau(wer)).json()) as EinladungsVorschau).rollen
     expect(await rollen(OWNER)).toEqual(ROLLEN)
-    expect(await rollen(CO)).toEqual(['co-creator', 'reader'])
+    expect(await rollen(CO)).toEqual(['co-creator', 'reader', 'contributor'])
     expect(await rollen(MODERATION)).toEqual(['reader'])
+  })
+})
+
+describe('Zusatz „Feldpflege“ beim Einladen', () => {
+  const mitPflege = { chat: { gallery: { facets: [{ metaKey: 'status', type: 'string', pflege: 'auswahl' }] } } }
+  const ladePflege = async (rolle: EinladeRolle, feldpflege: unknown) => {
+    const v = (await (await vorschau(CO)).json()) as EinladungsVorschau
+    const antwort = await einladenRoute(anfrage({ personen: [{ email: NEU }], rolle, stand: v.stand, feldpflege }), idParams)
+    return { moeglich: v.feldpflegeMoeglich, status: antwort.status }
+  }
+
+  it('ohne pflegbare Felder nicht angeboten und abgelehnt', async () => {
+    expect(await ladePflege('contributor', true)).toEqual({ moeglich: false, status: 400 })
+  })
+  it('Co-Creators vergeben ihn mit der Einladung, nur an Mitwirkende', async () => {
+    await rollenAnlegen({}, mitPflege)
+    expect(await ladePflege('reader', true)).toEqual({ moeglich: true, status: 400 })
+    expect(await ladePflege('contributor', 'ja')).toEqual({ moeglich: true, status: 400 })
+    expect(mitglied()).toEqual([])
+    expect(await ladePflege('contributor', true)).toEqual({ moeglich: true, status: 200 })
+    expect(mitglied()).toEqual([expect.objectContaining({ role: 'contributor', status: 'pending', feldpflege: true })])
+    expect(JSON.stringify(mails('library-einladung'))).toContain('Das Archiv bleibt')
   })
 })
 

@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Loader2, Mail } from 'lucide-react'
 import {
   Alert, AlertDescription, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-  Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea,
+  Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Textarea,
 } from '@ks/ui'
 import { useTranslation } from '@ks/i18n/react'
 import { MAX_NACHRICHT, MAX_PERSONEN, type EinladenAntwort, type EinladeRolle } from '@/types/library-einladung'
@@ -31,7 +31,7 @@ interface Props {
 }
 
 /** Gast zuerst: die Rolle mit den wenigsten Rechten ist vorgewaehlt. */
-const LEER: EinladungsFormular = { personen: [LEERE_ZEILE], rolle: 'reader', nachricht: '' }
+const LEER: EinladungsFormular = { personen: [LEERE_ZEILE], rolle: 'reader', nachricht: '', feldpflege: false }
 
 export function EinladenDialog({ libraryId, open, onOpenChange, onGesendet, vorschlag }: Props) {
   const { t } = useTranslation()
@@ -114,6 +114,15 @@ export function EinladenDialog({ libraryId, open, onOpenChange, onGesendet, vors
               </SelectContent>
             </Select>
             <p className="text-sm text-muted-foreground" aria-live="polite">{t(`einladung.darf.${formular.rolle}`)}</p>
+            {formular.rolle === 'contributor' && vorschau?.feldpflegeMoeglich ? (
+              <div className="flex items-start gap-2 pt-1">
+                <Switch id="einladung-feldpflege" checked={formular.feldpflege} disabled={sendet} onCheckedChange={(feldpflege) => setze({ feldpflege })} />
+                <div>
+                  <Label htmlFor="einladung-feldpflege">{t('einladung.feldpflege')}</Label>
+                  <p className="text-xs text-muted-foreground">{t('einladung.feldpflegeText')}</p>
+                </div>
+              </div>
+            ) : null}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="einladung-nachricht">{t('einladung.nachricht')}</Label>

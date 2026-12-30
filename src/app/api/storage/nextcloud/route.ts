@@ -26,6 +26,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
+import { archivSperreAntwort } from '@/lib/library-access/archiv-recht'
 import { LibraryService } from '@/lib/services/library-service'
 import { NextcloudProvider } from '@/lib/storage/nextcloud-provider'
 import { loadLibraryConnection } from '@/lib/storage-connections/library-storage'
@@ -157,6 +158,8 @@ export async function GET(request: NextRequest) {
   if (!library) {
     return NextResponse.json({ error: 'Nextcloud-Library nicht gefunden' }, { status: 404 })
   }
+  const gesperrt = await archivSperreAntwort(libraryId, email)
+  if (gesperrt) return gesperrt
 
   const result = await tryCreateProvider(library)
   if (isErrorResponse(result)) return result
@@ -245,6 +248,8 @@ export async function POST(request: NextRequest) {
   if (!library) {
     return NextResponse.json({ error: 'Nextcloud-Library nicht gefunden' }, { status: 404 })
   }
+  const gesperrt = await archivSperreAntwort(libraryId, email)
+  if (gesperrt) return gesperrt
   const verweigert = await mitgestaltenRechtAntwort(email, libraryId, 'Dateien ändern')
   if (verweigert) return verweigert
 
@@ -304,6 +309,8 @@ export async function DELETE(request: NextRequest) {
   if (!library) {
     return NextResponse.json({ error: 'Nextcloud-Library nicht gefunden' }, { status: 404 })
   }
+  const gesperrt = await archivSperreAntwort(libraryId, email)
+  if (gesperrt) return gesperrt
   const verweigert = await mitgestaltenRechtAntwort(email, libraryId, 'Dateien ändern')
   if (verweigert) return verweigert
 
@@ -343,6 +350,8 @@ export async function PATCH(request: NextRequest) {
   if (!library) {
     return NextResponse.json({ error: 'Nextcloud-Library nicht gefunden' }, { status: 404 })
   }
+  const gesperrt = await archivSperreAntwort(libraryId, email)
+  if (gesperrt) return gesperrt
   const verweigert = await mitgestaltenRechtAntwort(email, libraryId, 'Dateien ändern')
   if (verweigert) return verweigert
 

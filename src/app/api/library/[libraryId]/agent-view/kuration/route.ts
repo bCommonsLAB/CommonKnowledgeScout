@@ -25,6 +25,7 @@ import { baueKurationsEintraege } from '@/lib/agent-view/kuration-nachladen'
 import { readConventions } from '@/lib/agent-view/run-coverage-scan'
 import { FileLogger } from '@/lib/debug/logger'
 import { getShadowTwinsBySourceIds } from '@/lib/repositories/shadow-twin-repo'
+import { archivSperreAntwort } from '@/lib/library-access/archiv-recht'
 import { LibraryService } from '@/lib/services/library-service'
 
 /** Body-Form pruefen — unbrauchbare Requests scheitern benannt mit 400. */
@@ -64,6 +65,8 @@ export async function POST(
     // Zugriffspruefung: Library muss fuer diesen User sichtbar sein.
     const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)
     if (!library) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+    const gesperrt = await archivSperreAntwort(libraryId, userEmail)
+    if (gesperrt) return gesperrt
 
     // EINE Mongo-Abfrage — Familien ohne Twin-Dokument fehlen in der Antwort
     // (dort gilt weiter der Report; der Client ueberlagert nur Vorhandenes).

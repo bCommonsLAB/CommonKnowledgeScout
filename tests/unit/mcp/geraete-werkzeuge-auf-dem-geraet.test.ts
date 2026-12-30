@@ -14,6 +14,7 @@ const gefragtAls = vi.hoisted(() => [] as string[])
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: {
     getInstance: () => ({
+      isOwner: async () => false,
       getUserLibraries: async () => [],
       getLibraryById: async (id: string) => (id === 'buero' ? (await import('./geraet-aufbau')).STECKBRIEF : null),
       getLibrary: async (email: string, id: string) => {

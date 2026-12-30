@@ -43,7 +43,7 @@ export interface NeueEinladung {
 
 const doppelt = (error: unknown): boolean => (error as { code?: unknown } | null)?.code === 11000
 const angabenVon = (e: EinladungsAngaben): EinladungsAngaben => ({
-  nachricht: e.nachricht, eingeladenAls: e.eingeladenAls, informiert: e.informiert, einwaende: e.einwaende, zuletztGesendet: e.zuletztGesendet,
+  feldpflege: e.feldpflege, nachricht: e.nachricht, eingeladenAls: e.eingeladenAls, informiert: e.informiert, einwaende: e.einwaende, zuletztGesendet: e.zuletztGesendet,
 })
 const neueId = (...teile: Array<string | null>): string => crypto.createHash('sha256').update(JSON.stringify(teile)).digest('hex')
 
@@ -110,6 +110,7 @@ export async function legeMitgliedEinladungAn(
   } as Filter<LibraryMember>
   // Neue Einladung = neue Rolle: Zusatz Prozessbegleitung (BR6) und alte Einwaende gelten nicht weiter.
   const weg = { acceptedAt: '' as const, declinedAt: '' as const, prozessbegleitung: '' as const, einwaende: '' as const,
+    ...(felder.feldpflege === undefined ? { feldpflege: '' as const } : {}),
     ...(felder.nachricht === undefined ? { nachricht: '' as const } : {}), ...(felder.eingeladenAls === undefined ? { eingeladenAls: '' as const } : {}), informiert: '' as const }
   const res = await col.updateOne(wieGelesen, { $set: felder, $unset: weg })
   return res.modifiedCount === 1 ? satzAusMitglied(doc) : null

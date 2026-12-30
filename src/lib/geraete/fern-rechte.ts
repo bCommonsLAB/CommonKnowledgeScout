@@ -17,6 +17,7 @@
  * mehr als die Person im Browser.
  */
 import 'server-only'
+import { istArchivGesperrt } from '@/lib/repositories/library-feldpflege'
 import { getActiveMemberRole } from '@/lib/repositories/library-members-repo'
 import { geteilterZugang } from '@/lib/repositories/library-geteilter-zugang'
 import { LibraryService } from '@/lib/services/library-service'
@@ -42,7 +43,8 @@ export async function libraryMitRecht(recht: FernRecht, userEmail: string, libra
   switch (recht) {
     case 'library-lesen':
     case 'library-eigenes':
-      return library
+      // Bruecke und Geraet lesen Archivinhalte; wer nur Felder pflegt, arbeitet in der Galerie.
+      return (await istArchivGesperrt(libraryId, userEmail)) ? null : library
     case 'library-mitgestalten':
       return (await darfMitgestalten(userEmail, libraryId)) ? library : null
     case 'person':

@@ -28,6 +28,11 @@ export interface EinladungsAngaben {
   nachricht?: string
   /** Name, den die einladende Person angegeben hat; gilt nur bis zur Annahme. */
   eingeladenAls?: string
+  /**
+   * Zusatz „Feldpflege“, nur bei Rolle `contributor` (ADR 0011, Nachtrag 30.12.2026).
+   * Gilt erst mit der Annahme; eine neue Einladung oder Rolle vergibt ihn neu.
+   */
+  feldpflege?: boolean
   informiert?: InformiertePerson[]
   einwaende?: Einwand[]
   /** Letzter Versand der Einladungs-Mail, damit Wiederholen keine Mailflut ausloest. */
@@ -40,6 +45,8 @@ export type KreisRolle = Extract<LibraryRole, 'owner' | 'co-creator' | 'moderato
 export interface EinladungsVorschau {
   /** Rollen, die diese Person vergeben darf. */
   rollen: EinladeRolle[]
+  /** Die Library hat pflegbare Felder, und diese Person darf Mitwirkende einladen. */
+  feldpflegeMoeglich: boolean
   informierte: Array<{ name: string | null; rolle: KreisRolle; begleitet: boolean }>
   /** Kennzeichen des gezeigten Kreises; aendert er sich, lehnt das Absenden ab. */
   stand: string
