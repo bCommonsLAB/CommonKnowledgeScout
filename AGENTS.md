@@ -289,6 +289,10 @@ Detail (warum, Symptome, Ausnahmen):
   ein; der Dialog zeigt VOR dem Absenden, wer informiert wird (gesammelt nach
   60 Minuten, eine Mail je Person); Einwand statt Zustimmung;
   „Wer ist dabei?“ nur mit Namen und nur fuer Personen mit Zugang
+  **Nachtrag 2026-12-30 (bindend)**: Zusatz `feldpflege` an Mitwirkenden (keine
+  neue Rolle): aendert nur freigegebene Felder ueber Auswahllisten, zuerst in
+  der Quelldatei; das Archiv bleibt fuer diese Personen zu. Co-Creators laden
+  auch Mitwirkende ein
 - Akzeptiert (2026-10-16, Welle F1 gebaut 18.10.): `docs/adr/0012-sterne-zahl-oeffentlich-namen-privat.md` —
   Fokus aus Sternen: Library-Schalter `publicPublishing.starCountsPublic`
   macht die ZAHL der Sterne anonym lesbar (nie die Namen), `sort=stars` und

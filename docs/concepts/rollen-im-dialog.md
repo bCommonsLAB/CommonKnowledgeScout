@@ -129,7 +129,8 @@ einer eigenen Domain (vorerst). Anleitung für Co-Creators:
 ### Wer andere dazuholt (26.12.2026)
 
 Wer mitredet, lädt selbst ein: Co-Creators und Gäste, nie mehr, als man selbst
-darf. Moderation, Mitwirkende und Prozessbegleitung ernennt der Owner. Der Kreis
+darf. Seit dem 30.12.2026 laden sie auch Mitwirkende ein. Moderation und
+Prozessbegleitung ernennt der Owner. Der Kreis
 (Owner, Co-Creators, Moderation) wird nach etwa einer Stunde gesammelt
 informiert, mit einer Mail je Person, und kann Einwände äußern; gewartet wird
 nicht. **Vor dem Absenden** steht im Dialog, wer davon erfährt. So
@@ -139,6 +140,19 @@ Person und den Owner und sperrt nichts.
 Oben in jeder Library steht „5 dabei“: Namen und Rollen für alle, die dabei
 sind, auch Gäste. Wer nur vorbeischaut, sieht weder Namen noch Anzahl. Anleitung:
 [So lade ich andere ein](../guides/andere-einladen.md).
+
+### Wer nur Angaben aktuell hält (30.12.2026)
+
+Manche helfen mit, ohne mitzureden: Sie halten zu einem Eintrag einzelne Angaben
+aktuell, etwa Status oder Standort. Dafür gibt es keine eigene Rolle, sondern den
+Zusatz **Feldpflege** an einer Mitgliedschaft als Mitwirkende. Die Person wählt aus
+Listen, die die Library vorgibt; wo es erlaubt ist, ergänzt sie einen neuen Wert.
+Das Archiv bleibt für sie zu. Die Änderung landet in der Quelldatei. Vergeben
+können den Zusatz Owner und Co-Creators beim Einladen, danach der Owner unter
+**Personen**. Bearbeitet wird direkt im Steckbrief
+(„Angaben bearbeiten“); den Knopf sehen nur Personen mit diesem Recht, und nur in
+Libraries mit freigegebenen Feldern. Bisher gibt es ihn nur in der Geräte-Ansicht
+(`refurbedDevice`).
 
 ## 5. Was das in der Anwendung heißt
 
