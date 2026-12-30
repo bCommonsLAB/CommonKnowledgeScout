@@ -3,6 +3,7 @@ import { normalizeChatConfig } from '@/lib/chat/config'
 import { Library } from '@/types/library'
 import { bufferLog } from '@/lib/external-jobs-log-buffer'
 import { BASE_FACET_DEFS, isBaseFacetField } from '@/lib/detail-view-types/base-fields'
+import type { PflegeArt } from './facet-pflege'
 import type { FacetWert } from './facet-werte'
 import type { IndexAuswahl } from '@/lib/repositories/index-filter'
 
@@ -34,6 +35,8 @@ export interface FacetDef {
   ingestKontext?: boolean
   /** Bedeutungs-Wörterbuch je Wert (nur string/string[]). Siehe facet-werte.ts. */
   werte?: FacetWert[]
+  /** Pflegbar über den Zusatz „Feldpflege“. Siehe facet-pflege.ts. */
+  pflege?: PflegeArt
 }
 
 export function parseFacetDefs(library: Library): FacetDef[] {
@@ -76,6 +79,7 @@ export function parseFacetDefs(library: Library): FacetDef[] {
       // hier nur durchreichen — nicht erneut raten oder filtern.
       ...(d.ingestKontext === true ? { ingestKontext: true } : {}),
       ...(Array.isArray(d.werte) && d.werte.length > 0 ? { werte: d.werte } : {}),
+      ...(d.pflege ? { pflege: d.pflege } : {}),
     })
   }
   

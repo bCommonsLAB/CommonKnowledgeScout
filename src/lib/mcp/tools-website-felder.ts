@@ -13,6 +13,7 @@
 
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { parseFacetDefs } from '@/lib/chat/dynamic-facets'
 import { createMarkdownWithFrontmatter } from '@/lib/markdown/compose'
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { patchChunkFelder, patchMetaDokumentFelder } from '@/lib/repositories/doc-meta-felder'
@@ -86,6 +87,7 @@ export function registerWebsiteFelderTool(server: McpServer): void {
             const provider = await requireProvider(userEmail, libraryId)
             const ort = indexOrtFuer(library)
             const sprache = zielsprache ?? 'de'
+            const facetten = parseFacetDefs(library).map((def) => def.metaKey)
             const twins = await getShadowTwinsBySourceIds({ libraryId, sourceIds })
 
             const zeilen: Zeile[] = []
@@ -118,7 +120,7 @@ export function registerWebsiteFelderTool(server: McpServer): void {
                   templateName: artefakt.templateName, markdown: createMarkdownWithFrontmatter(text.body, text.meta),
                 })
                 const vorher = (await getMetaByFileId(ort, sourceId))?.docMetaJson
-                const publiziert = await patchMetaDokumentFelder(ort, sourceId, geaendert)
+                const publiziert = await patchMetaDokumentFelder(ort, sourceId, geaendert, facetten)
                 const nachher = publiziert ? (await getMetaByFileId(ort, sourceId))?.docMetaJson : undefined
                 if (nachher) await meldeSeitenAenderung({ library, akteur: userEmail, name: doc.sourceName, vorher, nachher })
                 // Welle C: Index folgt dem Twin — die Chunks tragen die Facettenwerte als Kopie.

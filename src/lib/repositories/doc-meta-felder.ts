@@ -31,13 +31,15 @@ export async function patchMetaDokumentFelder(
   ort: IndexOrt,
   fileId: string,
   felder: Record<string, unknown>,
+  /** Facetten der Library: `buildMetaDocument` legt sie ebenfalls oben ab, dort filtert die Galerie. */
+  facetten: readonly string[] = [],
 ): Promise<boolean> {
   const keys = Object.keys(felder)
   if (keys.length === 0) return true
   const set: Record<string, unknown> = { upsertedAt: new Date().toISOString() }
   for (const key of keys) {
     set[`docMetaJson.${key}`] = felder[key]
-    if (TOP_LEVEL_SPIEGEL.has(key)) set[key] = felder[key]
+    if (TOP_LEVEL_SPIEGEL.has(key) || facetten.includes(key)) set[key] = felder[key]
   }
   return waehleIndex(ort, {
     mongodb: async (col) => {

@@ -222,6 +222,12 @@ export interface LibraryChatConfig {
        */
       ingestKontext?: boolean;
       /**
+       * Feldpflege: Personen mit diesem Zusatz ändern das Feld in der Galerie
+       * über eine Auswahlliste, je nach Wert mit eigenen neuen Einträgen.
+       * Quelle: `src/lib/chat/facet-pflege.ts`.
+       */
+      pflege?: 'auswahl' | 'auswahl-und-neu';
+      /**
        * Bedeutungs-Wörterbuch je Wert (nur Typ string/string[]): Label für
        * UI und Prompt, Bedeutung als Retriever-Kontext, Verbotsliste für
        * die Nachprüfung. Quelle: `src/lib/chat/facet-werte.ts`.

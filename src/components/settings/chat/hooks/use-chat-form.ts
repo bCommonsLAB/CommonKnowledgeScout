@@ -38,6 +38,7 @@ import {
 import { useTranslation } from '@ks/i18n/react'
 import type { Library } from '@/types/library'
 import { getDefaultFacets, getDefaultEmbeddings } from '@/lib/chat/config'
+import { facetPflegeSchema, pruefePflege } from '@/lib/chat/facet-pflege'
 import { facetWerteSchema, pruefeWerteZuTyp } from '@/lib/chat/facet-werte'
 import { localizedSchema } from '@/lib/chat/localized-schema'
 import { LOCALIZED_FIELDS } from '@ks/contracts'
@@ -139,7 +140,9 @@ export const chatFormSchema = z.object({
       ingestKontext: z.boolean().optional(),
       /** Bedeutungs-Wörterbuch je Wert — Schema geteilt mit dem Server (facet-werte.ts) */
       werte: facetWerteSchema.optional(),
-    }).superRefine(pruefeWerteZuTyp)).default(getDefaultFacets().slice(0, 6)),
+      /** Feldpflege über Auswahllisten — Schema geteilt mit dem Server (facet-pflege.ts) */
+      pflege: facetPflegeSchema.optional(),
+    }).superRefine(pruefeWerteZuTyp).superRefine(pruefePflege)).default(getDefaultFacets().slice(0, 6)),
     galleryCardDensity: z.preprocess(
       (val) => {
         if (val === '' || val === undefined || val === null) return 'comfortable'
