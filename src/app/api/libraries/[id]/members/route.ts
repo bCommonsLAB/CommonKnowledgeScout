@@ -155,6 +155,7 @@ export async function PUT(
       einladend: mailPersonAus(user, userEmail),
       eingeladen: { email: normalizeEmail(member.userEmail), name: member.eingeladenAls ?? null },
       rolle: member.role,
+      feldpflege: member.feldpflege,
       nachricht: member.nachricht,
     }, newToken);
 

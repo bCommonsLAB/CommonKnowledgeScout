@@ -15,6 +15,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, currentUser } from '@/lib/auth/server'
+import { archivSperreAntwort } from '@/lib/library-access/archiv-recht'
 import { LibraryService } from '@/lib/services/library-service'
 import { getShadowTwinConfig } from '@/lib/shadow-twin/shadow-twin-config'
 import { getShadowTwinsBySourceIds, readTranscriptRecord, type ShadowTwinDocument, type ShadowTwinArtifactRecord } from '@/lib/repositories/shadow-twin-repo'
@@ -167,6 +168,8 @@ export async function POST(
 
     const library = await LibraryService.getInstance().getLibrary(userEmail, libraryId)
     if (!library) return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 })
+    const gesperrt = await archivSperreAntwort(libraryId, userEmail)
+    if (gesperrt) return gesperrt
 
     const shadowTwinConfig = getShadowTwinConfig(library)
 

@@ -1,6 +1,6 @@
 # So lade ich andere ein
 
-Für alle, die in einer Library mitgestalten (Co-Creators und Owner). Stand 26.12.2026.
+Für alle, die in einer Library mitgestalten (Co-Creators und Owner). Stand 30.12.2026.
 
 ## 1. Sehen, wer dabei ist
 
@@ -16,6 +16,9 @@ Wähle, was sie dürfen:
 
 - **Gast:** lesen, Fragen stellen, kommentieren.
 - **Co-Creator:** voll mitarbeiten, auch Dateien anderer ändern und löschen.
+- **Mitwirkende:** eigene Beiträge einbringen. Mit dem Schalter **Feldpflege** ändert
+  die Person nur freigegebene Angaben an Einträgen, etwa den Status, und sieht das
+  Archiv nicht. Der Schalter erscheint, wenn die Library solche Felder hat.
 
 Schreib die Namen dazu und, wenn du magst, warum du einlädst. Beides lesen auch
 die anderen. Danach siehst du für jede Person, ob es geklappt hat.
@@ -44,4 +47,4 @@ nichts: Redet miteinander.
   angeschrieben. Nach einer Ablehnung geht es frühestens am nächsten Tag.
 - Bietet der Owner jemandem, der schon dabei ist, eine andere Rolle an, arbeitet
   die Person bis zur Annahme wie bisher weiter.
-- Moderation, Mitwirkende und Prozessbegleitung ernennt der Owner.
+- Moderation und Prozessbegleitung ernennt der Owner.

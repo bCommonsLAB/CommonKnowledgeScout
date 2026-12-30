@@ -37,6 +37,7 @@ import { getServerStorageFactory } from '@/lib/storage/storage-factory-server';
 import type { StorageProvider } from '@/lib/storage/types';
 import { LibraryService } from '@/lib/services/library-service';
 import { getSelfBaseUrl } from '../env'
+import { ArchivGesperrtFehler, istArchivGesperrt } from '@/lib/repositories/library-feldpflege';
 import { getMember } from '@/lib/repositories/library-members-repo';
 import { describeValidationFailure } from '@/lib/storage/library-identity';
 import { ensureOwnerFolderIdentity, validateFolderIdentity } from '@/lib/storage/folder-identity';
@@ -84,6 +85,8 @@ export async function getServerProvider(userEmail: string, libraryId: string): P
     if (!lib) {
       throw new Error('Keine Berechtigung fuer diese Library');
     }
+    // Zusatz „Feldpflege“: Diese Person aendert Felder in der Galerie, Dateien bleiben zu.
+    if (await istArchivGesperrt(libraryId, userEmail)) throw new ArchivGesperrtFehler();
   }
 
   // 3) Effektiven Pfad bestimmen + Identitaets-Marker handhaben.

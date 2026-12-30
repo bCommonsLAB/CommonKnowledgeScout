@@ -18,6 +18,7 @@ vi.mock('@/lib/repositories/aktions-protokoll-repo', () => ({
 vi.mock('@/lib/services/library-service', () => ({
   LibraryService: {
     getInstance: () => ({
+      isOwner: async () => false,
       getUserLibraries: async () => [],
       getLibraryById: async (id: string) => (id === 'buero' ? (await import('./geraet-aufbau')).STECKBRIEF : null),
       getLibrary: async (_email: string, id: string) => (id === 'buero' ? (await import('./geraet-aufbau')).STECKBRIEF : null),

@@ -11,7 +11,7 @@
 import { NextRequest } from 'next/server'
 import { ladeEin, pruefeEinladungsEingabe } from '@/lib/library-access/einladung/einladen'
 import { alsVorschau, informierterKreis } from '@/lib/library-access/einladung/kreis'
-import { verlangeEinladeRecht } from '@/lib/library-access/einladung/recht'
+import { kannFeldpflegeVergeben, verlangeEinladeRecht } from '@/lib/library-access/einladung/recht'
 import { mitAnmeldung } from '@/lib/library-access/einladung/route-hilfe'
 
 type Kontext = { params: Promise<{ id: string }> }
@@ -20,11 +20,11 @@ export async function GET(_request: NextRequest, { params }: Kontext) {
   const { id: libraryId } = await params
   return mitAnmeldung('Die Liste der Informierten laden', async (person) => {
     const recht = await verlangeEinladeRecht(libraryId, person.email)
-    return alsVorschau(await informierterKreis(libraryId, person.email), recht)
+    return alsVorschau(await informierterKreis(libraryId, person.email), recht, await kannFeldpflegeVergeben(libraryId, recht))
   })
 }
 
-/** Body: `{ personen: [{ email, name? }], rolle, stand, nachricht? }`; Ergebnis je Person. `stand` aus GET. 409 mit `vorschau`, wenn sich der Kreis geaendert hat. */
+/** Body: `{ personen: [{ email, name? }], rolle, stand, nachricht?, feldpflege? }`; Ergebnis je Person. `stand` aus GET. 409 mit `vorschau`, wenn sich der Kreis geaendert hat. */
 export async function POST(request: NextRequest, { params }: Kontext) {
   const { id: libraryId } = await params
   return mitAnmeldung('Das Einladen', async (einladend) => {

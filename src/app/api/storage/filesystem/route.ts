@@ -36,6 +36,7 @@ import * as pathLib from 'path';
 import mime from 'mime-types';
 import type { StorageError, StorageItem } from '@/lib/storage/types';
 import { Library as LibraryType } from '@/types/library';
+import { archivSperreAntwort } from '@/lib/library-access/archiv-recht';
 import { LibraryService } from '@/lib/services/library-service';
 import { sitzungsPerson } from '@/lib/auth/sitzungs-email';
 import { AuthLogger } from '@/lib/debug/logger';
@@ -90,6 +91,10 @@ async function getLibrary(libraryId: string, email: string): Promise<LibraryType
   // Prüft eigene Libraries UND Co-Creator-/Reader-Zugriff automatisch.
   const libraryService = LibraryService.getInstance();
   const lib = await libraryService.getLibrary(email, libraryId);
+  if (lib) {
+    const gesperrt = await archivSperreAntwort(libraryId, email);
+    if (gesperrt) return gesperrt;
+  }
   if (!lib || lib.type !== 'helfer') return lib ?? undefined;
   // Welle H3b „Dateien bei den Helfern“: Es gilt der Ordner DIESES Rechners,
   // nur nach bestandener Kennungspruefung. An der Web-Instanz, ohne Ordner

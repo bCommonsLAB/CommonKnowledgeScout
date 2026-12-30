@@ -28,6 +28,11 @@ describe('patchMetaDokumentFelder', () => {
   })
 })
 
+it('legt Facetten der Library auch oben ab, dort filtert die Galerie', async () => {
+  await patchMetaDokumentFelder(ORT, 'f1', { status: 'frei' }, ['status'])
+  expect(h.updateOne.mock.calls[0][1].$set).toMatchObject({ status: 'frei', 'docMetaJson.status': 'frei' })
+})
+
 describe('patchChunkFelder', () => {
   it('setzt die Felder an allen Chunks der Quelle und liefert die Anzahl', async () => {
     expect(await patchChunkFelder(ORT, 'f1', { lv_bewertung: 'beschlossen' })).toBe(7)

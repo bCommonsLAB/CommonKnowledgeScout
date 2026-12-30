@@ -28,7 +28,7 @@ vi.mock('@/lib/repositories/library-members-repo', () => ({
   getActiveMemberRole: async (libraryId: string, userEmail: string) => (rolle(userEmail, libraryId) === 'co-creator' ? 'co-creator' : null),
 }))
 vi.mock('@/lib/repositories/library-geteilter-zugang', () => ({
-  geteilterZugang: async () => ({ moeglich: () => true, begleitet: async () => false }),
+  geteilterZugang: async () => ({ moeglich: () => true, pflegtFelder: async () => false, begleitet: async () => false }),
 }))
 vi.mock('@/lib/repositories/library-prozessbegleitung', () => ({
   darfEinrichten: async (libraryId: string, userEmail: string) => rolle(userEmail, libraryId) === 'owner',

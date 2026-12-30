@@ -33,6 +33,11 @@ export interface GeteilterZugang {
    * = darf EINRICHTEN (Vorhaben 5, BR6). Wirft, wenn `moeglich` nein sagt.
    */
   begleitet(libraryId: string, normalizedEmail: string): Promise<boolean>
+  /**
+   * Aktive Mitgliedschaft mit Rolle `contributor` UND Zusatz `feldpflege`
+   * (ADR 0011, Nachtrag 30.12.2026). Wirft, wenn `moeglich` nein sagt.
+   */
+  pflegtFelder(libraryId: string, normalizedEmail: string): Promise<boolean>
 }
 
 /** Alte Eintraege ohne status-Feld gelten als aktiv (Abwaertskompatibilitaet). */
@@ -42,8 +47,8 @@ const AKTIV = { $or: [{ status: 'active' }, { status: { $exists: false } }] }
 async function aktivesMitglied(
   libraryId: string,
   normalizedEmail: string,
-  rolle?: 'co-creator',
-  zusatz?: 'prozessbegleitung',
+  rolle?: 'co-creator' | 'contributor',
+  zusatz?: 'prozessbegleitung' | 'feldpflege',
 ): Promise<boolean> {
   const membersCol = await getCollection('library_members')
   const filter = { libraryId, ...AKTIV, ...(rolle ? { role: rolle } : {}), ...(zusatz ? { [zusatz]: true } : {}) }
@@ -63,6 +68,7 @@ const mongoGeteilterZugang = (): GeteilterZugang => ({
   },
   istCoCreator: (libraryId, normalizedEmail) => aktivesMitglied(libraryId, normalizedEmail, 'co-creator'),
   begleitet: (libraryId, normalizedEmail) => aktivesMitglied(libraryId, normalizedEmail, 'co-creator', 'prozessbegleitung'),
+  pflegtFelder: (libraryId, normalizedEmail) => aktivesMitglied(libraryId, normalizedEmail, 'contributor', 'feldpflege'),
 })
 
 /** SQL kennt keine Mitglieder und Zugriffsanfragen (§11.2): kein geteilter Zugang. */
@@ -73,7 +79,7 @@ const ohneGeteiltenZugang = (): GeteilterZugang => {
         'library_members und library_access_requests haben keine SQL-Umsetzung (Plan library-lebenszyklus §11.2).',
     )
   }
-  return { moeglich: () => false, hatZugang: nichtMoeglich, istCoCreator: nichtMoeglich, begleitet: nichtMoeglich }
+  return { moeglich: () => false, hatZugang: nichtMoeglich, istCoCreator: nichtMoeglich, begleitet: nichtMoeglich, pflegtFelder: nichtMoeglich }
 }
 
 /**
@@ -88,12 +94,15 @@ const ohneGeteiltenZugang = (): GeteilterZugang => {
  * `library-einrichten`, die Web-Instanz prueft es also nicht. Darum sagt das
  * Geraet hier ausdruecklich nein — an einer verbundenen Library richtet nur
  * ein, wem sie gehoert (Owner-Pruefpunkt im PR von BR6).
+ *
+ * Feldpflege ebenso: Das Geraet kennt den Zusatz nicht und sagt nein.
  */
 const zugangUeberWebInstanz = (): GeteilterZugang => ({
   moeglich: () => true,
   hatZugang: async () => true,
   istCoCreator: async () => true,
   begleitet: async () => false,
+  pflegtFelder: async () => false,
 })
 
 /** Umsetzung nach `KS_DB_MODE`; fuer eine verbundene Library die Pruefung der Web-Instanz. */

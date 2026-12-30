@@ -172,3 +172,26 @@ Owner-Entscheid; ersetzt „Einladen bleibt bei Owner und Moderation“ (Nachtra
   Ohne sie wäre oft nicht zu erkennen, um wen es geht.
 
 Code: `src/lib/library-access/einladung/**`, `src/lib/library-access/dabei.ts`.
+
+## Nachtrag 30.12.2026: Felder pflegen ohne Archivzugang
+
+Owner-Entscheid; ändert die Tabelle vom 26.12.2026 in einem Punkt: Auch
+Co-Creators laden **Mitwirkende** ein. Moderation ernennt weiter nur der Owner.
+
+- **Keine neue Rolle:** `feldpflege` ist ein Zusatz an einer aktiven Mitgliedschaft
+  als Mitwirkende, wie die Prozessbegleitung an einem Co-Creator. Mitgeben können
+  ihn Owner und Co-Creators beim Einladen; an bestehenden Mitgliedschaften setzt
+  und entfernt ihn der Owner. Ein Rollenwechsel nimmt ihn weg.
+- **Was er erlaubt:** an veröffentlichten Einträgen genau die Felder ändern, die die
+  Library freigibt (Facette mit `pflege: auswahl` oder `auswahl-und-neu`), immer
+  über eine Auswahlliste. Owner und Co-Creators dürfen das ohne Zusatz.
+- **Die Datei bleibt die Wahrheit** (ADR 0015): Geschrieben wird zuerst das
+  Frontmatter der Quelldatei, mit Versionsschutz, dann Twin, dann Galerie. Scheitert
+  ein späterer Schritt, sagt es die Antwort; erneutes Speichern holt ihn nach.
+- **Geliehener Speicherzugang:** Der Server schreibt mit dem Zugang des Owners. Das
+  Aktions-Protokoll nennt die Person.
+- **Archiv zu:** Wer den Zusatz hat, liest keine Archivdateien, auch nicht über Brücke
+  und Gerät (`istArchivGesperrt`). Mitwirkende ohne Zusatz lesen wie bisher.
+
+Code: `src/lib/feldpflege/**`, `src/lib/repositories/library-feldpflege.ts`,
+`src/lib/library-access/archiv-recht.ts`, `src/lib/chat/facet-pflege.ts`.

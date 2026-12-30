@@ -81,7 +81,7 @@ async function sende(m: Sammelmeldung<Eintrag>, jetzt: Date): Promise<SammelErge
     const ok = (await mailSchonGesendet(INFO_MAIL, 'mailSchluessel', mailSchluessel)) || (await sendeSammelInfo({
       an: email, istOwner: email === owner, libraryId: m.libraryId, libraryName, mailSchluessel,
       einladungen: zeilenFuer(email).map((satz) => ({
-        id: satz.id, rolle: satz.rolle, nachricht: satz.nachricht,
+        id: satz.id, rolle: satz.rolle, feldpflege: satz.feldpflege, nachricht: satz.nachricht,
         einladend: { email: satz.eingeladenVon, name: namen.get(satz.eingeladenVon) ?? null },
         eingeladen: { email: satz.email, name: namen.get(satz.email) ?? satz.eingeladenAls ?? null },
       })),

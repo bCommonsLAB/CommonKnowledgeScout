@@ -24,6 +24,8 @@ import { getRequiredFields, getOptionalFields, isValidDetailViewType } from '@/l
 import { isBaseFacetField, BASE_FACET_DEFS } from '@/lib/detail-view-types/base-fields'
 import { localizedSchema } from '@/lib/chat/localized-schema'
 import { LOCALIZED_FIELDS, type LocalizedField, type LocalizedTexts } from '@ks/contracts'
+import { facetPflegeSchema, type PflegeArt } from '@/lib/chat/facet-pflege'
+import { FacetPflegeWahl } from './facet-pflege-wahl'
 import { facetWerteSchema, WERTE_FAEHIGE_TYPEN, type FacetWert } from '@/lib/chat/facet-werte'
 import { FacetWerteDialog } from '@/components/settings/FacetWerteDialog'
 import { SORTIER_WAHLEN, ausSortierWahl, sortierWahlWert } from '@/lib/chat/facet-sortierung'
@@ -211,6 +213,8 @@ export interface FacetDefUi {
   ingestKontext?: boolean
   /** Bedeutungs-Wörterbuch je Wert (nur string/string[]) */
   werte?: FacetWert[]
+  /** Wer den Zusatz „Feldpflege“ hat, ändert dieses Feld in der Galerie (facet-pflege.ts) */
+  pflege?: PflegeArt
   /** Fassungen der Bezeichnung je Oberflächensprache (ADR 0014); der Editor reicht sie durch */
   localized?: LocalizedTexts<LocalizedField<'facet'>>
 }
@@ -346,6 +350,7 @@ export function FacetDefsEditor({ value, onChange, detailViewType }: FacetDefsEd
           ingestKontext: obj.ingestKontext === true ? true : undefined,
           // Wörterbuch strikt prüfen: ungültige Einträge brechen den Import mit Meldung ab.
           werte: Array.isArray(obj.werte) ? facetWerteSchema.parse(obj.werte) : undefined,
+          pflege: facetPflegeSchema.optional().parse(obj.pflege),
           // ADR 0014: Fassungen der Bezeichnung, strikt geprüft wie das Wörterbuch
           localized: localizedSchema(LOCALIZED_FIELDS.facet).parse(obj.localized),
         }
@@ -421,6 +426,7 @@ export function FacetDefsEditor({ value, onChange, detailViewType }: FacetDefsEd
               <th className="px-1 py-2 w-[10%]" title="Spalte in der Tabellenansicht anzeigen">In Tabelle</th>
               <th className="px-1 py-2 w-[10%]" title="Als Klartext in Chunk-Vorspann und Dokument-Embedding (wirkt beim Ingest)">Kontext</th>
               <th className="px-1 py-2 w-[90px]" title="Bedeutungs-Wörterbuch je Wert (nur string/string[])">Werte</th>
+              <th className="px-1 py-2 w-[130px]" title="Mitwirkende mit dem Zusatz „Feldpflege“ ändern dieses Feld über eine Auswahlliste">Pflege</th>
               <th className="px-1 py-2 w-[100px]">Aktionen</th>
             </tr>
           </thead>
@@ -537,6 +543,9 @@ export function FacetDefsEditor({ value, onChange, detailViewType }: FacetDefsEd
                   >
                     {d.werte && d.werte.length > 0 ? `${d.werte.length} Werte` : 'Werte…'}
                   </Button>
+                </td>
+                <td className="px-1 py-2 align-middle">
+                  <FacetPflegeWahl facet={d} onChange={(pflege) => update(i, { pflege })} />
                 </td>
                 <td className="px-0 py-2 align-middle">
                   <div className="flex items-center gap-0">

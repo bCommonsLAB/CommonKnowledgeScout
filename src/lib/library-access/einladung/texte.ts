@@ -15,4 +15,5 @@ const DARF: Readonly<Record<EinladeRolle, string>> = {
 }
 
 export const rolleAls = (rolle: EinladeRolle): string => ALS[rolle]
-export const rolleDarf = (rolle: EinladeRolle): string => DARF[rolle]
+const FELDPFLEGE = 'Dazu pflegen sie freigegebene Felder in der Galerie. Das Archiv bleibt für sie zu.'
+export const rolleDarf = (rolle: EinladeRolle, feldpflege = false): string => (feldpflege ? `${DARF[rolle]} ${FELDPFLEGE}` : DARF[rolle])

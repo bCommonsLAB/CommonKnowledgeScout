@@ -209,11 +209,28 @@
     "shareFacebook": "Compartir en Facebook",
     "copyLink": "Copiar enlace",
     "linkCopied": "¡Enlace copiado!",
+    "feldpflege": {
+      "titel": "Editar los datos",
+      "bearbeiten": "Editar los datos",
+      "laedt": "Cargando los datos …",
+      "offen": "– aún por definir –",
+      "anderer": "Otro valor …",
+      "neuerWert": "Nuevo valor para {feld}",
+      "nurDatei": "Este campo solo se puede cambiar en el archivo.",
+      "speichern": "Guardar",
+      "speichert": "Guardando …",
+      "gespeichert": "Guardado",
+      "abbrechen": "Cancelar",
+      "neuLaden": "Recargar",
+      "netzfehler": "Sin conexión con el servidor. Inténtalo de nuevo."
+    },
     "refurbedDevice": {
       "suitabilityHeading": "¿Para qué sirve este ordenador?",
       "specsHeading": "De un vistazo",
       "galleryHeading": "Más imágenes",
       "specs": {
+        "status": "Estado",
+        "standort": "Ubicación",
         "modell": "Modelo",
         "prozessor": "Procesador",
         "arbeitsspeicher": "Memoria",
@@ -1358,6 +1375,8 @@
     }
   },
   "einladung": {
+    "feldpflege": "Mantiene campos en la galería",
+    "feldpflegeText": "Puede cambiar los campos autorizados mediante listas. El archivo permanece cerrado para esta persona.",
     "knopf": "Invitar",
     "titel": "Invitar",
     "einleitung": "Las invitaciones salen enseguida por correo. El rol y el mensaje valen para todas las personas.",

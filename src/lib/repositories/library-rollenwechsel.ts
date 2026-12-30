@@ -52,7 +52,7 @@ export async function nimmRolleAn(m: LibraryMember): Promise<boolean> {
   // Der Token wandert mit: Wer den Link noch einmal oeffnet, ist schon dabei und bekommt keinen Fehler.
   const felder = { role: rolle, status: 'active' as const, acceptedAt: new Date(), einladungId: id, addedBy: von, addedAt: am, inviteToken, ...angaben }
   // Was zur alten Einladung gehoerte, gilt nicht weiter; auch der Zusatz Prozessbegleitung (BR6) nicht.
-  const alt = (['nachricht', 'eingeladenAls', 'informiert', 'einwaende'] as const).filter((feld) => angaben[feld] === undefined)
+  const alt = (['feldpflege', 'nachricht', 'eingeladenAls', 'informiert', 'einwaende'] as const).filter((feld) => angaben[feld] === undefined)
   const weg = Object.fromEntries(['rollenwechsel', 'prozessbegleitung', ...alt].map((feld) => [feld, '' as const]))
   const res = await (await getMembersCollection()).updateOne(genauDieses(m, w), { $set: felder, $unset: weg })
   return res.modifiedCount === 1

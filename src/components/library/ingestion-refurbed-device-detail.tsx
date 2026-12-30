@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { RefurbedDeviceDetail, type RefurbedDeviceDetailData } from "./refurbed-device-detail";
+import { FeldpflegeBereich } from "./feldpflege/feldpflege-bereich";
 import { useTranslation } from "@ks/i18n/react";
 import { mapToRefurbedDeviceDetail } from "@/lib/mappers/doc-meta-mappers";
 import { localizeDocMetaJson } from "@ks/module-explorer";
@@ -67,7 +68,13 @@ export function IngestionRefurbedDeviceDetail({
   }
   if (!data) return null;
 
-  return <RefurbedDeviceDetail data={data} showBackLink={false} />;
+  return (
+    <RefurbedDeviceDetail
+      data={data}
+      showBackLink={false}
+      aktionen={<FeldpflegeBereich libraryId={libraryId} fileId={fileId} onGespeichert={() => void load()} />}
+    />
+  );
 }
 
 export default IngestionRefurbedDeviceDetail;

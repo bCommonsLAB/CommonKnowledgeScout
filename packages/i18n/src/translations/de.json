@@ -236,11 +236,28 @@
     "shareFacebook": "Auf Facebook teilen",
     "copyLink": "Link kopieren",
     "linkCopied": "Link kopiert!",
+    "feldpflege": {
+      "titel": "Angaben bearbeiten",
+      "bearbeiten": "Angaben bearbeiten",
+      "laedt": "Angaben werden geladen …",
+      "offen": "– noch offen –",
+      "anderer": "Anderer Wert …",
+      "neuerWert": "Neuer Wert für {feld}",
+      "nurDatei": "Dieses Feld lässt sich nur in der Datei ändern.",
+      "speichern": "Speichern",
+      "speichert": "Wird gespeichert …",
+      "gespeichert": "Gespeichert",
+      "abbrechen": "Abbrechen",
+      "neuLaden": "Neu laden",
+      "netzfehler": "Keine Verbindung zum Server. Bitte noch einmal versuchen."
+    },
     "refurbedDevice": {
       "suitabilityHeading": "Wofür ist dieser Rechner gut?",
       "specsHeading": "Auf einen Blick",
       "galleryHeading": "Weitere Bilder",
       "specs": {
+        "status": "Status",
+        "standort": "Standort",
         "modell": "Modell",
         "prozessor": "Prozessor",
         "arbeitsspeicher": "Arbeitsspeicher",
@@ -1405,6 +1422,8 @@
     }
   },
   "einladung": {
+    "feldpflege": "Pflegt Felder in der Galerie",
+    "feldpflegeText": "Darf freigegebene Felder über Auswahllisten ändern. Das Archiv bleibt für diese Person zu.",
     "knopf": "Einladen",
     "titel": "Einladen",
     "einleitung": "Die Einladungen gehen sofort per E-Mail hinaus. Rolle und Nachricht gelten für alle.",

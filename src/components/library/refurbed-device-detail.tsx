@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Cpu, MemoryStick, HardDrive, MonitorSmartphone, Weight, Tag, Laptop, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Cpu, MemoryStick, HardDrive, MonitorSmartphone, Weight, Tag, Laptop, CircleCheck, MapPin, Image as ImageIcon } from "lucide-react";
 import { Badge } from '@ks/ui'
 import { AIGeneratedNotice } from "@/components/shared/ai-generated-notice";
 import { useTranslation } from "@ks/i18n/react";
@@ -32,6 +32,11 @@ export interface RefurbedDeviceDetailData {
   /** "notebook" | "desktop-pc" | "mini-pc" | "all-in-one" */
   geraetetyp?: string;
 
+  // Verfuegbarkeit (pflegbar in der Galerie)
+  /** z.B. "verfügbar", "verliehen" */
+  status?: string;
+  standort?: string;
+
   // Hardware (laienverstaendlich)
   prozessor?: string;
   arbeitsspeicher?: string;
@@ -58,6 +63,8 @@ interface RefurbedDeviceDetailProps {
   data: RefurbedDeviceDetailData;
   backHref?: string;
   showBackLink?: boolean;
+  /** Bereich unter dem Kopf, z.B. zum Bearbeiten der Angaben. */
+  aktionen?: React.ReactNode;
 }
 
 /**
@@ -80,6 +87,7 @@ export function RefurbedDeviceDetail({
   data,
   backHref = "/library",
   showBackLink = false,
+  aktionen,
 }: RefurbedDeviceDetailProps) {
   const { t } = useTranslation();
   const title = data.title || "—";
@@ -94,6 +102,8 @@ export function RefurbedDeviceDetail({
   // Spec-Items fuer "Auf einen Blick"-Tabelle
   // Pro Zeile: Icon, Label-i18n-Key, Wert. Eintraege ohne Wert werden weggelassen (kein "-").
   const specItems: Array<{ icon: React.ReactNode; label: string; value: string }> = [];
+  if (data.status) specItems.push({ icon: <CircleCheck className="w-4 h-4" />, label: t('gallery.refurbedDevice.specs.status'), value: data.status });
+  if (data.standort) specItems.push({ icon: <MapPin className="w-4 h-4" />, label: t('gallery.refurbedDevice.specs.standort'), value: data.standort });
   if (data.modell) specItems.push({ icon: <Laptop className="w-4 h-4" />, label: t('gallery.refurbedDevice.specs.modell'), value: data.modell });
   if (data.prozessor) specItems.push({ icon: <Cpu className="w-4 h-4" />, label: t('gallery.refurbedDevice.specs.prozessor'), value: data.prozessor });
   if (data.arbeitsspeicher) specItems.push({ icon: <MemoryStick className="w-4 h-4" />, label: t('gallery.refurbedDevice.specs.arbeitsspeicher'), value: data.arbeitsspeicher });
@@ -146,6 +156,8 @@ export function RefurbedDeviceDetail({
           </div>
         )}
       </div>
+
+      {aktionen}
 
       {/* Zusammenfassung */}
       {data.summary && (

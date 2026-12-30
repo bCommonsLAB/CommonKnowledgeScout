@@ -16,7 +16,7 @@ import { EinladenDialog } from '@/components/einladung/einladen-dialog'
 const antwort = (status: number, body: object) => ({ ok: status < 400, status, json: async () => body })
 const netz = vi.fn()
 const person = (name: string | null, rolle = 'co-creator') => ({ name, rolle, begleitet: false })
-const vorschau = (informierte: object[], stand = 's1') => ({ rollen: ['co-creator', 'reader'], informierte, stand })
+const vorschau = (informierte: object[], stand = 's1') => ({ rollen: ['co-creator', 'reader'], feldpflegeMoeglich: false, informierte, stand })
 const senden = () => screen.getByRole('button', { name: /Einladung senden|Personen einladen/ }) as HTMLButtonElement
 const koerper = (nr: number) => JSON.parse(netz.mock.calls[nr][1].body as string)
 

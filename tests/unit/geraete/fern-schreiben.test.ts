@@ -37,6 +37,7 @@ vi.mock('@/lib/services/library-service', () => {
 })
 vi.mock('@/lib/repositories/library-members-repo', () => ({
   getActiveMemberRole: async (libraryId: string, email: string) => h.rollen.get(`${libraryId}|${email}`) ?? null,
+  isLibraryOwner: async (libraryId: string, email: string) => (h.eigene.get(email) ?? []).some((l) => l.id === libraryId),
 }))
 vi.mock('@/lib/repositories/source-user-states-repo', async (orig) => ({
   ...(await orig<object>()),

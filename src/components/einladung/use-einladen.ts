@@ -15,6 +15,8 @@ export interface EinladungsFormular {
   personen: PersonZeile[]
   rolle: EinladeRolle
   nachricht: string
+  /** Zusatz nur für Mitwirkende; bei anderen Rollen geht er nicht mit. */
+  feldpflege: boolean
 }
 
 /** Leere Zeilen zaehlen nicht; eine Zeile nur mit Namen schon, damit sie nicht still verschwindet. */
@@ -54,6 +56,7 @@ export function useEinladen(libraryId: string, offen: boolean) {
     try {
       return await rufe<EinladenAntwort>(einladungsPfad(libraryId), 'POST', {
         personen: ausgefuellt(formular.personen).map((p) => ({ email: p.email.trim(), ...(p.name.trim() ? { name: p.name.trim() } : {}) })),
+        ...(formular.rolle === 'contributor' && formular.feldpflege ? { feldpflege: true } : {}),
         rolle: formular.rolle, stand: vorschau.stand, nachricht: formular.nachricht.trim() || undefined,
       })
     } catch (error) {

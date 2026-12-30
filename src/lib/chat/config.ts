@@ -27,6 +27,7 @@
 import * as z from 'zod'
 import { LibraryChatConfig } from '@/types/library'
 import { BASE_FACET_DEFS } from '@/lib/detail-view-types/base-fields'
+import { facetPflegeSchema, pruefePflege } from '@/lib/chat/facet-pflege'
 import { detailViewTypeSchema } from '@/lib/detail-view-types/registry'
 import { facetWerteSchema, pruefeWerteZuTyp } from './facet-werte'
 import { localizedSchema } from './localized-schema'
@@ -184,7 +185,9 @@ const chatConfigObjectSchema = z.object({
       // bei parseFacetDefs an.
       ingestKontext: z.boolean().optional(),
       werte: facetWerteSchema.optional(),
-    }).superRefine(pruefeWerteZuTyp)).default(getDefaultFacets())
+      // Feldpflege: wer den Zusatz hat, ändert dieses Feld über eine Auswahlliste (facet-pflege.ts).
+      pflege: facetPflegeSchema.optional(),
+    }).superRefine(pruefeWerteZuTyp).superRefine(pruefePflege)).default(getDefaultFacets())
   }).default({
     detailViewType: 'book',
     facets: getDefaultFacets()

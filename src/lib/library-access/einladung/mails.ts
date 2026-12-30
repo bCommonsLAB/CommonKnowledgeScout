@@ -19,6 +19,7 @@ export interface EinladungsMail {
   einladend: MailPerson
   eingeladen: MailPerson
   rolle: EinladeRolle
+  feldpflege?: boolean
   nachricht?: string
 }
 
@@ -40,7 +41,7 @@ export function sendeEinladung(e: EinladungsMail, inviteToken: string): Promise<
     betreff: `Einladung zu „${e.libraryName}“`,
     absaetze: [
       `${von} lädt Sie ${rolleAls(e.rolle)} zu „${e.libraryName}“ ein.`,
-      rolleDarf(e.rolle),
+      rolleDarf(e.rolle, e.feldpflege),
       ...zitat(von, e.nachricht),
       'Wenn Sie nicht mitmachen möchten, müssen Sie nichts tun.',
     ],
@@ -54,6 +55,7 @@ export interface InfoZeile {
   einladend: MailPerson
   eingeladen: MailPerson
   rolle: EinladeRolle
+  feldpflege?: boolean
   nachricht?: string
 }
 
@@ -81,7 +83,7 @@ export function sendeSammelInfo(e: {
         `${nenne(z.einladend, e.istOwner)} hat ${nenneEingeladen(z.eingeladen)} ${rolleAls(z.rolle)}${eine ? ` zu „${e.libraryName}“` : ''} eingeladen.`,
         ...zitat(nenne(z.einladend, false), z.nachricht),
       ].join('\n')),
-      ...[...new Set(e.einladungen.map((z) => rolleDarf(z.rolle)))],
+      ...[...new Set(e.einladungen.map((z) => rolleDarf(z.rolle, z.feldpflege)))],
       'Sie müssen nichts tun. Auf Zustimmung wird nicht gewartet, die Einladungen sind schon verschickt. Haben Sie Bedenken, sagen Sie es: Ihr Einwand geht an die einladende Person und den Owner.',
     ],
     links: e.einladungen.map((z) => ({

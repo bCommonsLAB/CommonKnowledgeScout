@@ -14,6 +14,7 @@ import { FileLogger } from '@/lib/debug/logger';
 import { getServerProvider } from '@/lib/storage/server-provider';
 import { resolveArtifact } from '@/lib/shadow-twin/artifact-resolver';
 import { runLibrarySync } from '@/lib/shadow-twin/sync-engine/run-library-sync';
+import { archivSperreAntwort } from '@/lib/library-access/archiv-recht'
 import { LibraryService } from '@/lib/services/library-service';
 import { ShadowTwinService } from '@/lib/shadow-twin/store/shadow-twin-service';
 import { isMongoShadowTwinId } from '@/lib/shadow-twin/mongo-shadow-twin-id';
@@ -105,6 +106,8 @@ export async function GET(
     if (!library) {
       return NextResponse.json({ error: 'Bibliothek nicht gefunden' }, { status: 404 });
     }
+    const gesperrt = await archivSperreAntwort(libraryId, userEmail)
+    if (gesperrt) return gesperrt
 
     // Verwende ShadowTwinService für zentrale Artefakt-Auflösung
     // WICHTIG: ShadowTwinService.create() erstellt den Provider nur bei Bedarf

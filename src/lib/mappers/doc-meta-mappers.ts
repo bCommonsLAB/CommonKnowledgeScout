@@ -486,6 +486,10 @@ export function mapToRefurbedDeviceDetail(input: unknown): RefurbedDeviceDetailD
     modell: toStr(docMetaJson.modell),
     geraetetyp: toStr(docMetaJson.geraetetyp),
 
+    // Verfuegbarkeit
+    status: toStr(docMetaJson.status),
+    standort: toStr(docMetaJson.standort),
+
     // Hardware (alle laienverstaendlich als String, nicht numerisch)
     prozessor: toStr(docMetaJson.prozessor),
     arbeitsspeicher: toStr(docMetaJson.arbeitsspeicher),
