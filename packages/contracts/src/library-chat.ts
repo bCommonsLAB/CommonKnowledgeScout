@@ -180,6 +180,11 @@ export interface LibraryChatConfig {
      */
     showSdgProfile?: boolean;
     /**
+     * Detailansicht: Fragefeld am unteren Rand und Knopf „Im Story-Modus ansehen“.
+     * `false` blendet beides dort aus; der Story-Modus der Galerie bleibt. Ohne Feld: sichtbar.
+     */
+    showDetailQuestions?: boolean;
+    /**
      * Raster der Karten in der Grid-Ansicht: kompakt (mehr Spalten) vs. komfortabel (weniger, größere Kacheln).
      * Default in der App: comfortable, wenn nicht gesetzt.
      */

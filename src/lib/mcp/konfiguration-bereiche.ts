@@ -41,6 +41,8 @@ export const GALERIE_SETZBAR: ReadonlySet<string> = new Set([
   'detailViewType', 'showSdgProfile', 'galleryCardDensity', 'groupByField', 'defaultSortField', 'defaultSortDirection',
   // Plan galerie-buergeransicht, G3: Profil beim Oeffnen und Start ohne Adress-Parameter
   'standardProfil', 'startAnsicht',
+  // Fragefeld und Story-Knopf in der Detailansicht (false = ausgeblendet)
+  'showDetailQuestions',
 ])
 
 export interface KonfigurationEingabe {

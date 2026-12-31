@@ -748,6 +748,8 @@
       "galerieStartDescription": "Ce que la galerie affiche sans paramètres d'adresse. En focus : classement des étoiles (nécessite le nombre d'étoiles public, sinon les invités voient une liste vide). Tous : liste non filtrée.",
       "galerieStartFokus": "En focus (classement des étoiles)",
       "galerieStartAlle": "Toutes les entrées",
+      "detailFragen": "Questions sur la page de détail",
+      "detailFragenDescription": "Affiche le champ de question et le bouton du mode Story sur l'entrée ouverte. À désactiver si les entrées sont trop courtes pour être interrogées. Le mode Story de la galerie reste.",
       "galleryCardDensityComfortable": "Confortable (moins de colonnes, plus d'espacement)",
       "galleryCardDensityCompact": "Compacte (grille plus dense)",
       "galleryGroupBy": "Galerie : Regroupement",

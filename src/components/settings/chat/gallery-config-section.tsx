@@ -25,6 +25,7 @@ import { useTranslation } from '@ks/i18n/react'
 import type { UseFormReturn } from "react-hook-form"
 import type { chatFormSchema } from "./hooks/use-chat-form"
 import type { z } from "zod"
+import { DetailFragenField } from './detail-fragen-field'
 import { GalerieProfilFields } from './galerie-profil-fields'
 
 interface GalleryConfigSectionProps {
@@ -50,6 +51,7 @@ export function GalleryConfigSection({ form }: GalleryConfigSectionProps) {
       </div>
 
       <GalerieProfilFields form={form} />
+      <DetailFragenField form={form} />
 
       <FormField
         control={form.control}

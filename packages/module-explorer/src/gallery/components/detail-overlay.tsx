@@ -44,7 +44,10 @@ export function DetailOverlay(props: DetailOverlayProps) {
   // Wohnt unter der Story-/Galerie-Config (config.chat.gallery.showSdgProfile),
   // nicht in der Library-Storage-Config.
   const libraries = useLibraries()
-  const sdgEnabled = libraries.find((l) => l.id === libraryId)?.config?.chat?.gallery?.showSdgProfile === true
+  const galerieConfig = libraries.find((l) => l.id === libraryId)?.config?.chat?.gallery
+  const sdgEnabled = galerieConfig?.showSdgProfile === true
+  // Fragefeld und Story-Knopf gehoeren zusammen; hier entschieden, damit es fuer jeden Montageort gilt.
+  const fragenSichtbar = galerieConfig?.showDetailQuestions !== false
 
   const bewertung = useBewertung(props)
   const { docMeta, isDocMetaReady, sessionUrl, sdgDocMeta } = useDocMeta({ open, libraryId, fileId, viewType, locale, fallbackLocale, instanz })
@@ -96,7 +99,7 @@ export function DetailOverlay(props: DetailOverlayProps) {
           fileId={fileId}
           viewType={viewType}
           doc={props.doc}
-          storyModusVerfuegbar={props.storyModusVerfuegbar}
+          storyModusVerfuegbar={fragenSichtbar && props.storyModusVerfuegbar}
           currentMode={props.currentMode}
           isSwitchingRef={props.isSwitchingRef}
           siblingDocs={props.siblingDocs}
@@ -138,7 +141,7 @@ export function DetailOverlay(props: DetailOverlayProps) {
             ratingActive={bewertung.ratingActive}
           />
         </ScrollArea>
-        {props.fusszone}
+        {fragenSichtbar ? props.fusszone : null}
       </div>
     </div>
   )

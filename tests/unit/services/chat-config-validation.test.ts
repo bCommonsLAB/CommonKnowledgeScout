@@ -47,6 +47,15 @@ describe('validiereChatKonfiguration', () => {
   })
 })
 
+describe('validiereChatKonfiguration / Fragen in der Detailansicht', () => {
+  const pruefe = (wert: unknown) => validiereChatKonfiguration({ gallery: { detailViewType: 'book', facets: [], showDetailQuestions: wert } })
+  it('reicht false durch und weist anderes ab', () => {
+    const r = pruefe(false)
+    expect(r.ok && r.config.gallery).toMatchObject({ showDetailQuestions: false })
+    expect(pruefe('nein').ok).toBe(false)
+  })
+})
+
 describe('validiereChatKonfiguration / Galerie-Profil (Plan galerie-buergeransicht, G3)', () => {
   it('nimmt standardProfil und startAnsicht an und reicht sie durch', () => {
     const r = validiereChatKonfiguration({ gallery: { detailViewType: 'book', facets: [], standardProfil: 'gefuehrt', startAnsicht: 'fokus' } })

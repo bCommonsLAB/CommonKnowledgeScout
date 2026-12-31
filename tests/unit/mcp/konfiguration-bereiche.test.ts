@@ -78,4 +78,10 @@ describe('Bereich galerie / Galerie-Profil (G3)', () => {
     expect(chatSicht(chat, 'galerie')).toMatchObject({ standardProfil: 'gefuehrt', startAnsicht: 'fokus' })
     expect(chatSicht(ALT, 'galerie')).toMatchObject({ standardProfil: null, startAnsicht: null })
   })
+
+  it('setzt showDetailQuestions als Teil-Update', () => {
+    const { chat, geaendert } = wendeKonfigurationAn(ALT, { galerie: { showDetailQuestions: false } })
+    expect(geaendert).toEqual(['galerie.showDetailQuestions'])
+    expect(chatSicht(chat, 'galerie')).toMatchObject({ showDetailQuestions: false })
+  })
 })

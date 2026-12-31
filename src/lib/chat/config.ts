@@ -161,6 +161,8 @@ const chatConfigObjectSchema = z.object({
     // gilt experte bzw. alle; falsche Werte weist das Schema ab, nie still.
     standardProfil: z.enum(['gefuehrt', 'experte']).optional(),
     startAnsicht: z.enum(['fokus', 'alle']).optional(),
+    // Fragefeld und Story-Knopf in der Detailansicht; ohne Feld sichtbar.
+    showDetailQuestions: z.boolean().optional(),
     facets: z.array(z.object({
       metaKey: z.string().min(1), // Top‑Level Feld in docMetaJson (gleichzeitig Query-Param-Name)
       label: z.string().min(1).optional(),

@@ -748,6 +748,8 @@
       "galerieStartDescription": "What the gallery shows without address parameters. In focus: the star ranking (needs the public star count, otherwise guests see an empty list). All: the unfiltered list.",
       "galerieStartFokus": "In focus (star ranking)",
       "galerieStartAlle": "All entries",
+      "detailFragen": "Questions on the detail page",
+      "detailFragenDescription": "Shows the question field and the Story Mode button on an open entry. Turn off if entries are too short to ask about. Story Mode in the gallery stays.",
       "galleryCardDensityComfortable": "Comfortable (fewer columns, more spacing)",
       "galleryCardDensityCompact": "Compact (denser grid)",
       "galleryGroupBy": "Gallery: Grouping",
