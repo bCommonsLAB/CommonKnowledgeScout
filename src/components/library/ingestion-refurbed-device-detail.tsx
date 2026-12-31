@@ -3,9 +3,11 @@
 import * as React from "react";
 import { RefurbedDeviceDetail, type RefurbedDeviceDetailData } from "./refurbed-device-detail";
 import { FeldpflegeBereich } from "./feldpflege/feldpflege-bereich";
+import { EtikettBereich } from "./etikett/etikett-bereich";
 import { useTranslation } from "@ks/i18n/react";
 import { mapToRefurbedDeviceDetail } from "@/lib/mappers/doc-meta-mappers";
 import { localizeDocMetaJson } from "@ks/module-explorer";
+import { getEffectiveDocumentNavigationSlug } from "@ks/util";
 
 interface IngestionRefurbedDeviceDetailProps {
   libraryId: string;
@@ -29,6 +31,7 @@ export function IngestionRefurbedDeviceDetail({
 }: IngestionRefurbedDeviceDetailProps) {
   const { t, locale } = useTranslation();
   const [data, setData] = React.useState<RefurbedDeviceDetailData | null>(null);
+  const [docSlug, setDocSlug] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
 
@@ -49,6 +52,9 @@ export function IngestionRefurbedDeviceDetail({
       const localized = localizeDocMetaJson(json?.docMetaJson as Record<string, unknown> | undefined, locale, fallbackLocale)
       const mapped = mapToRefurbedDeviceDetail({ ...json, docMetaJson: localized });
       setData(mapped);
+      // Aus den unübersetzten Angaben: Die Adresse darf nicht von der Sprache abhängen.
+      const roh = json?.docMetaJson as { slug?: unknown; title?: string } | undefined;
+      setDocSlug(getEffectiveDocumentNavigationSlug({ fileId, fileName: json?.fileName, title: roh?.title, slug: roh?.slug }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unbekannter Fehler");
     } finally {
@@ -73,6 +79,14 @@ export function IngestionRefurbedDeviceDetail({
       data={data}
       showBackLink={false}
       aktionen={<FeldpflegeBereich libraryId={libraryId} fileId={fileId} onGespeichert={() => void load()} />}
+      etikett={
+        <EtikettBereich
+          libraryId={libraryId}
+          docSlug={docSlug}
+          titel={data.modell || data.title}
+          art={data.geraetetyp ? t(`gallery.refurbedDevice.deviceTypes.${data.geraetetyp}`, { defaultValue: data.geraetetyp }) : undefined}
+        />
+      }
     />
   );
 }

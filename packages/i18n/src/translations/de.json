@@ -236,6 +236,18 @@
     "shareFacebook": "Auf Facebook teilen",
     "copyLink": "Link kopieren",
     "linkCopied": "Link kopiert!",
+    "etikett": {
+      "ueberschrift": "QR-Code",
+      "qrBeschreibung": "QR-Code zu dieser Seite",
+      "oeffnen": "Etikett drucken",
+      "vorschau": "Etikett drucken",
+      "groesse": "Etikettengröße",
+      "normalesPapier": "Normales Papier ({papier})",
+      "logoFehlt": "Das Logo konnte nicht geladen werden. Das Etikett wird ohne Logo gedruckt.",
+      "nurHier": "Diese Adresse funktioniert nur auf diesem Rechner. Bitte das Etikett auf der veröffentlichten Seite drucken.",
+      "drucken": "Drucken",
+      "schliessen": "Schließen"
+    },
     "feldpflege": {
       "titel": "Angaben bearbeiten",
       "bearbeiten": "Angaben bearbeiten",

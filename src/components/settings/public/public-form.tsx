@@ -916,7 +916,7 @@ export function PublicForm() {
                   <FormDescription>
                     Optional: Wird oben links in der Navigation der
                     Website-Landingpage angezeigt (Explore-Seite und eigene
-                    Domain). Hochgeladene Bilder landen im öffentlichen
+                    Domain) und auf Etiketten mit QR-Code gedruckt. Hochgeladene Bilder landen im öffentlichen
                     Blob-Speicher.
                   </FormDescription>
                   <FormMessage />

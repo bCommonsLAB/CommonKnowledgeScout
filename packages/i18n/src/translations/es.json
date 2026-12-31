@@ -209,6 +209,18 @@
     "shareFacebook": "Compartir en Facebook",
     "copyLink": "Copiar enlace",
     "linkCopied": "¡Enlace copiado!",
+    "etikett": {
+      "ueberschrift": "Código QR",
+      "qrBeschreibung": "Código QR de esta página",
+      "oeffnen": "Imprimir etiqueta",
+      "vorschau": "Imprimir etiqueta",
+      "groesse": "Tamaño de la etiqueta",
+      "normalesPapier": "Papel normal ({papier})",
+      "logoFehlt": "No se pudo cargar el logotipo. La etiqueta se imprimirá sin él.",
+      "nurHier": "Esta dirección solo funciona en este equipo. Imprima la etiqueta desde la página publicada.",
+      "drucken": "Imprimir",
+      "schliessen": "Cerrar"
+    },
     "feldpflege": {
       "titel": "Editar los datos",
       "bearbeiten": "Editar los datos",

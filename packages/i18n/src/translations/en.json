@@ -209,6 +209,18 @@
     "shareFacebook": "Share on Facebook",
     "copyLink": "Copy link",
     "linkCopied": "Link copied!",
+    "etikett": {
+      "ueberschrift": "QR code",
+      "qrBeschreibung": "QR code for this page",
+      "oeffnen": "Print label",
+      "vorschau": "Print label",
+      "groesse": "Label size",
+      "normalesPapier": "Plain paper ({papier})",
+      "logoFehlt": "The logo could not be loaded. The label will be printed without it.",
+      "nurHier": "This address only works on this computer. Please print the label from the published page.",
+      "drucken": "Print",
+      "schliessen": "Close"
+    },
     "feldpflege": {
       "titel": "Edit details",
       "bearbeiten": "Edit details",
