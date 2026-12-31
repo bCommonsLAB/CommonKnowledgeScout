@@ -209,6 +209,18 @@
     "shareFacebook": "Compartir en Facebook",
     "copyLink": "Copiar enlace",
     "linkCopied": "¡Enlace copiado!",
+    "etikett": {
+      "ueberschrift": "Código QR",
+      "qrBeschreibung": "Código QR de esta página",
+      "oeffnen": "Imprimir etiqueta",
+      "vorschau": "Imprimir etiqueta",
+      "groesse": "Tamaño de la etiqueta",
+      "normalesPapier": "Papel normal ({papier})",
+      "logoFehlt": "No se pudo cargar el logotipo. La etiqueta se imprimirá sin él.",
+      "nurHier": "Esta dirección solo funciona en este equipo. Imprima la etiqueta desde la página publicada.",
+      "drucken": "Imprimir",
+      "schliessen": "Cerrar"
+    },
     "feldpflege": {
       "titel": "Editar los datos",
       "bearbeiten": "Editar los datos",
@@ -748,6 +760,8 @@
       "galerieStartDescription": "Qué muestra la galería sin parámetros en la dirección. En foco: ranking de estrellas (requiere el número de estrellas público; si no, los invitados ven una lista vacía). Todos: lista sin filtrar.",
       "galerieStartFokus": "En foco (ranking de estrellas)",
       "galerieStartAlle": "Todas las entradas",
+      "detailFragen": "Preguntas en la página de detalle",
+      "detailFragenDescription": "Muestra el campo de preguntas y el botón del modo Story en la entrada abierta. Desactivar si las entradas son demasiado breves para hacer preguntas. El modo Story de la galería se mantiene.",
       "galleryCardDensityComfortable": "Cómoda (menos columnas, más espacio)",
       "galleryCardDensityCompact": "Compacta (cuadrícula más densa)",
       "galleryGroupBy": "Galería: Agrupación",

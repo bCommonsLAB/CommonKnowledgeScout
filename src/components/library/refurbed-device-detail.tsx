@@ -65,6 +65,8 @@ interface RefurbedDeviceDetailProps {
   showBackLink?: boolean;
   /** Bereich unter dem Kopf, z.B. zum Bearbeiten der Angaben. */
   aktionen?: React.ReactNode;
+  /** Bereich am Ende, z.B. QR-Code und Etikett. */
+  etikett?: React.ReactNode;
 }
 
 /**
@@ -88,6 +90,7 @@ export function RefurbedDeviceDetail({
   backHref = "/library",
   showBackLink = false,
   aktionen,
+  etikett,
 }: RefurbedDeviceDetailProps) {
   const { t } = useTranslation();
   const title = data.title || "—";
@@ -242,6 +245,8 @@ export function RefurbedDeviceDetail({
           </div>
         </section>
       )}
+
+      {etikett}
 
       {/* KI-Hinweis */}
       <AIGeneratedNotice compact />

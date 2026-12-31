@@ -152,6 +152,8 @@ export const chatFormSchema = z.object({
     ),
     // Anzeige: Generisches SDG-Profil (SDG-Rad) in der Detailansicht. Default false.
     showSdgProfile: z.boolean().optional().default(false),
+    /** Fragefeld und Story-Knopf in der Detailansicht; Vorgabe sichtbar. */
+    showDetailQuestions: z.boolean().default(true),
     /** Galerie-Profil beim Oeffnen (Plan galerie-buergeransicht, G3); experte = heutige Ansicht. */
     standardProfil: z.enum(['gefuehrt', 'experte']).default('experte'),
     /** Start ohne Adress-Parameter: fokus = Sterne-Rangliste, alle = ungefilterte Liste. */
@@ -315,6 +317,7 @@ export function useChatForm(): UseChatFormResult {
         facets: getDefaultFacets().slice(0, 6),
         galleryCardDensity: 'comfortable',
         showSdgProfile: false,
+        showDetailQuestions: true,
         standardProfil: 'experte',
         startAnsicht: 'alle',
         graph: { enabled: false, defaultEdgeSource: 'sharedMeta' },
@@ -341,6 +344,7 @@ export function useChatForm(): UseChatFormResult {
         facets?: unknown
         galleryCardDensity?: unknown
         showSdgProfile?: unknown
+        showDetailQuestions?: unknown
         standardProfil?: unknown
         startAnsicht?: unknown
         graph?: import('@/types/library').GalleryGraphConfig
@@ -409,6 +413,7 @@ export function useChatForm(): UseChatFormResult {
           facets: facetsArray,
           galleryCardDensity: normalizeGalleryCardDensity(galleryConfig?.galleryCardDensity),
           showSdgProfile: galleryConfig?.showSdgProfile === true,
+          showDetailQuestions: galleryConfig?.showDetailQuestions !== false,
           standardProfil: standardProfilAus(galleryConfig?.standardProfil),
           startAnsicht: startAnsichtAus(galleryConfig?.startAnsicht),
           // Graph-Config vollständig durchreichen (inkl. colorMap/edgeSources),

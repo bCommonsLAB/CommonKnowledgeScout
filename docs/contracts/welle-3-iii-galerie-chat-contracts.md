@@ -209,6 +209,10 @@ Die Galerie nutzt URL-Parameter fuer Filter, View-Modus und Auswahl:
   `starred` noch `sort`, setzt die Galerie beide einmal je Montage per
   `replaceParams` (kein Verlaufseintrag); „Alle" bleibt eine echte Adresse
 
+**Detailansicht ohne Fragen**: `chat.gallery.showDetailQuestions: false` blendet
+Fragefeld und Story-Knopf aus. Entschieden wird nur in `DetailOverlay`, damit es
+für Galerie, Website und Embed gleich gilt; der Story-Modus der Galerie bleibt.
+
 **Vertrag**:
 
 - URL-State ist **Single Source of Truth** fuer Reload-bare State.

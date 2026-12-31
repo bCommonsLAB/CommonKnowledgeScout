@@ -236,6 +236,18 @@
     "shareFacebook": "Auf Facebook teilen",
     "copyLink": "Link kopieren",
     "linkCopied": "Link kopiert!",
+    "etikett": {
+      "ueberschrift": "QR-Code",
+      "qrBeschreibung": "QR-Code zu dieser Seite",
+      "oeffnen": "Etikett drucken",
+      "vorschau": "Etikett drucken",
+      "groesse": "Etikettengröße",
+      "normalesPapier": "Normales Papier ({papier})",
+      "logoFehlt": "Das Logo konnte nicht geladen werden. Das Etikett wird ohne Logo gedruckt.",
+      "nurHier": "Diese Adresse funktioniert nur auf diesem Rechner. Bitte das Etikett auf der veröffentlichten Seite drucken.",
+      "drucken": "Drucken",
+      "schliessen": "Schließen"
+    },
     "feldpflege": {
       "titel": "Angaben bearbeiten",
       "bearbeiten": "Angaben bearbeiten",
@@ -777,6 +789,8 @@
       "galerieStartDescription": "Was die Galerie ohne Adress-Parameter zeigt. Im Fokus: Rangliste der Sterne (braucht die öffentliche Sterne-Zahl, sonst sehen Gäste eine leere Liste). Alle: ungefilterte Liste.",
       "galerieStartFokus": "Im Fokus (Rangliste der Sterne)",
       "galerieStartAlle": "Alle Einträge",
+      "detailFragen": "Fragen auf der Detailseite",
+      "detailFragenDescription": "Zeigt beim geöffneten Eintrag das Fragefeld und den Knopf zum Story-Modus. Ausschalten, wenn die Einträge zu kurz sind, um sie zu befragen. Der Story-Modus der Galerie bleibt.",
       "galleryCardDensityComfortable": "Komfortabel (weniger Spalten, mehr Abstand)",
       "galleryCardDensityCompact": "Kompakt (dichteres Raster)",
       "galleryGroupBy": "Galerie: Gruppierung",

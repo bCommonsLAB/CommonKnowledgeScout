@@ -209,6 +209,18 @@
     "shareFacebook": "Share on Facebook",
     "copyLink": "Copy link",
     "linkCopied": "Link copied!",
+    "etikett": {
+      "ueberschrift": "QR code",
+      "qrBeschreibung": "QR code for this page",
+      "oeffnen": "Print label",
+      "vorschau": "Print label",
+      "groesse": "Label size",
+      "normalesPapier": "Plain paper ({papier})",
+      "logoFehlt": "The logo could not be loaded. The label will be printed without it.",
+      "nurHier": "This address only works on this computer. Please print the label from the published page.",
+      "drucken": "Print",
+      "schliessen": "Close"
+    },
     "feldpflege": {
       "titel": "Edit details",
       "bearbeiten": "Edit details",
@@ -748,6 +760,8 @@
       "galerieStartDescription": "What the gallery shows without address parameters. In focus: the star ranking (needs the public star count, otherwise guests see an empty list). All: the unfiltered list.",
       "galerieStartFokus": "In focus (star ranking)",
       "galerieStartAlle": "All entries",
+      "detailFragen": "Questions on the detail page",
+      "detailFragenDescription": "Shows the question field and the Story Mode button on an open entry. Turn off if entries are too short to ask about. Story Mode in the gallery stays.",
       "galleryCardDensityComfortable": "Comfortable (fewer columns, more spacing)",
       "galleryCardDensityCompact": "Compact (denser grid)",
       "galleryGroupBy": "Gallery: Grouping",

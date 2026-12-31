@@ -209,6 +209,18 @@
     "shareFacebook": "Condividi su Facebook",
     "copyLink": "Copia link",
     "linkCopied": "Link copiato!",
+    "etikett": {
+      "ueberschrift": "Codice QR",
+      "qrBeschreibung": "Codice QR di questa pagina",
+      "oeffnen": "Stampa etichetta",
+      "vorschau": "Stampa etichetta",
+      "groesse": "Formato etichetta",
+      "normalesPapier": "Carta normale ({papier})",
+      "logoFehlt": "Impossibile caricare il logo. L’etichetta verrà stampata senza logo.",
+      "nurHier": "Questo indirizzo funziona solo su questo computer. Stampare l’etichetta dalla pagina pubblicata.",
+      "drucken": "Stampa",
+      "schliessen": "Chiudi"
+    },
     "feldpflege": {
       "titel": "Modifica i dati",
       "bearbeiten": "Modifica i dati",
@@ -748,6 +760,8 @@
       "galerieStartDescription": "Cosa mostra la galleria senza parametri nell'indirizzo. In primo piano: classifica delle stelle (richiede il numero di stelle pubblico, altrimenti gli ospiti vedono una lista vuota). Tutti: lista non filtrata.",
       "galerieStartFokus": "In primo piano (classifica delle stelle)",
       "galerieStartAlle": "Tutte le voci",
+      "detailFragen": "Domande nella pagina di dettaglio",
+      "detailFragenDescription": "Mostra il campo per le domande e il pulsante per la modalità Story nella voce aperta. Disattivare se le voci sono troppo brevi per porre domande. La modalità Story della galleria resta.",
       "galleryCardDensityComfortable": "Comoda (meno colonne, più spaziatura)",
       "galleryCardDensityCompact": "Compatta (griglia più densa)",
       "galleryGroupBy": "Galleria: Raggruppamento",
