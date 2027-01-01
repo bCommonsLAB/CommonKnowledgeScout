@@ -2,8 +2,8 @@
  * @fileoverview Riegel: Was zur Laufzeit von der Platte gelesen wird, muss
  * auch im Laufzeit-Image liegen.
  *
- * Live-Befund 28.08.2026: `/api/account/mcp-extension` liest `manifest.json`
- * und `server/proxy.js` aus `extensions/` und baut daraus das .mcpb-Bundle.
+ * Live-Befund 28.08.2026: `/api/account/mcp-extension` (inzwischen abgeloest) las `manifest.json`
+ * und `server/proxy.js` aus `extensions/` und baute daraus das .mcpb-Bundle.
  * Im Repo lagen die Dateien, im Builder-Stage auch — nur das Laufzeit-Image
  * kopierte den Ordner nicht. Der Fehler fiel deshalb NICHT beim Bauen auf,
  * sondern erst beim Nutzer, als er auf „Erweiterung herunterladen" klickte:
@@ -61,7 +61,7 @@ describe('Laufzeit-Dateien im Docker-Image', () => {
   it('findet ueberhaupt Zugriffe — sonst prueft der Riegel nichts', () => {
     const gefunden = laufzeitVerzeichnisse()
     expect(gefunden.size).toBeGreaterThan(0)
-    // Der Ausloeser dieses Riegels muss dabei sein.
-    expect(gefunden).toContain('extensions')
+    // Die Migrationen der PostgreSQL-Datenhaltung (postgres.ts) muessen dabei sein.
+    expect(gefunden).toContain('drizzle')
   })
 })

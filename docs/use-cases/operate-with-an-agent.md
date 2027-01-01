@@ -10,23 +10,24 @@ Every tool calls the same function as the user interface. There is no second set
 
 - You are signed in and own at least one library.
 - The operator of your instance has enabled the MCP server (see [Configuration](../operations/configuration.md#mcp-server)). If it is not enabled, the server answers with HTTP 503.
-- You use Claude Desktop. This is the client the application ships an extension for.
+- You use Claude: on the web, on the desktop, on your phone, or as Claude Code.
 
-## Connect Claude Desktop
+## Connect Claude
 
 The settings page for this is in German.
 
 1. Open **Settings → Mein Zugang** and find the card **Claude-Zugang (MCP)**.
-2. Click **Erweiterung herunterladen (.mcpb)**. The downloaded file contains the address of your instance and a personal key.
-3. In Claude Desktop, open **Settings → Extensions**, choose to install an extension and select the file.
+2. Click **Neue Verbindung** and choose how to connect: **Konnektor** (web, desktop, mobile) or **Plugin-Datei** (Claude Code and Cowork).
+3. Choose what the connection may do, then create the key. The dialog shows the steps in Claude: enter address and header for a connector, or upload `knowledgescout-plugin.zip` as a plugin.
 4. Ask Claude to list your libraries. If it answers with their names, the connection works.
 
 Things to know about the key:
 
-- **It is never displayed.** It exists only inside the downloaded file.
-- **Each download creates a new key.** An extension installed from an older download stops working.
-- **It acts as you.** The key has the full rights of your account in all your libraries and cannot be limited to reading. Give it only to an agent you would trust with write access.
-- **You can withdraw it** with **Schlüssel widerrufen** on the same card.
+- **It is shown once.** For a plugin it exists only inside the downloaded file. Do not share that file.
+- **Each connection has its own key.** A new key leaves the others valid.
+- **It acts as you**, in all your libraries, within the areas you chose. It never has more rights than you.
+- **The list shows when it was last used.** The time is recorded when Claude opens a library, at most once per hour.
+- **You can withdraw it** with **Widerrufen** in the list.
 
 ## What the agent can do
 

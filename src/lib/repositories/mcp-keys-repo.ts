@@ -36,6 +36,8 @@ export interface McpAccountKeyDoc {
   umfang?: McpKeyUmfang
   /** Aufgabenbereiche (BR2); fehlt = alle Bereiche (Bestand, siehe `key-umfang.ts`). */
   bereiche?: BereichId[]
+  /** Letztes Oeffnen einer Library (`schluessel-nutzung.ts`); fehlt = noch nichts vermerkt. */
+  zuletztVerwendetAt?: string
   createdAt: string
   updatedAt: string
 }
@@ -131,6 +133,15 @@ export async function updateMcpAccountKeyBereiche(userEmail: string, keyHash: st
     { $set: { bereiche, updatedAt: new Date().toISOString() } },
   )
   return result.matchedCount === 1
+}
+
+/** Vermerkt die letzte Nutzung EINES Keys; ein inzwischen widerrufener Key bleibt weg (kein Upsert). */
+export async function updateMcpAccountKeyNutzung(userEmail: string, keyHash: string, zuletztVerwendetAt: string): Promise<void> {
+  const col = await getCol()
+  await col.updateOne(
+    { userEmail: requireEmail(userEmail), keyHash: requireHash(keyHash) },
+    { $set: { zuletztVerwendetAt } },
+  )
 }
 
 /** Widerruft EINEN Key (Eintrag entfernen). */

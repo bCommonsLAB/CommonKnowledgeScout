@@ -60,8 +60,8 @@ describe('mehrere Keys pro Konto', () => {
     const desktop = await createMcpAccountKey(OWNER, 'Windows-PC', 'voll', ALLE)
     const mobile = await createMcpAccountKey(OWNER, 'Claude-Konnektor', 'voll', ALLE)
     expect(desktop).not.toBe(mobile)
-    expect(await resolveMcpAccountKey(desktop)).toEqual(VOLL)
-    expect(await resolveMcpAccountKey(mobile)).toEqual(VOLL)
+    expect(await resolveMcpAccountKey(desktop)).toMatchObject(VOLL)
+    expect(await resolveMcpAccountKey(mobile)).toMatchObject(VOLL)
   })
 
   it('Widerruf trifft genau einen Key', async () => {
@@ -71,7 +71,7 @@ describe('mehrere Keys pro Konto', () => {
     expect(first.label).toBe('Windows-PC')
     expect(await revokeMcpAccountKey(OWNER, first.id)).toBe(true)
     expect(await resolveMcpAccountKey(desktop)).toBeNull()
-    expect(await resolveMcpAccountKey(mobile)).toEqual(VOLL)
+    expect(await resolveMcpAccountKey(mobile)).toMatchObject(VOLL)
   })
 
   it('ein Konto kann Keys eines anderen Kontos weder sehen noch widerrufen', async () => {
@@ -79,13 +79,13 @@ describe('mehrere Keys pro Konto', () => {
     const [info] = await listMcpAccountKeys(OWNER)
     expect(await listMcpAccountKeys(OTHER)).toEqual([])
     expect(await revokeMcpAccountKey(OTHER, info.id)).toBe(false)
-    expect(await resolveMcpAccountKey(key)).toEqual(VOLL)
+    expect(await resolveMcpAccountKey(key)).toMatchObject(VOLL)
   })
 
   it('die Liste enthaelt kein Key-Material, nur Kennung, Name und Zeitpunkt', async () => {
     const key = await createMcpAccountKey(OWNER, '  Büro   PC ', 'voll', ALLE)
     const [info] = await listMcpAccountKeys(OWNER)
-    expect(Object.keys(info).sort()).toEqual(['bereiche', 'bereicheGesetzt', 'createdAt', 'id', 'label', 'umfang'])
+    expect(Object.keys(info).sort()).toEqual(['bereiche', 'bereicheGesetzt', 'createdAt', 'id', 'label', 'umfang', 'zuletztVerwendetAt'])
     expect(info.label).toBe('Büro PC')
     expect((await sha256Hex(key)).startsWith(info.id)).toBe(true)
     expect(info.id).toHaveLength(16)
@@ -98,7 +98,7 @@ describe('mehrere Keys pro Konto', () => {
     const [info] = await listMcpAccountKeys(OWNER)
     expect(info.label).toBeNull()
     expect(info.umfang).toBe('voll')
-    expect(await resolveMcpAccountKey(key)).toEqual(VOLL)
+    expect(await resolveMcpAccountKey(key)).toMatchObject(VOLL)
     expect(await revokeMcpAccountKey(OWNER, info.id)).toBe(true)
   })
 
@@ -121,8 +121,8 @@ describe('Umfang: Beleg-Schluessel (Weg B, 06.12.2026)', () => {
   it('ein Beleg-Schluessel loest mit Umfang belege auf, ein voller bleibt voll', async () => {
     const beleg = await createMcpAccountKey(OWNER, 'Cloud-Sitzungen', 'belege')
     const voll = await createMcpAccountKey(OWNER, 'Konnektor', 'voll', ALLE)
-    expect(await resolveMcpAccountKey(beleg)).toEqual({ userEmail: OWNER, umfang: 'belege', bereiche: [] })
-    expect(await resolveMcpAccountKey(voll)).toEqual(VOLL)
+    expect(await resolveMcpAccountKey(beleg)).toMatchObject({ userEmail: OWNER, umfang: 'belege', bereiche: [] })
+    expect(await resolveMcpAccountKey(voll)).toMatchObject(VOLL)
     expect((await listMcpAccountKeys(OWNER)).map((k) => k.umfang)).toEqual(['belege', 'voll'])
   })
 
@@ -138,13 +138,13 @@ describe('Bereiche am Schluessel (BR2)', () => {
     await expect(createMcpAccountKey(OWNER, 'Neu', 'voll')).rejects.toThrow('Bereiche fehlen')
     const key = await createMcpAccountKey(OWNER, 'Alt', 'voll', ['nachschlagen'])
     delete store[0].bereiche
-    expect(await resolveMcpAccountKey(key)).toEqual(VOLL)
+    expect(await resolveMcpAccountKey(key)).toMatchObject(VOLL)
     expect((await listMcpAccountKeys(OWNER))[0]).toMatchObject({ bereicheGesetzt: false })
   })
 
   it('mit Auswahl: gespeichert, geordnet, beim Aufloesen dabei', async () => {
     const key = await createMcpAccountKey(OWNER, 'Lesen', 'voll', ['nachschlagen'])
-    expect(await resolveMcpAccountKey(key)).toEqual({ userEmail: OWNER, umfang: 'voll', bereiche: ['nachschlagen'] })
+    expect(await resolveMcpAccountKey(key)).toMatchObject({ userEmail: OWNER, umfang: 'voll', bereiche: ['nachschlagen'] })
     expect((await listMcpAccountKeys(OWNER))[0]).toMatchObject({ bereiche: ['nachschlagen'], bereicheGesetzt: true })
   })
 

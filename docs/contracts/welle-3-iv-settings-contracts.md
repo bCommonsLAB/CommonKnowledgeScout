@@ -68,7 +68,7 @@ Settings-Formulare dürfen diese API-Endpunkte aufrufen:
 
 ### Konto-Seite Claude-Zugang (`/api/account/mcp-key`, Vorhaben 5 BR3)
 - `GET`/`POST /api/account/mcp-key`, `PATCH`/`DELETE …/[keyId]`,
-  `GET …/bereiche` (Katalog der Aufgabenbereiche), `POST /api/account/mcp-extension`
+  `GET …/bereiche` (Katalog der Aufgabenbereiche), `POST /api/account/mcp-plugin`
   (`src/components/settings/account/mcp-*.tsx`). Nie Schlüsselmaterial außer
   der einmaligen Antwort beim Anlegen. Texte der Bereiche nur aus dem Katalog
   (`src/lib/mcp/werkzeug-bereiche.ts`), keine zweite Liste in der UI. Volle

@@ -47,7 +47,6 @@ The repository is a pnpm monorepo.
 | `src/components/`, `src/lib/` | Interface components and server logic of the application |
 | `packages/` | Shared code and feature modules, imported as `@ks/*` |
 | `electron/` | The desktop shell |
-| `extensions/knowledgescout/` | The Claude Desktop extension that connects to the MCP server |
 | `template-samples/` | Example templates |
 | `docs/` | Contracts, architecture decisions, plans and this documentation |
 

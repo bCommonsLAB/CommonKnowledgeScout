@@ -191,7 +191,7 @@ gefunden (Suche in `src/lib/repositories/*.ts`).
   widerrufbar; gespeichert wird nur ihr Prüfwert
   (`src/lib/mcp/account-key-service.ts`). Die Desktop-Erweiterung legt einen
   Schlüssel an und baut ihn in einem Schritt ein, ohne dass die Person ihn
-  sieht (`src/app/api/account/mcp-extension/route.ts`).
+  sieht (damals `src/app/api/account/mcp-extension/route.ts`, seit 31.12.2026 `mcp-plugin`).
 - **Einordnung:** einmal im Fenster der Web-Instanz anmelden (Clerk), dann
   bekommt das Gerät einen eigenen Schlüssel mit neuem Umfang (heute `voll`,
   `belege`, `src/lib/mcp/key-umfang.ts:21`) im Schlüsselbund des

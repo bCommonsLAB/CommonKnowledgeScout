@@ -83,7 +83,7 @@ export function McpKeyBereicheEditor({ schluessel, katalog, disabled, onWorkingC
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Der Schlüssel bleibt derselbe. In Claude die Verbindung einmal neu laden (Konnektor bzw. Erweiterung
+            Der Schlüssel bleibt derselbe. In Claude die Verbindung einmal neu laden (Konnektor bzw. Plugin
             aus- und einschalten), damit die neue Werkzeugliste erscheint.
           </p>
         </div>

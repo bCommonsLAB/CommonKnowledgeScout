@@ -7,7 +7,7 @@
  * EINMAL im Klartext zurueck, zusammen mit der Server-Adresse: das ist der
  * Weg fuer Claude-Konnektoren (Web/Mobil), die Adresse und Request-Header von
  * Hand bekommen. Bestehende Keys bleiben gueltig. Der zweite Weg zum Klartext
- * ist der Download der Desktop-Erweiterung (`../mcp-extension`).
+ * ist der Download des Claude-Plugins (`../mcp-plugin`).
  *
  * `bereiche` (Pflicht bei `voll`, BR3): Aufgabenbereiche des Schluessels
  * (`werkzeug-bereiche.ts`, Katalog unter `./bereiche`).

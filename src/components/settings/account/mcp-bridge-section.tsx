@@ -6,27 +6,17 @@
  * @description
  * Account-Domaene (nicht Library): Schluessel gelten fuer das ganze Konto —
  * alle Bibliotheken des Users. Je Verbindung ein eigener, benannter
- * Schluessel, einzeln widerrufbar (`mcp-key-list.tsx`). Zwei Wege, einen
- * anzulegen:
- * (a) Konnektor fuer Claude im Web und mobil — Adresse + Request-Header,
- *     einmalig angezeigt (`mcp-connector-block.tsx`);
- * (b) Desktop-Erweiterung (.mcpb) mit eingesetztem Schluessel
- *     (`mcp-extension-block.tsx`).
- * Gespeichert ist nur der Hash.
- *
- * BR3 (Vorhaben 5): Vor dem Anlegen waehlt die Person die Aufgabenbereiche
- * des neuen Schluessels (`mcp-bereiche-auswahl.tsx`), Vorgabe „Redaktion“;
- * bestehende Schluessel aendern ihre Bereiche in der Liste.
+ * Schluessel, einzeln widerrufbar (`mcp-key-list.tsx`). Die Seite zeigt nur
+ * die Liste; Weg, Name und Rechte eines neuen Schluessels waehlt die Person
+ * im Dialog (`mcp-neue-verbindung-dialog.tsx`), der ihn danach einmal zeigt.
+ * Gespeichert ist nur der Hash. Bestehende Schluessel aendern ihre Bereiche
+ * in der Liste (BR3).
  */
 
 import { useCallback, useEffect, useState } from "react"
-import { Card, CardContent } from '@ks/ui'
-import { zuschnitt, type BereichId } from "@/lib/mcp/werkzeug-bereiche"
-import { McpBereicheAuswahl } from "./mcp-bereiche-auswahl"
-import { McpBelegKeyBlock } from "./mcp-beleg-key-block"
-import { McpConnectorBlock } from "./mcp-connector-block"
-import { McpExtensionBlock } from "./mcp-extension-block"
+import { Button, Card, CardContent } from '@ks/ui'
 import { McpKeyList } from "./mcp-key-list"
+import { McpNeueVerbindungDialog } from "./mcp-neue-verbindung-dialog"
 import { istBereichsKatalog, readApiError, type BereichsKatalog, type McpKeyInfo } from "./mcp-key-types"
 
 function isKeyList(value: unknown): value is { keys: McpKeyInfo[] } {
@@ -39,7 +29,7 @@ export function McpBridgeSection() {
   const [error, setError] = useState<string | null>(null)
   const [isWorking, setIsWorking] = useState(false)
   const [katalog, setKatalog] = useState<BereichsKatalog | null>(null)
-  const [bereicheNeu, setBereicheNeu] = useState<BereichId[] | null>(null)
+  const [dialogOffen, setDialogOffen] = useState(false)
 
   const loadKeys = useCallback(async () => {
     try {
@@ -66,7 +56,6 @@ export function McpBridgeSection() {
         const body: unknown = await response.json()
         if (!istBereichsKatalog(body)) throw new Error("Unerwartete Antwort des Servers — Bereiche fehlen")
         setKatalog(body)
-        setBereicheNeu([...zuschnitt(body.vorgabe).bereiche])
       } catch (ladeFehler) {
         console.error("[MCP-Zugang] Bereiche nicht geladen", ladeFehler)
         setError(ladeFehler instanceof Error ? ladeFehler.message : String(ladeFehler))
@@ -85,38 +74,28 @@ export function McpBridgeSection() {
   return (
     <Card>
       <CardContent className="space-y-4 pt-6">
-        <div>
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-            Claude-Zugang (MCP)
-          </h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            Verbindet Claude (Web, Mobil, Cowork, Desktop) mit deinen Bibliotheken. Ein
-            Zugangsschlüssel gilt für dein ganzes Konto — alle Bibliotheken, die du hier siehst.
-          </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              Claude-Zugang (MCP)
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Verbindet Claude (Web, Mobil, Cowork, Desktop) mit deinen Bibliotheken. Jede Verbindung hat
+              ihren eigenen Schlüssel und ihre eigenen Rechte.
+            </p>
+          </div>
+          <Button className="shrink-0" onClick={() => setDialogOffen(true)} disabled={isWorking || katalog === null}>
+            Neue Verbindung
+          </Button>
         </div>
-
-        <McpKeyList keys={keys} katalog={katalog} {...blockProps} />
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <div className="rounded-lg border p-4 text-sm space-y-3">
-          <div>
-            <p className="font-medium">Was darf ein neuer Schlüssel?</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Wähle die Aufgabenbereiche. Claude sieht nur die Werkzeuge dieser Bereiche, und nie mehr, als
-              du selbst in einer Bibliothek darfst. Gilt für beide Wege unten.
-            </p>
-          </div>
-          {katalog && bereicheNeu ? (
-            <McpBereicheAuswahl katalog={katalog} value={bereicheNeu} onChange={setBereicheNeu} disabled={isWorking} />
-          ) : (
-            <p className="text-sm text-muted-foreground">Bereiche werden geladen…</p>
-          )}
-        </div>
+        <McpKeyList keys={keys} katalog={katalog} {...blockProps} />
 
-        <McpConnectorBlock {...blockProps} bereiche={bereicheNeu} />
-        <McpExtensionBlock {...blockProps} bereiche={bereicheNeu} />
-        <McpBelegKeyBlock {...blockProps} />
+        {dialogOffen && katalog && (
+          <McpNeueVerbindungDialog katalog={katalog} onClose={() => setDialogOffen(false)} onChanged={loadKeys} />
+        )}
       </CardContent>
     </Card>
   )

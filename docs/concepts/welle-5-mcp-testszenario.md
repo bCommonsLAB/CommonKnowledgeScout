@@ -83,7 +83,7 @@ Leere und aus 2 Befunden werden 20.
      lädt lokale MCP-Server als Extension (MCPB), nicht über die
      `claude_desktop_config.json` (die überschreibt die App laufend mit ihren
      Preferences; Handbearbeitung geht verloren). Das Bundle liegt im Repo
-     unter [`extensions/knowledgescout/`](../../extensions/knowledgescout/)
+     unter `extensions/knowledgescout/` (am 31.12.2026 durch das Plugin ersetzt)
      und ist **abhängigkeitsfrei** (eigener stdio-Proxy `server/proxy.js`,
      kein npm install): Einstellungen → Erweiterungen → „Erweiterte
      Einstellungen" → **„Entpackte Erweiterung installieren"** → den Ordner

@@ -24,7 +24,7 @@ const API_MUSTER: readonly RegExp[] = [
   /^\/api\/public\/libraries\/[^/]+\/contact$/,
   // MCP-Bruecke und Kontoschluessel, Zugaenge am Konto
   /^\/api\/mcp(\/|$)/,
-  /^\/api\/account\/(mcp-key|mcp-extension|storage-connections|video-login)(\/|$)/,
+  /^\/api\/account\/(mcp-key|mcp-plugin|storage-connections|video-login)(\/|$)/,
   // Wartekorb: Einreichungen anderer zur Freigabe (ADR 0004)
   /^\/api\/submissions(\/|$)/,
   // Geraete verbinden (Welle O4): Die Desktop-App ist Geraet, nicht Web-Instanz.

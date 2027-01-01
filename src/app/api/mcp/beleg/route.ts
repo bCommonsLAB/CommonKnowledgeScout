@@ -28,6 +28,7 @@ import { ArchivpflegeGesperrtError } from '@/lib/mcp/archivpflege'
 import { checkMcpRequestAuthWithAccountKeys, mcpAuthFailureResponse } from '@/lib/mcp/auth'
 import { legeBelegAb } from '@/lib/mcp/beleg-ablegen'
 import { leseBelegUpload } from '@/lib/mcp/beleg-upload'
+import { vermerkeSchluesselNutzung } from '@/lib/mcp/schluessel-nutzung'
 
 /** Abschluss inkl. Register-Sicht und Job-Start; der Beleg selbst ist klein. */
 export const maxDuration = 120
@@ -68,6 +69,7 @@ export async function POST(request: Request): Promise<NextResponse | Response> {
   try {
     const upload = await leseBelegUpload(form)
     const ergebnis = await legeBelegAb(upload, auth.userEmail)
+    if (auth.keyHash !== undefined) void vermerkeSchluesselNutzung(auth.userEmail, auth.keyHash, upload.roh.libraryId)
     FileLogger.info('mcp-beleg', 'Beleg abgelegt', { sitzungId: ergebnis.sitzungId, aktion: ergebnis.beleg.aktion, umfang: auth.umfang })
     return antwort(200, { ...ergebnis })
   } catch (error) {

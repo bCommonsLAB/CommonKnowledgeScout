@@ -20,21 +20,17 @@ export interface McpKeyInfo {
   /** `false` = vor den Bereichen erzeugt, hat alle Bereiche. */
   bereicheGesetzt: boolean
   createdAt: string
+  /** Letztes Oeffnen einer Library; `null` = noch nichts vermerkt. */
+  zuletztVerwendetAt: string | null
 }
 
-/** Was jeder Block der Seite vom Rahmen bekommt. */
+/** Was Liste und Bereichs-Editor vom Rahmen bekommen. */
 export interface McpBlockProps {
   disabled: boolean
   onWorkingChange: (working: boolean) => void
   onError: (message: string | null) => void
   /** Nach einer Aenderung die Schluesselliste neu laden. */
   onChanged: () => Promise<void>
-}
-
-/** Bloecke, die einen neuen vollen Schluessel anlegen: mit der gewaehlten Bereichsauswahl. */
-export interface McpNeuerSchluesselProps extends McpBlockProps {
-  /** `null` = Katalog noch nicht geladen oder gescheitert; dann kein Anlegen. */
-  bereiche: BereichId[] | null
 }
 
 /** Grobe Formpruefung der Katalog-Antwort (`/api/account/mcp-key/bereiche`). */
