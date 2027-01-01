@@ -26,8 +26,8 @@ import { BEREICH_IDS, type BereichId } from './werkzeug-bereiche'
 export type McpAuthFailure = 'not_configured' | 'missing_token' | 'invalid_token' | 'scope_denied'
 
 export type McpAuthCheck =
-  /** `bereiche`: Aufgabenbereiche des Schluessels (BR2); Legacy-Env-Key = alle. */
-  | { ok: true; userEmail: string; umfang: McpKeyUmfang; bereiche: BereichId[] }
+  /** `bereiche`: Aufgabenbereiche des Schluessels (BR2); Legacy-Env-Key = alle und ohne `keyHash`. */
+  | { ok: true; userEmail: string; umfang: McpKeyUmfang; bereiche: BereichId[]; keyHash?: string }
   | { ok: false; reason: McpAuthFailure }
 
 /** Liest das Bearer-Token aus einem Authorization-Header (Schema case-insensitiv). */
@@ -90,7 +90,7 @@ export async function checkMcpRequestAuthWithAccountKeys(
   const inhaber = await resolveMcpAccountKey(token)
   if (inhaber === null) return { ok: false, reason: 'invalid_token' }
   if (!erlaubt.includes(inhaber.umfang)) return { ok: false, reason: 'scope_denied' }
-  return { ok: true, userEmail: inhaber.userEmail, umfang: inhaber.umfang, bereiche: inhaber.bereiche }
+  return { ok: true, userEmail: inhaber.userEmail, umfang: inhaber.umfang, bereiche: inhaber.bereiche, keyHash: inhaber.keyHash }
 }
 
 const FAILURE_RESPONSES: Record<McpAuthFailure, { status: number; error: string }> = {

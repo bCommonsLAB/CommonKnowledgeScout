@@ -4,7 +4,7 @@
  * @fileoverview Liste der MCP-Schluessel eines Kontos, einzeln widerrufbar.
  *
  * @description
- * Je Verbindung (Konnektor, Desktop-Erweiterung, zweites Geraet) ein
+ * Je Verbindung (Konnektor, Plugin, zweites Geraet) ein
  * Schluessel mit Namen. Widerrufen trifft nur diese eine Verbindung.
  */
 
@@ -20,6 +20,8 @@ interface McpKeyListProps extends McpBlockProps {
 }
 
 const UNNAMED = "Schlüssel ohne Namen (vor den benannten Schlüsseln erzeugt)"
+
+const zeitpunkt = (iso: string) => new Date(iso).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })
 
 export function McpKeyList({ keys, katalog, disabled, onWorkingChange, onError, onChanged }: McpKeyListProps) {
   const handleRevoke = async (key: McpKeyInfo) => {
@@ -59,7 +61,8 @@ export function McpKeyList({ keys, katalog, disabled, onWorkingChange, onError, 
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Erzeugt: {new Date(key.createdAt).toLocaleString("de-DE")}
+                  Zuletzt verwendet: {key.zuletztVerwendetAt ? zeitpunkt(key.zuletztVerwendetAt) : "noch nichts vermerkt"}
+                  {" · "}Erzeugt: {zeitpunkt(key.createdAt)}
                 </p>
                 {key.umfang === "voll" && katalog && (
                   <McpKeyBereicheEditor
@@ -80,9 +83,8 @@ export function McpKeyList({ keys, katalog, disabled, onWorkingChange, onError, 
         </ul>
       )}
       <p className="text-xs text-muted-foreground">
-        Jede Verbindung hat ihren eigenen Schlüssel. Ein neuer Schlüssel lässt die bestehenden
-        gültig; widerrufen trifft nur die eine Verbindung. Der Schlüssel selbst wird nur beim
-        Erzeugen einmal angezeigt.
+        „Zuletzt verwendet“ wird vermerkt, wenn Claude eine Bibliothek öffnet, höchstens einmal je Stunde
+        und erst seit Januar 2027. Widerrufen trifft nur die eine Verbindung.
       </p>
     </div>
   )

@@ -49,6 +49,8 @@ export interface McpAccountKeyInfo {
   /** `false` = Bestand ohne Feld (alle Bereiche, wie vor BR2). */
   bereicheGesetzt: boolean
   createdAt: string
+  /** Letztes Oeffnen einer Library; `null` = noch nichts vermerkt. */
+  zuletztVerwendetAt: string | null
 }
 
 /** Ein aufgeloester Key: wer handelt, in welchem Umfang. */
@@ -57,6 +59,8 @@ export interface McpAccountKeyInhaber {
   umfang: McpKeyUmfang
   /** Aufgabenbereiche des Schluessels (BR2). */
   bereiche: BereichId[]
+  /** Hash des Schluessels, fuer den Vermerk „zuletzt verwendet“. */
+  keyHash: string
 }
 
 /** Fachlicher Eingabefehler (Route antwortet 400 statt 500). */
@@ -136,7 +140,7 @@ export async function resolveMcpAccountKey(token: string): Promise<McpAccountKey
   const userEmail = await verifyMcpAccountKey(token, secret)
   if (userEmail === null) return null
   const doc = await findMcpAccountKeyDoc(userEmail, await sha256Hex(token))
-  return doc ? { userEmail, umfang: umfangAusEintrag(doc), bereiche: bereicheDes(doc) } : null
+  return doc ? { userEmail, umfang: umfangAusEintrag(doc), bereiche: bereicheDes(doc), keyHash: doc.keyHash } : null
 }
 
 /** Ein Beleg-Schluessel nutzt keine Werkzeuge, also keine Bereiche; sonst die gespeicherten (ohne Feld alle). */
@@ -154,6 +158,7 @@ export async function listMcpAccountKeys(userEmail: string): Promise<McpAccountK
     bereiche: bereicheDes(doc),
     bereicheGesetzt: doc.bereiche !== undefined,
     createdAt: doc.createdAt,
+    zuletztVerwendetAt: doc.zuletztVerwendetAt ?? null,
   }))
 }
 

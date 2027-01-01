@@ -85,7 +85,7 @@ async function authenticated(request: Request): Promise<Response> {
     console.error('[MCP] Zu viele verschiedene Tueren (Host-Koepfe), Anfrage abgewiesen', { tuer, max: MAX_TUEREN })
     return Response.json({ error: `Unbekannte Tür ${tuer}: Diese Instanz bedient schon ${MAX_TUEREN} Domänen.` }, { status: 421 })
   }
-  return runWithMcpUser(auth.userEmail, () => handler(request), tuer, bereiche)
+  return runWithMcpUser(auth.userEmail, () => handler(request), tuer, bereiche, auth.keyHash)
 }
 
 export { authenticated as GET, authenticated as POST, authenticated as DELETE }

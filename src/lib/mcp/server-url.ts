@@ -2,7 +2,7 @@
  * @fileoverview Oeffentliche Adresse der MCP-Bruecke (Streamable HTTP).
  *
  * @description
- * EINE Stelle fuer die Adresse, die in der Desktop-Erweiterung steckt und die
+ * EINE Stelle fuer die Adresse, die im Claude-Plugin steckt und die
  * ein Nutzer als „MCP-Server-URL" in einen Claude-Konnektor eintraegt. Basis
  * ist `NEXT_PUBLIC_APP_URL`; fehlt sie, wird geworfen statt eine Adresse zu
  * raten (`no-silent-fallbacks`).

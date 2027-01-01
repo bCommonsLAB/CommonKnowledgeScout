@@ -721,6 +721,19 @@ ohne Entfernen).
   derselbe; Claude zeigt die neue Werkzeugliste nach dem Neuladen der
   Verbindung.
 
+## Nachtrag 31.12.2026: „Neue Verbindung“, „Zuletzt verwendet“, Plugin statt .mcpb
+
+- **Ein Dialog:** „Mein Zugang“ zeigt nur noch die Liste der Schlüssel. „Neue
+  Verbindung“ fragt nach Weg (Konnektor, Plugin-Datei, nur Sitzungsbelege),
+  Name und Rechten; erst dann entsteht der Schlüssel.
+- **Zuletzt verwendet** (`mcp_account_keys.zuletztVerwendetAt`,
+  `schluessel-nutzung.ts`): vermerkt beim Öffnen einer Library, je Schlüssel
+  und Library höchstens einmal je Stunde, und beim Ablegen eines Belegs.
+- **Plugin** `POST /api/account/mcp-plugin` (`plugin-paket.ts`) ersetzt
+  `mcp-extension` samt `extensions/`: `.claude-plugin/plugin.json` und
+  `.mcp.json` mit HTTP-Server und festem Header. Installierte
+  .mcpb-Erweiterungen laufen weiter, bis ihr Schlüssel widerrufen wird.
+
 ## Nachtrag 2.141.0 (20.12.2026): Prozessbegleitung (Vorhaben 5, BR6)
 
 Owner-Entscheid 20.12.2026 (Weg a): Die Prozessbegleitung ist keine eigene

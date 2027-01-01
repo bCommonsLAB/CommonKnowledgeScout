@@ -33,7 +33,8 @@ import { protokolliereAktion } from '@/lib/repositories/aktions-protokoll-repo'
 import { mitAusgefuehrtAuf, ortAlsText, istWerkzeugErgebnis, type AusgefuehrtAuf, type WerkzeugErgebnis } from './ausgefuehrt-auf'
 import { geraeteDerPerson, waehleGeraet } from './geraete-wahl'
 import { BUERO_SPEICHERTYP, GERAETE_WERKZEUGE } from './geraete-werkzeuge'
-import { currentMcpTuer } from './request-context'
+import { currentMcpKeyHash, currentMcpTuer } from './request-context'
+import { vermerkeSchluesselNutzung } from './schluessel-nutzung'
 import { errorResult, mcpUserEmail } from './tool-shared'
 import { mitTuer } from './tuer'
 import { LIBRARY_FELDER, WERKZEUG_RECHTE, type LibraryStufe, type WerkzeugStufe } from './werkzeug-rechte'
@@ -58,7 +59,13 @@ export interface WeicheDienste {
 }
 
 const STANDARD: WeicheDienste = {
-  speichertyp: async (userEmail, libraryId, stufe, werkzeug) => (await libraryMitStufe(stufe, userEmail, libraryId, werkzeug)).type,
+  speichertyp: async (userEmail, libraryId, stufe, werkzeug) => {
+    const library = await libraryMitStufe(stufe, userEmail, libraryId, werkzeug)
+    // Jeder Library-Aufruf kommt hier vorbei; geschrieben wird nur beim Oeffnen (gedrosselt).
+    const keyHash = currentMcpKeyHash()
+    if (keyHash !== null) void vermerkeSchluesselNutzung(userEmail, keyHash, libraryId)
+    return library.type
+  },
   geraete: geraeteDerPerson,
   einstellen: auftragEinstellen,
   warten: (auftragId) => aufAntwortWarten(auftragId, WEICHE_ZEITLIMIT_MS),

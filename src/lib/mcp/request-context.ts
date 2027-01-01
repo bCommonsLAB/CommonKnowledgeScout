@@ -24,7 +24,7 @@ export interface McpBereichsKontext {
   aktiv: BereichId[]
 }
 
-interface McpKontext { userEmail: string; tuer?: string; bereiche?: McpBereichsKontext }
+interface McpKontext { userEmail: string; tuer?: string; bereiche?: McpBereichsKontext; keyHash?: string }
 
 const storage = new AsyncLocalStorage<McpKontext>()
 
@@ -32,8 +32,9 @@ const storage = new AsyncLocalStorage<McpKontext>()
  * Fuehrt `fn` mit dem handelnden User aus (Route, nach erfolgreicher Auth).
  * `tuer` ist der Host, ueber den die Anfrage kam (`tuer.ts`); die Web-Route
  * setzt ihn immer, der In-Memory-Server auf dem Geraet hat keine Tuer.
+ * `keyHash` fehlt beim Legacy-Env-Key und auf dem Geraet.
  */
-export function runWithMcpUser<T>(userEmail: string, fn: () => T, tuer?: string, bereiche?: McpBereichsKontext): T {
+export function runWithMcpUser<T>(userEmail: string, fn: () => T, tuer?: string, bereiche?: McpBereichsKontext, keyHash?: string): T {
   const email = userEmail.trim()
   if (email === '') throw new Error('MCP-Kontext: userEmail ist leer')
   if (tuer !== undefined && tuer.trim() === '') throw new Error('MCP-Kontext: tuer ist leer')
@@ -41,12 +42,18 @@ export function runWithMcpUser<T>(userEmail: string, fn: () => T, tuer?: string,
     userEmail: email,
     ...(tuer === undefined ? {} : { tuer: tuer.trim() }),
     ...(bereiche === undefined ? {} : { bereiche }),
+    ...(keyHash === undefined ? {} : { keyHash }),
   }, fn)
 }
 
 /** Bereiche des laufenden Requests; `null` ohne Web-Route (Geraet, Tests): dort gilt keine Auswahl. */
 export function currentMcpBereiche(): McpBereichsKontext | null {
   return storage.getStore()?.bereiche ?? null
+}
+
+/** Hash des Account-Keys dieser Anfrage; `null` beim Legacy-Env-Key und ohne Web-Route. */
+export function currentMcpKeyHash(): string | null {
+  return storage.getStore()?.keyHash ?? null
 }
 
 /** Tuer des laufenden Requests; `null` nur ohne Web-Route (Geraet, Tests ohne Tuer). */
